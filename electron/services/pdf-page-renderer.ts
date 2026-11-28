@@ -110,15 +110,88 @@ export async function renderPdfPageToPng(
  * thumbnails, where reopening the PDF per page would dominate the cost.
  * Pages outside the document are skipped.
  */
+// Thumbnail requests arrive in small batches while the user scrolls. Re-reading
+// and re-parsing a large PDF (hundreds of MB, 1000+ pages) for every batch is
+// what made long documents crawl, so the last few documents stay open briefly.
+type PdfDocument = Awaited<ReturnType<Awaited<ReturnType<typeof loadPdfJs>>["getDocument"]>["promise"]>;
+interface CachedDocument {
+  key: string;
+  document: Promise<PdfDocument>;
+  users: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+const DOCUMENT_CACHE_LIMIT = 2;
+const DOCUMENT_IDLE_MS = 45_000;
+const documentCache = new Map<string, CachedDocument>();
+
+function destroyCached(entry: CachedDocument) {
+  documentCache.delete(entry.key);
+  if (entry.timer) clearTimeout(entry.timer);
+  void entry.document.then((document) => document.destroy()).catch(() => undefined);
+}
+
+function scheduleIdle(entry: CachedDocument) {
+  if (entry.timer) clearTimeout(entry.timer);
+  entry.timer = setTimeout(() => {
+    if (entry.users === 0) destroyCached(entry);
+  }, DOCUMENT_IDLE_MS);
+}
+
+async function acquireCachedDocument(pdfPath: string): Promise<{ document: PdfDocument; release: () => void }> {
+  const stat = await fs.promises.stat(pdfPath);
+  const key = `${pdfPath}|${stat.size}|${stat.mtimeMs}`;
+  let entry = documentCache.get(key);
+  if (!entry) {
+    // A changed file gets a new key; drop stale versions of the same path.
+    for (const other of [...documentCache.values()]) {
+      if (other.key.startsWith(`${pdfPath}|`) && other.users === 0) destroyCached(other);
+    }
+    const pdfjs = await loadPdfJs();
+    const document = fs.promises.readFile(pdfPath).then((buffer) =>
+      pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: true }).promise,
+    );
+    entry = { key, document, users: 0, timer: null };
+    documentCache.set(key, entry);
+    while (documentCache.size > DOCUMENT_CACHE_LIMIT) {
+      const oldest = [...documentCache.values()].find((candidate) => candidate.users === 0 && candidate !== entry);
+      if (!oldest) break;
+      destroyCached(oldest);
+    }
+  } else {
+    // Refresh LRU order.
+    documentCache.delete(key);
+    documentCache.set(key, entry);
+  }
+  const current = entry;
+  current.users += 1;
+  if (current.timer) clearTimeout(current.timer);
+  try {
+    const document = await current.document;
+    let released = false;
+    return {
+      document,
+      release: () => {
+        if (released) return;
+        released = true;
+        current.users -= 1;
+        if (current.users === 0) scheduleIdle(current);
+      },
+    };
+  } catch (error) {
+    current.users -= 1;
+    destroyCached(current);
+    throw error;
+  }
+}
+
 export async function renderPdfPagesToPng(
   pdfPath: string,
   pageNumbers: number[],
   options: RenderPdfPageOptions = {},
 ): Promise<Array<RenderedPdfPage & { pageNumber: number }>> {
-  const pdfjs = await loadPdfJs();
   const { createCanvas } = await loadCanvas();
-  const bytes = new Uint8Array(await fs.promises.readFile(pdfPath));
-  const document = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true }).promise;
+  const lease = await acquireCachedDocument(pdfPath);
+  const document = lease.document;
   const results: Array<RenderedPdfPage & { pageNumber: number }> = [];
 
   try {
@@ -144,7 +217,7 @@ export async function renderPdfPagesToPng(
       }
     }
   } finally {
-    await document.destroy();
+    lease.release();
   }
   return results;
 }

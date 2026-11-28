@@ -1149,16 +1149,20 @@ function LibraryContent() {
     </section>
   ) : null;
 
+  // The folder grid and its "New folder / Add book" bar are deprecated (opt-in from
+  // Settings → Library). By default only a compact breadcrumb remains.
+  const legacyFolderGrid = settings.legacyFolderGridEnabled === true;
   const folderExplorerSection = activeSection !== "usb" ? (
-    <section className={unifiedLibraryView ? "mb-4" : "mb-5 border-b border-border pb-4"}>
+    <section className={legacyFolderGrid && !unifiedLibraryView ? "mb-5 border-b border-border pb-4" : "mb-3"}>
       <FolderPathBar
         folders={folderStructure}
         selectedFolder={selectedFolder}
         onFolderSelect={handleFolderSelect}
-        onCreateFolder={openCreateFolderDialog}
-        onImportBook={handleImportBook}
+        variant={legacyFolderGrid ? "default" : "compact"}
+        onCreateFolder={legacyFolderGrid ? openCreateFolderDialog : undefined}
+        onImportBook={legacyFolderGrid ? handleImportBook : undefined}
       />
-      {!unifiedLibraryView && settings.folderGridEnabled !== false && (
+      {!unifiedLibraryView && legacyFolderGrid && (
         <FolderGrid
           folders={visibleFolders}
           onFolderSelect={handleFolderSelect}
@@ -1181,11 +1185,7 @@ function LibraryContent() {
   const bookGridTopContent = (
     <>
       {folderExplorerSection}
-      {recentBooksSection && (
-        <div className="mb-4 border-b border-border pb-4">
-          {recentBooksSection}
-        </div>
-      )}
+      {recentBooksSection}
     </>
   );
 

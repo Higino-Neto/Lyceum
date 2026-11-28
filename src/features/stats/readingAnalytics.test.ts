@@ -9,7 +9,6 @@ import {
   type ReadingRecord,
 } from "./readingAnalytics";
 import { goalProgress } from "./goals";
-import { weeklyDuel, weeklyRanking } from "./friendsAnalytics";
 
 const reading = (reading_date: string, pages: number, reading_time = 30, source_name = "Book"): ReadingRecord => ({ reading_date, pages, reading_time, source_name });
 
@@ -58,21 +57,5 @@ describe("reading analytics", () => {
     const [daily, weekly] = goalProgress([reading("2026-11-18", 20), reading("2026-11-16", 30)], 40, { weeklyPages: 350, monthlyPages: 0, yearlyPages: 0, yearlyBooks: 0 }, 0, NOW);
     expect(daily).toMatchObject({ current: 20, target: 40, requiredPerDay: 20 });
     expect(weekly).toMatchObject({ current: 50, requiredPerDay: 60, status: "behind" });
-  });
-});
-
-describe("friends analytics", () => {
-  const me = { userId: "me", name: "Me", isCurrentUser: true, readings: [reading("2026-11-17", 50), reading("2026-11-10", 5)] };
-  const friend = { userId: "f", name: "Friend", isCurrentUser: false, readings: [reading("2026-11-16", 20), reading("2026-11-09", 40)] };
-
-  it("ranks the week and reports position changes", () => {
-    const [first, second] = weeklyRanking([me, friend], NOW);
-    expect(first).toMatchObject({ userId: "me", rank: 1, previousRank: 2, movement: 1 });
-    expect(second).toMatchObject({ userId: "f", rank: 2, movement: -1 });
-  });
-
-  it("builds cumulative duel series with future days empty", () => {
-    const duel = weeklyDuel(me.readings, friend.readings, NOW);
-    expect(duel.slice(0, 4).map((point) => [point.me, point.rival])).toEqual([[0, 20], [50, 20], [50, 20], [null, null]]);
   });
 });

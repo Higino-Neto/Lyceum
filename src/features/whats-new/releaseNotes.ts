@@ -24,6 +24,23 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.15.0",
+    date: "2026-11-28",
+    title: {
+      en: "A cleaner dashboard and library, reorganized settings and a faster PDF Builder",
+      "pt-BR": "Dashboard e biblioteca mais limpos, configurações reorganizadas e PDF Builder mais rápido",
+    },
+    items: [
+      { kind: "removed", text: { en: "The dashboard is a single page again: the Reading, Languages, Library, Goals & reviews and Friends tabs were removed.", "pt-BR": "O dashboard voltou a ser uma página só: as abas Leitura, Idiomas, Biblioteca, Metas e revisões e Amigos foram removidas." } },
+      { kind: "improved", text: { en: "Opening and closing the sidebar with the menu button is smooth: icons stay in place and labels fade in and out.", "pt-BR": "Abrir e fechar a barra lateral pelo menu ficou suave: os ícones ficam no lugar e os nomes aparecem e somem com transição." } },
+      { kind: "improved", text: { en: "The top of the library only shows a compact folder path. The folder grid and the New folder / Add book bar are deprecated and can be turned back on in Settings → Library.", "pt-BR": "O topo da biblioteca mostra só um caminho de pasta compacto. A grade de pastas e a barra Nova pasta / Adicionar livro foram descontinuadas e podem ser reativadas em Configurações → Biblioteca." } },
+      { kind: "improved", text: { en: "Settings are grouped like in Obsidian (Options, Account, App). Zoom and visual effects moved into Appearance, library sections into Library, and diagnostics into About & updates.", "pt-BR": "As configurações foram agrupadas como no Obsidian (Opções, Conta, Aplicativo). Zoom e efeitos visuais foram para Aparência, as seções da biblioteca para Biblioteca e o diagnóstico para Sobre e atualizações." } },
+      { kind: "improved", text: { en: "EPUB → PDF uses a new standard layout (A4, 20 mm margins, 14 pt, 1.5 line height, 0.5 em paragraphs). Layouts are picked from a list, and the preview now comes right after the format.", "pt-BR": "EPUB → PDF usa um novo layout padrão (A4, margens de 20 mm, 14 pt, entrelinha 1,5, parágrafos de 0,5 em). Os layouts são escolhidos em uma lista e a prévia vem logo depois do formato." } },
+      { kind: "fixed", text: { en: "The PDF Builder no longer freezes with very long PDFs (1000+ pages): pages load progressively and the document stays open between thumbnail batches.", "pt-BR": "O PDF Builder não trava mais com PDFs muito longos (1000+ páginas): as páginas carregam aos poucos e o documento fica aberto entre os lotes de miniaturas." } },
+      { kind: "new", text: { en: "PDF Builder: the \"Exercise pages only\" switch works for every way of adding a PDF (library, file picker and drag-and-drop), and only the exercise pages are added.", "pt-BR": "PDF Builder: o botão \"Somente páginas de exercícios\" vale para qualquer forma de adicionar um PDF (biblioteca, seletor de arquivos e arrastar e soltar), e só as páginas de exercícios entram." } },
+    ],
+  },
+  {
     version: "1.14.1",
     date: "2026-11-25",
     title: {

@@ -281,7 +281,14 @@ function SortableGridItem({ id, label, children }: { id: string; label: string; 
   );
 }
 
-/** Thumbnail grid: cards are dragged as a whole and cannot leave the grid. */
+const GRID_RENDER_STEP = 120;
+
+/**
+ * Thumbnail grid: cards are dragged as a whole and cannot leave the grid.
+ * Long documents (1000+ pages) are mounted progressively: only the first
+ * cards render, and more are added as the user scrolls towards the end, so
+ * adding a huge PDF never mounts thousands of sortable cards at once.
+ */
 export function SortableGrid<T extends { id: string }>({ items, onChange, columnWidth = 150, itemLabel, children }: {
   items: T[];
   onChange: (items: T[]) => void;
@@ -290,7 +297,22 @@ export function SortableGrid<T extends { id: string }>({ items, onChange, column
   children: (item: T, index: number, dragging: boolean) => ReactNode;
 }) {
   const sensors = useSortableSensors();
-  const ids = useMemo(() => items.map((item) => item.id), [items]);
+  const [limit, setLimit] = useState(GRID_RENDER_STEP);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const hasMore = items.length > limit;
+  const visible = useMemo(() => (hasMore ? items.slice(0, limit) : items), [hasMore, items, limit]);
+  const ids = useMemo(() => visible.map((item) => item.id), [visible]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setLimit((current) => current + GRID_RENDER_STEP);
+    }, { rootMargin: "1200px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, limit]);
+
   return (
     <DndContext
       sensors={sensors}
@@ -300,12 +322,13 @@ export function SortableGrid<T extends { id: string }>({ items, onChange, column
     >
       <SortableContext items={ids} strategy={rectSortingStrategy}>
         <div className="grid gap-4 p-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${columnWidth}px, 1fr))` }}>
-          {items.map((item, index) => (
+          {visible.map((item, index) => (
             <SortableGridItem key={item.id} id={item.id} label={itemLabel(item, index)}>
               {(dragging) => children(item, index, dragging)}
             </SortableGridItem>
           ))}
         </div>
+        {hasMore && <div ref={sentinelRef} aria-hidden className="h-px" />}
       </SortableContext>
     </DndContext>
   );

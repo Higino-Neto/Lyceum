@@ -23,26 +23,30 @@ export default function SidebarItem({
       data-active={active}
       tabIndex={routeId ? 0 : undefined}
       title={label}
+      aria-label={collapsed ? label : undefined}
       onClick={onClick}
-      className={`
-        lyceum-sidebar-item group relative flex items-center px-4 w-full h-12 cursor-pointer
-        ${active ? "bg-surface-muted" : ""}
-        ${collapsed ? "" : "justify-start"}
-      `}
+      className={`lyceum-sidebar-item group relative flex h-12 w-full cursor-pointer items-center justify-start overflow-hidden px-4 ${
+        active ? "bg-surface-muted" : ""
+      }`}
     >
-      <Icon 
-        size={18} 
-        className={`group-hover:text-foreground ${active ? "text-foreground" : "text-foreground-muted"}`}
+      {/* The icon never shrinks, so it stays put while the sidebar width animates. */}
+      <Icon
+        size={18}
+        className={`shrink-0 group-hover:text-foreground ${active ? "text-foreground" : "text-foreground-muted"}`}
       />
-      {!collapsed && (
-        <span className={`ml-3 ${active ? "text-foreground" : "text-foreground-muted"}`}>
-          {label}
-        </span>
-      )}
+      {/* The label is always mounted and only fades, so expanding/collapsing does not reflow the row. */}
+      <span
+        aria-hidden={collapsed}
+        className={`ml-3 whitespace-nowrap transition-opacity duration-150 ease-out ${
+          collapsed ? "pointer-events-none opacity-0" : "opacity-100 delay-75"
+        } ${active ? "text-foreground" : "text-foreground-muted"}`}
+      >
+        {label}
+      </span>
       {badgeCount > 0 && (
         <span
-          className={`absolute inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground ${
-            collapsed ? "right-2 top-2" : "right-3"
+          className={`absolute inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground transition-[top,right] duration-200 ease-out ${
+            collapsed ? "right-2 top-2" : "right-3 top-3.5"
           }`}
         >
           {badgeCount}

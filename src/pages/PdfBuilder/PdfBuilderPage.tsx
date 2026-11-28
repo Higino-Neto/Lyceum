@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
@@ -122,6 +122,80 @@ function PdfPageImage({ path, pageIndex, rotation, src, onVisible }: {
   );
 }
 
+type CardAction = "rotateLeft" | "rotateRight" | "toggleDelete";
+
+/**
+ * One page card. Memoized so a thumbnail arriving or a selection change only
+ * re-renders the affected cards instead of every page of a long document.
+ */
+const BuilderPageCard = memo(function BuilderPageCard({ page, position, source, selected, dragging, src, onCardClick, onAction, onVisible }: {
+  page: BuilderPage;
+  position: number;
+  source: SourceFile;
+  selected: boolean;
+  dragging: boolean;
+  src?: string;
+  onCardClick: (event: MouseEvent, page: BuilderPage, position: number) => void;
+  onAction: (page: BuilderPage, action: CardAction) => void;
+  onVisible: (path: string, pageIndex: number) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div
+      onClick={(event) => onCardClick(event, page, position)}
+      className={`relative rounded-sm border bg-background p-1.5 transition-colors ${
+        dragging || selected ? "border-primary ring-1 ring-primary" : page.deleted ? "border-destructive/50" : "border-border group-hover:border-border-strong"
+      }`}
+    >
+      <div className={page.deleted ? "opacity-35 grayscale" : undefined}>
+        {source.kind === "pdf" ? (
+          <PdfPageImage path={source.path} pageIndex={page.pageIndex} rotation={page.rotation} src={src} onVisible={onVisible} />
+        ) : (
+          <div className="aspect-[3/4] overflow-hidden rounded-sm bg-surface-muted" style={{ transform: page.rotation ? `rotate(${page.rotation}deg) scale(${page.rotation % 180 ? 0.75 : 1})` : undefined }}>
+            <ImageThumb path={source.path} className="h-full w-full" fit="contain" />
+          </div>
+        )}
+      </div>
+      <span className="absolute left-3 top-3 rounded-sm bg-overlay px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">{position + 1}</span>
+      {page.deleted && (
+        <span className="absolute right-3 top-3 rounded-sm bg-destructive px-1.5 py-0.5 text-[10px] font-semibold text-destructive-foreground">
+          {t("conversion:builder.deleted")}
+        </span>
+      )}
+      {/* Page actions float over the thumbnail so the caption keeps its room. */}
+      <div className={`absolute inset-x-3 bottom-9 flex justify-center gap-0.5 rounded-sm bg-overlay p-0.5 backdrop-blur-sm transition-opacity ${
+        selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+      }`}>
+        {!page.deleted && (
+          <>
+            <IconButton label={t("conversion:builder.rotateLeft")} onClick={() => onAction(page, "rotateLeft")}>
+              <RotateCcw size={13} />
+            </IconButton>
+            <IconButton label={t("conversion:builder.rotateRight")} onClick={() => onAction(page, "rotateRight")}>
+              <RotateCw size={13} />
+            </IconButton>
+          </>
+        )}
+        <IconButton
+          label={page.deleted ? t("conversion:builder.restore") : t("conversion:builder.delete")}
+          danger={!page.deleted}
+          active={page.deleted}
+          onClick={() => onAction(page, "toggleDelete")}
+        >
+          {page.deleted ? <Undo2 size={13} /> : <Trash2 size={13} />}
+        </IconButton>
+      </div>
+      <p className="mt-1.5 flex min-w-0 items-center gap-1 px-0.5 text-[11px] text-foreground-subtle" title={source.name}>
+        <span className="rounded-sm bg-primary-muted px-1 font-bold text-primary">{source.letter}</span>
+        <span className="truncate">
+          {source.kind === "pdf" ? t("conversion:builder.pageShort", { page: page.pageIndex + 1 }) : t("conversion:builder.image")}
+          {page.rotation ? ` · ${page.rotation}°` : ""}
+        </span>
+      </p>
+    </div>
+  );
+});
+
 export default function PdfBuilderPage() {
   const { t } = useTranslation();
   const [sources, setSources] = useState<SourceFile[]>([]);
@@ -139,7 +213,13 @@ export default function PdfBuilderPage() {
   const [author, setAuthor] = useState("");
   const [adding, setAdding] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [exercisesOnImport, setExercisesOnImport] = useState(false);
+  // "Only exercises" applies to every way of adding a PDF (library, file picker, drag-and-drop).
+  const [onlyExercises, setOnlyExercises] = useState(false);
+  const onlyExercisesRef = useRef(onlyExercises);
+  onlyExercisesRef.current = onlyExercises;
+  // PDFs added in exercise mode: their pages are not put in the grid until the
+  // finder decides which ones to keep (a 1000-page book never lands in full).
+  const deferredPagesRef = useRef(new Map<string, number>());
   // PDFs waiting for the exercise finder, shown one at a time.
   const [exerciseQueue, setExerciseQueue] = useState<string[]>([]);
   const letterCounter = useRef(0);
@@ -191,11 +271,11 @@ export default function PdfBuilderPage() {
   const targets = useCallback((page: BuilderPage) => (selection.has(page.id) ? selection : new Set([page.id])), [selection]);
 
   const patch = (ids: Set<string>, change: (page: BuilderPage) => BuilderPage) =>
-    commit(pages.map((page) => (ids.has(page.id) ? change(page) : page)));
+    commit((previous) => previous.map((page) => (ids.has(page.id) ? change(page) : page)));
 
   // ----- adding files ------------------------------------------------------
 
-  const addFiles = async (files: ToolFile[], findExercises = false) => {
+  const addFiles = async (files: ToolFile[], findExercises = onlyExercisesRef.current) => {
     const usable = files.filter((file) => ACCEPTED.includes(file.extension));
     if (usable.length === 0) return;
     setAdding(true);
@@ -223,6 +303,10 @@ export default function PdfBuilderPage() {
           pageCount,
         };
         newSources.push(source);
+        if (findExercises && kind === "pdf") {
+          deferredPagesRef.current.set(source.id, pageCount);
+          continue;
+        }
         for (let index = 0; index < pageCount; index += 1) {
           newPages.push({ id: createToolFileId("page"), sourceId: source.id, pageIndex: index, rotation: 0, deleted: false });
         }
@@ -232,7 +316,7 @@ export default function PdfBuilderPage() {
     }
     if (newSources.length === 0) return;
     setSources((current) => [...current, ...newSources]);
-    commit((previous) => [...previous, ...newPages]);
+    if (newPages.length) commit((previous) => [...previous, ...newPages]);
     setTitle((current) => current || stripExtension(newSources[0]!.name));
     if (findExercises) {
       setExerciseQueue((current) => [...current, ...newSources.filter((source) => source.kind === "pdf").map((source) => source.id)]);
@@ -244,8 +328,40 @@ export default function PdfBuilderPage() {
   const exerciseSource = exerciseQueue.length ? sourceById.get(exerciseQueue[0]!) ?? null : null;
   const nextExerciseSource = () => setExerciseQueue((current) => current.slice(1));
 
+  const pagesForSource = (sourceId: string, pageCount: number, skip?: Set<number>) => {
+    const result: BuilderPage[] = [];
+    for (let index = 0; index < pageCount; index += 1) {
+      if (!skip?.has(index)) result.push({ id: createToolFileId("page"), sourceId, pageIndex: index, rotation: 0, deleted: false });
+    }
+    return result;
+  };
+
+  /** Closing the finder without choosing keeps the whole book, like a normal import. */
+  const closeExerciseFinder = () => {
+    const target = exerciseSource;
+    const deferred = target ? deferredPagesRef.current.get(target.id) : undefined;
+    if (target && deferred !== undefined) {
+      deferredPagesRef.current.delete(target.id);
+      commit((previous) => [...previous, ...pagesForSource(target.id, deferred)]);
+    }
+    nextExerciseSource();
+  };
+
   const applyExercises = (target: ExerciseFinderSource, pageIndices: number[], mode: ExerciseApplyMode) => {
     const wanted = new Set(pageIndices);
+    const deferred = deferredPagesRef.current.get(target.id);
+    if (deferred !== undefined) {
+      deferredPagesRef.current.delete(target.id);
+      // "keep" builds the pages below; the other modes need the rest of the book first.
+      if (mode === "remove") {
+        commit((previous) => [...previous, ...pagesForSource(target.id, deferred, wanted)]);
+        setSelection(new Set());
+        toast.success(t("conversion:builder.exercises.removedToast", { count: pageIndices.length }));
+        nextExerciseSource();
+        return;
+      }
+      if (mode === "select") commit((previous) => [...previous, ...pagesForSource(target.id, deferred)]);
+    }
     if (mode === "select") {
       setSelection(new Set(pagesRef.current.filter((page) => page.sourceId === target.id && wanted.has(page.pageIndex)).map((page) => page.id)));
     } else if (mode === "remove") {
@@ -284,6 +400,7 @@ export default function PdfBuilderPage() {
   const pick = () => void window.api.pickToolFiles("builder").then((picked) => addFiles(toToolFiles(picked, "file")));
 
   const removeSource = (sourceId: string) => {
+    deferredPagesRef.current.delete(sourceId);
     commit((previous) => previous.filter((page) => page.sourceId !== sourceId));
     setSources((current) => current.filter((source) => source.id !== sourceId));
     setSelection(new Set());
@@ -296,6 +413,7 @@ export default function PdfBuilderPage() {
     setSelection(new Set());
     setExerciseQueue([]);
     letterCounter.current = 0;
+    deferredPagesRef.current.clear();
   };
 
   // ----- selection ---------------------------------------------------------
@@ -319,6 +437,18 @@ export default function PdfBuilderPage() {
     }
     setSelection((current) => (current.size === 1 && current.has(page.id) ? new Set() : new Set([page.id])));
   };
+
+  // Cards are memoized: hand them stable callbacks that read the latest state.
+  const cardHandlersRef = useRef({ onCardClick, patch, targets });
+  cardHandlersRef.current = { onCardClick, patch, targets };
+  const handleCardClick = useCallback((event: MouseEvent, page: BuilderPage, position: number) => {
+    cardHandlersRef.current.onCardClick(event, page, position);
+  }, []);
+  const handleCardAction = useCallback((page: BuilderPage, action: CardAction) => {
+    const { patch: apply, targets: targetsOf } = cardHandlersRef.current;
+    if (action === "toggleDelete") apply(targetsOf(page), (item) => ({ ...item, deleted: !page.deleted }));
+    else apply(targetsOf(page), (item) => ({ ...item, rotation: rotate(item.rotation, action === "rotateLeft" ? -90 : 90) }));
+  }, []);
 
   const selectedPages = pages.filter((page) => selection.has(page.id));
   const allSelectedDeleted = selectedPages.length > 0 && selectedPages.every((page) => page.deleted);
@@ -396,13 +526,24 @@ export default function PdfBuilderPage() {
 
   const addButtons = (
     <>
-      <ToolButton onClick={() => { setExercisesOnImport(false); setPickerOpen(true); }} disabled={running || adding}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={onlyExercises}
+        onClick={() => setOnlyExercises((current) => !current)}
+        title={t("conversion:builder.exercises.onlyExercisesHint")}
+        className={`inline-flex h-8 flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-sm border px-3 text-xs font-medium transition-colors ${
+          onlyExercises
+            ? "border-primary/60 bg-primary-muted text-primary"
+            : "border-border bg-background text-foreground-muted hover:border-border-strong hover:text-foreground"
+        }`}
+      >
+        <ListChecks size={14} />
+        {t("conversion:builder.exercises.onlyExercises")}
+      </button>
+      <ToolButton onClick={() => setPickerOpen(true)} disabled={running || adding}>
         <Library size={14} />
         {t("conversion:builder.addFromLibrary")}
-      </ToolButton>
-      <ToolButton onClick={() => { setExercisesOnImport(true); setPickerOpen(true); }} disabled={running || adding} title={t("conversion:builder.exercises.fromLibraryHint")}>
-        <ListChecks size={14} />
-        {t("conversion:builder.exercises.fromLibrary")}
       </ToolButton>
       <ToolButton onClick={pick} disabled={running || adding}>
         <FilePlus size={14} />
@@ -587,60 +728,18 @@ export default function PdfBuilderPage() {
             {(page, position, dragging) => {
               const source = sourceById.get(page.sourceId);
               if (!source) return null;
-              const selected = selection.has(page.id);
               return (
-                <div
-                  onClick={(event) => onCardClick(event, page, position)}
-                  className={`relative rounded-sm border bg-background p-1.5 transition-colors ${
-                    dragging || selected ? "border-primary ring-1 ring-primary" : page.deleted ? "border-destructive/50" : "border-border group-hover:border-border-strong"
-                  }`}
-                >
-                  <div className={page.deleted ? "opacity-35 grayscale" : undefined}>
-                    {source.kind === "pdf" ? (
-                      <PdfPageImage path={source.path} pageIndex={page.pageIndex} rotation={page.rotation} src={thumbs[thumbKey(source.path, page.pageIndex)]} onVisible={request} />
-                    ) : (
-                      <div className="aspect-[3/4] overflow-hidden rounded-sm bg-surface-muted" style={{ transform: page.rotation ? `rotate(${page.rotation}deg) scale(${page.rotation % 180 ? 0.75 : 1})` : undefined }}>
-                        <ImageThumb path={source.path} className="h-full w-full" fit="contain" />
-                      </div>
-                    )}
-                  </div>
-                  <span className="absolute left-3 top-3 rounded-sm bg-overlay px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-foreground">{position + 1}</span>
-                  {page.deleted && (
-                    <span className="absolute right-3 top-3 rounded-sm bg-destructive px-1.5 py-0.5 text-[10px] font-semibold text-destructive-foreground">
-                      {t("conversion:builder.deleted")}
-                    </span>
-                  )}
-                  {/* Page actions float over the thumbnail so the caption keeps its room. */}
-                  <div className={`absolute inset-x-3 bottom-9 flex justify-center gap-0.5 rounded-sm bg-overlay p-0.5 backdrop-blur-sm transition-opacity ${
-                    selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-                  }`}>
-                    {!page.deleted && (
-                      <>
-                        <IconButton label={t("conversion:builder.rotateLeft")} onClick={() => patch(targets(page), (item) => ({ ...item, rotation: rotate(item.rotation, -90) }))}>
-                          <RotateCcw size={13} />
-                        </IconButton>
-                        <IconButton label={t("conversion:builder.rotateRight")} onClick={() => patch(targets(page), (item) => ({ ...item, rotation: rotate(item.rotation, 90) }))}>
-                          <RotateCw size={13} />
-                        </IconButton>
-                      </>
-                    )}
-                    <IconButton
-                      label={page.deleted ? t("conversion:builder.restore") : t("conversion:builder.delete")}
-                      danger={!page.deleted}
-                      active={page.deleted}
-                      onClick={() => patch(targets(page), (item) => ({ ...item, deleted: !page.deleted }))}
-                    >
-                      {page.deleted ? <Undo2 size={13} /> : <Trash2 size={13} />}
-                    </IconButton>
-                  </div>
-                  <p className="mt-1.5 flex min-w-0 items-center gap-1 px-0.5 text-[11px] text-foreground-subtle" title={source.name}>
-                    <span className="rounded-sm bg-primary-muted px-1 font-bold text-primary">{source.letter}</span>
-                    <span className="truncate">
-                      {source.kind === "pdf" ? t("conversion:builder.pageShort", { page: page.pageIndex + 1 }) : t("conversion:builder.image")}
-                      {page.rotation ? ` · ${page.rotation}°` : ""}
-                    </span>
-                  </p>
-                </div>
+                <BuilderPageCard
+                  page={page}
+                  position={position}
+                  source={source}
+                  selected={selection.has(page.id)}
+                  dragging={dragging}
+                  src={source.kind === "pdf" ? thumbs[thumbKey(source.path, page.pageIndex)] : undefined}
+                  onCardClick={handleCardClick}
+                  onAction={handleCardAction}
+                  onVisible={request}
+                />
               );
             }}
           </SortableGrid>
@@ -656,7 +755,7 @@ export default function PdfBuilderPage() {
         multiple
         footerExtra={(
           <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground" title={t("conversion:builder.exercises.fromLibraryHint")}>
-            <input type="checkbox" checked={exercisesOnImport} onChange={(event) => setExercisesOnImport(event.target.checked)} className="h-4 w-4 accent-primary" />
+            <input type="checkbox" checked={onlyExercises} onChange={(event) => setOnlyExercises(event.target.checked)} className="h-4 w-4 accent-primary" />
             {t("conversion:builder.exercises.onlyExercises")}
           </label>
         )}
@@ -668,13 +767,13 @@ export default function PdfBuilderPage() {
             name: `${getTitleWithoutExtension(book.title, book.fileType)}.pdf`,
             size: book.fileSize || 0,
             extension: "pdf",
-          })), exercisesOnImport);
+          })), onlyExercises);
         }}
       />
 
       <ExerciseFinderDialog
         source={exerciseSource}
-        onClose={nextExerciseSource}
+        onClose={closeExerciseFinder}
         onApply={applyExercises}
         renderThumb={(target, pageIndex) => (
           <PdfPageImage path={target.path} pageIndex={pageIndex} rotation={0} src={thumbs[thumbKey(target.path, pageIndex)]} onVisible={request} />

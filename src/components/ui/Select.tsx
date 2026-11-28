@@ -4,6 +4,11 @@ import { Check, ChevronDown } from "lucide-react";
 export interface SelectItem {
   value: string;
   label: string;
+  /** Secondary line shown only in the open list, not in the trigger. */
+  description?: string;
+  /** Short trailing detail (e.g. "A4 · 14pt"), shown only in the open list. */
+  meta?: string;
+  disabled?: boolean;
 }
 
 // Radix reserves the empty string for clearing a selection. Keeping this
@@ -92,6 +97,7 @@ export default function Select({
               <RadixSelect.Item
                 key={item.value}
                 value={toRadixValue(item.value)}
+                disabled={item.disabled}
                 className="
                   relative flex cursor-pointer
                   items-center rounded-sm
@@ -101,6 +107,8 @@ export default function Select({
 
                   data-[highlighted]:bg-surface-muted
                   data-[highlighted]:text-foreground
+                  data-[disabled]:cursor-default
+                  data-[disabled]:opacity-60
                 "
               >
                 <RadixSelect.ItemIndicator
@@ -109,9 +117,27 @@ export default function Select({
                   <Check size={12} />
                 </RadixSelect.ItemIndicator>
 
-                <RadixSelect.ItemText>
-                  {item.label}
-                </RadixSelect.ItemText>
+                {item.description || item.meta ? (
+                  <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-foreground">
+                        <RadixSelect.ItemText>{item.label}</RadixSelect.ItemText>
+                      </span>
+                      {item.description && (
+                        <span className="mt-0.5 block max-w-[280px] text-[11px] leading-snug text-foreground-subtle">
+                          {item.description}
+                        </span>
+                      )}
+                    </span>
+                    {item.meta && (
+                      <span className="shrink-0 pt-px text-[10px] tabular-nums text-foreground-subtle">{item.meta}</span>
+                    )}
+                  </span>
+                ) : (
+                  <RadixSelect.ItemText>
+                    {item.label}
+                  </RadixSelect.ItemText>
+                )}
               </RadixSelect.Item>
             ))}
           </RadixSelect.Viewport>

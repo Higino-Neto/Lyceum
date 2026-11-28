@@ -44,7 +44,7 @@ export interface AppSettings {
   weeklyBackupEnabled: boolean;
   backupDocuments: boolean;
   backupCategories: boolean;
-  folderGridEnabled: boolean;
+  legacyFolderGridEnabled: boolean;
   continueReadingEnabled: boolean;
 }
 
@@ -65,7 +65,7 @@ interface AppSettingsContextValue {
   resetHotkeyBindings: () => void;
   setWeeklyBackupEnabled: (value: boolean) => void;
   setBackupSelection: (key: "backupDocuments" | "backupCategories", value: boolean) => void;
-  setFolderGridEnabled: (value: boolean) => void;
+  setLegacyFolderGridEnabled: (value: boolean) => void;
   setContinueReadingEnabled: (value: boolean) => void;
 }
 
@@ -85,7 +85,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   weeklyBackupEnabled: true,
   backupDocuments: true,
   backupCategories: true,
-  folderGridEnabled: true,
+  // Deprecated folder grid + "New folder / Add book" bar; slated for removal, off by default.
+  legacyFolderGridEnabled: false,
   continueReadingEnabled: true,
 };
 
@@ -148,7 +149,7 @@ function loadSettings(): AppSettings {
       weeklyBackupEnabled: parsed.weeklyBackupEnabled ?? DEFAULT_SETTINGS.weeklyBackupEnabled,
       backupDocuments: parsed.backupDocuments ?? DEFAULT_SETTINGS.backupDocuments,
       backupCategories: parsed.backupCategories ?? DEFAULT_SETTINGS.backupCategories,
-      folderGridEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).folderGridEnabled ?? DEFAULT_SETTINGS.folderGridEnabled,
+      legacyFolderGridEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).legacyFolderGridEnabled ?? DEFAULT_SETTINGS.legacyFolderGridEnabled,
       continueReadingEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).continueReadingEnabled ?? DEFAULT_SETTINGS.continueReadingEnabled,
     };
   } catch {
@@ -269,8 +270,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         setSettings((current) => ({ ...current, weeklyBackupEnabled: value })),
       setBackupSelection: (key, value) =>
         setSettings((current) => ({ ...current, [key]: value })),
-      setFolderGridEnabled: (value) =>
-        setSettings((current) => ({ ...current, folderGridEnabled: value })),
+      setLegacyFolderGridEnabled: (value) =>
+        setSettings((current) => ({ ...current, legacyFolderGridEnabled: value })),
       setContinueReadingEnabled: (value) =>
         setSettings((current) => ({ ...current, continueReadingEnabled: value })),
     }),

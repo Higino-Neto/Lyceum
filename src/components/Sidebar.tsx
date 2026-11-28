@@ -77,7 +77,7 @@ export default function Sidebar({
     isOverlayMode && isHidden
       ? "pointer-events-none -translate-x-full opacity-0"
       : "translate-x-0 opacity-100";
-  const sidebarClasses = `lyceum-sidebar flex flex-col transition-[width,opacity,transform] duration-200 ease-out ${sidebarWidth} ${sidebarPosition} ${sidebarVisibility}`;
+  const sidebarClasses = `lyceum-sidebar flex shrink-0 flex-col overflow-x-hidden transition-[width,opacity,transform] duration-200 ease-out ${sidebarWidth} ${sidebarPosition} ${sidebarVisibility}`;
 
   return (
     <aside
@@ -166,8 +166,13 @@ export default function Sidebar({
               onClick={() => onSignOut?.()}
               collapsed={collapsed}
             />
-            {!collapsed && userEmail && (
-              <div className="mx-3 mt-1 truncate text-left text-[11px] text-foreground-subtle">
+            {userEmail && (
+              <div
+                aria-hidden={collapsed}
+                className={`mx-3 mt-1 truncate whitespace-nowrap text-left text-[11px] text-foreground-subtle transition-opacity duration-150 ease-out ${
+                  collapsed ? "opacity-0" : "opacity-100 delay-75"
+                }`}
+              >
                 {userEmail}
               </div>
             )}

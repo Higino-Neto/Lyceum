@@ -65,13 +65,18 @@
       "paragraphSpacing": "Espaço entre parágrafos",
       "chapterPageBreaks": "Novo capítulo em nova página",
       "generateOutline": "Gerar marcadores de capítulos",
-      "advanced": "Configurações avançadas (página, cada margem, fonte)",
+      "advanced": "Margens por lado",
       "presets": {
         "label": "Layout",
-        "custom": "Layout personalizado — ajustado nas configurações avançadas.",
+        "custom": "Layout personalizado",
+        "customHint": "Ajustado manualmente. Escolha um layout para redefinir.",
+        "standard": {
+          "label": "PDF padrão",
+          "hint": "A4, margens de 20 mm, 14 pt, entrelinha 1,5. O padrão."
+        },
         "screen": {
           "label": "Leitura em tela",
-          "hint": "Confortável no monitor ou tablet (A4)."
+          "hint": "Um pouco mais denso que o padrão, para monitor ou tablet (A4)."
         },
         "ereader": {
           "label": "E-reader",
@@ -87,12 +92,13 @@
         },
         "large": {
           "label": "Letra grande",
-          "hint": "Fonte de 14 pt com espaçamento amplo para leitura mais fácil."
+          "hint": "Fonte de 17 pt com espaçamento amplo para leitura mais fácil."
         }
       },
       "marginHorizontal": "Margem horizontal (esquerda e direita)",
       "marginVertical": "Margem vertical (superior e inferior)",
-      "marginUneven": "Os lados têm margens diferentes. Mover um controle iguala os dois lados; ajuste cada lado nas configurações avançadas."
+      "marginUneven": "Os lados têm margens diferentes. Mover um controle iguala os dois lados; ajuste cada lado nas configurações avançadas.",
+      "adjust": "Ajustar layout"
     },
     "epub": {
       "layout": "Layout",
@@ -434,7 +440,8 @@
       "keptToast_one": "{{count}} página de exercícios mantida",
       "keptToast_other": "{{count}} páginas de exercícios mantidas",
       "removedToast_one": "{{count}} página removida",
-      "removedToast_other": "{{count}} páginas removidas"
+      "removedToast_other": "{{count}} páginas removidas",
+      "onlyExercisesHint": "Vale para todo PDF adicionado (biblioteca, arquivos ou arrastar e soltar): o livro é analisado e só as páginas de exercícios entram."
     }
   },
   "kindle": {

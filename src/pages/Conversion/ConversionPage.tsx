@@ -47,7 +47,7 @@ import { formatNumber, getActiveLocale, normalizeCase, type TranslationKey } fro
 import { LibraryPickerDialog } from "../../components/library/LibraryPickerDialog";
 import { NumberOption, RangeOption, ToggleOption } from "./components/OptionControls";
 import { translateConversionMessage } from "../../features/conversion/conversionMessages";
-import { PDF_LAYOUT_PRESETS, PDF_LAYOUT_PRESET_IDS, matchPdfLayoutPreset } from "./pdfLayoutPresets";
+import { PDF_LAYOUT_PRESETS, PDF_LAYOUT_PRESET_IDS, matchPdfLayoutPreset, type PdfLayoutPresetId } from "./pdfLayoutPresets";
 import { ImageOptions } from "./components/ImageOptions";
 import { ConversionPreview } from "./components/ConversionPreview";
 import { IMAGE_BEARING_SOURCE_FORMATS } from "../../lib/lyceum/images/imagePresets";
@@ -185,60 +185,59 @@ function FormatOptions({
       <div className="space-y-4">
         <div className="space-y-1.5">
           <span className="block text-xs text-foreground-muted">{t("conversion:options.pdf.presets.label")}</span>
-          <div className="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label={t("conversion:options.pdf.presets.label")}>
-            {PDF_LAYOUT_PRESET_IDS.map((id) => {
-              const active = activePreset === id;
-              const preset = PDF_LAYOUT_PRESETS[id];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => onChange({ ...preset })}
-                  className={`flex items-start justify-between gap-2 rounded-sm border px-3 py-2 text-left transition-colors ${
-                    active
-                      ? "border-primary/70 bg-primary-muted"
-                      : "border-border bg-background hover:border-border-strong hover:bg-surface-muted/50"
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">{t(`conversion:options.pdf.presets.${id}.label`)}</span>
-                    <span className="block text-[11px] leading-snug text-foreground-subtle">{t(`conversion:options.pdf.presets.${id}.hint`)}</span>
-                  </span>
-                  <span className="flex-shrink-0 pt-0.5 text-[10px] tabular-nums text-foreground-subtle">
-                    {preset.pdfPageSize} · {preset.pdfFontSizePt}pt
-                  </span>
-                </button>
-              );
-            })}
-            {activePreset === null && (
-              <p className="rounded-sm border border-dashed border-border px-3 py-2 text-[11px] text-foreground-subtle">
-                {t("conversion:options.pdf.presets.custom")}
-              </p>
-            )}
-          </div>
+          <Select
+            value={activePreset ?? "custom"}
+            onChange={(value) => {
+              if (value in PDF_LAYOUT_PRESETS) onChange({ ...PDF_LAYOUT_PRESETS[value as PdfLayoutPresetId] });
+            }}
+            ariaLabel={t("conversion:options.pdf.presets.label")}
+            className="h-9 w-full text-sm text-foreground"
+            items={[
+              ...PDF_LAYOUT_PRESET_IDS.map((id) => ({
+                value: id,
+                label: t(`conversion:options.pdf.presets.${id}.label`),
+                description: t(`conversion:options.pdf.presets.${id}.hint`),
+                meta: `${PDF_LAYOUT_PRESETS[id].pdfPageSize} · ${PDF_LAYOUT_PRESETS[id].pdfFontSizePt}pt`,
+              })),
+              ...(activePreset === null
+                ? [{ value: "custom", label: t("conversion:options.pdf.presets.custom"), description: t("conversion:options.pdf.presets.customHint"), disabled: true }]
+                : []),
+            ]}
+          />
+          <span className="block text-[11px] leading-snug text-foreground-subtle">
+            {activePreset
+              ? t(`conversion:options.pdf.presets.${activePreset}.hint`)
+              : t("conversion:options.pdf.presets.customHint")}
+          </span>
         </div>
-        <MarginSliders options={options} onChange={onChange} />
         <details className="group rounded-sm border border-border bg-background/50">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-foreground-muted hover:text-foreground">
-            {t("conversion:options.pdf.advanced")}
+            {t("conversion:options.pdf.adjust")}
             <span className="text-foreground-subtle transition-transform group-open:rotate-90">›</span>
           </summary>
-          <div className="space-y-3 border-t border-border p-3">
-            <label className="block space-y-1 text-xs text-foreground-muted">
-              <span>{t("conversion:options.pdf.pageSize")}</span>
-              <Select value={options.pdfPageSize} onChange={(value) => onChange({ pdfPageSize: value as ConversionOptions["pdfPageSize"] })} className="h-9 w-full text-sm" items={[{ value: "A4", label: "A4" }, { value: "A5", label: "A5" }, { value: "Letter", label: t("conversion:options.pdf.pageSizes.Letter") }, { value: "Legal", label: t("conversion:options.pdf.pageSizes.Legal") }]} />
-            </label>
+          <div className="space-y-4 border-t border-border p-3">
+            <MarginSliders options={options} onChange={onChange} />
             <div className="grid grid-cols-2 gap-2">
-              <NumberOption label={t("conversion:options.pdf.marginTop")} value={options.pdfMarginTopMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginTopMm: value })} />
-              <NumberOption label={t("conversion:options.pdf.marginBottom")} value={options.pdfMarginBottomMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginBottomMm: value })} />
-              <NumberOption label={t("conversion:options.pdf.marginLeft")} value={options.pdfMarginLeftMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginLeftMm: value })} />
-              <NumberOption label={t("conversion:options.pdf.marginRight")} value={options.pdfMarginRightMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginRightMm: value })} />
+              <label className="col-span-2 block space-y-1 text-xs text-foreground-muted">
+                <span>{t("conversion:options.pdf.pageSize")}</span>
+                <Select value={options.pdfPageSize} onChange={(value) => onChange({ pdfPageSize: value as ConversionOptions["pdfPageSize"] })} className="h-9 w-full text-sm" items={[{ value: "A4", label: "A4" }, { value: "A5", label: "A5" }, { value: "Letter", label: t("conversion:options.pdf.pageSizes.Letter") }, { value: "Legal", label: t("conversion:options.pdf.pageSizes.Legal") }]} />
+              </label>
               <NumberOption label={t("conversion:options.pdf.fontSize")} value={options.pdfFontSizePt} min={7} max={24} step={0.5} suffix="pt" onChange={(value) => onChange({ pdfFontSizePt: value })} />
               <NumberOption label={t("conversion:options.pdf.lineHeight")} value={options.pdfLineHeight} min={1} max={2.4} step={0.05} onChange={(value) => onChange({ pdfLineHeight: value })} />
               <NumberOption label={t("conversion:options.pdf.paragraphSpacing")} value={options.pdfParagraphSpacingEm} min={0} max={3} step={0.05} suffix="em" onChange={(value) => onChange({ pdfParagraphSpacingEm: value })} />
             </div>
+            <details className="group/sides">
+              <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-foreground-subtle hover:text-foreground">
+                <span className="transition-transform group-open/sides:rotate-90">›</span>
+                {t("conversion:options.pdf.advanced")}
+              </summary>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <NumberOption label={t("conversion:options.pdf.marginTop")} value={options.pdfMarginTopMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginTopMm: value })} />
+                <NumberOption label={t("conversion:options.pdf.marginBottom")} value={options.pdfMarginBottomMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginBottomMm: value })} />
+                <NumberOption label={t("conversion:options.pdf.marginLeft")} value={options.pdfMarginLeftMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginLeftMm: value })} />
+                <NumberOption label={t("conversion:options.pdf.marginRight")} value={options.pdfMarginRightMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginRightMm: value })} />
+              </div>
+            </details>
           </div>
         </details>
         <ToggleOption label={t("conversion:options.pdf.chapterPageBreaks")} checked={options.pdfChapterPageBreaks} onChange={() => onChange({ pdfChapterPageBreaks: !options.pdfChapterPageBreaks })} />
@@ -1042,7 +1041,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                        <h3 className="text-sm font-semibold text-foreground">{t("conversion:settings.outputFormat")}</h3>
                        <Info size={14} className="text-foreground-subtle" />
                      </div>
-                     <div className="grid grid-cols-2 gap-2">
+                     <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t("conversion:settings.outputFormat")}>
                        {outputFormats.map((format) => {
                          const usable = canConvertBook(selectedBook, format.value);
                          const selected = cfg.targetFormat === format.value;
@@ -1050,27 +1049,50 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                            <button
                              key={format.value}
                              type="button"
+                             role="radio"
+                             aria-checked={selected}
                              disabled={!usable}
+                             title={t(format.descriptionKey)}
                              onClick={() => setBookConfig(selectedBook.fileHash, { targetFormat: format.value })}
-                             className={`relative min-h-24 rounded-sm border p-3 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-primary" : "border-border bg-background hover:border-border-strong"}`}
+                             className={`flex items-center gap-2 rounded-sm border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "border-primary bg-primary-muted" : "border-border bg-background hover:border-border-strong"}`}
                            >
-                             <FileText size={22} className={selected ? "mx-auto text-primary" : "mx-auto text-foreground-muted"} />
-                             <span className="mt-2 block text-sm font-semibold text-foreground">
-                               {format.value.toUpperCase()}
+                             <FileText size={16} className={selected ? "shrink-0 text-primary" : "shrink-0 text-foreground-muted"} />
+                             <span className="min-w-0">
+                               <span className="block text-sm font-semibold text-foreground">{format.value.toUpperCase()}</span>
+                               <span className="block truncate text-[11px] text-foreground-subtle">{t(format.descriptionKey)}</span>
                              </span>
-                             <span className="mt-1 block text-[11px] text-foreground-subtle">
-                               {t(format.descriptionKey)}
-                             </span>
-                             {selected && (
-                               <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                                 <Check size={13} />
-                               </span>
-                             )}
                            </button>
                          );
                        })}
                      </div>
                    </section>
+                   )}
+
+                   {!kindleMode && (
+                     <ConversionPreview
+                       book={selectedBook}
+                       targetFormat={cfg.targetFormat}
+                       options={cfg.options}
+                       settings={(
+                         <>
+                           <FormatOptions
+                             format={cfg.targetFormat}
+                             sourceFormat={sourceFormatOf(selectedBook)}
+                             options={cfg.options}
+                             onChange={(updates) => updateBookOptions(selectedBook.fileHash, updates)}
+                           />
+                           {supportsImageOptions(selectedBook, cfg.targetFormat) && (
+                             <section>
+                               <h3 className="mb-2 text-sm font-semibold text-foreground">{t("conversion:options.images.title")}</h3>
+                               <ImageOptions
+                                 options={cfg.options}
+                                 onChange={(updates) => updateBookOptions(selectedBook.fileHash, updates)}
+                               />
+                             </section>
+                           )}
+                         </>
+                       )}
+                     />
                    )}
 
                    {!(kindleMode && KINDLE_NATIVE_FORMATS.has(getKindleBookFormat(selectedBook))) && (
@@ -1119,33 +1141,6 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                          onChange={(updates) => updateBookOptions(selectedBook.fileHash, updates)}
                        />
                      </section>
-                   )}
-
-                   {!kindleMode && (
-                     <ConversionPreview
-                       book={selectedBook}
-                       targetFormat={cfg.targetFormat}
-                       options={cfg.options}
-                       settings={(
-                         <>
-                           <FormatOptions
-                             format={cfg.targetFormat}
-                             sourceFormat={sourceFormatOf(selectedBook)}
-                             options={cfg.options}
-                             onChange={(updates) => updateBookOptions(selectedBook.fileHash, updates)}
-                           />
-                           {supportsImageOptions(selectedBook, cfg.targetFormat) && (
-                             <section>
-                               <h3 className="mb-2 text-sm font-semibold text-foreground">{t("conversion:options.images.title")}</h3>
-                               <ImageOptions
-                                 options={cfg.options}
-                                 onChange={(updates) => updateBookOptions(selectedBook.fileHash, updates)}
-                               />
-                             </section>
-                           )}
-                         </>
-                       )}
-                     />
                    )}
 
                    {!kindleMode && (

@@ -65,13 +65,18 @@
       "paragraphSpacing": "Paragraph spacing",
       "chapterPageBreaks": "New chapter on a new page",
       "generateOutline": "Generate chapter bookmarks",
-      "advanced": "Advanced settings (page, each margin, type)",
+      "advanced": "Margins per side",
       "presets": {
         "label": "Layout",
-        "custom": "Custom layout — adjusted in the advanced settings.",
+        "custom": "Custom layout",
+        "customHint": "Adjusted by hand. Pick a layout to reset.",
+        "standard": {
+          "label": "Standard PDF",
+          "hint": "A4, 20 mm margins, 14 pt, 1.5 line height. The default."
+        },
         "screen": {
           "label": "Screen reading",
-          "hint": "Comfortable on a monitor or tablet (A4)."
+          "hint": "A little denser than the standard, for a monitor or tablet (A4)."
         },
         "ereader": {
           "label": "E-reader",
@@ -87,12 +92,13 @@
         },
         "large": {
           "label": "Large print",
-          "hint": "14 pt type with airy spacing for easier reading."
+          "hint": "17 pt type with airy spacing for easier reading."
         }
       },
       "marginHorizontal": "Horizontal margin (left and right)",
       "marginVertical": "Vertical margin (top and bottom)",
-      "marginUneven": "The sides have different margins. Moving a slider makes both sides equal; adjust each side in the advanced settings."
+      "marginUneven": "The sides have different margins. Moving a slider makes both sides equal; adjust each side in the advanced settings.",
+      "adjust": "Fine-tune layout"
     },
     "epub": {
       "layout": "Layout",
@@ -434,7 +440,8 @@
       "keptToast_one": "Kept {{count}} exercise page",
       "keptToast_other": "Kept {{count}} exercise pages",
       "removedToast_one": "Removed {{count}} page",
-      "removedToast_other": "Removed {{count}} pages"
+      "removedToast_other": "Removed {{count}} pages",
+      "onlyExercisesHint": "Applies to every PDF you add (library, files or drag-and-drop): the book is analysed and only its exercise pages are added."
     }
   },
   "kindle": {

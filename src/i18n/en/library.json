@@ -13,6 +13,7 @@
     "newFolderName": "Folder name",
     "empty": "No folders in the library",
     "upOneLevel": "Up one level",
+    "path": "Folder path",
     "moveUp": "Move up",
     "deleteDialog": {
       "title": "Delete folder",

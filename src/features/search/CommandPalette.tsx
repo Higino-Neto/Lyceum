@@ -19,7 +19,7 @@ import AnimatedModal from "../../components/ui/AnimatedModal";
 import { useAppSettings } from "../../contexts/AppSettingsContext";
 import { useTranslation } from "../../i18n";
 import { getEnabledNavigationRoutes, getRouteLabel } from "../../navigation/routes";
-import type { SettingsTabId } from "../../components/settings/settingsTabs";
+import { SETTINGS_TAB_ID_LIST, type SettingsTabId } from "../../components/settings/settingsTabs";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 import { fetchAllLibraryBooks } from "../../components/library/fetchAllLibraryBooks";
 import { fuzzyRank, type FuzzyField } from "../../core/shared/fuzzySearch";
@@ -43,10 +43,14 @@ const GROUP_ORDER: ResultGroup[] = ["books", "folders", "pages", "settings", "ac
 const GROUP_LIMIT: Record<ResultGroup, number> = { books: 8, folders: 5, pages: 6, settings: 5, actions: 5 };
 const GROUP_WEIGHT: Record<ResultGroup, number> = { books: 1, folders: 0.9, pages: 1.1, settings: 0.9, actions: 0.9 };
 
-const SETTINGS_TABS: SettingsTabId[] = [
-  "general", "hotkeys", "backup", "plugins", "library", "updates", "account",
-  "friends", "appearance", "performance", "zoom", "dictionaries",
-];
+const SETTINGS_TABS: SettingsTabId[] = SETTINGS_TAB_ID_LIST;
+// Extra search terms for settings that now live inside a broader tab.
+const SETTINGS_KEYWORDS: Partial<Record<SettingsTabId, string>> = {
+  appearance: "zoom scale escala performance desempenho animations animações effects efeitos theme tema",
+  library: "folders pastas continue reading continuar lendo folder grid grade de pastas",
+  updates: "about sobre diagnostics diagnóstico logs version versão",
+  plugins: "beta conversion conversão pdf builder",
+};
 
 /**
  * Global search (Ctrl/Cmd+K): books, folders, pages, settings and actions in
@@ -117,6 +121,7 @@ export default function CommandPalette({
       group: "settings",
       title: t(`settings:tabs.${tab}.label`),
       subtitle: t(`settings:tabs.${tab}.description`),
+      keywords: SETTINGS_KEYWORDS[tab],
       Icon: Settings,
       run: () => onOpenSettings(tab),
     }));

@@ -382,6 +382,8 @@ export function AppearanceSettingsPanel() {
           </div>
         </div>
       </SettingsSection>
+      <ZoomSettingsSection />
+      <MotionSettingsSection />
     </div>
   );
 }
@@ -775,20 +777,6 @@ export function GeneralSettingsPanel() {
           </button>
         </div>
       </SettingsSection>
-      {(window.api as unknown as { openLogs?: () => Promise<unknown> } | undefined)?.openLogs && (
-        <SettingsSection
-          title={t("settings:diagnostics.title")}
-          description={t("settings:diagnostics.description")}
-        >
-          <button
-            type="button"
-            onClick={() => void (window.api as unknown as { openLogs: () => Promise<unknown> }).openLogs()}
-            className="inline-flex h-9 items-center gap-2 rounded border border-border-strong bg-surface px-3 text-sm text-foreground hover:bg-surface-muted"
-          >
-            {t("settings:diagnostics.openLogs")}
-          </button>
-        </SettingsSection>
-      )}
     </div>
   );
 }
@@ -961,6 +949,8 @@ export function LibrarySettingsPanel() {
     settings,
     setShowSubfolderBooks,
     setUnifiedLibraryView,
+    setContinueReadingEnabled,
+    setLegacyFolderGridEnabled,
   } = useAppSettings();
   const { t } = useTranslation();
 
@@ -1023,6 +1013,32 @@ export function LibrarySettingsPanel() {
           </button>
         </div>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        title={t("settings:library.sections.title")}
+        description={t("settings:library.sections.description")}
+      >
+        <ul className="space-y-2">
+          <PluginToggleRow
+            label={t("settings:plugins.continueReading.title")}
+            hint={t("settings:plugins.continueReading.description")}
+            enabled={settings.continueReadingEnabled !== false}
+            onToggle={() => setContinueReadingEnabled(settings.continueReadingEnabled === false)}
+          />
+        </ul>
+      </SettingsSection>
+      <SettingsSection
+        title={t("settings:library.deprecated.title")}
+        description={t("settings:library.deprecated.description")}
+      >
+        <ul className="space-y-2">
+          <PluginToggleRow
+            label={t("settings:plugins.folderGrid.title")}
+            hint={t("settings:plugins.folderGrid.description")}
+            enabled={settings.legacyFolderGridEnabled === true}
+            onToggle={() => setLegacyFolderGridEnabled(settings.legacyFolderGridEnabled !== true)}
+          />
+        </ul>
       </SettingsSection>
     </div>
   );
@@ -1232,6 +1248,20 @@ export function UpdatesSettingsPanel() {
           ) : null}
         </div>
       </SettingsSection>
+      {(window.api as unknown as { openLogs?: () => Promise<unknown> } | undefined)?.openLogs && (
+        <SettingsSection
+          title={t("settings:diagnostics.title")}
+          description={t("settings:diagnostics.description")}
+        >
+          <button
+            type="button"
+            onClick={() => void (window.api as unknown as { openLogs: () => Promise<unknown> }).openLogs()}
+            className="inline-flex h-9 items-center gap-2 rounded border border-border-strong bg-surface px-3 text-sm text-foreground hover:bg-surface-muted"
+          >
+            {t("settings:diagnostics.openLogs")}
+          </button>
+        </SettingsSection>
+      )}
     </div>
   );
 }
@@ -1426,7 +1456,7 @@ export function DictionarySettingsPanel() {
   );
 }
 
-export function ZoomSettingsPanel() {
+function ZoomSettingsSection() {
   const { t } = useTranslation();
   const [zoomFactor, setZoomFactorLocal] = useState(1);
 
@@ -1465,7 +1495,6 @@ export function ZoomSettingsPanel() {
   };
 
   return (
-    <div>
       <SettingsSection
         title={t("settings:zoom.title")}
         description={t("settings:zoom.description")}
@@ -1518,16 +1547,14 @@ export function ZoomSettingsPanel() {
           </p>
         </div>
       </SettingsSection>
-    </div>
   );
 }
 
-export function PerformanceSettingsPanel() {
+function MotionSettingsSection() {
   const { settings, setReducedEffects } = useAppSettings();
   const { t } = useTranslation();
 
   return (
-    <div>
       <SettingsSection
         title={t("settings:performance.title")}
         description={t("settings:performance.description")}
@@ -1558,7 +1585,6 @@ export function PerformanceSettingsPanel() {
           </button>
         </div>
       </SettingsSection>
-    </div>
   );
 }
 
@@ -1604,8 +1630,6 @@ export function PluginsSettingsPanel() {
   const {
     settings,
     setBetaConversionEnabled,
-    setFolderGridEnabled,
-    setContinueReadingEnabled,
   } = useAppSettings();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -1629,25 +1653,6 @@ export function PluginsSettingsPanel() {
             hint={t("settings:beta.features.conversion.hint")}
             enabled={settings.betaConversionEnabled}
             onToggle={toggleConversion}
-          />
-        </ul>
-      </SettingsSection>
-      <SettingsSection
-        title={t("settings:plugins.libraryFeatures")}
-        description={t("settings:plugins.libraryFeaturesDescription")}
-      >
-        <ul className="space-y-2">
-          <PluginToggleRow
-            label={t("settings:plugins.folderGrid.title")}
-            hint={t("settings:plugins.folderGrid.description")}
-            enabled={settings.folderGridEnabled !== false}
-            onToggle={() => setFolderGridEnabled(settings.folderGridEnabled === false)}
-          />
-          <PluginToggleRow
-            label={t("settings:plugins.continueReading.title")}
-            hint={t("settings:plugins.continueReading.description")}
-            enabled={settings.continueReadingEnabled !== false}
-            onToggle={() => setContinueReadingEnabled(settings.continueReadingEnabled === false)}
           />
         </ul>
       </SettingsSection>

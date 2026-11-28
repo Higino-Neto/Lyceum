@@ -22,11 +22,11 @@
     },
     "library": {
       "label": "Library",
-      "description": "How folders and books behave in the library."
+      "description": "Folders, library sections and deprecated features."
     },
     "updates": {
-      "label": "Updates",
-      "description": "Search, download and install new versions of Lyceum."
+      "label": "About & updates",
+      "description": "New versions of Lyceum and diagnostic logs."
     },
     "account": {
       "label": "Account",
@@ -38,23 +38,15 @@
     },
     "appearance": {
       "label": "Appearance",
-      "description": "Theme and accent color of the interface."
-    },
-    "performance": {
-      "label": "Performance",
-      "description": "Reduce visual effects on slower computers."
-    },
-    "zoom": {
-      "label": "Zoom",
-      "description": "Interface zoom level."
+      "description": "Theme, accent color, interface zoom and animations."
     },
     "dictionaries": {
       "label": "Dictionaries",
-      "description": "Offline packages for reading."
+      "description": "Offline dictionary packages for the reader."
     },
     "plugins": {
-      "label": "Plugins",
-      "description": "Enable or disable optional features and experimental modules."
+      "label": "Beta features",
+      "description": "Experimental routes and modules you can turn on or off."
     }
   },
   "language": {
@@ -148,6 +140,14 @@
       "title": "Unified view",
       "description": "Regular folders appear in the library grid. Collections and merged books appear as book cards and follow the same filters.",
       "toggleLabel": "Toggle unified view"
+    },
+    "sections": {
+      "title": "Library sections",
+      "description": "Choose what appears above your books."
+    },
+    "deprecated": {
+      "title": "Deprecated",
+      "description": "Old interface elements that will be removed in a future version. Off by default."
     }
   },
   "updates": {
@@ -323,8 +323,8 @@
     "libraryFeatures": "Library features",
     "libraryFeaturesDescription": "Toggle library UI elements.",
     "folderGrid": {
-      "title": "Folder grid",
-      "description": "Show the folder grid at the top of the library.",
+      "title": "Folder grid and folder bar",
+      "description": "The old folder grid plus the \"New folder\" and \"Add book\" bar at the top of the library. Both actions are also in the folder tree.",
       "toggleLabel": "Toggle folder grid"
     },
     "continueReading": {
@@ -337,5 +337,10 @@
     "title": "Diagnostics",
     "description": "Lyceum errors and warnings are written to a log file. Open the folder to attach the log when reporting a problem.",
     "openLogs": "Open logs"
+  },
+  "groups": {
+    "options": "Options",
+    "account": "Account",
+    "system": "App"
   }
 }

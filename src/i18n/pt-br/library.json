@@ -13,6 +13,7 @@
     "newFolderName": "Nome da pasta",
     "empty": "Nenhuma pasta na biblioteca",
     "upOneLevel": "Subir pasta",
+    "path": "Caminho da pasta",
     "moveUp": "Mover para cima",
     "deleteDialog": {
       "title": "Excluir pasta",

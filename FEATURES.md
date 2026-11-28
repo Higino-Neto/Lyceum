@@ -209,7 +209,7 @@ O book table que tem no /register é o mesmo que tem no dashboard, então a úni
 
 - [x] Adicione a leitura .lyceum para outros formatos também, além de apenas EPUB e TXT.
 
-- [ ] Eu quero que você coloque essas configurações aqui como padrão para a conversão de um PDF:
+- [x] Eu quero que você coloque essas configurações aqui como padrão para a conversão de um PDF:
 Top margin
 20
 mm
@@ -254,7 +254,11 @@ Large print
 14 pt type with airy spacing for easier reading.
 A4 · 14pt
 
-- [ ] Eu quero deixar tudo relacionado ao Foldergrid como uma opção beta prestes a ser removida, tnanto ela quanto essa barra superior para adicionar nova pasta ou novo livro. Essas opções já nem fazem sentido estarem ali mais. Eu quero remover tudo isso para deixar essa parte da tela mais clean, até sem essas barras de divisão estranhas e esse espaçamento exagerado. De tudo ali, a única coisa que eu quero que permaneça, talvez movido para outra posição, ou ocupando menos espaço, é o folder path, pq ele é útil para o usuário. Mas de resto, eu não gosto dessa parte da UI e acho que ela pode ser eliminada, ou ao menos posta para ser eliminada no futuro e não mostrada mais na tela, e resolvendo esses problemas de barras inúteis e espaçamento exagerado, para deixar essa parte mais limpa e hierarquicamente bonita. Suma com tudo isso para simplificar a leitura e deixe isso apenas como uma opção nas configurações que vem desabilitada por padrão. E olhe para outras opções nas configurações que podem sem querer abrir essa funcionalidade de novo.
+- [x] Eu quero deixar tudo relacionado ao Foldergrid como uma opção beta prestes a ser removida, tnanto ela quanto essa barra superior para adicionar nova pasta ou novo livro. Essas opções já nem fazem sentido estarem ali mais. Eu quero remover tudo isso para deixar essa parte da tela mais clean, até sem essas barras de divisão estranhas e esse espaçamento exagerado. De tudo ali, a única coisa que eu quero que permaneça, talvez movido para outra posição, ou ocupando menos espaço, é o folder path, pq ele é útil para o usuário. Mas de resto, eu não gosto dessa parte da UI e acho que ela pode ser eliminada, ou ao menos posta para ser eliminada no futuro e não mostrada mais na tela, e resolvendo esses problemas de barras inúteis e espaçamento exagerado, para deixar essa parte mais limpa e hierarquicamente bonita. Suma com tudo isso para simplificar a leitura e deixe isso apenas como uma opção nas configurações que vem desabilitada por padrão. E olhe para outras opções nas configurações que podem sem querer abrir essa funcionalidade de novo.
 
-- [ ] Nas configs do aplicativo, eu quero que você reorganize melhor ela. Agrupe funções parecidas nos mesmos locais, pense melhor no que deve ir para cada lugar (Por exemplo, não faz sentido ter uma aba inteira só para um scroll de zoom e dentre outros). Utilize a organização de grandes aplicativos, como obsidian para se basear. Caso tenha sugestões de funcionalidades novas para a biblioteca, eu ficaria grato em saber.
+- [x] Nas configs do aplicativo, eu quero que você reorganize melhor ela. Agrupe funções parecidas nos mesmos locais, pense melhor no que deve ir para cada lugar (Por exemplo, não faz sentido ter uma aba inteira só para um scroll de zoom e dentre outros). Utilize a organização de grandes aplicativos, como obsidian para se basear. Caso tenha sugestões de funcionalidades novas para a biblioteca, eu ficaria grato em saber.
+
+- [x] No PDF Builder, ao mandar um livro de 1000 páginas, ele travou completamente. Esse sistema deveria ser mais inteligente para renderizar o que importa e robusto para suportar mais do que atualmente.
+
+- [x] No PDF Builder, deveria ter uma opção na hora de selecionar o arquivo para pegar apenas os exercícios do livro. (No caso, ele usa como base um livro didático normal).
 

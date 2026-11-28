@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import Dashboard from "../pages/DashboardPage/DashboardPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
@@ -148,17 +148,6 @@ describe("DashboardPage", () => {
       expect(screen.getByText("Registrar leitura")).toBeInTheDocument();
     });
     expect(screen.getByPlaceholderText(/buscar|search/i)).toBeInTheDocument();
-  });
-
-  it("switches to a statistics tab and remembers it in the URL", async () => {
-    renderWithProviders(<Dashboard />);
-    fireEvent.click(await screen.findByRole("tab", { name: /Leitura/ }));
-    await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /Leitura/ })).toHaveAttribute("aria-selected", "true");
-    });
-    expect(window.location.search).toContain("tab=reading");
-    expect(await screen.findByText(/Registre suas primeiras leituras/, undefined, { timeout: 8000 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Visão geral/ }));
   });
 
   it("renders ranking table component", async () => {

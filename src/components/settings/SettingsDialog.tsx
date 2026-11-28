@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { BookOpen, DatabaseBackup, Download, Gauge, Keyboard, Library, Palette, Plug, SlidersHorizontal, UserCircle, Users, X, ZoomIn } from "lucide-react";
+import { BookOpen, DatabaseBackup, Download, Keyboard, Library, Palette, Plug, SlidersHorizontal, UserCircle, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePendingFriendRequestCount } from "../../hooks/useFriends";
@@ -12,25 +12,17 @@ import {
   DictionarySettingsPanel,
   GeneralSettingsPanel,
   LibrarySettingsPanel,
-  PerformanceSettingsPanel,
   BackupSettingsPanel,
   HotkeysSettingsPanel,
   UpdatesSettingsPanel,
-  ZoomSettingsPanel,
   PluginsSettingsPanel,
 } from "./SettingsPanels";
 import AnimatedModal from "../ui/AnimatedModal";
 import Select from "../ui/Select";
 import { useTranslation } from "../../i18n";
-import { SETTINGS_TAB_ID_LIST, type SettingsTabId } from "./settingsTabs";
+import { resolveSettingsTabId, SETTINGS_GROUPS, SETTINGS_TAB_ID_LIST, type SettingsTabId } from "./settingsTabs";
 
 export type { SettingsTabId };
-
-const SETTINGS_TAB_IDS = new Set<SettingsTabId>(SETTINGS_TAB_ID_LIST);
-
-function isSettingsTabId(value: unknown): value is SettingsTabId {
-  return typeof value === "string" && SETTINGS_TAB_IDS.has(value as SettingsTabId);
-}
 
 interface SettingsTab {
   id: SettingsTabId;
@@ -61,7 +53,7 @@ export default function SettingsDialog({
     "general",
   );
   const [activeTab, setActiveTabState] = useState<SettingsTabId>(() =>
-    isSettingsTabId(initialTab) ? initialTab : storedActiveTab,
+    resolveSettingsTabId(initialTab) ?? resolveSettingsTabId(storedActiveTab) ?? "general",
   );
   const { data: pendingFriendRequests = 0 } =
     usePendingFriendRequestCount(isOpen);
@@ -74,7 +66,7 @@ export default function SettingsDialog({
   useEffect(() => {
     if (!isOpen) return;
 
-    const nextTab = isSettingsTabId(initialTab) ? initialTab : storedActiveTab;
+    const nextTab = resolveSettingsTabId(initialTab) ?? resolveSettingsTabId(storedActiveTab) ?? "general";
     setActiveTabState(nextTab);
     setStoredActiveTab(nextTab);
 
@@ -89,7 +81,7 @@ export default function SettingsDialog({
   }, [initialTab, isOpen, onClose, setStoredActiveTab]);
 
   const tabs = useMemo<SettingsTab[]>(
-    () => [
+    () => ([
       {
         id: "general",
         icon: SlidersHorizontal,
@@ -137,21 +129,11 @@ export default function SettingsDialog({
         panel: <AppearanceSettingsPanel />,
       },
       {
-        id: "performance",
-        icon: Gauge,
-        panel: <PerformanceSettingsPanel />,
-      },
-      {
-        id: "zoom",
-        icon: ZoomIn,
-        panel: <ZoomSettingsPanel />,
-      },
-      {
         id: "dictionaries",
         icon: BookOpen,
         panel: <DictionarySettingsPanel />,
       },
-    ],
+    ] satisfies SettingsTab[]).sort((a, b) => SETTINGS_TAB_ID_LIST.indexOf(a.id) - SETTINGS_TAB_ID_LIST.indexOf(b.id)),
     [initialFriendId, onClose, pendingFriendRequests],
   );
 
@@ -169,7 +151,7 @@ export default function SettingsDialog({
       backdropClassName="z-[90] px-4 py-6"
       className="flex h-[min(760px,calc(100vh-48px))] w-full max-w-5xl overflow-hidden rounded border border-border-strong bg-surface text-foreground shadow-2xl shadow-shadow"
     >
-        <aside className="hidden w-60 shrink-0 border-r border-border bg-background/80 p-3 sm:block">
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-background/80 p-3 sm:flex">
           <div className="mb-4 flex h-10 items-center gap-2 px-2">
             <SlidersHorizontal size={18} className="text-foreground-muted" />
             <h2 className="text-base font-semibold">
@@ -177,31 +159,43 @@ export default function SettingsDialog({
             </h2>
           </div>
 
-          <nav className="space-y-1">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
+          <nav className="space-y-4 overflow-y-auto">
+            {SETTINGS_GROUPS.map((group) => (
+              <div key={group.id}>
+                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
+                  {t(`settings:groups.${group.id}`)}
+                </p>
+                <div className="space-y-0.5">
+                  {group.tabs.map((tabId) => {
+                    const tab = tabs.find((candidate) => candidate.id === tabId);
+                    if (!tab) return null;
+                    const Icon = tab.icon;
+                    const isActive = activeTab === tab.id;
 
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition ${
-                    isActive
-                      ? "bg-surface-muted text-foreground"
-                      : "text-foreground-muted hover:bg-surface hover:text-foreground"
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span>{tabLabel(tab)}</span>
-                  {tab.badgeCount ? (
-                    <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-                      {tab.badgeCount}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`flex w-full items-center gap-3 rounded px-3 py-1.5 text-left text-sm transition ${
+                          isActive
+                            ? "bg-surface-muted text-foreground"
+                            : "text-foreground-muted hover:bg-surface hover:text-foreground"
+                        }`}
+                      >
+                        <Icon size={16} />
+                        <span>{tabLabel(tab)}</span>
+                        {tab.badgeCount ? (
+                          <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                            {tab.badgeCount}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </aside>
 

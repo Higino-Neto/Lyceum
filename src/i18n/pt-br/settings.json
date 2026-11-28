@@ -22,11 +22,11 @@
     },
     "library": {
       "label": "Biblioteca",
-      "description": "Comportamento de pastas e livros na biblioteca."
+      "description": "Pastas, seções da biblioteca e recursos descontinuados."
     },
     "updates": {
-      "label": "Atualizações",
-      "description": "Busque, baixe e instale novas versões do Lyceum."
+      "label": "Sobre e atualizações",
+      "description": "Novas versões do Lyceum e logs de diagnóstico."
     },
     "account": {
       "label": "Conta",
@@ -38,23 +38,15 @@
     },
     "appearance": {
       "label": "Aparência",
-      "description": "Tema e cor de destaque da interface."
-    },
-    "performance": {
-      "label": "Desempenho",
-      "description": "Reduza efeitos visuais para computadores mais fracos."
-    },
-    "zoom": {
-      "label": "Zoom",
-      "description": "Ajuste de zoom da interface."
+      "description": "Tema, cor de destaque, zoom da interface e animações."
     },
     "dictionaries": {
       "label": "Dicionários",
-      "description": "Pacotes offline para leitura."
+      "description": "Pacotes de dicionário offline para o leitor."
     },
     "plugins": {
-      "label": "Plugins",
-      "description": "Ative ou desative recursos opcionais e módulos experimentais."
+      "label": "Recursos beta",
+      "description": "Rotas e módulos experimentais que você pode ligar ou desligar."
     }
   },
   "language": {
@@ -148,6 +140,14 @@
       "title": "Exibição unificada",
       "description": "Pastas comuns aparecem no grid da biblioteca. Coleções e livros mesclados aparecem como cards de livro e seguem os mesmos filtros.",
       "toggleLabel": "Alternar exibição unificada"
+    },
+    "sections": {
+      "title": "Seções da biblioteca",
+      "description": "Escolha o que aparece acima dos seus livros."
+    },
+    "deprecated": {
+      "title": "Descontinuado",
+      "description": "Elementos antigos da interface que serão removidos em uma versão futura. Desligados por padrão."
     }
   },
   "updates": {
@@ -323,8 +323,8 @@
     "libraryFeatures": "Recursos da biblioteca",
     "libraryFeaturesDescription": "Ative ou desative elementos da interface da biblioteca.",
     "folderGrid": {
-      "title": "Grade de pastas",
-      "description": "Mostrar a grade de pastas no topo da biblioteca.",
+      "title": "Grade e barra de pastas",
+      "description": "A antiga grade de pastas e a barra \"Nova pasta\" / \"Adicionar livro\" no topo da biblioteca. As duas ações também estão na árvore de pastas.",
       "toggleLabel": "Alternar grade de pastas"
     },
     "continueReading": {
@@ -337,5 +337,10 @@
     "title": "Diagnóstico",
     "description": "Erros e avisos do Lyceum ficam registrados num arquivo de log. Abra a pasta para enviar o log ao relatar um problema.",
     "openLogs": "Abrir logs"
+  },
+  "groups": {
+    "options": "Opções",
+    "account": "Conta",
+    "system": "Aplicativo"
   }
 }
