@@ -15,6 +15,7 @@ import {
   CMD_SET_CHAPTERS_STATE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
+  CMD_SET_CHROME,
   CMD_SET_THEME,
   EVT_DOCUMENT_READY,
   EVT_CREATE_CONCEPT,
@@ -50,6 +51,8 @@ interface PdfJsViewerProps {
   showChapters?: boolean;
   onToggleChapters?: () => void;
   onCloseChapters?: () => void;
+  /** Reader focus mode: hide the viewer toolbar and side panels. */
+  chromeless?: boolean;
 }
 
 const SAVE_NOW_INTERVAL_MS = 15000;
@@ -73,6 +76,7 @@ export default function PdfJsViewer({
   showChapters = false,
   onToggleChapters,
   onCloseChapters,
+  chromeless = false,
 }: PdfJsViewerProps) {
   const { t } = useTranslation();
   const { effectiveTheme, settings } = useAppSettings();
@@ -150,6 +154,10 @@ export default function PdfJsViewer({
     pickBusyExercises: t("pdf:bookEdge.pickBusyExercises"),
     pickedLabel: t("pdf:bookEdge.pickedLabel"),
   }), [t]);
+
+  const syncViewerChrome = useCallback(() => {
+    postToViewer(CMD_SET_CHROME, { hidden: chromeless });
+  }, [chromeless, postToViewer]);
 
   const syncViewerTheme = useCallback(() => {
     postToViewer(CMD_SET_THEME, viewerTheme);
@@ -281,12 +289,14 @@ export default function PdfJsViewer({
         restoreCompletedRef.current = true;
       } else if (data.type === "lyceum-pdfjs:ready") {
         syncViewerTheme();
+        syncViewerChrome();
         syncBookEdgeStrings();
         syncPickState();
         syncChapterButtonState();
         syncAnnotationButtonState();
       } else if (data.type === EVT_DOCUMENT_READY) {
         syncViewerTheme();
+        syncViewerChrome();
         syncBookEdgeStrings();
         syncPickState();
         setDocumentReady(true);
@@ -301,11 +311,15 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, onToggleChapters, onTotalBookPages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncPickState, syncViewerTheme]);
+  }, [exportPages, onToggleChapters, onTotalBookPages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncPickState, syncViewerChrome, syncViewerTheme]);
 
   useEffect(() => {
     syncViewerTheme();
   }, [syncViewerTheme]);
+
+  useEffect(() => {
+    syncViewerChrome();
+  }, [syncViewerChrome]);
 
   useEffect(() => {
     syncBookEdgeStrings();
@@ -444,7 +458,7 @@ export default function PdfJsViewer({
   return (
     <div className="relative flex h-full w-full bg-background">
       <AnimatePresence initial={false}>
-        {showChapters && (
+        {showChapters && !chromeless && (
           <motion.div
             key="pdf-chapters"
             className="h-full flex-shrink-0 overflow-hidden"
@@ -489,7 +503,7 @@ export default function PdfJsViewer({
       </div>
 
       <AnimatePresence initial={false}>
-        {showAnnotations && (
+        {showAnnotations && !chromeless && (
           <motion.div
             key="pdf-annotations"
             className="h-full flex-shrink-0 overflow-hidden"

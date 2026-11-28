@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import useReadingSession from "./hooks/useReadingSession";
-import ReadingSessionCompletedModal from "./components/ReadingSessionCompletedModal";
-import PdfViewer from "./components/pdf-reader/Viewer";
 import {
-  normalizePdfRenderer,
-  type PdfRenderer,
-} from "./components/pdf-reader/pdfRenderer";
-import EpubViewer from "./components/epub-reader/Viewer";
-import LyceumLearningViewer from "./components/lyceum-reader/Viewer";
-import { TabProvider, useTabContext } from "../../contexts/TabContext";
-import TabBar from "../../components/tabs/TabBar";
-import { FileType } from "../../types/DocumentTab";
+  closestCenter,
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { softFadeUp, springFast, subtleScale } from "../../utils/motionPresets";
+import toast from "react-hot-toast";
+import { ExternalLink, Save } from "lucide-react";
+import useReadingSession from "./hooks/useReadingSession";
+import { useReaderFocusMode } from "./hooks/useReaderFocusMode";
+import { useReaderShortcuts } from "./hooks/useReaderShortcuts";
+import ReadingSessionCompletedModal from "./components/ReadingSessionCompletedModal";
+import type { PdfRenderer } from "./components/pdf-reader/pdfRenderer";
+import { TabProvider, useTabContext } from "../../contexts/TabContext";
+import TabStrip, { TabDragPreview } from "./components/browser/TabStrip";
+import BrowserToolbar, { ToolbarButton } from "./components/browser/BrowserToolbar";
+import ReaderStage from "./components/browser/ReaderStage";
+import type { OmniboxHandle } from "./components/browser/Omnibox";
+import type { PaneSession } from "./components/browser/ReaderPane";
+import { resolveDropTarget, type DropTarget, type Point } from "../../features/reader-tabs/model/dropZones";
+import { bookLocation } from "../../features/reader-tabs/model/locations";
+import { getCachedArticle } from "../../features/reader-tabs/web/webArticle";
+import type { FileType } from "../../types/DocumentTab";
+import { springFast } from "../../utils/motionPresets";
 import { useTranslation } from "react-i18next";
 
 export interface ReadingLaunchState {
@@ -30,14 +46,6 @@ export interface ReadingLaunchState {
 
 const processedNavigationIds = new Set<string>();
 
-function isFocusModeActive(): boolean {
-  try {
-    return localStorage.getItem("lyceum-focus-mode") === "true";
-  } catch {
-    return false;
-  }
-}
-
 function inferFileType(fileName?: string, fileType?: FileType): FileType {
   if (fileType) {
     return fileType;
@@ -48,175 +56,37 @@ function inferFileType(fileName?: string, fileType?: FileType): FileType {
   return extension === "epub" ? "epub" : "pdf";
 }
 
-function ReadingContent() {
+/** Toolbar actions of an article tab: save it to the library or open it outside. */
+function WebTabActions({ url }: { url: string }) {
   const { t } = useTranslation();
+  const [saving, setSaving] = useState(false);
 
-  const reduceMotion = useReducedMotion();
-  const session = useReadingSession();
-  const { activeTab } = useTabContext();
-  const [activeType, setActiveType] = useState<FileType | null>(null);
-  const [isFocusMode, setIsFocusMode] = useState(false);
-  const [totalBookPages, setTotalBookPages] = useState(0);
-
-  useEffect(() => {
-    const checkFocusMode = () => {
-      const focusMode = isFocusModeActive();
-      setIsFocusMode(focusMode && activeType === "epub");
-    };
-
-    checkFocusMode();
-    const interval = setInterval(checkFocusMode, 500);
-    return () => clearInterval(interval);
-  }, [activeType]);
-
-
-  useEffect(() => {
-    setActiveType(activeTab?.fileType ?? null);
-  }, [activeTab]);
-
-  useEffect(() => {
-    setTotalBookPages(0);
-  }, [activeTab?.fileHash]);
-
-  const renderViewer = () => {
-    if (!activeTab) {
-      return null;
+  const save = async () => {
+    const article = getCachedArticle(url);
+    if (!article || !window.api?.webSaveArticle) return;
+    setSaving(true);
+    try {
+      const result = await window.api.webSaveArticle({
+        title: article.title,
+        byline: article.byline,
+        url: article.url,
+        contentHtml: article.contentHtml,
+      });
+      if (result.success) toast.success(t("tabs:web.saved"));
+      else toast.error(t("tabs:web.saveFailed"));
+    } finally {
+      setSaving(false);
     }
-
-    if (activeTab.loadError) {
-      return (
-        <div className="flex h-full items-center justify-center px-6 text-center text-foreground-muted">
-          <div className="space-y-2">
-            <p className="text-base text-foreground">{t("reading:tabs.reopenFailed")}</p>
-            <p className="text-sm text-foreground-subtle">{activeTab.loadError}</p>
-          </div>
-        </div>
-      );
-    }
-
-    if (activeTab.isLoading || (activeTab.fileType === "epub" && !activeTab.buffer)) {
-      return (
-        <div className="flex h-full items-center justify-center text-foreground-subtle">
-          Carregando {activeTab.fileType.toUpperCase()}...
-        </div>
-      );
-    }
-
-    if (activeTab.fileType === "lyceum") {
-      return (
-        <LyceumLearningViewer
-          key={activeTab.id}
-          fileHash={activeTab.fileHash}
-          fileName={activeTab.fileName}
-          filePath={activeTab.filePath}
-        />
-      );
-    }
-
-    if (activeTab.fileType === "epub") {
-      return (
-        <EpubViewer
-          epubData={activeTab.buffer}
-          fileHash={activeTab.fileHash}
-          fileName={activeTab.fileName}
-        />
-      );
-    }
-
-    return (
-      <PdfViewer
-        fileHash={activeTab.fileHash}
-        fileName={activeTab.fileName}
-        filePath={activeTab.filePath}
-        hasSessionStarted={session.sessionStart}
-        hasSessionFinished={session.sessionFinish}
-        onReadingInfo={session.handleReadingInfo}
-        onTotalBookPages={setTotalBookPages}
-      />
-    );
   };
 
-  const hasOpenTab = Boolean(activeTab);
   return (
     <>
-      {session.showModal && (
-        <ReadingSessionCompletedModal
-          session={session.session}
-          totalBookPages={totalBookPages}
-          onReset={session.handleReset}
-          onClose={() => session.setShowModal(false)}
-          onSubmit={session.handleSubmit}
-        />
-      )}
-
-      <motion.div
-        className="h-full bg-background text-foreground"
-        initial={reduceMotion ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: reduceMotion ? 0 : 0.16 }}
-      >
-        <div className="flex h-full flex-col p-2">
-          <AnimatePresence initial={false}>
-          {!isFocusMode && (
-            <motion.header
-              className="flex items-center justify-between"
-              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-              transition={springFast}
-            >
-              {/* <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2 pl-6">
-                  <BookOpenText size={32} className="text-foreground" />
-                </div>
-              </div> */}
-
-              {/* <div className="flex items-center gap-2">
-                {activeTab && !activeTab.isLoading && (activeTab.fileType === "pdf" || activeTab.buffer) && (
-                  <ReadingSessionTimer
-                    fileName={activeTab?.fileName || ""}
-                    onSessionStart={session.handleSessionStart}
-                    onSessionData={session.handleSessionData}
-                    onSessionFinish={session.handleTimerDone}
-                    onTimerDone={session.handleTimerDone}
-                  />
-                )}
-              </div> */}
-            </motion.header>
-          )}
-          </AnimatePresence>
-
-          {hasOpenTab ? (
-            <motion.section
-              className="flex-1 min-h-0 overflow-hidden rounded-sm border border-border bg-surface shadow-xl"
-              layout
-              variants={reduceMotion ? undefined : subtleScale}
-              initial={reduceMotion ? false : "hidden"}
-              animate="visible"
-              transition={reduceMotion ? { duration: 0 } : springFast}
-            >
-              {renderViewer()}
-            </motion.section>
-          ) : (
-            <motion.section
-              className="overflow-hidden rounded-sm border border-border bg-surface shadow-xl"
-              variants={reduceMotion ? undefined : softFadeUp}
-              initial={reduceMotion ? false : "hidden"}
-              animate="visible"
-              transition={reduceMotion ? { duration: 0 } : springFast}
-            >
-              <motion.div
-                className="p-4 text-sm text-foreground-subtle"
-                initial={reduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: reduceMotion ? 0 : 0.08 }}
-              >
-                {t("reading:empty.openFile")}
-              </motion.div>
-            </motion.section>
-          )}
-        </div>
-      </motion.div>
+      <ToolbarButton label={t("tabs:toolbar.saveToLibrary")} disabled={saving} onClick={() => void save()}>
+        <Save size={16} />
+      </ToolbarButton>
+      <ToolbarButton label={t("tabs:toolbar.openInBrowser")} onClick={() => void window.api?.webOpenExternal(url)}>
+        <ExternalLink size={16} />
+      </ToolbarButton>
     </>
   );
 }
@@ -229,6 +99,11 @@ interface ReadingWorkspaceProps {
   className?: string;
 }
 
+/**
+ * The reading "browser": tab strip, toolbar with omnibox, and the reading
+ * stage (single pane or split). Dragging a tab onto the stage splits or
+ * focuses it; dragging it out of the window opens a reading window.
+ */
 export function ReadingWorkspace({
   incomingTab = null,
   onIncomingTabConsumed,
@@ -239,36 +114,57 @@ export function ReadingWorkspace({
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const {
+    scope,
     tabs,
+    activeTab,
     activeTabId,
-    addTab,
+    openLocation,
+    openNewTab,
     openReadableFile,
     removeTab,
     setActiveTab,
+    reorderTabs,
+    dropTab,
+    detachTab,
+    goBack,
+    goForward,
+    toggleSplit,
+    getTabById,
   } = useTabContext();
+  const session = useReadingSession();
+  const [totalBookPages, setTotalBookPages] = useState(0);
+  const canFocus = scope !== "preview";
+  const canDetach = scope !== "preview" && Boolean(window.api?.openInNewWindow);
+  const { focusMode, peek, setPeek, toggleFocusMode, exitFocusMode } = useReaderFocusMode(canFocus);
+  const omniboxRef = useRef<OmniboxHandle | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const hadTabsRef = useRef(false);
 
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const dragOriginRef = useRef<Point | null>(null);
+  const dropTargetRef = useRef<DropTarget | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
   useEffect(() => {
-    if (tabs.length > 0) {
-      hadTabsRef.current = true;
-    } else if (hadTabsRef.current) {
-      onEmptyTabs?.();
-    }
-  }, [onEmptyTabs, tabs.length]);
+    setTotalBookPages(0);
+  }, [activeTab?.fileHash]);
 
   const handleOpenFile = useCallback(async () => {
     const result = await openReadableFile();
     if (!result) {
       return;
     }
+    const current = getTabById(activeTabId ?? "");
+    const reuseBlankTab = current?.kind === "newtab" && current.back.length === 0;
+    openLocation(
+      bookLocation(result.fileHash, result.fileName, result.fileType, { source: "local", filePath: result.filePath }),
+      { disposition: reuseBlankTab ? "current" : "new", buffer: result.buffer },
+    );
+  }, [activeTabId, getTabById, openLocation, openReadableFile]);
 
-    addTab(result.fileHash, result.fileName, result.fileType, {
-      source: "local",
-      filePath: result.filePath,
-      buffer: result.buffer,
-    });
-  }, [addTab, openReadableFile]);
-
+  // Opening a book from elsewhere in the app (library, dashboard, OS).
   useEffect(() => {
     if (!incomingTab?.fileHash) {
       return;
@@ -283,185 +179,230 @@ export function ReadingWorkspace({
       processedNavigationIds.add(incomingTab.navigationId);
     }
 
-    addTab(
-      incomingTab.fileHash,
-      incomingTab.fileName || t("reading:unnamedBook"),
-      inferFileType(incomingTab.fileName, incomingTab.fileType),
-      {
-        buffer: incomingTab.fileBuffer,
-        filePath: incomingTab.filePath,
-        source: incomingTab.source || "local",
-        libraryDocumentId: incomingTab.libraryDocumentId,
-        pdfRenderer: incomingTab.pdfRenderer,
-      }
+    const current = getTabById(activeTabId ?? "");
+    const reuseBlankTab = current?.kind === "newtab" && current.back.length === 0;
+    openLocation(
+      bookLocation(
+        incomingTab.fileHash,
+        incomingTab.fileName || t("reading:unnamedBook"),
+        inferFileType(incomingTab.fileName, incomingTab.fileType),
+        {
+          filePath: incomingTab.filePath,
+          source: incomingTab.source || "local",
+          libraryDocumentId: incomingTab.libraryDocumentId,
+          pdfRenderer: incomingTab.pdfRenderer,
+        },
+      ),
+      { disposition: reuseBlankTab ? "current" : "new", buffer: incomingTab.fileBuffer },
     );
     onIncomingTabConsumed?.();
-  }, [addTab, incomingTab, onIncomingTabConsumed, t]);
+    // Only react to a new launch request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingTab]);
 
-  const activateTabByOffset = useCallback((offset: number) => {
-    if (tabs.length === 0) {
-      return;
-    }
-
-    const currentIndex = Math.max(
-      tabs.findIndex((tab) => tab.id === activeTabId),
-      0,
-    );
-    const nextIndex = (currentIndex + offset + tabs.length) % tabs.length;
-    setActiveTab(tabs[nextIndex].id);
-  }, [activeTabId, setActiveTab, tabs]);
-
-  const activateTabByNumber = useCallback((key: string) => {
-    if (tabs.length === 0) {
-      return;
-    }
-
-    const targetIndex = key === "9"
-      ? tabs.length - 1
-      : Number.parseInt(key, 10) - 1;
-    const targetTab = tabs[targetIndex];
-
-    if (targetTab) {
-      setActiveTab(targetTab.id);
-    }
-  }, [setActiveTab, tabs]);
-
-  const handleReadingShortcut = useCallback((key: string, shift = false) => {
-    const normalizedKey = key.toLowerCase();
-
-    if (normalizedKey === "w") {
-      if (activeTabId) {
-        removeTab(activeTabId);
-      }
-      return;
-    }
-
-    if (normalizedKey === "t") {
-      void handleOpenFile();
-      return;
-    }
-
-    if (normalizedKey === "tab") {
-      activateTabByOffset(shift ? -1 : 1);
-      return;
-    }
-
-    if (normalizedKey === "pageup") {
-      activateTabByOffset(-1);
-      return;
-    }
-
-    if (normalizedKey === "pagedown") {
-      activateTabByOffset(1);
-      return;
-    }
-
-    if (/^[1-9]$/.test(normalizedKey)) {
-      activateTabByNumber(normalizedKey);
-    }
-  }, [
-    activeTabId,
-    activateTabByNumber,
-    activateTabByOffset,
-    handleOpenFile,
-    removeTab,
-  ]);
-
+  // Like a browser window: the main workspace always keeps a tab (a new tab
+  // page when everything is closed); other scopes report that they emptied.
   useEffect(() => {
-    if (!enableShortcuts) {
+    if (tabs.length > 0) {
+      hadTabsRef.current = true;
       return;
     }
+    if (incomingTab?.fileHash) return;
+    if (hadTabsRef.current && scope !== "main") {
+      onEmptyTabs?.();
+    } else if (scope !== "preview") {
+      openNewTab();
+    }
+  }, [incomingTab?.fileHash, onEmptyTabs, openNewTab, scope, tabs.length]);
 
-    const handledKeys = new Set(["w", "t", "tab", "pageup", "pagedown"]);
-    const unsubscribe = window.api?.onReadingShortcut?.(
-      (data: { key: string; shift?: boolean }) => {
-        handleReadingShortcut(data.key, data.shift);
-      },
-    );
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((!event.ctrlKey && !event.metaKey) || event.altKey) {
-        return;
-      }
-
-      const key = event.key.toLowerCase();
-      const isHandledShortcut = handledKeys.has(key) || /^[1-9]$/.test(key);
-
-      if (!isHandledShortcut) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      handleReadingShortcut(key, event.shiftKey);
+  // Clicking inside a reader iframe does not reach React; the window blur
+  // that follows tells us which pane took focus.
+  useEffect(() => {
+    const onBlur = () => {
+      window.requestAnimationFrame(() => {
+        const element = document.activeElement;
+        if (!(element instanceof HTMLIFrameElement)) return;
+        const paneId = element.closest("[data-reader-pane]")?.getAttribute("data-reader-pane");
+        if (paneId && paneId !== activeTabId) setActiveTab(paneId);
+      });
     };
+    window.addEventListener("blur", onBlur);
+    return () => window.removeEventListener("blur", onBlur);
+  }, [activeTabId, setActiveTab]);
 
-    window.addEventListener("keydown", handleKeyDown, true);
+  const focusOmnibox = useCallback(() => {
+    if (focusMode) setPeek(true);
+    window.requestAnimationFrame(() => omniboxRef.current?.focus());
+  }, [focusMode, setPeek]);
 
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown, true);
-      unsubscribe?.();
-    };
-  }, [enableShortcuts, handleReadingShortcut]);
+  useReaderShortcuts(enableShortcuts, {
+    closeTab: () => activeTabId && removeTab(activeTabId),
+    newTab: () => openNewTab(),
+    openFile: () => void handleOpenFile(),
+    focusOmnibox,
+    toggleSplit,
+    cycleTab: (offset) => {
+      if (tabs.length === 0) return;
+      const index = Math.max(tabs.findIndex((tab) => tab.id === activeTabId), 0);
+      setActiveTab(tabs[(index + offset + tabs.length) % tabs.length].id);
+    },
+    activateTabNumber: (key) => {
+      const target = key === "9" ? tabs[tabs.length - 1] : tabs[Number.parseInt(key, 10) - 1];
+      if (target) setActiveTab(target.id);
+    },
+    back: () => activeTabId && goBack(activeTabId),
+    forward: () => activeTabId && goForward(activeTabId),
+    toggleFocus: toggleFocusMode,
+    escape: () => {
+      if (!focusMode) return false;
+      exitFocusMode();
+      return true;
+    },
+  });
+
+  const paneSession = useMemo<PaneSession>(() => ({
+    hasSessionStarted: session.sessionStart,
+    hasSessionFinished: session.sessionFinish,
+    onReadingInfo: session.handleReadingInfo,
+    onTotalBookPages: setTotalBookPages,
+  }), [session.handleReadingInfo, session.sessionFinish, session.sessionStart]);
+
+  const pointerFrom = (event: DragMoveEvent | DragEndEvent): Point | null => {
+    const origin = dragOriginRef.current;
+    return origin ? { x: origin.x + event.delta.x, y: origin.y + event.delta.y } : null;
+  };
+
+  const updateDropTarget = (pointer: Point | null) => {
+    const box = (element: HTMLElement | null) => element?.getBoundingClientRect() ?? null;
+    const next = pointer
+      ? resolveDropTarget(pointer, { strip: box(stripRef.current), stage: box(stageRef.current), viewport: { width: window.innerWidth, height: window.innerHeight } })
+      : null;
+    dropTargetRef.current = next;
+    setDropTarget((current) => (current === next ? current : next));
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const activator = event.activatorEvent as PointerEvent | MouseEvent | null;
+    dragOriginRef.current = activator && "clientX" in activator ? { x: activator.clientX, y: activator.clientY } : null;
+    setDraggingId(String(event.active.id));
+    dropTargetRef.current = "strip";
+    setDropTarget("strip");
+  };
+
+  const resetDrag = () => {
+    setDraggingId(null);
+    setDropTarget(null);
+    dropTargetRef.current = null;
+    dragOriginRef.current = null;
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    updateDropTarget(pointerFrom(event));
+    const target = dropTargetRef.current;
+    const tabId = String(event.active.id);
+    resetDrag();
+    if (target === "strip") {
+      const overId = event.over?.id ? String(event.over.id) : null;
+      if (overId && overId !== tabId) reorderTabs(tabId, overId);
+    } else if (target === "left" || target === "right" || target === "center") {
+      dropTab(tabId, target);
+    } else if (target === "outside" && canDetach && getTabById(tabId)?.kind === "book") {
+      void detachTab(tabId);
+    }
+  };
+
+  const draggedTab = draggingId ? tabs.find((tab) => tab.id === draggingId) ?? null : null;
+  const chromeVisible = !focusMode || peek;
 
   return (
-    <motion.div
-      className={["flex h-full flex-col bg-background", className].filter(Boolean).join(" ")}
-      initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.16 }}
-    >
-      <motion.div
-        className="px-2 pt-2"
-        initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={springFast}
+    <>
+      {session.showModal && (
+        <ReadingSessionCompletedModal
+          session={session.session}
+          totalBookPages={totalBookPages}
+          onReset={session.handleReset}
+          onClose={() => session.setShowModal(false)}
+          onSubmit={session.handleSubmit}
+        />
+      )}
+
+      <div
+        data-reader-workspace
+        data-tab-dragging={draggingId ? "true" : undefined}
+        className={["relative flex h-full flex-col overflow-hidden bg-background", className].filter(Boolean).join(" ")}
       >
-        <TabBar onOpenFile={handleOpenFile} />
-      </motion.div>
-      <div className="flex-1 overflow-hidden">
-        <ReadingContent />
+        <DndContext
+          sensors={sensors}
+          // Only sort the strip while the pointer is over it; elsewhere the
+          // drop zones decide, and tabs must not shuffle under the drag.
+          collisionDetection={(args) => (dropTargetRef.current === "strip" ? closestCenter(args) : [])}
+          onDragStart={handleDragStart}
+          onDragMove={(event) => updateDropTarget(pointerFrom(event))}
+          onDragEnd={handleDragEnd}
+          onDragCancel={resetDrag}
+        >
+          <AnimatePresence initial={false}>
+            {chromeVisible && (
+              <motion.header
+                key="reader-chrome"
+                data-reader-chrome
+                className={focusMode ? "absolute inset-x-0 top-0 z-50 bg-background" : "relative flex-shrink-0"}
+                initial={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : false}
+                animate={{ y: 0, opacity: 1 }}
+                exit={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : { opacity: 1 }}
+                transition={reduceMotion ? { duration: 0 } : springFast}
+              >
+                <TabStrip ref={stripRef} canDetach={canDetach} />
+                <BrowserToolbar
+                  ref={omniboxRef}
+                  focusMode={focusMode}
+                  canFocus={canFocus}
+                  onToggleFocus={toggleFocusMode}
+                  onOpenFile={() => void handleOpenFile()}
+                  trailing={activeTab?.kind === "web" && activeTab.url ? <WebTabActions url={activeTab.url} /> : null}
+                />
+                <div className="h-px bg-border" />
+              </motion.header>
+            )}
+          </AnimatePresence>
+
+          {tabs.length > 0 ? (
+            <ReaderStage
+              ref={stageRef}
+              chromeless={focusMode}
+              session={paneSession}
+              dropTarget={dropTarget}
+              isDragging={Boolean(draggingId)}
+              onOpenFile={() => void handleOpenFile()}
+            />
+          ) : (
+            <div className="flex-1 bg-surface" />
+          )}
+
+          <DragOverlay dropAnimation={null}>
+            {draggedTab ? <TabDragPreview tab={draggedTab} /> : null}
+          </DragOverlay>
+        </DndContext>
+
+        {focusMode && !peek && (
+          <motion.p
+            className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-sm bg-surface-muted px-3 py-1 text-xs text-foreground-muted"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 1, 0] }}
+            transition={{ duration: reduceMotion ? 0 : 2.4, times: [0, 0.1, 0.8, 1] }}
+          >
+            {t("tabs:focus.hint")}
+          </motion.p>
+        )}
       </div>
-    </motion.div>
+    </>
   );
 }
 
 export default function ReadingPage() {
-  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const searchParams = useMemo(
-    () => new URLSearchParams(location.search),
-    [location.search]
-  );
   const routeState = (location.state as ReadingLaunchState | null) ?? null;
-
-  const mode = searchParams.get("mode");
-  const detached = mode === "detached";
-  const fileHash = searchParams.get("fileHash");
-  const fileType = searchParams.get("fileType");
-  const fileName = searchParams.get("fileName");
-  const pdfRenderer = normalizePdfRenderer(searchParams.get("pdfRenderer"));
-
-  const initialTab = useMemo(() => {
-    if (!detached || !fileHash || (fileType !== "pdf" && fileType !== "epub" && fileType !== "lyceum")) {
-      return null;
-    }
-
-    const detachedFileType: FileType = fileType;
-    const detachedSource: "library" | "local" =
-      searchParams.get("source") === "library" ? "library" : "local";
-
-    return {
-      fileHash,
-      fileName: fileName || t("reading:unnamedBook"),
-      fileType: detachedFileType,
-      filePath: searchParams.get("filePath") || undefined,
-      libraryDocumentId: searchParams.get("libraryDocumentId") || undefined,
-      pdfRenderer,
-      source: detachedSource,
-    };
-  }, [detached, fileHash, fileName, fileType, pdfRenderer, searchParams, t]);
 
   const handleRouteStateConsumed = useCallback(() => {
     navigate(`${location.pathname}${location.search}`, {
@@ -471,7 +412,7 @@ export default function ReadingPage() {
   }, [location.pathname, location.search, navigate]);
 
   return (
-    <TabProvider scope={detached ? "detached" : "main"} initialTab={initialTab}>
+    <TabProvider scope="main">
       <ReadingWorkspace
         incomingTab={routeState}
         onIncomingTabConsumed={handleRouteStateConsumed}

@@ -41,6 +41,8 @@ interface ViewerProps {
   epubData: ArrayBuffer;
   fileHash: string;
   fileName?: string;
+  /** Reader focus mode from the workspace: hide the toolbar and panels. */
+  chromeless?: boolean;
 }
 
 interface ActiveWordLookup {
@@ -344,7 +346,7 @@ function LearningDock({
   );
 }
 
-export default function Viewer({ epubData, fileHash, fileName }: ViewerProps) {
+export default function Viewer({ epubData, fileHash, fileName, chromeless = false }: ViewerProps) {
   const { t, i18n } = useTranslation();
   const overlayHostRef = useRef<HTMLDivElement>(null);
   const [isVocabularyPanelOpen, setIsVocabularyPanelOpen] = useState(false);
@@ -400,13 +402,13 @@ export default function Viewer({ epubData, fileHash, fileName }: ViewerProps) {
   }, [fileHash]);
 
   useEffect(() => {
-    if (settings.focusMode) {
+    if (settings.focusMode || chromeless) {
       setIsVocabularyPanelOpen(false);
       setIsTocOpen(false);
       setActiveWordLookup(null);
       setActiveSelectionLookup(null);
     }
-  }, [settings.focusMode]);
+  }, [chromeless, settings.focusMode]);
 
   useEffect(() => {
     dictionaryCacheRef.current.clear();
@@ -657,7 +659,7 @@ if (controller.signal.aborted) return;
   );
   return (
     <div className="w-full h-full flex flex-col">
-      {!settings.focusMode && (
+      {!settings.focusMode && !chromeless && (
         <ReaderToolbar
           settings={settings}
           isVocabularyPanelOpen={isVocabularyPanelOpen}
@@ -682,7 +684,7 @@ if (controller.signal.aborted) return;
         />
       )}
 
-      {settings.focusMode && (
+      {settings.focusMode && !chromeless && (
         <div className="absolute top-2 right-2 z-50 opacity-0 hover:opacity-100 transition-opacity">
           <button
             type="button"

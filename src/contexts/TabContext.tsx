@@ -7,21 +7,45 @@ import {
   useRef,
   useState,
 } from "react";
-import {
+import type {
   DocumentTab,
   FileType,
   PdfRenderer,
-  PersistedDocumentTab,
+  SplitPair,
+  TabLocation,
 } from "../types/DocumentTab";
 import { useTranslation } from "../i18n";
-
-const STORAGE_KEY = "document_tabs";
-const DEFAULT_PDF_RENDERER: PdfRenderer = "pdfjs";
+import {
+  activateTab,
+  closeOtherTabs as closeOtherTabsInState,
+  closeTab,
+  createSplit,
+  createTab,
+  dropTabOnZone,
+  EMPTY_TABS_STATE,
+  evictBuffers,
+  findSplit,
+  findTabByLocation,
+  getVisibleTabIds,
+  goBack as goBackInState,
+  goForward as goForwardInState,
+  insertTab,
+  navigateTab as navigateTabInState,
+  reorderTabs as reorderTabsInState,
+  replaceTab,
+  setSplitRatio as setSplitRatioInState,
+  unsplitTab as unsplitTabInState,
+  type DropZone,
+  type SplitSide,
+  type TabsState,
+} from "../features/reader-tabs/model/tabsModel";
+import { loadTabsFromStorage, saveTabsToStorage } from "../features/reader-tabs/model/tabsStorage";
+import { bookLocation, NEW_TAB_LOCATION, type BookLocationOptions } from "../features/reader-tabs/model/locations";
 
 // Keep at most this many decoded book buffers alive in React state at once.
-// The active tab is always kept; the remaining slots cover the most recently
-// used tabs so switching between a few books stays instant while memory stays
-// bounded regardless of how many tabs the user opens.
+// Visible tabs (both panes of a split) are always kept; the remaining slots
+// cover the most recently used tabs so switching between a few books stays
+// instant while memory stays bounded regardless of how many tabs are open.
 const MAX_STATE_BUFFERS = 3;
 // Module-level cache of decoded buffers keyed by file hash. Unlike React state
 // this survives tab switches, so re-activating a book reuses its bytes instead
@@ -68,34 +92,11 @@ class BookBufferCache {
 
 const bookBufferCache = new BookBufferCache(MAX_CACHED_BUFFERS, MAX_CACHED_BUFFER_BYTES);
 
-function evictExcessBuffers(
-  tabs: DocumentTab[],
-  activeTabId: string,
-  recentlyActive: string[],
-): DocumentTab[] {
-  const synced = syncTabState(tabs, activeTabId);
-  const keep = new Set<string>([activeTabId]);
+/** main: the persisted /reading workspace; detached: a reading window; preview: library side pane. */
+export type TabScope = "main" | "detached" | "preview";
 
-  for (const id of recentlyActive) {
-    if (keep.size >= MAX_STATE_BUFFERS) {
-      break;
-    }
-    keep.add(id);
-  }
-
-  let changed = false;
-  const next = synced.map((tab) => {
-    if (tab.buffer && !keep.has(tab.id)) {
-      changed = true;
-      return { ...tab, buffer: undefined };
-    }
-    return tab;
-  });
-
-  return changed ? next : synced;
-}
-
-type TabScope = "main" | "detached" | "preview";
+/** Where to open a location: in the given/active tab, a new tab, or a split next to the active tab. */
+export type OpenDisposition = "current" | "new" | "split";
 
 interface OpenFileResult {
   fileHash: string;
@@ -105,7 +106,7 @@ interface OpenFileResult {
   buffer?: ArrayBuffer;
 }
 
-interface InitialTabData {
+export interface InitialTabData {
   fileHash: string;
   fileName: string;
   fileType: FileType;
@@ -115,32 +116,42 @@ interface InitialTabData {
   source?: "library" | "local";
 }
 
-interface PersistedTabsState {
-  tabs: PersistedDocumentTab[];
-  activeTabId: string | null;
+export interface BookTabOptions extends BookLocationOptions {
+  buffer?: ArrayBuffer;
 }
 
 interface TabContextValue {
+  scope: TabScope;
   tabs: DocumentTab[];
   activeTabId: string | null;
   activeTab: DocumentTab | null;
-  addTab: (
-    fileHash: string,
-    fileName: string,
-    fileType: FileType,
-    options?: {
-      buffer?: ArrayBuffer;
-      filePath?: string;
-      libraryDocumentId?: string;
-      pdfRenderer?: PdfRenderer;
-      source?: "library" | "local";
-    }
-  ) => string;
+  splits: SplitPair[];
+  /** Tabs on screen, left to right (two when the active tab is in a split). */
+  visibleTabIds: string[];
+  activeSplit: SplitPair | null;
+  /** Opens (or switches to) a book in a new tab. */
+  addTab: (fileHash: string, fileName: string, fileType: FileType, options?: BookTabOptions) => string;
+  /** Opens any location following browser rules; returns the tab id that shows it. */
+  openLocation: (
+    location: TabLocation,
+    options?: { disposition?: OpenDisposition; tabId?: string; buffer?: ArrayBuffer; replace?: boolean },
+  ) => string | null;
+  openNewTab: (options?: { split?: boolean }) => string;
   removeTab: (tabId: string) => void;
+  closeOtherTabs: (tabId: string) => void;
   setActiveTab: (tabId: string) => void;
   reorderTabs: (activeId: string, overId: string) => void;
+  goBack: (tabId: string) => void;
+  goForward: (tabId: string) => void;
+  dropTab: (tabId: string, zone: DropZone) => void;
+  splitTab: (tabId: string, side?: SplitSide) => void;
+  unsplitTab: (tabId: string) => void;
+  toggleSplit: () => void;
+  setSplitRatio: (tabId: string, ratio: number) => void;
   detachTab: (tabId: string) => Promise<void>;
   updateTabBuffer: (tabId: string, buffer: ArrayBuffer) => void;
+  /** Renames a tab (e.g. once a web page title is known). */
+  updateTabTitle: (tabId: string, fileName: string) => void;
   getTabById: (tabId: string) => DocumentTab | undefined;
   openPdfFile: () => Promise<OpenFileResult | undefined>;
   openEpubFile: () => Promise<OpenFileResult | undefined>;
@@ -163,51 +174,6 @@ export function useTabContext() {
   return context;
 }
 
-function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
-}
-
-function createTab(
-  data: InitialTabData,
-  options?: {
-    id?: string;
-    buffer?: ArrayBuffer;
-    isActive?: boolean;
-    position?: number;
-    isLoading?: boolean;
-    isResolved?: boolean;
-    loadError?: string;
-  }
-): DocumentTab {
-  return {
-    id: options?.id ?? generateId(),
-    fileHash: data.fileHash,
-    fileName: data.fileName,
-    fileType: data.fileType,
-    filePath: data.filePath,
-    libraryDocumentId: data.libraryDocumentId,
-    pdfRenderer:
-      data.fileType === "pdf"
-        ? normalizePdfRenderer(data.pdfRenderer)
-        : undefined,
-    buffer: options?.buffer,
-    position: options?.position ?? 0,
-    isActive: options?.isActive ?? false,
-    source: data.source ?? "local",
-    isLoading: data.fileType === "lyceum" ? false : options?.isLoading ?? false,
-    isResolved: data.fileType === "lyceum" ? true : options?.isResolved ?? Boolean(options?.buffer),
-    loadError: options?.loadError,
-  };
-}
-
-function syncTabState(tabs: DocumentTab[], activeTabId: string | null): DocumentTab[] {
-  return tabs.map((tab, index) => ({
-    ...tab,
-    position: index,
-    isActive: activeTabId !== null && tab.id === activeTabId,
-  }));
-}
-
 function inferTabFileType(
   filePath?: string,
   fileName?: string,
@@ -225,144 +191,19 @@ function inferTabFileType(
   return fallback;
 }
 
-function normalizePdfRenderer(value: unknown): PdfRenderer {
-  return value === "pdfjs" ? "pdfjs" : DEFAULT_PDF_RENDERER;
-}
-
-function normalizePersistedTab(rawTab: unknown, index: number): PersistedDocumentTab | null {
-  if (!rawTab || typeof rawTab !== "object") {
-    return null;
+function createInitialState(scope: TabScope, initialTab?: InitialTabData | null): TabsState {
+  if (scope === "main") {
+    return loadTabsFromStorage();
   }
 
-  const tab = rawTab as Partial<DocumentTab>;
-  if (
-    typeof tab.id !== "string" ||
-    typeof tab.fileHash !== "string" ||
-    typeof tab.fileName !== "string" ||
-    (tab.fileType !== "pdf" && tab.fileType !== "epub" && tab.fileType !== "lyceum")
-  ) {
-    return null;
+  if (!initialTab) {
+    return EMPTY_TABS_STATE;
   }
 
-  return {
-    id: tab.id,
-    fileHash: tab.fileHash,
-    fileName: tab.fileName,
-    fileType: tab.fileType,
-    filePath: typeof tab.filePath === "string" ? tab.filePath : undefined,
-    libraryDocumentId:
-      typeof tab.libraryDocumentId === "string" ? tab.libraryDocumentId : undefined,
-    pdfRenderer:
-      tab.fileType === "pdf" ? normalizePdfRenderer(tab.pdfRenderer) : undefined,
-    position: typeof tab.position === "number" ? tab.position : index,
-    source: tab.source === "library" ? "library" : "local",
-  };
-}
-
-function loadTabsFromStorage(): PersistedTabsState {
-  try {
-    const stored = localStorage.getItem(`lyceum_${STORAGE_KEY}`);
-    if (!stored) {
-      return { tabs: [], activeTabId: null };
-    }
-
-    const parsed = JSON.parse(stored) as
-      | PersistedTabsState
-      | DocumentTab[]
-      | null;
-
-    const rawTabs = Array.isArray(parsed)
-      ? parsed
-      : Array.isArray(parsed?.tabs)
-        ? parsed.tabs
-        : [];
-
-    const tabs = rawTabs
-      .map((tab, index) => normalizePersistedTab(tab, index))
-      .filter((tab): tab is PersistedDocumentTab => tab !== null)
-      .sort((left, right) => left.position - right.position);
-
-    const rawActiveTabId =
-      !Array.isArray(parsed) && parsed?.activeTabId && typeof parsed.activeTabId === "string"
-        ? parsed.activeTabId
-        : tabs.find((tab) => (tab as Partial<DocumentTab>).isActive)?.id ?? tabs[0]?.id ?? null;
-
-    const activeTabId = tabs.some((tab) => tab.id === rawActiveTabId)
-      ? rawActiveTabId
-      : tabs[0]?.id ?? null;
-
-    return { tabs, activeTabId };
-  } catch (error) {
-    console.warn("Failed to load tabs from storage:", error);
-    return { tabs: [], activeTabId: null };
-  }
-}
-
-function saveTabsToStorage(tabs: DocumentTab[], activeTabId: string | null): void {
-  try {
-    const persistedTabs: PersistedDocumentTab[] = tabs.map((tab, index) => ({
-      id: tab.id,
-      fileHash: tab.fileHash,
-      fileName: tab.fileName,
-      fileType: tab.fileType,
-      filePath: tab.filePath,
-      libraryDocumentId: tab.libraryDocumentId,
-      pdfRenderer:
-        tab.fileType === "pdf" ? normalizePdfRenderer(tab.pdfRenderer) : undefined,
-      position: index,
-      source: tab.source,
-    }));
-
-    const state: PersistedTabsState = {
-      tabs: persistedTabs,
-      activeTabId:
-        activeTabId && persistedTabs.some((tab) => tab.id === activeTabId)
-          ? activeTabId
-          : persistedTabs[0]?.id ?? null,
-    };
-
-    localStorage.setItem(`lyceum_${STORAGE_KEY}`, JSON.stringify(state));
-  } catch (error) {
-    console.warn("Failed to save tabs to storage:", error);
-  }
-}
-
-function createInitialState(scope: TabScope, initialTab?: InitialTabData | null) {
-  if (scope !== "main") {
-    if (!initialTab) {
-      return {
-        tabs: [] as DocumentTab[],
-        activeTabId: null as string | null,
-      };
-    }
-
-    const detachedTab = createTab(initialTab, {
-      isActive: true,
-      isLoading: true,
-    });
-
-    return {
-      tabs: [detachedTab],
-      activeTabId: detachedTab.id,
-    };
-  }
-
-  const stored = loadTabsFromStorage();
-  const tabs = syncTabState(
-    stored.tabs.map((tab) =>
-      createTab(tab, {
-        id: tab.id,
-        position: tab.position,
-        isLoading: tab.fileType === "pdf",
-      })
-    ),
-    stored.activeTabId
-  );
-
-  return {
-    tabs,
-    activeTabId: stored.activeTabId,
-  };
+  const tab = createTab(bookLocation(initialTab.fileHash, initialTab.fileName, initialTab.fileType, initialTab), {
+    restored: true,
+  });
+  return insertTab(EMPTY_TABS_STATE, tab);
 }
 
 export function TabProvider({
@@ -371,58 +212,42 @@ export function TabProvider({
   initialTab = null,
 }: TabProviderProps) {
   const { t } = useTranslation();
-  const initialState = useMemo(() => createInitialState(scope, initialTab), [scope, initialTab]);
-  const [tabs, setTabs] = useState<DocumentTab[]>(initialState.tabs);
-  const [activeTabId, setActiveTabId] = useState<string | null>(initialState.activeTabId);
-  const tabsRef = useRef<DocumentTab[]>(initialState.tabs);
-  const activeTabIdRef = useRef<string | null>(initialState.activeTabId);
+  const [state, setState] = useState<TabsState>(() => createInitialState(scope, initialTab));
+  const stateRef = useRef(state);
   const pendingLoadsRef = useRef<Set<string>>(new Set());
-  const recentlyActiveRef = useRef<string[]>(
-    initialState.activeTabId ? [initialState.activeTabId] : [],
-  );
 
-  useEffect(() => {
-    tabsRef.current = tabs;
-  }, [tabs]);
-
-  useEffect(() => {
-    activeTabIdRef.current = activeTabId;
-  }, [activeTabId]);
+  // Every transition goes through here so the ref is current synchronously
+  // (callers may chain several actions in one event handler) and buffers of
+  // tabs that left the screen are released.
+  const commit = useCallback((transition: (current: TabsState) => TabsState) => {
+    const next = evictBuffers(transition(stateRef.current), MAX_STATE_BUFFERS);
+    if (next === stateRef.current) return;
+    stateRef.current = next;
+    setState(next);
+  }, []);
 
   useEffect(() => {
     if (scope === "main") {
-      saveTabsToStorage(tabs, activeTabId);
+      saveTabsToStorage(state);
     }
-  }, [activeTabId, scope, tabs]);
+  }, [scope, state]);
 
   useEffect(() => {
     return () => {
       if (scope === "main") {
-        saveTabsToStorage(tabsRef.current, activeTabIdRef.current);
+        saveTabsToStorage(stateRef.current);
       }
     };
   }, [scope]);
 
-  useEffect(() => {
-    if (tabs.length === 0) {
-      if (activeTabId !== null) {
-        setActiveTabId(null);
-      }
-      return;
-    }
-
-    if (activeTabId && tabs.some((tab) => tab.id === activeTabId)) {
-      return;
-    }
-
-    const fallbackTabId = tabs[tabs.length - 1]?.id ?? null;
-    setActiveTabId(fallbackTabId);
-    setTabs((previousTabs) => syncTabState(previousTabs, fallbackTabId));
-  }, [activeTabId, tabs]);
+  const { tabs, activeTabId, splits } = state;
 
   const activeTab = useMemo(() => {
     return tabs.find((tab) => tab.id === activeTabId) ?? null;
   }, [activeTabId, tabs]);
+
+  const visibleTabIds = useMemo(() => getVisibleTabIds(state), [state]);
+  const activeSplit = useMemo(() => findSplit(splits, activeTabId) ?? null, [activeTabId, splits]);
 
   const openPdfFile = useCallback(async () => {
     try {
@@ -486,137 +311,144 @@ export function TabProvider({
     }
   }, []);
 
-  const addTab = useCallback(
-    (
-      fileHash: string,
-      fileName: string,
-      fileType: FileType,
-      options?: {
-        buffer?: ArrayBuffer;
-        filePath?: string;
-        libraryDocumentId?: string;
-        pdfRenderer?: PdfRenderer;
-        source?: "library" | "local";
-      }
-    ) => {
-      if (options?.buffer) {
-        bookBufferCache.set(fileHash, options.buffer);
-      }
+  const openLocation = useCallback<TabContextValue["openLocation"]>((location, options = {}) => {
+    const disposition = options.disposition ?? "new";
+    if (options.buffer && location.kind === "book") {
+      bookBufferCache.set(location.fileHash, options.buffer);
+    }
 
-      const existingTab = tabsRef.current.find(
-        (tab) => tab.fileHash === fileHash && tab.fileType === fileType
-      );
+    let resultId: string | null = null;
+    commit((current) => {
+      const existing = findTabByLocation(current, location);
+      const sourceId = options.tabId ?? current.activeTabId;
+      const source = current.tabs.find((tab) => tab.id === sourceId);
 
-      if (existingTab) {
-        setActiveTabId(existingTab.id);
-        recentlyActiveRef.current = [
-          existingTab.id,
-          ...recentlyActiveRef.current.filter((id) => id !== existingTab.id),
-        ];
-        setTabs((previousTabs) =>
-          evictExcessBuffers(
-            previousTabs.map((tab) =>
-              tab.id === existingTab.id
-                ? {
-                    ...tab,
-                    fileName,
-                    filePath: options?.filePath ?? tab.filePath,
-                    libraryDocumentId: options?.libraryDocumentId ?? tab.libraryDocumentId,
-                    pdfRenderer:
-                      fileType === "pdf"
-                        ? normalizePdfRenderer(options?.pdfRenderer ?? tab.pdfRenderer)
-                        : undefined,
-                    source: options?.source ?? tab.source,
-                    buffer: options?.buffer ?? tab.buffer,
-                    isLoading: false,
-                    isResolved: true,
-                    loadError: undefined,
-                  }
-                : tab
-            ),
-            existingTab.id,
-            recentlyActiveRef.current,
-          )
-        );
-        return existingTab.id;
-      }
-
-      const newTab = createTab(
-        {
-          fileHash,
-          fileName,
-          fileType,
-          filePath: options?.filePath,
-          libraryDocumentId: options?.libraryDocumentId,
-          pdfRenderer:
-            fileType === "pdf" ? normalizePdfRenderer(options?.pdfRenderer) : undefined,
-          source: options?.source,
-        },
-        {
-          buffer: options?.buffer,
-          isActive: true,
-          isLoading: fileType === "epub" && !options?.buffer,
-          isResolved: true,
+      // One tab per book or page: switch to it (refreshing what we learned),
+      // and drop an empty new tab that was only used to search for it.
+      if (existing) {
+        resultId = existing.id;
+        let next = replaceTab(current, existing.id, (tab) => ({
+          ...tab,
+          fileName: location.fileName || tab.fileName,
+          filePath: location.filePath ?? tab.filePath,
+          libraryDocumentId: location.libraryDocumentId ?? tab.libraryDocumentId,
+          source: location.kind === "book" ? location.source : tab.source,
+          buffer: options.buffer ?? tab.buffer,
+          isLoading: options.buffer ? false : tab.isLoading,
+          isResolved: options.buffer ? true : tab.isResolved,
+          loadError: options.buffer ? undefined : tab.loadError,
+        }));
+        if (disposition === "split" && source && source.id !== existing.id) {
+          next = createSplit(next, source.id, existing.id, "right");
+        } else {
+          next = activateTab(next, existing.id);
         }
-      );
+        const sourceWasPlaceholder = source && source.id !== existing.id &&
+          ((source.kind === "newtab" && source.back.length === 0) || options.replace);
+        if (disposition === "current" && sourceWasPlaceholder) {
+          next = closeTab(next, source!.id);
+          next = activateTab(next, existing.id);
+        }
+        return next;
+      }
 
-      setActiveTabId(newTab.id);
-      recentlyActiveRef.current = [
-        newTab.id,
-        ...recentlyActiveRef.current.filter((id) => id !== newTab.id),
-      ];
-      setTabs((previousTabs) =>
-        evictExcessBuffers([...previousTabs, newTab], newTab.id, recentlyActiveRef.current),
-      );
+      if (disposition === "current" && source) {
+        resultId = source.id;
+        return activateTab(navigateTabInState(current, source.id, location, options.buffer, { replace: options.replace }), source.id);
+      }
 
-      return newTab.id;
-    },
-    []
-  );
+      const tab = createTab(location, { buffer: options.buffer });
+      resultId = tab.id;
+      const inserted = insertTab(current, tab, { afterId: disposition === "split" ? sourceId : undefined });
+      if (disposition === "split" && sourceId) {
+        return createSplit(inserted, sourceId, tab.id, "right");
+      }
+      return inserted;
+    });
+    return resultId;
+  }, [commit]);
+
+  const addTab = useCallback<TabContextValue["addTab"]>((fileHash, fileName, fileType, options) => {
+    return openLocation(bookLocation(fileHash, fileName, fileType, options), {
+      disposition: "new",
+      buffer: options?.buffer,
+    }) ?? "";
+  }, [openLocation]);
+
+  const openNewTab = useCallback<TabContextValue["openNewTab"]>((options) => {
+    const tab = createTab(NEW_TAB_LOCATION);
+    commit((current) => {
+      const sourceId = current.activeTabId;
+      const inserted = insertTab(current, tab, { afterId: options?.split ? sourceId : undefined });
+      return options?.split && sourceId ? createSplit(inserted, sourceId, tab.id, "right") : inserted;
+    });
+    return tab.id;
+  }, [commit]);
 
   const removeTab = useCallback((tabId: string) => {
     pendingLoadsRef.current.delete(tabId);
+    commit((current) => closeTab(current, tabId));
+  }, [commit]);
 
-    const currentTabs = tabsRef.current;
-    const nextTabs = currentTabs.filter((tab) => tab.id !== tabId);
-    const nextActiveTabId =
-      activeTabIdRef.current === tabId
-        ? nextTabs[nextTabs.length - 1]?.id ?? null
-        : activeTabIdRef.current;
-
-    setActiveTabId(nextActiveTabId);
-    setTabs(syncTabState(nextTabs, nextActiveTabId));
-  }, []);
+  const closeOtherTabs = useCallback((tabId: string) => {
+    commit((current) => closeOtherTabsInState(current, tabId));
+  }, [commit]);
 
   const setActiveTab = useCallback((tabId: string) => {
-    recentlyActiveRef.current = [
-      tabId,
-      ...recentlyActiveRef.current.filter((id) => id !== tabId),
-    ];
-    setActiveTabId(tabId);
-    setTabs((previousTabs) => evictExcessBuffers(previousTabs, tabId, recentlyActiveRef.current));
-  }, []);
+    commit((current) => (current.activeTabId === tabId ? current : activateTab(current, tabId)));
+  }, [commit]);
 
   const reorderTabs = useCallback((activeId: string, overId: string) => {
-    setTabs((previousTabs) => {
-      const oldIndex = previousTabs.findIndex((tab) => tab.id === activeId);
-      const newIndex = previousTabs.findIndex((tab) => tab.id === overId);
+    commit((current) => reorderTabsInState(current, activeId, overId));
+  }, [commit]);
 
-      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-        return previousTabs;
-      }
+  const goBack = useCallback((tabId: string) => {
+    commit((current) => goBackInState(current, tabId));
+  }, [commit]);
 
-      const reorderedTabs = [...previousTabs];
-      const [removedTab] = reorderedTabs.splice(oldIndex, 1);
-      reorderedTabs.splice(newIndex, 0, removedTab);
+  const goForward = useCallback((tabId: string) => {
+    commit((current) => goForwardInState(current, tabId));
+  }, [commit]);
 
-      return syncTabState(reorderedTabs, activeTabIdRef.current);
-    });
-  }, []);
+  const dropTab = useCallback((tabId: string, zone: DropZone) => {
+    commit((current) => dropTabOnZone(current, tabId, zone));
+  }, [commit]);
+
+  const splitTab = useCallback((tabId: string, side: SplitSide = "right") => {
+    commit((current) => dropTabOnZone(current, tabId, side));
+  }, [commit]);
+
+  const unsplitTab = useCallback((tabId: string) => {
+    commit((current) => unsplitTabInState(current, tabId));
+  }, [commit]);
+
+  const toggleSplit = useCallback(() => {
+    const current = stateRef.current;
+    const active = current.activeTabId;
+    if (!active) return;
+    if (findSplit(current.splits, active)) {
+      commit((state) => unsplitTabInState(state, active));
+      return;
+    }
+    // Pair with the most recent other tab, or start a new tab to search in.
+    if (current.tabs.length > 1) {
+      commit((state) => {
+        const partner = state.recent.find((id) => id !== active && state.tabs.some((tab) => tab.id === id))
+          ?? state.tabs.find((tab) => tab.id !== active)!.id;
+        return activateTab(createSplit(state, active, partner, "right"), active);
+      });
+      return;
+    }
+    openNewTab({ split: true });
+  }, [commit, openNewTab]);
+
+  const setSplitRatio = useCallback((tabId: string, ratio: number) => {
+    commit((current) => setSplitRatioInState(current, tabId, ratio));
+  }, [commit]);
 
   const detachTab = useCallback(async (tabId: string) => {
-    const tab = tabsRef.current.find((candidate) => candidate.id === tabId);
-    if (!tab || !window.api?.openInNewWindow) {
+    const tab = stateRef.current.tabs.find((candidate) => candidate.id === tabId);
+    if (!tab || tab.kind !== "book" || !window.api?.openInNewWindow) {
       return;
     }
 
@@ -634,148 +466,126 @@ export function TabProvider({
   }, [removeTab]);
 
   const updateTabBuffer = useCallback((tabId: string, buffer: ArrayBuffer) => {
-    const tab = tabsRef.current.find((candidate) => candidate.id === tabId);
+    const tab = stateRef.current.tabs.find((candidate) => candidate.id === tabId);
     if (tab?.fileHash) {
       bookBufferCache.set(tab.fileHash, buffer);
     }
 
-    setTabs((previousTabs) =>
-      previousTabs.map((tab) =>
-        tab.id === tabId
-          ? {
-              ...tab,
-              buffer,
-              isLoading: false,
-              isResolved: true,
-              loadError: undefined,
-            }
-          : tab
-      )
-    );
-  }, []);
+    commit((current) => replaceTab(current, tabId, (candidate) => ({
+      ...candidate,
+      buffer,
+      isLoading: false,
+      isResolved: true,
+      loadError: undefined,
+    })));
+  }, [commit]);
+
+  const updateTabTitle = useCallback((tabId: string, fileName: string) => {
+    commit((current) => replaceTab(current, tabId, (tab) => (tab.fileName === fileName ? tab : { ...tab, fileName })));
+  }, [commit]);
 
   const getTabById = useCallback(
-    (tabId: string) => tabsRef.current.find((tab) => tab.id === tabId),
+    (tabId: string) => stateRef.current.tabs.find((tab) => tab.id === tabId),
     []
   );
 
   const hydrateTab = useCallback(async (tab: DocumentTab) => {
-    if (!tab.fileHash) {
-      return;
-    }
+    const fileHash = tab.fileHash;
+    // Only apply results while the tab still shows the same book.
+    const update = (patch: (candidate: DocumentTab) => DocumentTab) =>
+      commit((current) => replaceTab(current, tab.id, (candidate) => (candidate.fileHash === fileHash ? patch(candidate) : candidate)));
 
-    const cachedBuffer = bookBufferCache.get(tab.fileHash);
+    const cachedBuffer = bookBufferCache.get(fileHash);
     if (cachedBuffer) {
-      setTabs((previousTabs) =>
-        previousTabs.map((candidate) =>
-          candidate.id === tab.id
-            ? {
-                ...candidate,
-                buffer: cachedBuffer,
-                isLoading: false,
-                isResolved: true,
-                loadError: undefined,
-              }
-            : candidate
-        )
-      );
+      update((candidate) => ({ ...candidate, buffer: cachedBuffer, isLoading: false, isResolved: true, loadError: undefined }));
       pendingLoadsRef.current.delete(tab.id);
       return;
     }
 
-    setTabs((previousTabs) =>
-      previousTabs.map((candidate) =>
-        candidate.id === tab.id
-          ? {
-              ...candidate,
-              isLoading: true,
-              loadError: undefined,
-            }
-          : candidate
-      )
-    );
+    update((candidate) => ({ ...candidate, isLoading: true, loadError: undefined }));
 
     try {
-      const reopened = await window.api.openDocumentByHash(tab.fileHash, tab.filePath, tab.fileType === "pdf");
+      const reopened = await window.api.openDocumentByHash(fileHash, tab.filePath, tab.fileType === "pdf");
       if (!reopened || "error" in reopened || !reopened.fileHash ||
           (tab.fileType === "epub" && !reopened.fileBuffer)) {
         throw new Error(t("tabs:errors.reopenFailed"));
       }
 
       if (reopened.fileBuffer && reopened.fileType !== "pdf") {
-        bookBufferCache.set(tab.fileHash, reopened.fileBuffer);
+        bookBufferCache.set(fileHash, reopened.fileBuffer);
       }
 
-      setTabs((previousTabs) =>
-        previousTabs.map((candidate) =>
-          candidate.id === tab.id
-            ? {
-                ...candidate,
-                buffer: reopened.fileType === "pdf" ? undefined : reopened.fileBuffer,
-                fileHash: reopened.fileHash,
-                fileName: reopened.fileName || candidate.fileName,
-                fileType: inferTabFileType(
-                  reopened.foundAt || reopened.filePath || candidate.filePath,
-                  reopened.fileName || candidate.fileName,
-                  candidate.fileType,
-                ),
-                filePath: reopened.foundAt || reopened.filePath || candidate.filePath,
-                isLoading: false,
-                isResolved: true,
-                loadError: undefined,
-              }
-            : candidate
-        )
-      );
+      update((candidate) => ({
+        ...candidate,
+        buffer: reopened.fileType === "pdf" ? undefined : reopened.fileBuffer,
+        fileHash: reopened.fileHash,
+        fileName: reopened.fileName || candidate.fileName,
+        fileType: inferTabFileType(
+          reopened.foundAt || reopened.filePath || candidate.filePath,
+          reopened.fileName || candidate.fileName,
+          candidate.fileType,
+        ),
+        filePath: reopened.foundAt || reopened.filePath || candidate.filePath,
+        isLoading: false,
+        isResolved: true,
+        loadError: undefined,
+      }));
     } catch (error) {
       const message =
         error instanceof Error ? error.message : t("tabs:errors.loadFailed");
 
-      setTabs((previousTabs) =>
-        previousTabs.map((candidate) =>
-          candidate.id === tab.id
-            ? {
-                ...candidate,
-                isLoading: false,
-                loadError: message,
-              }
-            : candidate
-        )
-      );
+      update((candidate) => ({ ...candidate, isLoading: false, loadError: message }));
     } finally {
       pendingLoadsRef.current.delete(tab.id);
     }
-  }, [t]);
+  }, [commit, t]);
 
+  // Load every visible book that has not been resolved yet (both split panes).
   useEffect(() => {
-    const activeTab = tabs.find((tab) => tab.id === activeTabId);
-    if (!activeTab || activeTab.buffer || activeTab.isResolved || activeTab.loadError) {
-      return;
+    for (const tabId of visibleTabIds) {
+      const tab = tabs.find((candidate) => candidate.id === tabId);
+      if (!tab || tab.kind !== "book" || tab.buffer || tab.isResolved || tab.loadError) continue;
+      if (pendingLoadsRef.current.has(tab.id)) continue;
+      pendingLoadsRef.current.add(tab.id);
+      void hydrateTab(tab);
     }
+  }, [hydrateTab, tabs, visibleTabIds]);
 
-    if (pendingLoadsRef.current.has(activeTab.id)) {
-      return;
-    }
-
-    pendingLoadsRef.current.add(activeTab.id);
-    void hydrateTab(activeTab);
-  }, [hydrateTab, tabs, activeTabId]);
-
-  const value: TabContextValue = {
+  const value = useMemo<TabContextValue>(() => ({
+    scope,
     tabs,
     activeTabId,
     activeTab,
+    splits,
+    visibleTabIds,
+    activeSplit,
     addTab,
+    openLocation,
+    openNewTab,
     removeTab,
+    closeOtherTabs,
     setActiveTab,
     reorderTabs,
+    goBack,
+    goForward,
+    dropTab,
+    splitTab,
+    unsplitTab,
+    toggleSplit,
+    setSplitRatio,
     detachTab,
     updateTabBuffer,
+    updateTabTitle,
     getTabById,
     openPdfFile,
     openEpubFile,
     openReadableFile,
-  };
+  }), [
+    activeSplit, activeTab, activeTabId, addTab, closeOtherTabs, detachTab, dropTab, getTabById, goBack, goForward,
+    openEpubFile, openLocation, openNewTab, openPdfFile, openReadableFile, removeTab, reorderTabs, scope,
+    setActiveTab, setSplitRatio, splitTab, splits, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle,
+    visibleTabIds,
+  ]);
 
   return <TabContext.Provider value={value}>{children}</TabContext.Provider>;
 }

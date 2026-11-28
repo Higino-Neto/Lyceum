@@ -10,7 +10,10 @@ export interface DetachedReadingWindowData {
   source?: "library" | "local";
 }
 
-type WindowControls = Pick<BrowserWindow, "minimize" | "maximize" | "unmaximize" | "isMaximized" | "close">;
+type WindowControls = Pick<
+  BrowserWindow,
+  "minimize" | "maximize" | "unmaximize" | "isMaximized" | "close" | "setFullScreen" | "isFullScreen"
+>;
 
 export interface WindowHandlerDependencies {
   resolveWindow(event: IpcMainInvokeEvent): WindowControls | null;
@@ -35,6 +38,17 @@ export function registerWindowHandlers(ipcMain: IpcMain, dependencies: WindowHan
 
   ipcMain.handle("window:isMaximized", (event) =>
     dependencies.resolveWindow(event)?.isMaximized() ?? false);
+
+  // Reader focus mode: real fullscreen, so only the book is on screen.
+  ipcMain.handle("window:set-fullscreen", (event, enabled: unknown) => {
+    const targetWindow = dependencies.resolveWindow(event);
+    if (!targetWindow) return false;
+    targetWindow.setFullScreen(enabled === true);
+    return targetWindow.isFullScreen();
+  });
+
+  ipcMain.handle("window:is-fullscreen", (event) =>
+    dependencies.resolveWindow(event)?.isFullScreen() ?? false);
 
   ipcMain.handle("window:open-new", async (_, data: DetachedReadingWindowData) => {
     dependencies.openReadingWindow(data);

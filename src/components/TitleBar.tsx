@@ -1,4 +1,5 @@
-import { Minus, Square, X, Copy, Menu, Check } from "lucide-react";
+import { Menu, Check } from "lucide-react";
+import WindowControls from "./WindowControls";
 import { useEffect, useState, useCallback } from "react";
 
 import { useTranslation } from "../i18n";
@@ -29,7 +30,6 @@ export default function TitleBar({
   onHidePanels,
 }: TitleBarProps) {
   const { t } = useTranslation();
-  const [isMaximized, setIsMaximized] = useState(false);
   const [showContextMenu, setShowContextMenu] = useState(false);
   const [contextMenuPos, setContextMenuPos] = useState({ x: 0, y: 0 });
 
@@ -56,31 +56,6 @@ export default function TitleBar({
       return () => document.removeEventListener("click", handleClickOutside);
     }
   }, [showContextMenu]);
-
-  useEffect(() => {
-    const checkMaximized = async () => {
-      const maximized = await window.api.windowIsMaximized();
-      setIsMaximized(maximized);
-    };
-    checkMaximized();
-
-    const interval = setInterval(checkMaximized, 500);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleMinimize = () => {
-    window.api.windowMinimize();
-  };
-
-  const handleMaximize = async () => {
-    await window.api.windowMaximize();
-    const maximized = await window.api.windowIsMaximized();
-    setIsMaximized(maximized);
-  };
-
-  const handleClose = () => {
-    window.api.windowClose();
-  };
 
   const isOverlayMode = autoHideEnabled && autoHideOverlay;
   const isHidden = autoHideEnabled && !panelsVisible;
@@ -126,47 +101,7 @@ export default function TitleBar({
           }
         </div>
 
-        <div
-          className="flex items-center"
-          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
-        >
-          <button
-            onClick={handleMinimize}
-            title={t("navigation:titleBar.minimize")}
-            aria-label={t("navigation:titleBar.minimize")}
-            className="w-10 h-10 flex items-center justify-center text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer"
-          >
-            <Minus size={16} />
-          </button>
-          <button
-            onClick={handleMaximize}
-            title={
-              isMaximized
-                ? t("navigation:titleBar.restore")
-                : t("navigation:titleBar.maximize")
-            }
-            aria-label={
-              isMaximized
-                ? t("navigation:titleBar.restore")
-                : t("navigation:titleBar.maximize")
-            }
-            className="w-10 h-10 flex items-center justify-center text-foreground-muted hover:bg-surface-muted hover:text-foreground cursor-pointer"
-          >
-            {isMaximized ? (
-              <Copy size={14} className="rotate-180" />
-            ) : (
-              <Square size={14} />
-            )}
-          </button>
-          <button
-            onClick={handleClose}
-            title={t("navigation:titleBar.close")}
-            aria-label={t("navigation:titleBar.close")}
-            className="w-10 h-10 flex items-center justify-center text-foreground-muted hover:bg-destructive hover:text-destructive-foreground cursor-pointer"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <WindowControls />
       </div>
 
       {showContextMenu && (

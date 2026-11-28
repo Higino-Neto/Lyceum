@@ -155,22 +155,9 @@ export function useReaderSettings(fileHash?: string) {
       if (focusMode) {
         updateSetting("showHighlights", false);
       }
-      try {
-        localStorage.setItem("lyceum-focus-mode", String(focusMode));
-      } catch {
-        // ignore
-      }
     },
     [updateSetting],
   );
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("lyceum-focus-mode", String(settings.focusMode));
-    } catch {
-      // ignore
-    }
-  }, [settings.focusMode]);
 
   const setEpubReadingMode = useCallback(
     (epubReadingMode: EpubReadingMode) => {

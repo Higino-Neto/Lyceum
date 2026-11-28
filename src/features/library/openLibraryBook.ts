@@ -29,13 +29,26 @@ interface ReopenResult {
   readerErrorCode?: string;
 }
 
+/** What the reader needs to open a book: the shape of `/reading`'s route state. */
+export interface LibraryBookLaunch {
+  fileBuffer?: ArrayBuffer;
+  fileHash: string;
+  fileName: string;
+  filePath: string;
+  fileType: "pdf" | "epub";
+  source: "library";
+}
+
 /**
- * Opens a library book in /reading from outside the Library page. Mirrors
- * the library's own open flow (cached EPUB conversion toast, moved files).
+ * Reopens a library book's file (following moved files and preparing cached
+ * EPUB conversions) without navigating. Shows a toast and returns null when
+ * the book cannot be opened.
  */
-export async function openLibraryBook(book: BookWithThumbnail, navigate: NavigateFunction): Promise<boolean> {
+export async function resolveLibraryBook(
+  book: Pick<BookWithThumbnail, "filePath" | "fileHash">,
+): Promise<LibraryBookLaunch | null> {
   const filePath = book.filePath;
-  if (!filePath || !window.api?.reopenPdf) return false;
+  if (!filePath || !window.api?.reopenPdf) return null;
   const preparing = needsReaderConversion(filePath)
     ? toast.loading(translate("library:reader.preparing", { format: readerFormatLabel(filePath) }))
     : null;
@@ -48,19 +61,28 @@ export async function openLibraryBook(book: BookWithThumbnail, navigate: Navigat
   if (!result || "error" in result) {
     const errorKey = readerErrorKey(result?.readerErrorCode);
     toast.error(errorKey ? translate(errorKey) : result?.message || translate("library:toasts.openFileFailed"));
-    return false;
+    return null;
   }
   const fileType = result.fileType === "epub" || filePath.toLowerCase().endsWith(".epub") ? "epub" : "pdf";
+  return {
+    fileBuffer: result.fileBuffer,
+    fileHash: result.fileHash || book.fileHash,
+    fileName: result.fileName || filePath.split(/[/\\]/).pop() || filePath,
+    filePath: result.foundAt || result.filePath || filePath,
+    fileType,
+    source: "library",
+  };
+}
+
+/**
+ * Opens a library book in /reading from outside the Library page. Mirrors
+ * the library's own open flow (cached EPUB conversion toast, moved files).
+ */
+export async function openLibraryBook(book: BookWithThumbnail, navigate: NavigateFunction): Promise<boolean> {
+  const launch = await resolveLibraryBook(book);
+  if (!launch) return false;
   navigate("/reading", {
-    state: {
-      fileBuffer: result.fileBuffer,
-      fileHash: result.fileHash || book.fileHash,
-      fileName: result.fileName || filePath.split(/[/\\]/).pop(),
-      filePath: result.foundAt || result.filePath || filePath,
-      fileType,
-      source: "library",
-      navigationId: crypto.randomUUID(),
-    },
+    state: { ...launch, navigationId: crypto.randomUUID() },
   });
   return true;
 }

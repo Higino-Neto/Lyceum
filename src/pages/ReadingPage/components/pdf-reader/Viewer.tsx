@@ -10,6 +10,7 @@ interface ViewerProps {
   hasSessionFinished: boolean;
   onTotalBookPages: (totalBookPages: number) => void;
   onReadingInfo: (data: SessionPdfData) => void;
+  chromeless?: boolean;
 }
 
 export default function Viewer({

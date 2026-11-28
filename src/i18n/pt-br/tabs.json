@@ -1,10 +1,84 @@
 {
   "openFile": "Abrir arquivo",
+  "newTab": "Nova aba",
   "detach": "Abrir em nova janela",
   "close": "Fechar",
   "ariaLabels": {
     "detach": "Abrir em nova janela",
-    "close": "Fechar"
+    "close": "Fechar",
+    "strip": "Livros abertos",
+    "newTab": "Nova aba (Ctrl+T)"
+  },
+  "menu": {
+    "split": "Abrir em tela dividida",
+    "unsplit": "Remover da tela dividida",
+    "newWindow": "Mover para nova janela",
+    "close": "Fechar aba",
+    "closeOthers": "Fechar outras abas"
+  },
+  "toolbar": {
+    "back": "Voltar (Alt+←)",
+    "forward": "Avançar (Alt+→)",
+    "split": "Tela dividida (Ctrl+\\)",
+    "unsplit": "Sair da tela dividida (Ctrl+\\)",
+    "focus": "Modo foco (F11)",
+    "exitFocus": "Sair do modo foco (Esc)",
+    "openInBrowser": "Abrir no navegador",
+    "saveToLibrary": "Salvar na biblioteca"
+  },
+  "omnibox": {
+    "placeholder": "Pesquise na biblioteca ou cole um link, DOI ou id do arXiv",
+    "ariaLabel": "Pesquisar ou abrir",
+    "hint": "Enter abre aqui · Alt+Enter nova aba · Shift+Enter tela dividida",
+    "groups": {
+      "tabs": "Abas abertas",
+      "books": "Biblioteca",
+      "recent": "Recentes",
+      "links": "Links",
+      "actions": "Ações"
+    },
+    "switchToTab": "Ir para a aba",
+    "openLink": "Abrir link",
+    "openDoi": "Abrir DOI {{doi}}",
+    "openArxiv": "Abrir arXiv {{id}}",
+    "noResults": "Nenhum livro corresponde a “{{query}}”"
+  },
+  "newTabPage": {
+    "title": "Nova aba",
+    "continueReading": "Continuar lendo",
+    "recent": "Abertos recentemente",
+    "empty": "Sua biblioteca está vazia. Abra um arquivo ou cole um link para começar a ler.",
+    "shortcuts": "Ctrl+L pesquisar · Ctrl+T nova aba · Ctrl+\\ dividir · F11 foco"
+  },
+  "drop": {
+    "left": "Abrir à esquerda",
+    "right": "Abrir à direita",
+    "center": "Abrir aqui",
+    "outside": "Solte para abrir em uma nova janela"
+  },
+  "split": {
+    "divider": "Redimensionar tela dividida"
+  },
+  "focus": {
+    "hint": "Pressione Esc para sair do modo foco"
+  },
+  "web": {
+    "loading": "Abrindo {{url}}…",
+    "failed": "Não foi possível abrir esta página",
+    "retry": "Tentar de novo",
+    "openInBrowser": "Abrir no navegador",
+    "saved": "Salvo na sua biblioteca",
+    "saveFailed": "Não foi possível salvar esta página",
+    "downloadingPdf": "Baixando o PDF do artigo…",
+    "readingTime": "{{minutes}} min de leitura",
+    "errors": {
+      "invalidUrl": "Isto não parece um endereço da web",
+      "network": "Não foi possível acessar a página",
+      "tooLarge": "O arquivo é grande demais para abrir",
+      "unsupported": "Este tipo de conteúdo não pode ser aberto",
+      "empty": "Nenhum artigo legível foi encontrado nesta página",
+      "http": "O site respondeu com um erro ({{status}})"
+    }
   },
   "errors": {
     "reopenFailed": "Não foi possível reabrir o documento",

@@ -322,3 +322,12 @@ body {
 .bookEdgeLandmark { position: absolute; left: 1px; pointer-events: none; }
 .bookEdgeLandmark.highlight { width: 65%; height: 1px; background: color-mix(in srgb, var(--lyceum-primary, #4ade80) 50%, transparent); }
 .bookEdgeLandmark.note { left: -3px; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--lyceum-info, #3b82f6) 80%, var(--lyceum-foreground, #f4f4f5)); }
+
+/* Reader focus mode (CMD_SET_CHROME): only the pages remain. */
+:root[data-lyceum-chrome="hidden"] {
+  --toolbar-height: 0px;
+}
+
+:root[data-lyceum-chrome="hidden"] #toolbarContainer {
+  display: none;
+}

@@ -24,6 +24,22 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.16.0",
+    date: "2026-11-28",
+    title: {
+      en: "The reader becomes a browser for books: omnibox, split view, focus mode and web articles",
+      "pt-BR": "O leitor vira um navegador de livros: barra de pesquisa, tela dividida, modo foco e artigos da web",
+    },
+    items: [
+      { kind: "new", text: { en: "Reading tabs work like a browser: Ctrl+T opens a new tab with a search bar for your library, Ctrl+L focuses it, and each tab has back/forward history (Alt+← / Alt+→).", "pt-BR": "As abas de leitura funcionam como um navegador: Ctrl+T abre uma nova aba com pesquisa na biblioteca, Ctrl+L foca a pesquisa e cada aba tem histórico de voltar/avançar (Alt+← / Alt+→)." } },
+      { kind: "new", text: { en: "Split view: drag a tab to the left or right side of the book (or press Ctrl+\\) to read two documents side by side, with a resizable divider. Drop it in the middle to open only that tab.", "pt-BR": "Tela dividida: arraste uma aba para o lado esquerdo ou direito do livro (ou use Ctrl+\\) para ler dois documentos lado a lado, com divisória redimensionável. Solte no meio para abrir só aquela aba." } },
+      { kind: "new", text: { en: "Focus mode (F11): only the book stays on screen, in real fullscreen. Move the pointer to the top to peek at the toolbar; Esc leaves.", "pt-BR": "Modo foco (F11): só o livro fica na tela, em tela cheia de verdade. Leve o ponteiro ao topo para ver a barra; Esc sai." } },
+      { kind: "new", text: { en: "Paste a link, DOI or arXiv id in the search bar: papers open as PDFs (using the publisher's citation PDF when available) and other pages open as clean, readable articles you can save to your library.", "pt-BR": "Cole um link, DOI ou id do arXiv na pesquisa: artigos científicos abrem como PDF (usando o PDF de citação da editora quando existe) e outras páginas abrem como artigos limpos, que podem ser salvos na biblioteca." } },
+      { kind: "improved", text: { en: "Dragging a tab out of the window opens a lean reading window with only the book, instead of a full copy of Lyceum.", "pt-BR": "Arrastar uma aba para fora da janela abre uma janela de leitura enxuta, só com o livro, em vez de uma cópia inteira do Lyceum." } },
+      { kind: "improved", text: { en: "New, flat tab strip without shadows or boxed borders; right-click a tab to split, move it to a new window or close other tabs.", "pt-BR": "Nova barra de abas, plana, sem sombras nem bordas em caixa; clique com o botão direito numa aba para dividir, mover para outra janela ou fechar as outras." } },
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-11-28",
     title: {

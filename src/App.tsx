@@ -16,7 +16,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
 import SettingsDialog from "./components/settings/SettingsDialog";
 import type { SettingsTabId } from "./components/settings/SettingsDialog";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useAppSettings } from "./contexts/AppSettingsContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -35,6 +35,9 @@ import { usePeriodicBackup } from "./features/backup/usePeriodicBackup";
 import { useDesktopDeviceSync } from "./features/device-sync/useDesktopDeviceSync";
 import { useNavigationBootstrap } from "./features/navigation/useNavigationBootstrap";
 import { useTranslation } from "./i18n";
+import AppToaster from "./components/AppToaster";
+import ReaderWindowPage from "./pages/ReadingPage/ReaderWindowPage";
+import { useReaderImmersive } from "./features/reader-tabs/readerChrome";
 
 // import React from "react";
 // import ReactDOMClient from "react-dom/client";
@@ -141,6 +144,8 @@ function AppShell() {
   }, []);
 
   const showAppNavigation = isLoggedIn !== false;
+  // Reader focus mode: only the book stays on screen.
+  const immersive = useReaderImmersive() && location.pathname === "/reading";
 
   const isElectron =
     typeof window !== "undefined" && window.api?.windowMinimize;
@@ -423,21 +428,12 @@ function AppShell() {
     signOutConfirmationOpen,
   ]);
 
-  const toasterStyle = {
-    background: "var(--surface)",
-    color: "var(--foreground)",
-    border: "1px solid var(--border)",
-    borderRadius: "4px",
-    padding: "12px 16px",
-    fontSize: "14px",
-  };
-
   return (
     <div
       className="lyceum-app relative h-screen w-screen overflow-hidden bg-surface-muted"
-      style={{ padding: APP_FRAME_SIZE }}
+      style={{ padding: immersive ? 0 : APP_FRAME_SIZE }}
     >
-      {settings.autoHideEnabled && isElectron && !panelsVisible && (
+      {settings.autoHideEnabled && isElectron && !panelsVisible && !immersive && (
         <div
           data-testid="auto-hide-top-hitbox"
           className="absolute left-0 right-0 top-0 z-[100]"
@@ -446,7 +442,7 @@ function AppShell() {
           onMouseLeave={cancelEdgeIntent}
         />
       )}
-      {settings.autoHideEnabled && isElectron && !panelsVisible && (
+      {settings.autoHideEnabled && isElectron && !panelsVisible && !immersive && (
         <div
           data-testid="auto-hide-left-hitbox"
           className="absolute bottom-0 left-0 top-0 z-[100]"
@@ -456,34 +452,8 @@ function AppShell() {
         />
       )}
       <div className="relative flex h-full w-full flex-col overflow-hidden rounded bg-background text-foreground">
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              ...toasterStyle,
-            },
-            success: {
-              iconTheme: {
-                primary: "var(--primary)",
-                secondary: "var(--surface)",
-              },
-              style: {
-                borderColor: "var(--border)",
-              },
-            },
-            error: {
-              iconTheme: {
-                primary: "var(--destructive)",
-                secondary: "var(--surface)",
-              },
-              style: {
-                borderColor: "var(--border)",
-              },
-            },
-          }}
-        />
-        {isElectron && (
+        <AppToaster />
+        {isElectron && !immersive && (
           <TitleBar
             collapsed={sidebarCollapsed}
             isLoggedIn={isLoggedIn}
@@ -500,7 +470,7 @@ function AppShell() {
         <ConversionQueueProvider>
           <div className="relative flex flex-1 overflow-hidden">
             {/* {showAppNavigation && ( */}
-              <Sidebar
+              {!immersive && <Sidebar
                 collapsed={sidebarCollapsed}
                 autoHideEnabled={settings.autoHideEnabled}
                 autoHideOverlay={settings.autoHideOverlay}
@@ -516,7 +486,7 @@ function AppShell() {
                 isLoggedIn
                 userEmail={user?.email ?? null}
                 friendRequestCount={pendingFriendRequestCount}
-              />
+              />}
             {/* )} */}
             <main
               className="flex-1 overflow-y-auto"
@@ -628,6 +598,16 @@ function AppShell() {
 }
 
 function App() {
+  const location = useLocation();
+  // Detached reading windows render only the reader, not the app shell.
+  if (location.pathname === "/reader-window") {
+    return (
+      <AuthProvider>
+        <AppToaster />
+        <ReaderWindowPage />
+      </AuthProvider>
+    );
+  }
   return (
     <AuthProvider>
       <AppShell />

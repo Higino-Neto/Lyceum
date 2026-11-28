@@ -15,6 +15,8 @@ function createHarness() {
     unmaximize: vi.fn(),
     isMaximized: vi.fn(() => false),
     close: vi.fn(),
+    setFullScreen: vi.fn(),
+    isFullScreen: vi.fn(() => false),
   };
   const resolveWindow = vi.fn(() => window);
   const openReadingWindow = vi.fn();
@@ -32,7 +34,7 @@ function createHarness() {
 describe("window IPC handlers", () => {
   it("registers and routes window controls to the sender window", () => {
     const { handlers, invoke, window, resolveWindow } = createHarness();
-    expect(handlers.size).toBe(5);
+    expect(handlers.size).toBe(7);
     invoke("window:minimize");
     invoke("window:maximize");
     expect(window.minimize).toHaveBeenCalledOnce();
@@ -44,6 +46,16 @@ describe("window IPC handlers", () => {
     invoke("window:close");
     expect(window.close).toHaveBeenCalledOnce();
     expect(resolveWindow).toHaveBeenCalledTimes(5);
+  });
+
+  it("toggles fullscreen only for an explicit true", () => {
+    const { invoke, window } = createHarness();
+    window.isFullScreen.mockReturnValue(true);
+    expect(invoke("window:set-fullscreen", true)).toBe(true);
+    expect(window.setFullScreen).toHaveBeenLastCalledWith(true);
+    invoke("window:set-fullscreen", "yes");
+    expect(window.setFullScreen).toHaveBeenLastCalledWith(false);
+    expect(invoke("window:is-fullscreen")).toBe(true);
   });
 
   it("forwards detached-reader data without modifying it", async () => {

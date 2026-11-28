@@ -51,6 +51,10 @@ var CMD_SET_BOOK_LANDMARKS = "lyceum-pdfjs:book-landmarks";
 function isBookLandmark(value) {
   return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.kind === "highlight" || value.kind === "note");
 }
+var CMD_SET_CHROME = "lyceum-pdfjs:cmd-set-chrome";
+function isPdfViewerChrome(value) {
+  return isRecord(value) && typeof value.hidden === "boolean";
+}
 var CMD_SET_THEME = "lyceum-pdfjs:cmd-set-theme";
 var THEME_COLOR_NAME = /^[a-z][a-z0-9-]*$/;
 function isPdfViewerTheme(value) {
@@ -357,6 +361,7 @@ export {
   CMD_SET_ANNOTATIONS_STATE,
   CMD_SET_BOOK_LANDMARKS,
   CMD_SET_CHAPTERS_STATE,
+  CMD_SET_CHROME,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
@@ -390,6 +395,7 @@ export {
   isPdfSelectionPayload,
   isPdfSelectionRect,
   isPdfViewState,
+  isPdfViewerChrome,
   isPdfViewerStrings,
   isPdfViewerTheme,
   isRecord,

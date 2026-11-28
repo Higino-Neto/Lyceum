@@ -20,6 +20,7 @@ import type { KindleSendErrorCode, KindleSendStage } from "../src/features/kindl
 type KindleSendProgressPayload = { fileHash: string; progress: number; stage: KindleSendStage; detail?: string };
 import type { BookCategory } from "../src/core/library/category";
 import type { LanguageSummary, LibrarySummary } from "../src/types/StatsTypes";
+import type { WebResolveResult, WebSaveResult } from "./handlers/web.handler";
 import type {
   FormKnowledgeRecord,
   KnowledgeRecord,
@@ -97,10 +98,10 @@ const api = {
     return () => { ipcRenderer.removeListener("file-opened", listener); };
   },
 
-  onReadingShortcut: (callback: (data: { key: string; shift?: boolean }) => void) => {
+  onReadingShortcut: (callback: (data: { key: string; shift?: boolean; alt?: boolean }) => void) => {
     const listener = (
       _: Electron.IpcRendererEvent,
-      data: { key: string; shift?: boolean },
+      data: { key: string; shift?: boolean; alt?: boolean },
     ) => callback(data);
     ipcRenderer.on("reading-shortcut", listener);
     return () => { ipcRenderer.removeListener("reading-shortcut", listener); };
@@ -413,6 +414,27 @@ const api = {
   windowClose: () => ipcRenderer.invoke("window:close"),
 
   windowIsMaximized: () => ipcRenderer.invoke("window:isMaximized"),
+
+  windowSetFullScreen: (enabled: boolean) => invoke<boolean>("window:set-fullscreen", enabled),
+
+  windowIsFullScreen: () => invoke<boolean>("window:is-fullscreen"),
+
+  onFullScreenChanged: (callback: (fullScreen: boolean) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, fullScreen: boolean) => callback(fullScreen);
+    ipcRenderer.on("window:fullscreen-changed", listener);
+    return () => { ipcRenderer.removeListener("window:fullscreen-changed", listener); };
+  },
+
+  webResolve: (url: string) => invoke<WebResolveResult>("web:resolve", url),
+
+  webRender: (url: string) => invoke<WebResolveResult>("web:render", url),
+
+  webSaveArticle: (article: { title: string; byline?: string | null; url: string; contentHtml: string }) =>
+    invoke<WebSaveResult>("web:save-article", article),
+
+  webFetchImage: (url: string) => invoke<string | null>("web:fetch-image", url),
+
+  webOpenExternal: (url: string) => invoke<boolean>("web:open-external", url),
 
   toggleFavorite: (fileHash: string) =>
     ipcRenderer.invoke("book:toggle-favorite", fileHash),

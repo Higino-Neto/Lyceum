@@ -113,6 +113,7 @@ import { installProcessErrorLogging, registerDiagnosticsHandlers } from "./handl
 import { createAppLogger } from "./services/app-logger";
 import { filePathString, nonEmptyString, safePathSegment } from "./ipc/validation";
 import { registerWindowHandlers } from "./handlers/windows.handler";
+import { registerWebHandlers } from "./handlers/web.handler";
 import { registerFileDialogHandlers } from "./handlers/file-dialogs.handler";
 
 const {
@@ -2772,14 +2773,37 @@ function createAppWindow(
       return;
     }
 
-    if (input.type !== "keyDown" || (!input.control && !input.meta) || input.alt) {
+    if (input.type !== "keyDown") {
       return;
     }
 
     const key = input.key.toLowerCase();
+    const plain = !input.control && !input.meta && !input.alt;
+
+    // Focus mode keys must work even while a reader iframe has focus.
+    if (plain && (key === "f11" || (key === "escape" && appWindow.isFullScreen()))) {
+      event.preventDefault();
+      appWindow.webContents.send("reading-shortcut", { key, shift: input.shift });
+      return;
+    }
+
+    // Browser-style tab history: Alt+Left / Alt+Right.
+    if (input.alt && !input.control && !input.meta && (key === "arrowleft" || key === "arrowright")) {
+      event.preventDefault();
+      appWindow.webContents.send("reading-shortcut", { key, alt: true });
+      return;
+    }
+
+    if ((!input.control && !input.meta) || input.alt) {
+      return;
+    }
+
     const isTabShortcut =
       key === "w" ||
       key === "t" ||
+      key === "l" ||
+      key === "o" ||
+      key === "\\" ||
       key === "tab" ||
       key === "pageup" ||
       key === "pagedown" ||
@@ -2795,6 +2819,8 @@ function createAppWindow(
       shift: input.shift,
     });
   });
+  appWindow.on("enter-full-screen", () => appWindow.webContents.send("window:fullscreen-changed", true));
+  appWindow.on("leave-full-screen", () => appWindow.webContents.send("window:fullscreen-changed", false));
   appWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   appWindow.webContents.on("will-navigate", (event) => {
     event.preventDefault();
@@ -2803,12 +2829,15 @@ function createAppWindow(
   return appWindow;
 }
 
+// The main reading page and the lean detached reading window.
+const READING_ROUTES = ["/reading", "/reader-window"];
+
 function isReadingRouteUrl(currentUrl: string): boolean {
   try {
     const parsedUrl = new URL(currentUrl);
-    return parsedUrl.pathname === "/reading" || parsedUrl.hash.startsWith("#/reading");
+    return READING_ROUTES.some((route) => parsedUrl.pathname === route || parsedUrl.hash.startsWith(`#${route}`));
   } catch {
-    return currentUrl.includes("/reading") || currentUrl.includes("#/reading");
+    return READING_ROUTES.some((route) => currentUrl.includes(route));
   }
 }
 
@@ -4028,6 +4057,27 @@ ipcMain.handle("device-sync:read-book", async (_, rawFileHash: unknown) => {
   };
 });
 
+/**
+ * Writes received bytes into the library folder (deduplicated by content
+ * hash); the library watcher then imports the file like any other.
+ */
+async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array, allowedExtensions: Set<string>) {
+  const fileName = Array.from(path.basename(rawFileName), (char) => (char.charCodeAt(0) < 32 || '<>:"|?*'.includes(char) ? "_" : char))
+    .join("")
+    .trim() || "book";
+  if (!allowedExtensions.has(path.extname(fileName).toLowerCase())) {
+    return { success: false as const, error: "UNSUPPORTED_FORMAT" };
+  }
+  const fileHash = crypto.createHash("sha256").update(bytes).digest("hex");
+  const existing = getDocumentByHash(fileHash);
+  if (existing) return { success: true as const, duplicate: true, title: existing.title };
+  const libraryPath = LIBRARY_PATH();
+  fs.mkdirSync(libraryPath, { recursive: true });
+  const destination = getUniqueFilePath(libraryPath, fileName);
+  await fs.promises.writeFile(destination, bytes);
+  return { success: true as const, duplicate: false, fileName: path.basename(destination) };
+}
+
 ipcMain.handle("device-sync:save-book", async (_, rawFileName: unknown, rawBytes: unknown) => {
   if (typeof rawFileName !== "string" || !(rawBytes instanceof Uint8Array)) {
     return { success: false as const, error: "INVALID_INPUT" };
@@ -4035,21 +4085,73 @@ ipcMain.handle("device-sync:save-book", async (_, rawFileName: unknown, rawBytes
   if (rawBytes.byteLength === 0 || rawBytes.byteLength > DEVICE_SYNC_MAX_BYTES) {
     return { success: false as const, error: "FILE_TOO_LARGE" };
   }
-  const fileName = Array.from(path.basename(rawFileName), (char) => (char.charCodeAt(0) < 32 || '<>:"|?*'.includes(char) ? "_" : char))
-    .join("")
-    .trim() || "book";
-  if (!DEVICE_SYNC_RECEIVABLE.has(path.extname(fileName).toLowerCase())) {
-    return { success: false as const, error: "UNSUPPORTED_FORMAT" };
+  return saveBytesToLibrary(rawFileName, rawBytes, DEVICE_SYNC_RECEIVABLE);
+});
+
+// Web links in the reader: papers are kept under userData/web-papers and
+// opened like local files; articles are only written to the library on request.
+const WEB_READER_PARTITION = "web-reader";
+const WEB_ARTICLE_EXTENSIONS = new Set([".html"]);
+const WEB_RENDER_TIMEOUT_MS = 20_000;
+const WEB_RENDER_SETTLE_MS = 1_200;
+
+function webReaderSession() {
+  const ses = electron.session.fromPartition(WEB_READER_PARTITION);
+  ses.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+  return ses;
+}
+
+async function storeWebPaper(bytes: Uint8Array, fileStem: string) {
+  const directory = path.join(app.getPath("userData"), "web-papers");
+  await fs.promises.mkdir(directory, { recursive: true });
+  const fileHash = crypto.createHash("sha256").update(bytes).digest("hex");
+  let destination = path.join(directory, `${fileStem}.pdf`);
+  if (fs.existsSync(destination)) {
+    const current = crypto.createHash("sha256").update(await fs.promises.readFile(destination)).digest("hex");
+    if (current !== fileHash) destination = path.join(directory, `${fileStem} (${fileHash.slice(0, 8)}).pdf`);
   }
-  const fileHash = crypto.createHash("sha256").update(rawBytes).digest("hex");
-  const existing = getDocumentByHash(fileHash);
-  if (existing) return { success: true as const, duplicate: true, title: existing.title };
-  const libraryPath = LIBRARY_PATH();
-  fs.mkdirSync(libraryPath, { recursive: true });
-  const destination = getUniqueFilePath(libraryPath, fileName);
-  await fs.promises.writeFile(destination, rawBytes);
-  // The library watcher picks the file up and processes it like any other import.
-  return { success: true as const, duplicate: false, fileName: path.basename(destination) };
+  if (!fs.existsSync(destination)) await fs.promises.writeFile(destination, bytes);
+  const document = await openReadableFile(destination);
+  if (!document) return null;
+  return { fileHash: document.fileHash, title: document.title, filePath: destination, fileType: "pdf" as const };
+}
+
+async function renderWebPage(url: string): Promise<{ html: string; url: string }> {
+  const renderer = new BrowserWindow({
+    show: false,
+    width: 1280,
+    height: 900,
+    webPreferences: {
+      partition: WEB_READER_PARTITION,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      javascript: true,
+      webSecurity: true,
+    },
+  });
+  renderer.webContents.setAudioMuted(true);
+  renderer.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  renderer.webContents.session.once("will-download", (event) => event.preventDefault());
+  try {
+    await Promise.race([
+      renderer.loadURL(url),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), WEB_RENDER_TIMEOUT_MS)),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, WEB_RENDER_SETTLE_MS));
+    const html = await renderer.webContents.executeJavaScript("document.documentElement.outerHTML", true) as string;
+    return { html, url: renderer.webContents.getURL() || url };
+  } finally {
+    renderer.destroy();
+  }
+}
+
+registerWebHandlers(ipcMain, {
+  fetch: (url, init) => webReaderSession().fetch(url, init),
+  openPdf: storeWebPaper,
+  renderPage: renderWebPage,
+  saveToLibrary: (fileName, bytes) => saveBytesToLibrary(fileName, bytes, WEB_ARTICLE_EXTENSIONS),
+  openExternal: (url) => electron.shell.openExternal(url),
 });
 
 registerFileDialogHandlers(ipcMain, {
@@ -4070,9 +4172,11 @@ registerWindowHandlers(ipcMain, {
   openReadingWindow: (data) => {
     const newWindow = createAppWindow({
       title: `${data.fileName} - Lyceum`,
+      minWidth: 480,
+      minHeight: 360,
     });
 
-    loadRendererRoute(newWindow, "/reading", {
+    loadRendererRoute(newWindow, "/reader-window", {
       mode: "detached",
       fileHash: data.fileHash,
       fileType: data.fileType,

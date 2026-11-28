@@ -32,6 +32,27 @@ function AddCachedTabOnMount({ buffer }: { buffer: ArrayBuffer }) {
   return <ActiveTabProbe />;
 }
 
+function SplitProbe() {
+  const { tabs, visibleTabIds, openNewTab, openLocation, activeTab } = useTabContext();
+  return (
+    <div>
+      <span data-testid="visible">{visibleTabIds.join(",")}</span>
+      <span data-testid="kinds">{tabs.map((tab) => tab.kind).join(",")}</span>
+      <span data-testid="active-name">{activeTab?.fileName ?? ""}</span>
+      <button type="button" onClick={() => openNewTab()}>new</button>
+      <button
+        type="button"
+        onClick={() => openLocation(
+          { kind: "book", fileHash: "hash-new", fileName: "New.pdf", fileType: "pdf", source: "local", filePath: "/New.pdf" },
+          { disposition: "current" },
+        )}
+      >
+        open-here
+      </button>
+    </div>
+  );
+}
+
 describe("TabProvider", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -121,5 +142,48 @@ describe("TabProvider", () => {
       expect(screen.getByTestId("active-buffer")).toHaveTextContent("loaded");
     });
     expect(openDocumentByHash).not.toHaveBeenCalled();
+  });
+
+  it("restores a split and loads both panes", async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 2,
+        activeTabId: "right",
+        splits: [{ leftId: "left", rightId: "right", ratio: 0.6 }],
+        tabs: [
+          { kind: "book", id: "left", fileHash: "hash-left", fileName: "Left.pdf", fileType: "pdf", filePath: "/Left.pdf", position: 0, source: "local" },
+          { kind: "book", id: "right", fileHash: "hash-right", fileName: "Right.pdf", fileType: "pdf", filePath: "/Right.pdf", position: 1, source: "local" },
+        ],
+      }),
+    );
+
+    render(
+      <TabProvider>
+        <SplitProbe />
+      </TabProvider>,
+    );
+
+    expect(screen.getByTestId("visible")).toHaveTextContent("left,right");
+    await waitFor(() => {
+      expect(window.api.openDocumentByHash).toHaveBeenCalledWith("hash-left", "/Left.pdf", true);
+      expect(window.api.openDocumentByHash).toHaveBeenCalledWith("hash-right", "/Right.pdf", true);
+    });
+  });
+
+  it("opens a book in place of a blank new tab", async () => {
+    render(
+      <TabProvider>
+        <SplitProbe />
+      </TabProvider>,
+    );
+
+    screen.getByText("new").click();
+    await waitFor(() => expect(screen.getByTestId("kinds")).toHaveTextContent("newtab"));
+    screen.getByText("open-here").click();
+    await waitFor(() => {
+      expect(screen.getByTestId("kinds")).toHaveTextContent(/^book$/);
+      expect(screen.getByTestId("active-name")).toHaveTextContent("New.pdf");
+    });
   });
 });

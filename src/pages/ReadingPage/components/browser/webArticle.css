@@ -1,0 +1,127 @@
+/* Article reader for web pages opened in a reading tab. Uses the app's
+   semantic tokens so light/dark and the accent follow the theme; the type
+   matches the language-learning reader. */
+
+.lx-web-article {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+  color: var(--foreground);
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 19px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.lx-web-article header {
+  margin-bottom: 32px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.lx-web-article header h1 {
+  margin: 0 0 12px;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 2rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.lx-web-article header p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--foreground-subtle);
+}
+
+.lx-web-article .lx-web-body h1,
+.lx-web-article .lx-web-body h2,
+.lx-web-article .lx-web-body h3,
+.lx-web-article .lx-web-body h4 {
+  margin: 1.8em 0 0.6em;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.lx-web-article .lx-web-body h2 { font-size: 1.4em; }
+.lx-web-article .lx-web-body h3 { font-size: 1.2em; }
+.lx-web-article .lx-web-body p,
+.lx-web-article .lx-web-body ul,
+.lx-web-article .lx-web-body ol,
+.lx-web-article .lx-web-body pre,
+.lx-web-article .lx-web-body table,
+.lx-web-article .lx-web-body figure,
+.lx-web-article .lx-web-body blockquote { margin: 0 0 1.1em; }
+
+.lx-web-article .lx-web-body ul,
+.lx-web-article .lx-web-body ol { padding-left: 1.4em; }
+.lx-web-article .lx-web-body ul { list-style: disc; }
+.lx-web-article .lx-web-body ol { list-style: decimal; }
+
+.lx-web-article a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.lx-web-article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 2px;
+}
+
+.lx-web-article figcaption {
+  margin-top: 8px;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--foreground-subtle);
+  text-align: center;
+}
+
+.lx-web-article blockquote {
+  padding-left: 1em;
+  border-left: 2px solid var(--border-strong);
+  color: var(--foreground-muted);
+}
+
+.lx-web-article pre,
+.lx-web-article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82em;
+}
+
+.lx-web-article pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  background: var(--surface-muted);
+  border-radius: 4px;
+}
+
+.lx-web-article :not(pre) > code {
+  padding: 0.1em 0.3em;
+  background: var(--surface-muted);
+  border-radius: 3px;
+}
+
+.lx-web-article table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.lx-web-article th,
+.lx-web-article td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.lx-web-article hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}

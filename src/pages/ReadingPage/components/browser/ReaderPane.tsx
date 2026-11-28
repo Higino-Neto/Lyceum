@@ -1,0 +1,93 @@
+import { memo } from "react";
+import { Loader2 } from "lucide-react";
+import { useTranslation } from "../../../../i18n";
+import type { DocumentTab } from "../../../../types/DocumentTab";
+import type { SessionPdfData } from "../../../../types/ReadingTypes";
+import EpubViewer from "../epub-reader/Viewer";
+import LyceumLearningViewer from "../lyceum-reader/Viewer";
+import PdfViewer from "../pdf-reader/Viewer";
+import NewTabPage from "./NewTabPage";
+import WebArticleView from "./WebArticleView";
+
+export interface PaneSession {
+  hasSessionStarted: boolean;
+  hasSessionFinished: boolean;
+  onReadingInfo: (data: SessionPdfData) => void;
+  onTotalBookPages: (pages: number) => void;
+}
+
+interface ReaderPaneProps {
+  tab: DocumentTab;
+  chromeless: boolean;
+  session: PaneSession;
+  onOpenFile: () => void;
+}
+
+/** Renders whatever one tab shows: a book viewer, the new tab page or an article. */
+function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
+  const { t } = useTranslation();
+
+  if (tab.kind === "newtab") {
+    return <NewTabPage tabId={tab.id} onOpenFile={onOpenFile} />;
+  }
+
+  if (tab.kind === "web") {
+    return <WebArticleView key={tab.url} tab={tab} />;
+  }
+
+  if (tab.loadError) {
+    return (
+      <div className="flex h-full items-center justify-center bg-surface px-6 text-center text-foreground-muted">
+        <div className="space-y-2">
+          <p className="text-base text-foreground">{t("reading:tabs.reopenFailed")}</p>
+          <p className="text-sm text-foreground-subtle">{tab.loadError}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (tab.isLoading || (tab.fileType === "epub" && !tab.buffer)) {
+    return (
+      <div className="flex h-full items-center justify-center bg-surface text-foreground-subtle">
+        <Loader2 size={20} className="animate-spin" aria-label={t("common:status.loading")} />
+      </div>
+    );
+  }
+
+  if (tab.fileType === "lyceum") {
+    return (
+      <LyceumLearningViewer
+        key={tab.fileHash}
+        fileHash={tab.fileHash}
+        fileName={tab.fileName}
+        filePath={tab.filePath}
+        chromeless={chromeless}
+      />
+    );
+  }
+
+  if (tab.fileType === "epub") {
+    return (
+      <EpubViewer
+        key={tab.fileHash}
+        epubData={tab.buffer!}
+        fileHash={tab.fileHash}
+        fileName={tab.fileName}
+        chromeless={chromeless}
+      />
+    );
+  }
+
+  return (
+    <PdfViewer
+      key={tab.fileHash}
+      fileHash={tab.fileHash}
+      fileName={tab.fileName}
+      filePath={tab.filePath}
+      chromeless={chromeless}
+      {...session}
+    />
+  );
+}
+
+export default memo(ReaderPane);

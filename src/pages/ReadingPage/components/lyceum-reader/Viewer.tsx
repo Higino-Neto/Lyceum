@@ -35,6 +35,8 @@ interface LyceumLearningViewerProps {
   fileHash: string;
   fileName: string;
   filePath?: string;
+  /** Reader focus mode: hide the toolbar and the progress panel. */
+  chromeless?: boolean;
 }
 
 const STATE_KEYS: Record<string, KnowledgeState> = { "1": "unknown", "2": "learning", "3": "known", "4": "ignored" };
@@ -49,7 +51,7 @@ function isEditable(target: EventTarget | null) {
   return Boolean(element && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)));
 }
 
-export default function LyceumLearningViewer({ fileHash, fileName, filePath }: LyceumLearningViewerProps) {
+export default function LyceumLearningViewer({ fileHash, fileName, filePath, chromeless = false }: LyceumLearningViewerProps) {
   const { t, i18n } = useTranslation();
   const [settings, setSettings] = useState<LearningReaderSettings>(() => loadLearningSettings(interfaceLanguage(i18n.language)));
   const settingsRef = useRef(settings);
@@ -400,38 +402,40 @@ export default function LyceumLearningViewer({ fileHash, fileName, filePath }: L
   return (
     <DictionaryOfferContext.Provider value={dictionaryOffer}>
     <div ref={rootRef} className="flex h-full flex-col bg-surface">
-      <LearningToolbar
-        document={document}
-        chapterIndex={chapterIndex}
-        chapterProgress={chapterProgress}
-        settings={settings}
-        onSettings={updateSettings}
-        onChapter={(next) => goToChapter(next)}
-        documentLanguage={document.language}
-        onDocumentLanguage={changeDocumentLanguage}
-        narration={{
-          available: narration.available,
-          status: narration.status,
-          onPlay: () => {
-            const start = selection?.type === "sentence" ? selection.sentenceId
-              : selection?.type === "word" ? index.resolve(selection.ordinal)?.sentence.id
-              : positionRef.current.blockId ? document.chapters[chapterIndex]?.blocks.find((block) => block.id === positionRef.current.blockId)?.sentences[0]?.id
-              : document.chapters[chapterIndex]?.blocks[0]?.sentences[0]?.id;
-            if (start) void narration.playFrom(start);
-          },
-          onPause: narration.pause,
-          onResume: narration.resume,
-          onStop: narration.stop,
-          onRepeat: narration.repeat,
-          onStep: narration.step,
-        }}
-        inspectorOpen={settings.inspectorOpen}
-        progressOpen={settings.progressPanelOpen}
-        dueCount={dueItems(session.activeReviewItems).length}
-        saveStatus={session.saveStatus}
-        onToggleInspector={() => updateSettings({ inspectorOpen: !settings.inspectorOpen })}
-        onToggleProgress={() => updateSettings({ progressPanelOpen: !settings.progressPanelOpen })}
-      />
+      {!chromeless && (
+        <LearningToolbar
+          document={document}
+          chapterIndex={chapterIndex}
+          chapterProgress={chapterProgress}
+          settings={settings}
+          onSettings={updateSettings}
+          onChapter={(next) => goToChapter(next)}
+          documentLanguage={document.language}
+          onDocumentLanguage={changeDocumentLanguage}
+          narration={{
+            available: narration.available,
+            status: narration.status,
+            onPlay: () => {
+              const start = selection?.type === "sentence" ? selection.sentenceId
+                : selection?.type === "word" ? index.resolve(selection.ordinal)?.sentence.id
+                : positionRef.current.blockId ? document.chapters[chapterIndex]?.blocks.find((block) => block.id === positionRef.current.blockId)?.sentences[0]?.id
+                : document.chapters[chapterIndex]?.blocks[0]?.sentences[0]?.id;
+              if (start) void narration.playFrom(start);
+            },
+            onPause: narration.pause,
+            onResume: narration.resume,
+            onStop: narration.stop,
+            onRepeat: narration.repeat,
+            onStep: narration.step,
+          }}
+          inspectorOpen={settings.inspectorOpen}
+          progressOpen={settings.progressPanelOpen}
+          dueCount={dueItems(session.activeReviewItems).length}
+          saveStatus={session.saveStatus}
+          onToggleInspector={() => updateSettings({ inspectorOpen: !settings.inspectorOpen })}
+          onToggleProgress={() => updateSettings({ progressPanelOpen: !settings.progressPanelOpen })}
+        />
+      )}
       {(languageMismatch || noLemmatization) && settings.learningMode && (
         <div className="flex-shrink-0 border-b border-border bg-background px-3 py-1.5 text-[11px] text-foreground-subtle">
           {languageMismatch && t("learning:banners.languageOverride", { language: document.language, metadata: session.metadataLanguage ?? "" })}
@@ -496,7 +500,7 @@ export default function LyceumLearningViewer({ fileHash, fileName, filePath }: L
             />
           </div>
         )}
-        {progressVisible && (!narrow || !inspectorVisible) && (
+        {progressVisible && !chromeless && (!narrow || !inspectorVisible) && (
           <div className={panelClass} style={{ width: panelResize.width }}>
             <PanelResizeHandle
               edge="left"

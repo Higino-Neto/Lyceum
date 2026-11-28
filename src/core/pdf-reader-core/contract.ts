@@ -111,6 +111,14 @@ export function isBookLandmark(value: unknown): value is BookLandmark {
     (value.kind === "highlight" || value.kind === "note");
 }
 
+// Additive focus-mode command: the host hides the viewer toolbar so only the
+// pages remain on screen. Older viewers ignore it.
+export const CMD_SET_CHROME = "lyceum-pdfjs:cmd-set-chrome";
+export interface PdfViewerChrome { hidden: boolean }
+export function isPdfViewerChrome(value: unknown): value is PdfViewerChrome {
+  return isRecord(value) && typeof value.hidden === "boolean";
+}
+
 // Additive theme command for the isolated viewer document. The host sends the
 // already-resolved semantic token values, so the viewer never needs to know
 // which accent palette is active.

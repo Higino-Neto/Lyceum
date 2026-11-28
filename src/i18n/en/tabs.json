@@ -1,10 +1,84 @@
 {
   "openFile": "Open file",
+  "newTab": "New tab",
   "detach": "Open in new window",
   "close": "Close",
   "ariaLabels": {
     "detach": "Open in new window",
-    "close": "Close"
+    "close": "Close",
+    "strip": "Open books",
+    "newTab": "New tab (Ctrl+T)"
+  },
+  "menu": {
+    "split": "Open in split view",
+    "unsplit": "Remove from split view",
+    "newWindow": "Move to new window",
+    "close": "Close tab",
+    "closeOthers": "Close other tabs"
+  },
+  "toolbar": {
+    "back": "Back (Alt+←)",
+    "forward": "Forward (Alt+→)",
+    "split": "Split view (Ctrl+\\)",
+    "unsplit": "Leave split view (Ctrl+\\)",
+    "focus": "Focus mode (F11)",
+    "exitFocus": "Leave focus mode (Esc)",
+    "openInBrowser": "Open in browser",
+    "saveToLibrary": "Save to library"
+  },
+  "omnibox": {
+    "placeholder": "Search your library or paste a link, DOI or arXiv id",
+    "ariaLabel": "Search or open",
+    "hint": "Enter opens here · Alt+Enter new tab · Shift+Enter split",
+    "groups": {
+      "tabs": "Open tabs",
+      "books": "Library",
+      "recent": "Recent",
+      "links": "Links",
+      "actions": "Actions"
+    },
+    "switchToTab": "Switch to tab",
+    "openLink": "Open link",
+    "openDoi": "Open DOI {{doi}}",
+    "openArxiv": "Open arXiv {{id}}",
+    "noResults": "No books match “{{query}}”"
+  },
+  "newTabPage": {
+    "title": "New tab",
+    "continueReading": "Continue reading",
+    "recent": "Recently opened",
+    "empty": "Your library is empty. Open a file or paste a link to start reading.",
+    "shortcuts": "Ctrl+L search · Ctrl+T new tab · Ctrl+\\ split · F11 focus"
+  },
+  "drop": {
+    "left": "Open on the left",
+    "right": "Open on the right",
+    "center": "Open here",
+    "outside": "Release to open in a new window"
+  },
+  "split": {
+    "divider": "Resize split view"
+  },
+  "focus": {
+    "hint": "Press Esc to leave focus mode"
+  },
+  "web": {
+    "loading": "Opening {{url}}…",
+    "failed": "Could not open this page",
+    "retry": "Try again",
+    "openInBrowser": "Open in browser",
+    "saved": "Saved to your library",
+    "saveFailed": "Could not save this page",
+    "downloadingPdf": "Downloading the paper PDF…",
+    "readingTime": "{{minutes}} min read",
+    "errors": {
+      "invalidUrl": "This does not look like a web address",
+      "network": "The page could not be reached",
+      "tooLarge": "The file is too large to open",
+      "unsupported": "This kind of content cannot be opened",
+      "empty": "No readable article was found on this page",
+      "http": "The site answered with an error ({{status}})"
+    }
   },
   "errors": {
     "reopenFailed": "Could not reopen the document",

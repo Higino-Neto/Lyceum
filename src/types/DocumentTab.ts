@@ -6,36 +6,54 @@
 export type FileType = "pdf" | "epub" | "lyceum";
 export type PdfRenderer = "pdfjs";
 
-export interface DocumentTab {
-  id: string;
+/**
+ * What a reading tab shows:
+ * - `book`: a local PDF/EPUB/learning document identified by `fileHash`;
+ * - `newtab`: the new tab page with the omnibox;
+ * - `web`: an article extracted from `url`.
+ */
+export type TabKind = "book" | "newtab" | "web";
+
+/**
+ * A tab's current page, and one entry of its back/forward history.
+ * `fileType`, `filePath`, `libraryDocumentId` and `pdfRenderer` are only
+ * meaningful for `book`; `url` only for `web` (whose `fileHash` is a stable
+ * `web:` key derived from the URL).
+ */
+export interface TabLocation {
+  kind: TabKind;
   fileHash: string;
   fileName: string;
   fileType: FileType;
-  buffer?: ArrayBuffer;
   filePath?: string;
   libraryDocumentId?: string;
   pdfRenderer?: PdfRenderer;
+  source: "library" | "local";
+  url?: string;
+}
+
+export interface DocumentTab extends TabLocation {
+  id: string;
   position: number;
   isActive: boolean;
-  source: "library" | "local";
+  buffer?: ArrayBuffer;
   isLoading?: boolean;
   isResolved?: boolean;
   loadError?: string;
+  back: TabLocation[];
+  forward: TabLocation[];
 }
 
-export interface TabRemoveOptions {
-  tabId: string;
-  detach?: boolean;
+/** Two tabs shown side by side; `ratio` is the left pane's share (0..1). */
+export interface SplitPair {
+  leftId: string;
+  rightId: string;
+  ratio: number;
 }
 
-export interface PersistedDocumentTab {
+export interface PersistedDocumentTab extends TabLocation {
   id: string;
-  fileHash: string;
-  fileName: string;
-  fileType: FileType;
-  filePath?: string;
-  libraryDocumentId?: string;
-  pdfRenderer?: PdfRenderer;
   position: number;
-  source: "library" | "local";
+  back?: TabLocation[];
+  forward?: TabLocation[];
 }
