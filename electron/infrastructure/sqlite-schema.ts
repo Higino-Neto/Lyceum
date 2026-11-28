@@ -341,3 +341,60 @@ export function ensureLanguageLearningSchema(db: Database.Database): void {
     );
   `);
 }
+
+/**
+ * Reader notes (the Caderno). A note owns zero or more anchors (the passages
+ * it came from); sources keep enough to reopen a book or article from a note.
+ * Notes are soft-deleted (`deletedAt`) so a deletion can be undone and, later,
+ * synced as a tombstone.
+ */
+export function ensureNotesSchema(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS note_sources (
+      key TEXT PRIMARY KEY,
+      kind TEXT NOT NULL CHECK (kind IN ('book', 'web')),
+      title TEXT NOT NULL,
+      fileType TEXT,
+      filePath TEXT,
+      url TEXT,
+      updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS notes (
+      id TEXT PRIMARY KEY,
+      sourceKey TEXT,
+      title TEXT,
+      body TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT 'yellow',
+      tags TEXT NOT NULL DEFAULT '[]',
+      createdAt TEXT NOT NULL,
+      updatedAt TEXT NOT NULL,
+      deletedAt TEXT
+    );
+    CREATE TABLE IF NOT EXISTS note_anchors (
+      id TEXT PRIMARY KEY,
+      noteId TEXT NOT NULL,
+      sourceKey TEXT NOT NULL,
+      locator TEXT NOT NULL,
+      excerpt TEXT,
+      position REAL NOT NULL DEFAULT 0,
+      page INTEGER,
+      chapter TEXT,
+      createdAt TEXT NOT NULL,
+      FOREIGN KEY (noteId) REFERENCES notes(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS note_links (
+      noteAId TEXT NOT NULL,
+      noteBId TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      PRIMARY KEY (noteAId, noteBId),
+      CHECK (noteAId < noteBId),
+      FOREIGN KEY (noteAId) REFERENCES notes(id) ON DELETE CASCADE,
+      FOREIGN KEY (noteBId) REFERENCES notes(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_notes_source ON notes(sourceKey, updatedAt DESC);
+    CREATE INDEX IF NOT EXISTS idx_notes_updated ON notes(updatedAt DESC);
+    CREATE INDEX IF NOT EXISTS idx_note_anchors_note ON note_anchors(noteId);
+    CREATE INDEX IF NOT EXISTS idx_note_anchors_source ON note_anchors(sourceKey, position);
+    CREATE INDEX IF NOT EXISTS idx_note_links_b ON note_links(noteBId);
+  `);
+}

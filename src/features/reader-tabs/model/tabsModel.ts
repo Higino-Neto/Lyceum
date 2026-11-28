@@ -49,7 +49,7 @@ export function toLocation(tab: TabLocation): TabLocation {
 /** Two locations show the same content (same book, same page URL, or both new tabs). */
 export function isSameLocation(left: TabLocation, right: TabLocation): boolean {
   if (left.kind !== right.kind) return false;
-  if (left.kind === "newtab") return true;
+  if (left.kind === "newtab" || left.kind === "notes") return true;
   if (left.kind === "web") return left.url === right.url;
   return left.fileHash === right.fileHash && left.fileType === right.fileType;
 }

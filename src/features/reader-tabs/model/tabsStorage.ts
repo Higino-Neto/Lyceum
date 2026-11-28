@@ -21,7 +21,7 @@ interface PersistedTabsStateV2 {
 }
 
 const FILE_TYPES: FileType[] = ["pdf", "epub", "lyceum"];
-const TAB_KINDS: TabKind[] = ["book", "newtab", "web"];
+const TAB_KINDS: TabKind[] = ["book", "newtab", "web", "notes"];
 
 // PDF.js is the only renderer; older values fall back to it.
 const PDF_RENDERER: PdfRenderer = "pdfjs";
@@ -34,7 +34,7 @@ export function normalizeLocation(raw: unknown): TabLocation | null {
   const fileType = FILE_TYPES.includes(value.fileType as FileType) ? (value.fileType as FileType) : null;
   const fileName = typeof value.fileName === "string" ? value.fileName : "";
 
-  if (kind === "newtab") {
+  if (kind === "newtab" || kind === "notes") {
     return { kind, fileHash: "", fileName, fileType: fileType ?? "pdf", source: "local" };
   }
   if (kind === "web") {

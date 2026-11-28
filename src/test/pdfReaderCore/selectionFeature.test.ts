@@ -2,6 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStateStore } from "../../../resources/pdfjs-viewer/core/state.mjs";
 import { installSelectionFeature } from "../../../resources/pdfjs-viewer/features/selection/index.mjs";
 
+function fakeBus() {
+  const handlers = new Map<string, Array<(data: unknown) => void>>();
+  return {
+    emit: vi.fn(),
+    onCommand: (type: string, handler: (data: unknown) => void) => {
+      handlers.set(type, [...(handlers.get(type) ?? []), handler]);
+      return () => undefined;
+    },
+    send: (type: string, data: Record<string, unknown>) => handlers.get(type)?.forEach((handler) => handler({ type, ...data })),
+  };
+}
+
 function addTextLayer() {
   const page = document.createElement("div");
   page.className = "page";
@@ -45,8 +57,9 @@ describe("PDF selection actions", () => {
       eventBus: { on: (name: string, callback: () => void) => callbacks.set(name, callback) },
     };
     const { page, span } = addTextLayer();
-    const emit = vi.fn();
-    installSelectionFeature({ bus: { emit }, facade: { getApp: () => ({ page: 1 }) }, state: createStateStore() });
+    const bus = fakeBus();
+    const emit = bus.emit;
+    installSelectionFeature({ bus, facade: { getApp: () => ({ page: 1 }) }, state: createStateStore() });
     await Promise.resolve();
     const pointer = window.PointerEvent ? "pointer" : "mouse";
     span.dispatchEvent(new MouseEvent(`${pointer}down`, { bubbles: true, cancelable: true, button: 0, clientX: 15, clientY: 15 }));
@@ -65,8 +78,28 @@ describe("PDF selection actions", () => {
     expect(document.getElementById("lyceumSelectionToolbar")).not.toBeNull();
     expect(emit).not.toHaveBeenCalled();
     (document.querySelector("#lyceumSelectionToolbar button") as HTMLButtonElement).click();
-    expect(emit).toHaveBeenCalledWith("lyceum-pdfjs:create-concept-from-selection", {
-      payload: expect.objectContaining({ text: expect.stringContaining("Hello"), page: 1 }),
+    expect(emit).toHaveBeenCalledWith("lyceum-pdfjs:note-selection", expect.objectContaining({
+      action: "note",
+      selection: expect.objectContaining({ text: expect.stringContaining("Hello"), page: 1 }),
+      rect: expect.objectContaining({ width: expect.any(Number) }),
+    }));
+    expect(document.getElementById("lyceumSelectionToolbar")).toBeNull();
+
+    // Once the host sends the palette, colours and "attach" are offered too.
+    // (The document listeners are global, so this continues the same viewer.)
+    bus.send("lyceum-pdfjs:cmd-note-context", {
+      attachTitle: "Entropy",
+      colors: [{ id: "yellow", swatch: "#eab308", label: "Yellow" }, { id: "blue", swatch: "#3b82f6", label: "Blue" }],
+      lastColor: "blue",
     });
+    const span2 = page.querySelector(".textLayer span")!;
+    span2.dispatchEvent(new MouseEvent(`${pointer}down`, { bubbles: true, cancelable: true, button: 0, clientX: 15, clientY: 15 }));
+    span2.dispatchEvent(new MouseEvent(`${pointer}up`, { bubbles: true, cancelable: true, button: 0, clientX: 65, clientY: 15 }));
+
+    expect(document.querySelectorAll("#lyceumSelectionToolbar .lyceumSelectionSwatch")).toHaveLength(2);
+    expect(document.querySelector("#lyceumSelectionToolbar .lyceumSelectionAttach")?.textContent).toContain("Entropy");
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }));
+    expect(bus.emit).toHaveBeenCalledWith("lyceum-pdfjs:note-selection", expect.objectContaining({ action: "highlight", color: "blue" }));
   });
 });

@@ -1,0 +1,141 @@
+{
+  "untitled": "Untitled",
+  "color": {
+    "label": "Color",
+    "yellow": "Yellow",
+    "green": "Green",
+    "blue": "Blue",
+    "pink": "Pink",
+    "purple": "Purple"
+  },
+  "selection": {
+    "toolbar": "Selected text actions",
+    "highlight": "Highlight",
+    "note": "Note",
+    "attach": "Add to",
+    "attachTo": "Add this passage to “{{title}}” (A)",
+    "copy": "Copy"
+  },
+  "quick": {
+    "newTitle": "New note",
+    "editTitle": "Note",
+    "placeholder": "Write about this passage…",
+    "editPlaceholder": "Write…",
+    "hint": "Enter saves · Shift+Enter new line · Ctrl+Enter opens in the notebook",
+    "attach": "Add to an existing note",
+    "attachSearch": "Search notes…",
+    "attachEmpty": "No note with text found.",
+    "openInNotebook": "Notebook"
+  },
+  "anchor": {
+    "page": "p. {{page}}"
+  },
+  "card": {
+    "reveal": "Show in the text",
+    "morePassages_one": "+{{count}} passage",
+    "morePassages_other": "+{{count}} passages",
+    "links_one": "{{count}} link",
+    "links_other": "{{count}} links"
+  },
+  "editor": {
+    "back": "Back to the list",
+    "edited": "edited {{when}}",
+    "created": "Created {{when}}",
+    "titlePlaceholder": "Title (optional)",
+    "bodyPlaceholder": "Write your idea… type [[ to link another note",
+    "tagPlaceholder": "Add tag…",
+    "removeTag": "Remove tag {{tag}}",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "passagesTitle": "Passages",
+    "noPassages": "This note does not point to any passage yet. Select text in the reader and choose “Add to” to cite it here.",
+    "attachHint": "Select more text in the reader and press A to add it to this note.",
+    "removePassage": "Remove passage",
+    "links_one": "{{count}} link",
+    "links_other": "{{count}} links",
+    "addLink": "Link note",
+    "linkSearch": "Search a note to link…",
+    "unlink": "Remove link"
+  },
+  "notebook": {
+    "title": "Notebook",
+    "open": "Open the notebook",
+    "close": "Close the notebook",
+    "allNotes": "All notes",
+    "looseNotes": "Loose notes",
+    "follow": "Following: {{title}}",
+    "followingHint": "Follows the reader beside it",
+    "count_one": "{{count}} note",
+    "count_other": "{{count}} notes",
+    "passageCount_one": "{{count}} passage",
+    "passageCount_other": "{{count}} passages",
+    "viewLabel": "View",
+    "viewList": "Notes",
+    "viewGraph": "Graph",
+    "export": "Export as Markdown",
+    "newNote": "New note",
+    "scopeLabel": "Which notes",
+    "search": "Search notes… ( / )",
+    "clearSearch": "Clear search",
+    "filterColor": "Only {{color}}",
+    "kindLabel": "Kind",
+    "kindAll": "Everything",
+    "kindWritten": "With text",
+    "kindHighlights": "Highlights only",
+    "orderLabel": "Order",
+    "orderText": "Reading order",
+    "orderRecent": "Recently edited",
+    "listLabel": "Notes",
+    "pickNote": "Choose a note to read or keep writing.",
+    "noMatches": "No note matches these filters.",
+    "emptyTitle": "No notes yet",
+    "emptyBody": "Select text in any reader to highlight it or write about it. Everything you note gathers here.",
+    "emptyFollowing": "Select text in the reader beside this notebook:",
+    "keyHighlight": "highlight the selection",
+    "keyNote": "write a note about it",
+    "keyAttach": "add it to the note open here",
+    "keyToggle": "show or hide the notebook",
+    "sources": "Sources",
+    "recent": "Recently edited",
+    "totals": "{{notes}} notes · {{links}} links"
+  },
+  "map": {
+    "label": "Where the notes are in the text"
+  },
+  "graph": {
+    "label": "Graph of notes and their links",
+    "search": "Find a note…",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit everything",
+    "focusSelected": "Center on the selected note",
+    "highlights": "Highlights",
+    "sources": "Group by source",
+    "hint": "{{notes}} notes · {{links}} links · Shift+click links the selected note",
+    "linked": "Notes linked",
+    "emptyTitle": "Nothing to map yet",
+    "emptyBody": "Notes with text appear here. Link them with [[Title]] or Shift+click to see how ideas connect across what you read."
+  },
+  "actions": {
+    "undo": "Undo",
+    "delete": "Delete note"
+  },
+  "toasts": {
+    "deleted": "Note deleted",
+    "attached": "Added to “{{title}}”",
+    "exported": "Notes exported",
+    "passageRemoved": "Passage removed"
+  },
+  "errors": {
+    "save": "Could not save the note",
+    "delete": "Could not delete the note",
+    "export": "Could not export the notes"
+  },
+  "export": {
+    "highlights": "Highlights"
+  },
+  "library": {
+    "openWithNotes_one": "{{count}} note · open with the notebook",
+    "openWithNotes_other": "{{count}} notes · open with the notebook"
+  }
+}

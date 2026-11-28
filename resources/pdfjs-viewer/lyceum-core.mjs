@@ -7,7 +7,6 @@ var EVT_READY = "lyceum-pdfjs:ready";
 var EVT_DOCUMENT_READY = "lyceum-pdfjs:document-ready";
 var EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 var EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
-var EVT_CREATE_CONCEPT = "lyceum-pdfjs:create-concept-from-selection";
 var EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";
 var EVT_TOGGLE_CHAPTERS = "lyceum-pdfjs:toggle-chapters";
 var EVT_TOGGLE_ANNOTATIONS = "lyceum-pdfjs:toggle-annotations";
@@ -108,6 +107,19 @@ function pageRuns(pages) {
     else runs.push({ from: page, to: page });
   }
   return runs;
+}
+var EVT_NOTE_SELECTION = "lyceum-pdfjs:note-selection";
+var EVT_NOTE_ACTIVATE = "lyceum-pdfjs:note-activate";
+var CMD_FLASH_NOTE = "lyceum-pdfjs:cmd-flash-note";
+var CMD_SET_NOTE_CONTEXT = "lyceum-pdfjs:cmd-note-context";
+function isPdfFrameRect(value) {
+  return isRecord(value) && ["left", "top", "width", "height"].every((key) => isFiniteNumber(value[key]));
+}
+function isPdfNoteSelectionEvent(value) {
+  return isRecord(value) && (value.action === "highlight" || value.action === "note" || value.action === "attach") && (value.color === void 0 || typeof value.color === "string") && isPdfSelectionPayload(value.selection) && isPdfFrameRect(value.rect);
+}
+function isPdfNoteActivateEvent(value) {
+  return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);
 }
 
 // src/core/pdf-reader-core/geometry.ts
@@ -354,6 +366,7 @@ function bookSections(outline, total) {
   return starts.map((item, index) => ({ title: item.title, page: item.page, end: (starts[index + 1]?.page ?? total + 1) - 1 }));
 }
 export {
+  CMD_FLASH_NOTE,
   CMD_GET_OUTLINE,
   CMD_GET_STATE,
   CMD_NAVIGATE,
@@ -363,13 +376,15 @@ export {
   CMD_SET_CHAPTERS_STATE,
   CMD_SET_CHROME,
   CMD_SET_HIGHLIGHTS,
+  CMD_SET_NOTE_CONTEXT,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
   CMD_SET_STRINGS,
   CMD_SET_THEME,
-  EVT_CREATE_CONCEPT,
   EVT_DOCUMENT_READY,
   EVT_EXPORT_PAGES,
+  EVT_NOTE_ACTIVATE,
+  EVT_NOTE_SELECTION,
   EVT_OUTLINE_LOADED,
   EVT_READY,
   EVT_REQUEST_EXERCISE_PAGES,
@@ -392,6 +407,9 @@ export {
   isPageList,
   isPageListPayload,
   isPagePicksCommand,
+  isPdfFrameRect,
+  isPdfNoteActivateEvent,
+  isPdfNoteSelectionEvent,
   isPdfSelectionPayload,
   isPdfSelectionRect,
   isPdfViewState,

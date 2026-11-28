@@ -16,6 +16,7 @@ import enSettings from "./en/settings.json";
 import enTabs from "./en/tabs.json";
 import enLearning from "./en/learning.json";
 import enSync from "./en/sync.json";
+import enNotes from "./en/notes.json";
 
 import ptBrAuth from "./pt-br/auth.json";
 import ptBrDialogs from "./pt-br/dialogs.json";
@@ -33,6 +34,7 @@ import ptBrSettings from "./pt-br/settings.json";
 import ptBrTabs from "./pt-br/tabs.json";
 import ptBrLearning from "./pt-br/learning.json";
 import ptBrSync from "./pt-br/sync.json";
+import ptBrNotes from "./pt-br/notes.json";
 
 /**
  * One entry per namespace (one JSON file per feature area).
@@ -56,6 +58,7 @@ const en = {
   friends: enFriends,
   learning: enLearning,
   sync: enSync,
+  notes: enNotes,
 };
 
 const ptBR = {
@@ -75,6 +78,7 @@ const ptBR = {
   friends: ptBrFriends,
   learning: ptBrLearning,
   sync: ptBrSync,
+  notes: ptBrNotes,
 };
 
 /** Flat `namespace -> keys` map used for type checking `t()` calls. */

@@ -136,7 +136,7 @@ interface SortableTabProps {
 function SortableTab({ tab, pair, isActive, isVisible, showSeparator, onActivate, onClose, onContextMenu }: SortableTabProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tab.id });
-  const title = tabTitle(tab, t("tabs:newTab"));
+  const title = tabTitle(tab, t("tabs:newTab"), t("notes:notebook.title"));
   const side = pair ? (pair.leftId === tab.id ? "left" : "right") : null;
 
   return (
@@ -222,7 +222,7 @@ export function TabDragPreview({ tab }: { tab: DocumentTab }) {
   return (
     <div className="flex h-9 w-56 items-center gap-2.5 rounded-md border border-border-strong bg-surface px-3.5 text-foreground">
       <Icon size={15} className="flex-shrink-0 text-primary" />
-      <span className="truncate text-[14px]">{tabTitle(tab, t("tabs:newTab"))}</span>
+      <span className="truncate text-[14px]">{tabTitle(tab, t("tabs:newTab"), t("notes:notebook.title"))}</span>
     </div>
   );
 }

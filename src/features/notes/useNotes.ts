@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useMemo } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  notesForSource,
+  type CreateNoteInput,
+  type Note,
+  type NoteAnchorInput,
+  type NoteLink,
+  type NoteSourceInput,
+  type NotesSnapshot,
+  type UpdateNoteInput,
+} from "../../core/notes";
+
+export const NOTES_QUERY_KEY = ["notes", "snapshot"] as const;
+const EMPTY_SNAPSHOT: NotesSnapshot = { notes: [], links: [], sources: [] };
+
+type NotesResult<T> = { success: true; payload: T } | { success: false; error: string };
+
+async function unwrap<T>(request: Promise<NotesResult<T>>): Promise<T> {
+  const result = await request;
+  if (result.success === false) throw new Error((result as { error: string }).error);
+  return (result as { payload: T }).payload;
+}
+
+function notesApi() {
+  const api = window.api?.notes;
+  if (!api) throw new Error("Notes are only available in the desktop app");
+  return api;
+}
+
+export function notesAvailable(): boolean {
+  return Boolean(window.api?.notes);
+}
+
+// One subscription per query client, however many components read notes.
+const subscribedClients = new WeakSet<QueryClient>();
+
+function useNotesSync(queryClient: QueryClient) {
+  useEffect(() => {
+    if (!notesAvailable() || subscribedClients.has(queryClient)) return;
+    subscribedClients.add(queryClient);
+    const unsubscribe = window.api.notes.onChanged(() => {
+      void queryClient.invalidateQueries({ queryKey: NOTES_QUERY_KEY });
+    });
+    return () => {
+      unsubscribe();
+      subscribedClients.delete(queryClient);
+    };
+  }, [queryClient]);
+}
+
+/** Every note, link and source; refreshed whenever any window changes notes. */
+export function useNotesSnapshot(): { snapshot: NotesSnapshot; isLoading: boolean; error: Error | null } {
+  const queryClient = useQueryClient();
+  useNotesSync(queryClient);
+  const query = useQuery({
+    queryKey: NOTES_QUERY_KEY,
+    queryFn: () => unwrap(notesApi().snapshot()),
+    enabled: notesAvailable(),
+    staleTime: 30_000,
+  });
+  return { snapshot: query.data ?? EMPTY_SNAPSHOT, isLoading: query.isLoading, error: query.error };
+}
+
+/** Notes started from or citing one source. */
+export function useSourceNotes(sourceKey: string | null | undefined): Note[] {
+  const { snapshot } = useNotesSnapshot();
+  return useMemo(() => (sourceKey ? notesForSource(snapshot.notes, sourceKey) : []), [snapshot.notes, sourceKey]);
+}
+
+function upsertNote(snapshot: NotesSnapshot | undefined, note: Note | null | undefined): NotesSnapshot | undefined {
+  if (!snapshot || !note) return snapshot;
+  const exists = snapshot.notes.some((candidate) => candidate.id === note.id);
+  return {
+    ...snapshot,
+    notes: exists ? snapshot.notes.map((candidate) => (candidate.id === note.id ? note : candidate)) : [note, ...snapshot.notes],
+  };
+}
+
+export interface NoteActions {
+  create(input: CreateNoteInput): Promise<Note>;
+  update(id: string, input: UpdateNoteInput): Promise<Note>;
+  remove(id: string): Promise<void>;
+  restore(id: string): Promise<Note | null>;
+  addAnchor(noteId: string, anchor: NoteAnchorInput, source?: NoteSourceInput | null): Promise<Note>;
+  removeAnchor(anchorId: string): Promise<Note | null>;
+  link(noteAId: string, noteBId: string): Promise<NoteLink>;
+  unlink(noteAId: string, noteBId: string): Promise<void>;
+  exportMarkdown(name: string, content: string): Promise<string | null>;
+}
+
+/**
+ * Mutations. Results are merged into the cached snapshot right away so the
+ * reader and the Caderno update without waiting for the refetch.
+ */
+export function useNoteActions(): NoteActions {
+  const queryClient = useQueryClient();
+  const merge = useCallback((note: Note | null | undefined) => {
+    queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => upsertNote(current, note));
+  }, [queryClient]);
+
+  return useMemo<NoteActions>(() => ({
+    async create(input) {
+      const note = await unwrap(notesApi().create(input));
+      merge(note);
+      return note;
+    },
+    async update(id, input) {
+      const note = await unwrap(notesApi().update(id, input));
+      merge(note);
+      return note;
+    },
+    async remove(id) {
+      await unwrap(notesApi().remove(id));
+      queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => current && ({
+        ...current,
+        notes: current.notes.filter((note) => note.id !== id),
+        links: current.links.filter((link) => link.noteAId !== id && link.noteBId !== id),
+      }));
+    },
+    async restore(id) {
+      const note = await unwrap(notesApi().restore(id));
+      merge(note);
+      return note;
+    },
+    async addAnchor(noteId, anchor, source) {
+      const note = await unwrap(notesApi().addAnchor(noteId, anchor, source));
+      merge(note);
+      return note;
+    },
+    async removeAnchor(anchorId) {
+      const note = await unwrap(notesApi().removeAnchor(anchorId));
+      merge(note);
+      return note;
+    },
+    async link(noteAId, noteBId) {
+      const link = await unwrap(notesApi().link(noteAId, noteBId));
+      queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => current && ({
+        ...current,
+        links: [...current.links.filter((item) => !(item.noteAId === link.noteAId && item.noteBId === link.noteBId)), link],
+      }));
+      return link;
+    },
+    async unlink(noteAId, noteBId) {
+      await unwrap(notesApi().unlink(noteAId, noteBId));
+      queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => current && ({
+        ...current,
+        links: current.links.filter((item) => !((item.noteAId === noteAId && item.noteBId === noteBId) || (item.noteAId === noteBId && item.noteBId === noteAId))),
+      }));
+    },
+    exportMarkdown(name, content) {
+      return unwrap(notesApi().exportMarkdown(name, content));
+    },
+  }), [merge, queryClient]);
+}

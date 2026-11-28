@@ -1,5 +1,12 @@
 import {
-  EVT_CREATE_CONCEPT,
+  EVT_NOTE_ACTIVATE,
+  EVT_NOTE_SELECTION,
+  CMD_FLASH_NOTE,
+  CMD_SET_NOTE_CONTEXT,
+  isPdfNoteActivateEvent,
+  isPdfNoteSelectionEvent,
+  type PdfNoteActivateEvent,
+  type PdfNoteSelectionEvent,
   EVT_DOCUMENT_READY,
   EVT_OUTLINE_LOADED,
   EVT_READY,
@@ -22,7 +29,6 @@ import {
   CMD_SET_CHROME,
   CMD_SET_THEME,
   isOutlineNode,
-  isPdfSelectionPayload,
   isPdfViewerStrings,
   isPdfViewerTheme,
   isPdfViewState,
@@ -30,7 +36,6 @@ import {
   PDF_BRIDGE_VERSION,
   PDF_VIEWER_ORIGIN,
   type OutlineNode,
-  type PdfSelectionPayload,
   type PdfViewState,
 } from "../../../../core/pdf-reader-core/contract";
 
@@ -48,7 +53,10 @@ export {
   CMD_SET_STRINGS,
   CMD_SET_CHROME,
   CMD_SET_THEME,
-  EVT_CREATE_CONCEPT,
+  CMD_FLASH_NOTE,
+  CMD_SET_NOTE_CONTEXT,
+  EVT_NOTE_ACTIVATE,
+  EVT_NOTE_SELECTION,
   EVT_DOCUMENT_READY,
   EVT_OUTLINE_LOADED,
   EVT_READY,
@@ -63,6 +71,8 @@ export {
 };
 export type {
   OutlineNode,
+  PdfNoteContext,
+  PdfNoteHighlight,
   PdfSelectionPayload,
   PdfViewerStrings,
   PdfViewerTheme,
@@ -74,7 +84,8 @@ export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_EXPORT_PAGES; pages: number[] }
   | { version: 1; type: typeof EVT_STATE_CHANGED; state: PdfViewState }
   | { version: 1; type: typeof EVT_RESTORE_COMPLETE; state: PdfViewState | null }
-  | { version: 1; type: typeof EVT_CREATE_CONCEPT; payload: PdfSelectionPayload }
+  | ({ version: 1; type: typeof EVT_NOTE_SELECTION } & PdfNoteSelectionEvent)
+  | ({ version: 1; type: typeof EVT_NOTE_ACTIVATE } & PdfNoteActivateEvent)
   | { version: 1; type: typeof EVT_OUTLINE_LOADED; outline: OutlineNode[]; requestId?: string; error?: boolean; message?: string };
 
 function isOutlineList(value: unknown): value is OutlineNode[] {
@@ -104,8 +115,10 @@ export function parsePdfViewerMessage(
       return isPdfViewState(data.state) ? data as PdfViewerEvent : null;
     case EVT_RESTORE_COMPLETE:
       return data.state === null || isPdfViewState(data.state) ? data as PdfViewerEvent : null;
-    case EVT_CREATE_CONCEPT:
-      return isPdfSelectionPayload(data.payload) ? data as PdfViewerEvent : null;
+    case EVT_NOTE_SELECTION:
+      return isPdfNoteSelectionEvent(data) ? data as unknown as PdfViewerEvent : null;
+    case EVT_NOTE_ACTIVATE:
+      return isPdfNoteActivateEvent(data) ? data as unknown as PdfViewerEvent : null;
     case EVT_OUTLINE_LOADED:
       return isOutlineList(data.outline) ? data as PdfViewerEvent : null;
     default:

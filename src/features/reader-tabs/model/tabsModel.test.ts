@@ -11,7 +11,9 @@ import {
   getVisibleTabIds,
   goBack,
   goForward,
+  findTabByLocation,
   insertTab,
+  isSameLocation,
   navigateTab,
   reorderTabs,
   setSplitRatio,
@@ -19,6 +21,7 @@ import {
   type TabsState,
 } from "./tabsModel";
 import { parseStoredTabs, serializeTabs } from "./tabsStorage";
+import { NOTES_LOCATION } from "./locations";
 
 function book(hash: string, fileType: TabLocation["fileType"] = "pdf"): TabLocation {
   return { kind: "book", fileHash: hash, fileName: `${hash}.${fileType}`, fileType, source: "local", filePath: `/b/${hash}` };
@@ -178,3 +181,22 @@ describe("tabsStorage", () => {
 function activate(state: TabsState, id: string): TabsState {
   return dropTabOnZone(state, id, "center");
 }
+
+describe("notebook tab", () => {
+  it("is a single tab whatever its title", () => {
+    const notes = createTab(NOTES_LOCATION);
+    const state = insertTab(insertTab(EMPTY_TABS_STATE, createTab(book("a"))), notes);
+    expect(isSameLocation(notes, { ...NOTES_LOCATION, fileName: "Caderno" })).toBe(true);
+    expect(findTabByLocation(state, NOTES_LOCATION)?.id).toBe(notes.id);
+    expect(notes.isResolved).toBe(true);
+  });
+
+  it("survives a restart next to its reader", () => {
+    const reader = createTab(book("a"));
+    const notes = createTab(NOTES_LOCATION);
+    const state = createSplit(insertTab(insertTab(EMPTY_TABS_STATE, reader), notes), reader.id, notes.id, "right");
+    const restored = parseStoredTabs(serializeTabs(state));
+    expect(restored.tabs.map((tab) => tab.kind)).toEqual(["book", "notes"]);
+    expect(restored.splits).toEqual([{ leftId: reader.id, rightId: notes.id, ratio: 0.5 }]);
+  });
+});

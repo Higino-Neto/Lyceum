@@ -8,14 +8,6 @@ import {
   getDocumentsPendingProcessing,
   updateThumbnailPath,
   updateReadingStatus,
-  createConceptRelation,
-  createKeyConcept,
-  deleteConceptRelation,
-  deleteKeyConcept,
-  getAnnotatedPages,
-  getConceptGraph,
-  getKeyConceptsByPage,
-  updateKeyConcept,
   mergeDocuments,
   unmergeDocuments,
   updateDocumentBookId,
@@ -290,76 +282,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("annotations:get-graph", (_, bookId: string) => {
-    try {
-      return { success: true, payload: getConceptGraph(bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:get-page-concepts", (_, bookId: string, page: number) => {
-    try {
-      return { success: true, payload: getKeyConceptsByPage(bookId, page) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:get-annotated-pages", (_, bookId: string) => {
-    try {
-      return { success: true, payload: getAnnotatedPages(bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:create-concept", (_, input: Parameters<typeof createKeyConcept>[0]) => {
-    try {
-      const concept = createKeyConcept(input);
-      return { success: true, payload: getConceptGraph(concept.bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:update-concept", (_, id: string, updates: Parameters<typeof updateKeyConcept>[1]) => {
-    try {
-      const concept = updateKeyConcept(id, updates);
-      return { success: true, payload: getConceptGraph(concept.bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:delete-concept", (_, id: string, bookId: string) => {
-    try {
-      deleteKeyConcept(id);
-      return { success: true, payload: getConceptGraph(bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:create-relation", (_, bookId: string, conceptAId: string, conceptBId: string) => {
-    try {
-      createConceptRelation(bookId, conceptAId, conceptBId);
-      return { success: true, payload: getConceptGraph(bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:delete-relation", (_, bookId: string, conceptAId: string, conceptBId: string) => {
-    try {
-      deleteConceptRelation(conceptAId, conceptBId);
-      return { success: true, payload: getConceptGraph(bookId) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("annotations:get-page-thumbnail", async (_, bookId: string, page: number) => {
+  ipcMain.handle("notes:page-thumbnail", async (_, bookId: string, page: number) => {
     try {
       const cleanPage = Math.max(1, Math.round(Number(page) || 1));
       const doc = getDocumentByHash(bookId);

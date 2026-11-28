@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
+import { ensureNotesSchema } from "./infrastructure/sqlite-schema";
 
-export const CURRENT_SQLITE_SCHEMA_VERSION = 4;
+export const CURRENT_SQLITE_SCHEMA_VERSION = 5;
 
 type SqliteDatabase = Database.Database;
 
@@ -38,6 +39,111 @@ function addColumnIfMissing(
   database.exec(
     `ALTER TABLE ${quoteIdentifier(tableName)} ADD COLUMN ${quoteIdentifier(columnName)} ${definition}`,
   );
+}
+
+interface LegacyConceptRow {
+  id: string;
+  bookId: string;
+  title: string;
+  note: string | null;
+  excerpt: string | null;
+  highlightJson: string | null;
+  page: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+interface LegacyRect {
+  page: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+function legacyRects(highlightJson: string | null): LegacyRect[] {
+  if (!highlightJson) return [];
+  try {
+    const parsed = JSON.parse(highlightJson) as { rects?: unknown };
+    return (Array.isArray(parsed?.rects) ? parsed.rects : []).filter((rect): rect is LegacyRect => {
+      const item = rect as Partial<LegacyRect>;
+      return [item.page, item.left, item.top, item.width, item.height]
+        .every((value) => typeof value === "number" && Number.isFinite(value));
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** SQLite CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS", UTC) as ISO-8601. */
+function legacyTimestamp(value: string | null): string {
+  if (!value) return new Date().toISOString();
+  return value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
+}
+
+/**
+ * Key Concepts (PDF-only, one passage each) become notes with one anchor;
+ * ids are kept so concept relations become note links unchanged. The legacy
+ * tables stay in place, untouched, as a safety net.
+ */
+function migrateKeyConceptsToNotes(database: SqliteDatabase): void {
+  if (!tableExists(database, "key_concepts")) return;
+  const concepts = database.prepare("SELECT * FROM key_concepts").all() as LegacyConceptRow[];
+  if (concepts.length === 0) return;
+
+  const hasDocuments = tableExists(database, "documents");
+  const documentColumns = hasDocuments ? getTableColumns(database, "documents") : [];
+  const documentFor = hasDocuments
+    ? database.prepare(
+      `SELECT title, filePath, numPages${documentColumns.includes("fileType") ? ", fileType" : ", NULL AS fileType"} FROM documents WHERE fileHash = ?`,
+    )
+    : null;
+  const insertSource = database.prepare(`
+    INSERT OR IGNORE INTO note_sources (key, kind, title, fileType, filePath, url, updatedAt)
+    VALUES (?, 'book', ?, ?, ?, NULL, ?)
+  `);
+  const insertNote = database.prepare(`
+    INSERT OR IGNORE INTO notes (id, sourceKey, title, body, color, tags, createdAt, updatedAt)
+    VALUES (?, ?, ?, ?, 'yellow', '[]', ?, ?)
+  `);
+  const insertAnchor = database.prepare(`
+    INSERT OR IGNORE INTO note_anchors (id, noteId, sourceKey, locator, excerpt, position, page, chapter, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)
+  `);
+
+  for (const concept of concepts) {
+    const document = documentFor?.get(concept.bookId) as
+      | { title: string; filePath: string | null; numPages: number | null; fileType: string | null }
+      | undefined;
+    const createdAt = legacyTimestamp(concept.createdAt);
+    const updatedAt = legacyTimestamp(concept.updatedAt ?? concept.createdAt);
+    const fileType = document?.fileType === "epub" ? "epub" : "pdf";
+    insertSource.run(concept.bookId, document?.title || concept.bookId, fileType, document?.filePath ?? null, updatedAt);
+    insertNote.run(concept.id, concept.bookId, concept.title, concept.note ?? "", createdAt, updatedAt);
+    const rects = legacyRects(concept.highlightJson);
+    const page = Math.max(1, Math.round(concept.page));
+    const totalPages = Math.max(document?.numPages ?? 0, page);
+    const top = rects[0]?.top ?? 0;
+    insertAnchor.run(
+      `anchor-${concept.id}`,
+      concept.id,
+      concept.bookId,
+      JSON.stringify({ format: "pdf", page, rects }),
+      concept.excerpt,
+      Math.min(1, Math.max(0, (page - 1 + Math.min(1, Math.max(0, top))) / totalPages)),
+      page,
+      createdAt,
+    );
+  }
+
+  if (tableExists(database, "concept_relations")) {
+    database.exec(`
+      INSERT OR IGNORE INTO note_links (noteAId, noteBId, createdAt)
+      SELECT conceptAId, conceptBId, COALESCE(createdAt, CURRENT_TIMESTAMP)
+      FROM concept_relations
+      WHERE conceptAId IN (SELECT id FROM notes) AND conceptBId IN (SELECT id FROM notes)
+    `);
+  }
 }
 
 const documentColumns: Array<[string, string]> = [
@@ -154,6 +260,14 @@ const migrations: Migration[] = [
       addColumnIfMissing(database, "key_concepts", "excerpt", "TEXT");
       addColumnIfMissing(database, "key_concepts", "locatorJson", "TEXT");
       addColumnIfMissing(database, "key_concepts", "highlightJson", "TEXT");
+    },
+  },
+  {
+    version: 5,
+    name: "reader-notes-from-key-concepts",
+    up(database) {
+      ensureNotesSchema(database);
+      migrateKeyConceptsToNotes(database);
     },
   },
 ];

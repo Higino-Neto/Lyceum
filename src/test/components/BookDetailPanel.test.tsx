@@ -1,7 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import BookDetailPanel from "../../pages/Library/components/BookDetailPanel";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
+
+/** The panel shows the book's notes count, which reads through React Query. */
+function render(ui: ReactElement) {
+  return renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+}
 
 function createBook(overrides: Partial<BookWithThumbnail> = {}): BookWithThumbnail {
   return {

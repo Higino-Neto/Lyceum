@@ -81,6 +81,11 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
   const panes = visibleTabIds
     .map((id) => tabs.find((tab) => tab.id === id))
     .filter((tab): tab is NonNullable<typeof tab> => Boolean(tab));
+  // Writing in the Caderno keeps the reader beside it as the reading session.
+  const focusedTab = panes.find((tab) => tab.id === activeTabId);
+  const sessionTabId = focusedTab?.kind === "notes"
+    ? panes.find((tab) => tab.id !== activeTabId)?.id ?? activeTabId
+    : activeTabId;
 
   return (
     <div
@@ -112,7 +117,7 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
             <ReaderPane
               tab={tab}
               chromeless={chromeless}
-              session={focused ? session : IDLE_PANE_SESSION}
+              session={tab.id === sessionTabId ? session : IDLE_PANE_SESSION}
               onOpenFile={onOpenFile}
             />
           </section>

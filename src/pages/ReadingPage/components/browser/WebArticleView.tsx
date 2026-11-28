@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ExternalLink, Globe, Loader2, RotateCw } from "lucide-react";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { bookLocation, webLocation } from "../../../../features/reader-tabs/model/locations";
@@ -13,7 +13,26 @@ import {
 import { useTranslation } from "../../../../i18n";
 import type { TranslationKey } from "../../../../i18n/keys";
 import type { DocumentTab } from "../../../../types/DocumentTab";
+import { createTextQuote } from "../../../../core/notes";
+import { useAppSettings } from "../../../../contexts/AppSettingsContext";
+import { highlightFill } from "../../../../features/notes/noteColors";
+import type { RevealRequest } from "../../../../features/notes/notebookSession";
+import { sourceFromLocation } from "../../../../features/notes/sources";
+import { SelectionNoteBar } from "../../../../features/notes/ui/SelectionNoteBar";
+import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
+import { applyNoteMarks, flashNoteMark, rangeOffsets } from "../../../../features/notes/ui/webHighlights";
+import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import "./webArticle.css";
+
+/** Text of the last heading before `node` inside `root` (the article section). */
+function sectionTitle(root: HTMLElement, node: Node): string | null {
+  let title: string | null = null;
+  for (const heading of Array.from(root.querySelectorAll("h1, h2, h3"))) {
+    if (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) title = heading.textContent?.trim() || title;
+    else break;
+  }
+  return title;
+}
 
 const WEB_ERROR_KEYS = {
   invalidUrl: "tabs:web.errors.invalidUrl",
@@ -60,6 +79,16 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
     return cached ? { status: "ready", article: cached } : { status: "loading", message: "page" };
   });
   const [attempt, setAttempt] = useState(0);
+  const { effectiveTheme } = useAppSettings();
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const pendingRevealRef = useRef<string | null>(null);
+  const [noteSelection, setNoteSelection] = useState<{ draft: SelectionDraft; rect: ViewportRect } | null>(null);
+  const noteSource = useMemo(() => sourceFromLocation(tab), [tab]);
+  const readerNotes = useReaderNotes(noteSource, (request: RevealRequest) => {
+    const body = bodyRef.current;
+    if (!body || !flashNoteMark(body, request.anchor.noteId)) pendingRevealRef.current = request.anchor.noteId;
+  });
+  const articleHtml = state.status === "ready" ? state.article.contentHtml : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -105,8 +134,76 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
     };
   }, [attempt, openLocation, tab.id, updateTabTitle, url]);
 
+  // Paint passages with notes; again whenever notes or the article change.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !articleHtml) return;
+    applyNoteMarks(body, readerNotes.notes.flatMap((note) => note.anchors.flatMap((anchor) =>
+      anchor.sourceKey === noteSource?.key && anchor.locator.format === "web"
+        ? [{ noteId: note.id, quote: anchor.locator, fill: highlightFill(note.color, effectiveTheme) }]
+        : [])));
+    if (pendingRevealRef.current && flashNoteMark(body, pendingRevealRef.current)) pendingRevealRef.current = null;
+  }, [articleHtml, effectiveTheme, noteSource?.key, readerNotes.notes]);
+
+  const handleMouseUp = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      const body = bodyRef.current;
+      const selection = window.getSelection();
+      if (!body || !noteSource || !selection || selection.isCollapsed || selection.rangeCount === 0) {
+        setNoteSelection(null);
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      const offsets = rangeOffsets(body, range);
+      const text = selection.toString().replace(/\s+/g, " ").trim();
+      if (!offsets || text.length < 2) {
+        setNoteSelection(null);
+        return;
+      }
+      const fullText = body.textContent ?? "";
+      const box = range.getBoundingClientRect();
+      setNoteSelection({
+        rect: { left: box.left, top: box.top, width: box.width, height: box.height },
+        draft: {
+          source: noteSource,
+          anchor: {
+            sourceKey: noteSource.key,
+            locator: { format: "web", ...createTextQuote(fullText, offsets.start, offsets.end) },
+            excerpt: text,
+            position: fullText.length > 0 ? offsets.start / fullText.length : 0,
+            chapter: sectionTitle(body, range.startContainer),
+          },
+        },
+      });
+    });
+  }, [noteSource]);
+
+  // One-key actions while a selection is offered: H highlight, N note, A attach.
+  useEffect(() => {
+    if (!noteSelection) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.target as HTMLElement)?.closest?.("input, textarea")) return;
+      const key = event.key.toLowerCase();
+      if (key === "h") void readerNotes.highlight(noteSelection.draft);
+      else if (key === "n") readerNotes.startNote(noteSelection.draft, noteSelection.rect);
+      else if (key === "a" && readerNotes.attachTarget) void readerNotes.attachToActive(noteSelection.draft);
+      else if (key !== "escape") return;
+      event.preventDefault();
+      window.getSelection()?.removeAllRanges();
+      setNoteSelection(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [noteSelection, readerNotes]);
+
   // Links behave like a browser: same tab, or a new tab with Ctrl/middle click.
   const handleClick = useCallback((event: MouseEvent<HTMLElement>) => {
+    const mark = (event.target as HTMLElement).closest<HTMLElement>("mark[data-note-id]");
+    if (mark?.dataset.noteId && window.getSelection()?.isCollapsed !== false) {
+      const box = mark.getBoundingClientRect();
+      readerNotes.activateNote(mark.dataset.noteId, { left: box.left, top: box.top, width: box.width, height: box.height });
+      return;
+    }
     const anchor = (event.target as HTMLElement).closest("a");
     const href = anchor?.getAttribute("href");
     if (!href) return;
@@ -117,7 +214,7 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
     }
     const newTab = event.ctrlKey || event.metaKey || event.button === 1;
     openLocation(webLocation(href), { disposition: newTab ? "new" : "current", tabId: tab.id });
-  }, [openLocation, tab.id]);
+  }, [openLocation, readerNotes, tab.id]);
 
   if (state.status === "loading") {
     return (
@@ -181,15 +278,42 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className="h-full overflow-y-auto bg-surface" onClick={handleClick} onAuxClick={handleClick}>
+    <div
+      className="h-full overflow-y-auto bg-surface"
+      onClick={handleClick}
+      onAuxClick={handleClick}
+      onMouseUp={handleMouseUp}
+      onScroll={() => noteSelection && setNoteSelection(null)}
+    >
       <article className="lx-web-article" lang={article.lang ?? undefined}>
         <header>
           <h1>{article.title}</h1>
           <p>{meta}</p>
         </header>
         {/* Sanitized by DOMPurify in extractArticle (no scripts, styles or handlers). */}
-        <div className="lx-web-body" dangerouslySetInnerHTML={{ __html: article.contentHtml }} />
+        <div ref={bodyRef} className="lx-web-body" dangerouslySetInnerHTML={{ __html: article.contentHtml }} />
       </article>
+      {noteSelection && !readerNotes.popoverOpen && (
+        <SelectionNoteBar
+          rect={noteSelection.rect}
+          onHighlight={(color) => {
+            void readerNotes.highlight(noteSelection.draft, color);
+            window.getSelection()?.removeAllRanges();
+            setNoteSelection(null);
+          }}
+          onNote={() => {
+            readerNotes.startNote(noteSelection.draft, noteSelection.rect);
+            setNoteSelection(null);
+          }}
+          attachTitle={readerNotes.attachTarget?.title}
+          onAttach={() => {
+            void readerNotes.attachToActive(noteSelection.draft);
+            window.getSelection()?.removeAllRanges();
+            setNoteSelection(null);
+          }}
+        />
+      )}
+      {readerNotes.overlay}
     </div>
   );
 }

@@ -6,9 +6,11 @@ import { createPdfJsViewerUrl } from "./pdfRenderer";
 import { useChapterTracker, type ChapterTrackerChannelOptions } from "./chapters/useChapterTracker";
 import ChapterSidebar from "./chapters/ChapterSidebar";
 import { AnimatePresence, motion } from "motion/react";
-import AnnotationPanel from "./annotations/AnnotationPanel";
-import type { PdfSelectionPayload, PdfSelectionRect } from "../../../../types/AnnotationTypes";
 import {
+  CMD_FLASH_NOTE,
+  CMD_SET_NOTE_CONTEXT,
+  EVT_NOTE_ACTIVATE,
+  EVT_NOTE_SELECTION,
   CMD_NAVIGATE,
   CMD_RESTORE,
   CMD_SET_ANNOTATIONS_STATE,
@@ -18,7 +20,6 @@ import {
   CMD_SET_CHROME,
   CMD_SET_THEME,
   EVT_DOCUMENT_READY,
-  EVT_CREATE_CONCEPT,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
   EVT_TOGGLE_ANNOTATIONS,
@@ -27,9 +28,18 @@ import {
   EVT_REQUEST_EXERCISE_PAGES,
   parsePdfViewerMessage,
   postToPdfViewer,
+  type PdfNoteContext,
+  type PdfNoteHighlight,
   type PdfViewerEvent,
   type PdfViewState,
 } from "./pdfBridgeProtocol";
+import { NOTE_COLORS, noteDisplayTitle, isHighlightOnly, pdfPosition, type NoteSourceInput } from "../../../../core/notes";
+import { getLastNoteColor } from "../../../../features/notes/notebookSession";
+import { highlightFill, NOTE_SWATCHES } from "../../../../features/notes/noteColors";
+import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
+import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
+import type { RevealRequest } from "../../../../features/notes/notebookSession";
+import { chapterTitleForPage } from "./chapters/chapterForPage";
 import { useAppSettings } from "../../../../contexts/AppSettingsContext";
 import {
   SEMANTIC_TOKEN_NAMES,
@@ -88,9 +98,7 @@ export default function PdfJsViewer({
   const restoreGenRef = useRef(0);
   const viewerSubscribersRef = useRef(new Set<(data: PdfViewerEvent) => void>());
   const [currentPage, setCurrentPage] = useState(1);
-  const [currentPageConceptCount, setCurrentPageConceptCount] = useState(0);
-  const [showAnnotations, setShowAnnotations] = useState(false);
-  const [pendingSelection, setPendingSelection] = useState<PdfSelectionPayload | null>(null);
+  const pendingRevealRef = useRef<RevealRequest | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [documentReady, setDocumentReady] = useState(false);
   const [viewerRevision, setViewerRevision] = useState(0);
@@ -163,9 +171,18 @@ export default function PdfJsViewer({
     postToViewer(CMD_SET_THEME, viewerTheme);
   }, [postToViewer, viewerTheme]);
 
+  const notesStrings = useMemo(() => ({
+    toggle: t("notes:notebook.title"),
+    toolbar: t("notes:selection.toolbar"),
+    highlight: t("notes:selection.highlight"),
+    note: t("notes:selection.note"),
+    attach: t("notes:selection.attach"),
+    copy: t("notes:selection.copy"),
+  }), [t]);
+
   const syncBookEdgeStrings = useCallback(() => {
-    postToViewer(CMD_SET_STRINGS, { bookEdge: bookEdgeStrings });
-  }, [postToViewer, bookEdgeStrings]);
+    postToViewer(CMD_SET_STRINGS, { bookEdge: bookEdgeStrings, notes: notesStrings });
+  }, [postToViewer, bookEdgeStrings, notesStrings]);
 
   const { syncPickState, exportPages, pickExercises } = usePagePicking({ filePath, fileName, postToViewer });
 
@@ -184,17 +201,6 @@ export default function PdfJsViewer({
   const syncChapterButtonState = useCallback(() => {
     postToViewer(CMD_SET_CHAPTERS_STATE, { open: showChapters });
   }, [postToViewer, showChapters]);
-
-  const syncAnnotationButtonState = useCallback(() => {
-    postToViewer(CMD_SET_ANNOTATIONS_STATE, {
-      open: showAnnotations,
-      count: currentPageConceptCount,
-    });
-  }, [currentPageConceptCount, postToViewer, showAnnotations]);
-
-  const syncKeyConceptHighlights = useCallback((highlights: Array<{ id: string; title: string; rects: PdfSelectionRect[] }>) => {
-    postToViewer(CMD_SET_HIGHLIGHTS, { highlights });
-  }, [postToViewer]);
 
   const handleChapterNavigate = useCallback(() => {
     restoreGenRef.current += 1;
@@ -219,6 +225,106 @@ export default function PdfJsViewer({
     },
     [postToViewer, sourceUrl],
   );
+
+  // ---- Notes -------------------------------------------------------------
+  const noteSource = useMemo<NoteSourceInput>(() => ({
+    key: fileHash,
+    kind: "book",
+    title: (fileName ?? fileHash).replace(/\.pdf$/i, ""),
+    fileType: "pdf",
+    filePath: filePath ?? null,
+  }), [fileHash, fileName, filePath]);
+
+  const revealPassage = useCallback((request: RevealRequest) => {
+    const { locator } = request.anchor;
+    if (locator.format !== "pdf") return;
+    if (!documentReady) {
+      pendingRevealRef.current = request;
+      return;
+    }
+    goToPage(locator.page);
+    postToViewer(CMD_FLASH_NOTE, { noteId: request.anchor.noteId });
+  }, [documentReady, goToPage, postToViewer]);
+
+  const readerNotes = useReaderNotes(noteSource, revealPassage);
+  const { notebookVisible, toggleNotebook } = useNotebookControls();
+
+  useEffect(() => {
+    if (!documentReady || !pendingRevealRef.current) return;
+    const request = pendingRevealRef.current;
+    pendingRevealRef.current = null;
+    revealPassage(request);
+  }, [documentReady, revealPassage]);
+
+  const noteHighlights = useMemo<PdfNoteHighlight[]>(() => readerNotes.notes.flatMap((note) => {
+    const rects = note.anchors.flatMap((anchor) =>
+      anchor.sourceKey === fileHash && anchor.locator.format === "pdf" ? anchor.locator.rects : []);
+    if (rects.length === 0) return [];
+    return [{
+      id: note.id,
+      title: noteDisplayTitle(note, 140),
+      fill: highlightFill(note.color, effectiveTheme),
+      swatch: NOTE_SWATCHES[note.color],
+      marker: !isHighlightOnly(note),
+      rects,
+    }];
+  }), [effectiveTheme, fileHash, readerNotes.notes]);
+
+  const currentPageNoteCount = useMemo(() => readerNotes.notes.filter((note) =>
+    note.anchors.some((anchor) => anchor.sourceKey === fileHash && anchor.page === currentPage)).length,
+  [currentPage, fileHash, readerNotes.notes]);
+
+  const noteContext = useMemo<PdfNoteContext>(() => ({
+    attachTitle: readerNotes.attachTarget?.title ?? null,
+    colors: NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
+    lastColor: getLastNoteColor(),
+    // Recomputed when notes change so the last used colour stays current.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [readerNotes.attachTarget?.title, readerNotes.notes, t]);
+
+  const syncAnnotationButtonState = useCallback(() => {
+    postToViewer(CMD_SET_ANNOTATIONS_STATE, { open: notebookVisible, count: currentPageNoteCount });
+  }, [currentPageNoteCount, notebookVisible, postToViewer]);
+
+  const syncNotes = useCallback(() => {
+    postToViewer(CMD_SET_HIGHLIGHTS, { highlights: noteHighlights });
+    postToViewer(CMD_SET_NOTE_CONTEXT, { ...noteContext });
+  }, [noteContext, noteHighlights, postToViewer]);
+
+  const frameRect = useCallback((rect: { left: number; top: number; width: number; height: number }) => {
+    const frame = iframeRef.current?.getBoundingClientRect();
+    return { left: rect.left + (frame?.left ?? 0), top: rect.top + (frame?.top ?? 0), width: rect.width, height: rect.height };
+  }, []);
+
+  const handleNoteEvent = useCallback((data: PdfViewerEvent) => {
+    if (data.type === EVT_NOTE_ACTIVATE) {
+      readerNotes.activateNote(data.noteId, frameRect(data.rect));
+      return;
+    }
+    if (data.type !== EVT_NOTE_SELECTION) return;
+    const { selection } = data;
+    const totalPages = lastStateRef.current?.totalPages ?? 0;
+    const firstRect = selection.rects.find((rect) => rect.page === selection.page) ?? selection.rects[0];
+    const draft: SelectionDraft = {
+      source: noteSource,
+      anchor: {
+        sourceKey: fileHash,
+        locator: { format: "pdf", page: selection.page, rects: selection.rects },
+        excerpt: selection.text,
+        position: pdfPosition(selection.page, firstRect?.top ?? 0, totalPages),
+        page: selection.page,
+        chapter: chapterTitleForPage(chapterTracker.outline, selection.page),
+      },
+    };
+    if (data.action === "highlight") {
+      const color = NOTE_COLORS.find((candidate) => candidate === data.color);
+      void readerNotes.highlight(draft, color);
+    } else if (data.action === "attach") {
+      void readerNotes.attachToActive(draft);
+    } else {
+      readerNotes.startNote(draft, frameRect(data.rect));
+    }
+  }, [chapterTracker.outline, fileHash, frameRect, noteSource, readerNotes]);
 
   const restoreViewerState = useCallback(async () => {
     if (!sourceUrl || restoreStartedRef.current) {
@@ -274,13 +380,9 @@ export default function PdfJsViewer({
       if (data.type === EVT_TOGGLE_CHAPTERS) {
         onToggleChapters?.();
       } else if (data.type === EVT_TOGGLE_ANNOTATIONS) {
-        setShowAnnotations((value) => !value);
-      } else if (data.type === EVT_CREATE_CONCEPT) {
-        if (data.payload.text.trim()) {
-          setPendingSelection(data.payload);
-          setCurrentPage(data.payload.page);
-          setShowAnnotations(true);
-        }
+        toggleNotebook();
+      } else if (data.type === EVT_NOTE_SELECTION || data.type === EVT_NOTE_ACTIVATE) {
+        handleNoteEvent(data);
       } else if (data.type === EVT_EXPORT_PAGES) {
         void exportPages(data.pages);
       } else if (data.type === EVT_REQUEST_EXERCISE_PAGES) {
@@ -294,11 +396,13 @@ export default function PdfJsViewer({
         syncPickState();
         syncChapterButtonState();
         syncAnnotationButtonState();
+        syncNotes();
       } else if (data.type === EVT_DOCUMENT_READY) {
         syncViewerTheme();
         syncViewerChrome();
         syncBookEdgeStrings();
         syncPickState();
+        syncNotes();
         setDocumentReady(true);
         void restoreViewerState();
       } else if (data.type === EVT_STATE_CHANGED) {
@@ -311,7 +415,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, onToggleChapters, onTotalBookPages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncPickState, syncViewerChrome, syncViewerTheme]);
+  }, [exportPages, handleNoteEvent, onToggleChapters, onTotalBookPages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -348,58 +452,16 @@ export default function PdfJsViewer({
   }, []);
 
   useEffect(() => {
-    if (!documentReady || !window.api?.getConceptGraph) return;
-    let cancelled = false;
-    let revision = 0;
-    const refresh = async () => {
-      const request = ++revision;
-      try {
-        const result = await window.api.getConceptGraph(fileHash);
-        if (cancelled || request !== revision || !result.success || !result.payload) return;
-        const landmarks: BookLandmark[] = result.payload.concepts.flatMap(concept => [
-          ...(concept.highlightJson ? [{ page: concept.page, kind: "highlight" as const }] : []),
-          ...(concept.note ? [{ page: concept.page, kind: "note" as const }] : []),
-        ]);
-        postToViewer(CMD_SET_BOOK_LANDMARKS, { landmarks });
-      } catch { /* Landmarks must not prevent reading. */ }
-    };
-    const onUpdate = (event: Event) => {
-      const detail = (event as CustomEvent<{ bookId?: string }>).detail;
-      if (!detail?.bookId || detail.bookId === fileHash) void refresh();
-    };
-    void refresh();
-    window.addEventListener("lyceum:annotations-updated", onUpdate);
-    return () => { cancelled = true; window.removeEventListener("lyceum:annotations-updated", onUpdate); };
-  }, [documentReady, fileHash, postToViewer]);
+    syncNotes();
+  }, [syncNotes]);
 
   useEffect(() => {
-    if (!fileHash || !currentPage || !window.api?.getPageKeyConcepts) {
-      setCurrentPageConceptCount(0);
-      return;
-    }
-
-    let cancelled = false;
-    const refreshCount = async () => {
-      const result = await window.api.getPageKeyConcepts(fileHash, currentPage);
-      if (!cancelled) {
-        setCurrentPageConceptCount(result.success && result.payload ? result.payload.length : 0);
-      }
-    };
-
-    void refreshCount();
-    const handleUpdated = (event: Event) => {
-      const detail = (event as CustomEvent<{ bookId?: string }>).detail;
-      if (!detail?.bookId || detail.bookId === fileHash) {
-        void refreshCount();
-      }
-    };
-    window.addEventListener("lyceum:annotations-updated", handleUpdated);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener("lyceum:annotations-updated", handleUpdated);
-    };
-  }, [currentPage, fileHash]);
+    if (!documentReady) return;
+    const landmarks: BookLandmark[] = readerNotes.notes.flatMap((note) => note.anchors
+      .filter((anchor) => anchor.sourceKey === fileHash && anchor.page)
+      .map((anchor) => ({ page: anchor.page!, kind: isHighlightOnly(note) ? "highlight" as const : "note" as const })));
+    postToViewer(CMD_SET_BOOK_LANDMARKS, { landmarks });
+  }, [documentReady, fileHash, postToViewer, readerNotes.notes]);
 
   useEffect(() => {
     restoreStartedRef.current = false;
@@ -408,9 +470,7 @@ export default function PdfJsViewer({
     devRestoreStateRef.current = null;
     setDocumentReady(false);
     setCurrentPage(1);
-    setCurrentPageConceptCount(0);
-    setShowAnnotations(false);
-    setPendingSelection(null);
+    pendingRevealRef.current = null;
     setLoadError(null);
   }, [fileHash, sourceUrl]);
 
@@ -502,30 +562,7 @@ export default function PdfJsViewer({
         />
       </div>
 
-      <AnimatePresence initial={false}>
-        {showAnnotations && !chromeless && (
-          <motion.div
-            key="pdf-annotations"
-            className="h-full flex-shrink-0 overflow-hidden"
-            initial={{ opacity: 0, x: 24, width: 0 }}
-            animate={{ opacity: 1, x: 0, width: "auto" }}
-            exit={{ opacity: 0, x: 18, width: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.8 }}
-          >
-            <AnnotationPanel
-              bookId={fileHash}
-              currentPage={currentPage}
-              totalPages={lastStateRef.current?.totalPages ?? 0}
-              chapters={chapterTracker.outline}
-              initialSelection={pendingSelection}
-              onSelectionConsumed={() => setPendingSelection(null)}
-              onHighlightsChange={syncKeyConceptHighlights}
-              onClose={() => setShowAnnotations(false)}
-              onGoToPage={goToPage}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {readerNotes.overlay}
     </div>
   );
 }

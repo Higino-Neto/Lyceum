@@ -37,6 +37,15 @@ export function webLocation(url: string, title?: string): TabLocation {
   };
 }
 
+/** The Caderno: a single tab with the reader's notes. */
+export const NOTES_LOCATION: TabLocation = {
+  kind: "notes",
+  fileHash: "",
+  fileName: "",
+  fileType: "pdf",
+  source: "local",
+};
+
 export const NEW_TAB_LOCATION: TabLocation = {
   kind: "newtab",
   fileHash: "",

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { lazy, memo, Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 import type { DocumentTab } from "../../../../types/DocumentTab";
@@ -8,6 +8,8 @@ import LyceumLearningViewer from "../lyceum-reader/Viewer";
 import PdfViewer from "../pdf-reader/Viewer";
 import NewTabPage from "./NewTabPage";
 import WebArticleView from "./WebArticleView";
+
+const NotebookView = lazy(() => import("../../../../features/notes/ui/notebook/NotebookView"));
 
 export interface PaneSession {
   hasSessionStarted: boolean;
@@ -33,6 +35,14 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
 
   if (tab.kind === "web") {
     return <WebArticleView key={tab.url} tab={tab} />;
+  }
+
+  if (tab.kind === "notes") {
+    return (
+      <Suspense fallback={<div className="h-full bg-surface" />}>
+        <NotebookView tabId={tab.id} />
+      </Suspense>
+    );
   }
 
   if (tab.loadError) {
@@ -73,6 +83,7 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
         epubData={tab.buffer!}
         fileHash={tab.fileHash}
         fileName={tab.fileName}
+        filePath={tab.filePath}
         chromeless={chromeless}
       />
     );

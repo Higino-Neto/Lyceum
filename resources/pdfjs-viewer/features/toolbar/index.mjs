@@ -1,6 +1,6 @@
-// Reader chrome: book title, chapter sidebar button, Key Concepts button and
+// Reader chrome: book title, chapter sidebar button, notes (Caderno) button and
 // the native PDF.js sidebar neutralization (Lyceum owns the chapter panel).
-import { EVT_READY, EVT_TOGGLE_ANNOTATIONS, EVT_TOGGLE_CHAPTERS, CMD_SET_ANNOTATIONS_STATE, CMD_SET_CHAPTERS_STATE } from "../../lyceum-core.mjs";
+import { EVT_READY, EVT_TOGGLE_ANNOTATIONS, EVT_TOGGLE_CHAPTERS, CMD_SET_ANNOTATIONS_STATE, CMD_SET_CHAPTERS_STATE, CMD_SET_STRINGS } from "../../lyceum-core.mjs";
 
 // Mirrors the flag used by the CSS to show the annotation toggle button.
 export const ANNOTATION_BUTTON_ID = "lyceumAnnotationToggleButton";
@@ -86,6 +86,19 @@ export function installToolbarFeature({ bus, facade, title = "" }) {
       label.removeAttribute("data-l10n-id");
     }
   }
+
+  let notesLabel = "Notes";
+  bus.onCommand(CMD_SET_STRINGS, data => {
+    const label = data?.notes?.toggle;
+    if (typeof label !== "string" || !label) return;
+    notesLabel = label;
+    const button = document.getElementById(ANNOTATION_BUTTON_ID);
+    if (!button) return;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    const text = button.querySelector(".lyceumAnnotationLabel");
+    if (text) text.textContent = label;
+  });
 
   function updateLyceumAnnotationButton(open, count = 0) {
     const button = document.getElementById(ANNOTATION_BUTTON_ID);
@@ -173,13 +186,14 @@ export function installToolbarFeature({ bus, facade, title = "" }) {
     button.id = ANNOTATION_BUTTON_ID;
     button.type = "button";
     button.className = "toolbarButton lyceumAnnotationToggle";
-    button.title = "Key Concepts";
-    button.setAttribute("aria-label", "Key Concepts");
+    button.title = notesLabel;
+    button.setAttribute("aria-label", notesLabel);
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-pressed", "false");
 
     const label = document.createElement("span");
-    label.textContent = "Key Concepts";
+    label.className = "lyceumAnnotationLabel";
+    label.textContent = notesLabel;
     button.append(label);
 
     const badge = document.createElement("span");

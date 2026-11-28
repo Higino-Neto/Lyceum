@@ -24,7 +24,9 @@ import {
   Unlink,
   Shuffle,
   Languages,
+  NotebookPen,
 } from "lucide-react";
+import { useSourceNotes } from "../../../features/notes/useNotes";
 import {
   formatDate as formatLocalizedDate,
   i18next as i18n,
@@ -67,6 +69,8 @@ interface BookDetailPanelProps {
   onClose: () => void;
   onOpenReader: (book?: BookWithThumbnail) => void;
   onOpenPreview?: (book?: BookWithThumbnail) => void;
+  /** Opens the book with its notes (the Caderno) beside it. */
+  onOpenNotes?: (book?: BookWithThumbnail) => void;
   /** Opens the book in the language-learning reader (.lyceum). */
   onOpenLearning?: (book?: BookWithThumbnail) => void;
   onConvert?: (book: BookWithThumbnail) => void;
@@ -114,6 +118,7 @@ export default function BookDetailPanel({
   onClose,
   onOpenReader,
   onOpenPreview,
+  onOpenNotes,
   onOpenLearning,
   onConvert,
   onDelete,
@@ -132,6 +137,7 @@ export default function BookDetailPanel({
     formatVariants.find((variant) => variant.fileHash === selectedVariantHash) ||
     formatVariants[0] ||
     book;
+  const variantNotes = useSourceNotes(selectedVariant?.fileHash);
   const variantSignature = formatVariants.map((variant) => variant.fileHash).join("\u001f");
   // A merged book (shared bookId or a merged folder) is shown as one book, so
   // status and score are written to every format variant to keep it consistent.
@@ -927,6 +933,16 @@ export default function BookDetailPanel({
           </button>
         )}
         </div>
+        {onOpenNotes && canOpenInReader && !isLyceumPackage && variantNotes.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onOpenNotes(selectedVariant)}
+            className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-sm border border-border px-3 text-xs text-foreground transition-colors hover:border-primary-border hover:text-primary"
+          >
+            <NotebookPen size={14} />
+            <span className="truncate">{t("notes:library.openWithNotes", { count: variantNotes.length })}</span>
+          </button>
+        )}
         {!readOnly && (
         <div className="space-y-2">
           <div className={`grid gap-2 ${selectedVariant.fileType === "epub" ? "grid-cols-2" : "grid-cols-3"}`}>

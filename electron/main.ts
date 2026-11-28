@@ -102,6 +102,8 @@ import { registerBackupHandlers } from "./handlers/backup.handler";
 import { registerCategoryHandlers } from "./handlers/categories.handler";
 import { registerDictionaryHandlers } from "./handlers/dictionary.handler";
 import { registerLanguageLearningHandlers } from "./handlers/language-learning.handler";
+import { registerNotesHandlers } from "./handlers/notes.handler";
+import { createSqliteNotesRepository } from "./infrastructure/sqlite-notes-repository";
 import { registerStatsHandlers } from "./handlers/stats.handler";
 import { createSqliteStatsRepository } from "./infrastructure/sqlite-stats-repository";
 import { createLearningIndexReader } from "./services/learning-index-reader";
@@ -2807,6 +2809,7 @@ function createAppWindow(
       key === "tab" ||
       key === "pageup" ||
       key === "pagedown" ||
+      (key === "n" && input.shift) ||
       /^[1-9]$/.test(key);
 
     if (!isTabShortcut) {
@@ -4507,6 +4510,21 @@ app.whenReady().then(async () => {
     emitProgress: (payload) => win?.webContents.send("language-learning:progress", payload),
   });
   const languageLearningRepository = createSqliteLanguageLearningRepository(database);
+  registerNotesHandlers(ipcMain, {
+    repository: createSqliteNotesRepository(database),
+    onChanged: () => {
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (!window.isDestroyed()) window.webContents.send("notes:changed");
+      }
+    },
+    async saveTextFile(defaultName, content) {
+      const options = { defaultPath: defaultName, filters: [{ name: "Markdown", extensions: ["md"] }] };
+      const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+      if (result.canceled || !result.filePath) return null;
+      await fs.promises.writeFile(result.filePath, content, "utf8");
+      return result.filePath;
+    },
+  });
   const statsRepository = createSqliteStatsRepository(database);
   const learningIndexes = createLearningIndexReader(path.join(app.getPath("userData"), "language-learning"));
   registerStatsHandlers(ipcMain, {

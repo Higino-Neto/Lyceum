@@ -24,6 +24,23 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.17.0",
+    date: "2026-11-28",
+    title: {
+      en: "A new way to take notes while reading: highlights, quick notes and the Notebook",
+      "pt-BR": "Um novo jeito de anotar enquanto lê: destaques, notas rápidas e o Caderno",
+    },
+    items: [
+      { kind: "new", text: { en: "Select text in a PDF, EPUB or web article and highlight it in one click (five colors), or press H. Press N to write a note right next to the passage; Enter saves.", "pt-BR": "Selecione um texto em PDF, EPUB ou artigo da web e destaque com um clique (cinco cores), ou aperte H. Aperte N para escrever uma nota ao lado do trecho; Enter salva." } },
+      { kind: "new", text: { en: "The Notebook (Ctrl+Shift+N) opens beside the book and follows it: every note in reading order, grouped by chapter, with a map of where in the text you took notes. One click on a note jumps to its passage.", "pt-BR": "O Caderno (Ctrl+Shift+N) abre ao lado do livro e o acompanha: todas as notas na ordem do texto, agrupadas por capítulo, com um mapa de onde você anotou. Um clique na nota leva ao trecho." } },
+      { kind: "new", text: { en: "One note can cite several passages, even from different books: with a note open in the Notebook, select more text and press A to add it.", "pt-BR": "Uma nota pode citar vários trechos, até de livros diferentes: com a nota aberta no Caderno, selecione mais texto e aperte A para anexá-lo." } },
+      { kind: "new", text: { en: "Click a highlight or the marker in the margin to reopen its note and keep writing. Notes save themselves, and deleting can always be undone.", "pt-BR": "Clique num destaque ou no marcador da margem para reabrir a nota e continuar escrevendo. As notas se salvam sozinhas e excluir sempre pode ser desfeito." } },
+      { kind: "new", text: { en: "Graph view: see how your notes connect across books. Link notes with [[Title]] or Shift+click; hover a note to light up its neighbours.", "pt-BR": "Visão em grafo: veja como suas notas se conectam entre livros. Ligue notas com [[Título]] ou Shift+clique; passe o mouse para destacar as vizinhas." } },
+      { kind: "new", text: { en: "Search, filter by color or kind, tag notes and export a book's notes to Markdown (Obsidian friendly). The library shows how many notes a book has and opens it with the Notebook.", "pt-BR": "Busque, filtre por cor ou tipo, marque com tags e exporte as notas de um livro em Markdown (compatível com Obsidian). A biblioteca mostra quantas notas um livro tem e o abre com o Caderno." } },
+      { kind: "removed", text: { en: "The old Key Concepts side panel of the PDF reader is gone; your existing key concepts and their relations were moved into the Notebook as notes and links.", "pt-BR": "O antigo painel lateral de Key Concepts do leitor de PDF saiu; seus conceitos e relações existentes foram migrados para o Caderno como notas e ligações." } },
+    ],
+  },
+  {
     version: "1.16.1",
     date: "2026-11-28",
     title: {

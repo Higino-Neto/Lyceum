@@ -125,3 +125,22 @@
   border: 0;
   border-top: 1px solid var(--border);
 }
+
+/* Reader notes: highlighted passages (colour set inline per note). */
+.lx-web-body mark.lx-note-mark {
+  color: inherit;
+  border-radius: 2px;
+  padding: 0.05em 0;
+  cursor: pointer;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.lx-web-body mark.lx-note-mark.lx-note-flash {
+  animation: lx-note-flash 1.6s ease-out;
+}
+
+@keyframes lx-note-flash {
+  0%, 30% { box-shadow: 0 0 0 3px var(--focus-ring); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}

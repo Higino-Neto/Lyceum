@@ -6,7 +6,6 @@ export const EVT_READY = "lyceum-pdfjs:ready";
 export const EVT_DOCUMENT_READY = "lyceum-pdfjs:document-ready";
 export const EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 export const EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
-export const EVT_CREATE_CONCEPT = "lyceum-pdfjs:create-concept-from-selection";
 export const EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";
 export const EVT_TOGGLE_CHAPTERS = "lyceum-pdfjs:toggle-chapters";
 export const EVT_TOGGLE_ANNOTATIONS = "lyceum-pdfjs:toggle-annotations";
@@ -18,6 +17,7 @@ export const CMD_GET_STATE = "lyceum-pdfjs:cmd-get-state";
 export const CMD_GET_OUTLINE = "lyceum-pdfjs:cmd-get-outline";
 // Kept as the legacy down-message type names: Lyceum did not use dedicated
 // "command" names for these, and Pdf.js consumers already rely on them.
+/** Note highlights painted on the pages (see `PdfNoteHighlight`). */
 export const CMD_SET_HIGHLIGHTS = "lyceum-pdfjs:key-concept-highlights";
 export const CMD_SET_CHAPTERS_STATE = "lyceum-pdfjs:chapters-state";
 export const CMD_SET_ANNOTATIONS_STATE = "lyceum-pdfjs:annotations-state";
@@ -181,6 +181,14 @@ export interface PdfViewerStrings {
     pickBusyExercises?: string;
     pickedLabel?: string;
   };
+  notes?: {
+    toggle?: string;
+    toolbar?: string;
+    highlight?: string;
+    note?: string;
+    attach?: string;
+    copy?: string;
+  };
 }
 export function isPdfViewerStrings(value: unknown): value is PdfViewerStrings {
   return isRecord(value);
@@ -244,4 +252,69 @@ export function pageRuns(pages: Iterable<number>): Array<{ from: number; to: num
     else runs.push({ from: page, to: page });
   }
   return runs;
+}
+
+// Reader notes. The selection toolbar turns a selection into a highlight, a
+// note or a passage of the note open in the Caderno; clicking a highlight or
+// a margin marker opens its note. Rectangles in `rect` are viewport pixels of
+// the viewer frame.
+export const EVT_NOTE_SELECTION = "lyceum-pdfjs:note-selection";
+export const EVT_NOTE_ACTIVATE = "lyceum-pdfjs:note-activate";
+export const CMD_FLASH_NOTE = "lyceum-pdfjs:cmd-flash-note";
+export const CMD_SET_NOTE_CONTEXT = "lyceum-pdfjs:cmd-note-context";
+
+export type PdfNoteAction = "highlight" | "note" | "attach";
+
+export interface PdfFrameRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface PdfNoteSelectionEvent {
+  action: PdfNoteAction;
+  /** Colour id for "highlight"; the host keeps the palette. */
+  color?: string;
+  selection: PdfSelectionPayload;
+  rect: PdfFrameRect;
+}
+
+export interface PdfNoteActivateEvent {
+  noteId: string;
+  rect: PdfFrameRect;
+}
+
+export interface PdfNoteHighlight {
+  id: string;
+  title: string;
+  /** CSS fill of the highlight. */
+  fill: string;
+  /** Solid colour of the margin marker. */
+  swatch: string;
+  /** Written notes get a marker in the page margin. */
+  marker: boolean;
+  rects: PdfSelectionRect[];
+}
+
+export interface PdfNoteContext {
+  /** Note open in the Caderno, offered as "attach" in the selection toolbar. */
+  attachTitle: string | null;
+  colors: Array<{ id: string; swatch: string; label: string }>;
+  lastColor: string;
+}
+
+export function isPdfFrameRect(value: unknown): value is PdfFrameRect {
+  return isRecord(value) && ["left", "top", "width", "height"].every((key) => isFiniteNumber(value[key]));
+}
+
+export function isPdfNoteSelectionEvent(value: unknown): value is PdfNoteSelectionEvent {
+  return isRecord(value) &&
+    (value.action === "highlight" || value.action === "note" || value.action === "attach") &&
+    (value.color === undefined || typeof value.color === "string") &&
+    isPdfSelectionPayload(value.selection) && isPdfFrameRect(value.rect);
+}
+
+export function isPdfNoteActivateEvent(value: unknown): value is PdfNoteActivateEvent {
+  return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);
 }

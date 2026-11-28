@@ -217,7 +217,97 @@ body {
   min-width: 1px;
   border-radius: 2px;
   background: var(--lyceum-primary-muted);
-  box-shadow: inset 0 0 0 1px var(--lyceum-primary-border);
+  mix-blend-mode: multiply;
+}
+
+:root[data-lyceum-theme="dark"] .page .lyceumKeyConceptHighlightRect {
+  mix-blend-mode: normal;
+}
+
+.page .lyceumKeyConceptHighlightRect.lyceumNoteFlash {
+  animation: lyceumNoteFlash 1.6s ease-out;
+}
+
+@keyframes lyceumNoteFlash {
+  0%, 30% { box-shadow: 0 0 0 3px var(--lyceum-focus-ring); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.page .lyceumNoteMarker {
+  position: absolute;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  margin-top: -1px;
+  padding: 0;
+  border: 2px solid var(--lyceum-surface);
+  border-radius: 50% 50% 50% 2px;
+  background: var(--lyceum-note-swatch, var(--lyceum-primary));
+  box-shadow: 0 1px 4px var(--lyceum-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 120ms ease;
+}
+
+.page .lyceumNoteMarker[data-side="left"] { left: 2.5%; }
+
+.page .lyceumNoteMarker:hover,
+.page .lyceumNoteMarker:focus-visible {
+  transform: scale(1.25);
+  outline: none;
+}
+
+.lyceumSelectionSwatches {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.lyceumSelectionSwatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lyceumSelectionSwatch span {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  transition: transform 120ms ease;
+}
+
+.lyceumSelectionSwatch:hover span,
+.lyceumSelectionSwatch:focus-visible span {
+  transform: scale(1.2);
+}
+
+.lyceumSelectionSwatch:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--lyceum-focus-ring);
+}
+
+.lyceumSelectionDivider {
+  width: 1px;
+  margin: 6px 3px;
+  background: var(--lyceum-border);
+}
+
+.lyceumSelectionAttach .lyceumSelectionActionText {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lyceumSelectionActionText:empty {
+  display: none;
 }
 
 @media (forced-colors: active) {

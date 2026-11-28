@@ -8,9 +8,16 @@ import type {
   ReadingStatus,
 } from "../src/types/LibraryTypes";
 import type {
-  CreateKeyConceptInput,
-  UpdateKeyConceptInput,
-} from "../src/types/AnnotationTypes";
+  CreateNoteInput,
+  Note,
+  NoteAnchorInput,
+  NoteLink,
+  NoteSourceInput,
+  NotesSnapshot,
+  UpdateNoteInput,
+} from "../src/core/notes/model";
+
+type NotesResult<T> = { success: true; payload: T } | { success: false; error: string };
 import type { LyceumConversionOptions } from "../src/lib/lyceum/schema/types";
 import type { OutputPreviewRequest, OutputPreviewResult } from "./services/output-preview-types";
 import type { ExerciseAnalysis, PdfToolThumbnail, ToolFileKind, ToolPickedFile, ToolRunRequest } from "./services/pdf-tools-types";
@@ -448,24 +455,28 @@ const api = {
   updateReadingStatus: (fileHash: string, status: ReadingStatus) =>
     ipcRenderer.invoke("book:update-reading-status", fileHash, status),
 
-  getConceptGraph: (bookId: string) =>
-    ipcRenderer.invoke("annotations:get-graph", bookId),
-  getPageKeyConcepts: (bookId: string, page: number) =>
-    ipcRenderer.invoke("annotations:get-page-concepts", bookId, page),
-  getAnnotatedPages: (bookId: string) =>
-    ipcRenderer.invoke("annotations:get-annotated-pages", bookId),
-  createKeyConcept: (input: CreateKeyConceptInput) =>
-    ipcRenderer.invoke("annotations:create-concept", input),
-  updateKeyConcept: (id: string, updates: UpdateKeyConceptInput) =>
-    ipcRenderer.invoke("annotations:update-concept", id, updates),
-  deleteKeyConcept: (id: string, bookId: string) =>
-    ipcRenderer.invoke("annotations:delete-concept", id, bookId),
-  createConceptRelation: (bookId: string, conceptAId: string, conceptBId: string) =>
-    ipcRenderer.invoke("annotations:create-relation", bookId, conceptAId, conceptBId),
-  deleteConceptRelation: (bookId: string, conceptAId: string, conceptBId: string) =>
-    ipcRenderer.invoke("annotations:delete-relation", bookId, conceptAId, conceptBId),
-  getAnnotationPageThumbnail: (bookId: string, page: number) =>
-    ipcRenderer.invoke("annotations:get-page-thumbnail", bookId, page),
+  getNotePageThumbnail: (sourceKey: string, page: number) =>
+    ipcRenderer.invoke("notes:page-thumbnail", sourceKey, page) as Promise<{ success: boolean; payload?: string; error?: string }>,
+
+  notes: {
+    snapshot: () => ipcRenderer.invoke("notes:snapshot") as Promise<NotesResult<NotesSnapshot>>,
+    create: (input: CreateNoteInput) => ipcRenderer.invoke("notes:create", input) as Promise<NotesResult<Note>>,
+    update: (id: string, input: UpdateNoteInput) => ipcRenderer.invoke("notes:update", id, input) as Promise<NotesResult<Note>>,
+    remove: (id: string) => ipcRenderer.invoke("notes:remove", id) as Promise<NotesResult<boolean>>,
+    restore: (id: string) => ipcRenderer.invoke("notes:restore", id) as Promise<NotesResult<Note | null>>,
+    addAnchor: (noteId: string, anchor: NoteAnchorInput, source?: NoteSourceInput | null) =>
+      ipcRenderer.invoke("notes:add-anchor", noteId, anchor, source ?? null) as Promise<NotesResult<Note>>,
+    removeAnchor: (anchorId: string) => ipcRenderer.invoke("notes:remove-anchor", anchorId) as Promise<NotesResult<Note | null>>,
+    link: (noteAId: string, noteBId: string) => ipcRenderer.invoke("notes:link", noteAId, noteBId) as Promise<NotesResult<NoteLink>>,
+    unlink: (noteAId: string, noteBId: string) => ipcRenderer.invoke("notes:unlink", noteAId, noteBId) as Promise<NotesResult<boolean>>,
+    exportMarkdown: (name: string, content: string) =>
+      ipcRenderer.invoke("notes:export-markdown", name, content) as Promise<NotesResult<string | null>>,
+    onChanged: (callback: () => void) => {
+      const listener = () => callback();
+      ipcRenderer.on("notes:changed", listener);
+      return () => { ipcRenderer.removeListener("notes:changed", listener); };
+    },
+  },
 
   searchBookMetadata: (source: MetadataSearchSource, query: string, field: MetadataSearchField, limit?: number) =>
     ipcRenderer.invoke("book:search-metadata", source, query, field, limit),

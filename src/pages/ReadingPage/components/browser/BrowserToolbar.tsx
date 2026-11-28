@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, PanelLeftClose } from "lucide-react";
+import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, NotebookPen, PanelLeftClose } from "lucide-react";
+import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { useTranslation } from "../../../../i18n";
 import Omnibox, { type OmniboxHandle } from "./Omnibox";
@@ -40,7 +41,8 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   omniboxRef,
 ) {
   const { t } = useTranslation();
-  const { activeTab, activeSplit, tabs, goBack, goForward, toggleSplit } = useTabContext();
+  const { scope, activeTab, activeSplit, tabs, goBack, goForward, toggleSplit } = useTabContext();
+  const { notebookVisible, toggleNotebook } = useNotebookControls();
   const canSplit = Boolean(activeTab) && (tabs.length > 1 || activeTab?.kind !== "newtab");
 
   return (
@@ -57,6 +59,16 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
       </div>
 
       {trailing}
+
+      {scope !== "preview" && (
+        <ToolbarButton
+          label={`${notebookVisible ? t("notes:notebook.close") : t("notes:notebook.open")} (Ctrl+Shift+N)`}
+          active={notebookVisible}
+          onClick={toggleNotebook}
+        >
+          <NotebookPen size={16} />
+        </ToolbarButton>
+      )}
 
       <ToolbarButton
         label={activeSplit ? t("tabs:toolbar.unsplit") : t("tabs:toolbar.split")}

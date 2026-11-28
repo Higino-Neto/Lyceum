@@ -8,7 +8,9 @@ import {
   makeLayerRect,
   mergeSelectionRects,
   projectRectsToPage,
-  EVT_CREATE_CONCEPT,
+  CMD_SET_NOTE_CONTEXT,
+  CMD_SET_STRINGS,
+  EVT_NOTE_SELECTION,
 } from "../../lyceum-core.mjs";
 
 const SELECTABLE_TEXT_SPAN_SELECTOR = ".textLayer span:not([role='img'])";
@@ -17,11 +19,44 @@ const SELECTION_LAYER_CLASS = "lyceumSelectionLayer";
 const SELECTION_RECT_CLASS = "lyceumSelectionRect";
 const SELECTION_TOOLBAR_ID = "lyceumSelectionToolbar";
 
+const DEFAULT_NOTE_STRINGS = {
+  toolbar: "Selected text actions",
+  highlight: "Highlight",
+  note: "Note",
+  attach: "Add to",
+  copy: "Copy",
+};
+const ICON_NOTE = "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z";
+const ICON_ATTACH = "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7";
+const ICON_COPY = "M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M4 17H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h11";
+
 const HIT_TEST_PADDING = 1.5;
 const LINE_CLAMP_PADDING = 2;
 
 export function installSelectionFeature({ bus, facade, state }) {
   let modelCache = new WeakMap();
+  let noteStrings = { ...DEFAULT_NOTE_STRINGS };
+  let noteContext = { attachTitle: null, colors: [], lastColor: "yellow" };
+
+  bus.onCommand(CMD_SET_STRINGS, data => {
+    const notes = data?.notes;
+    if (notes && typeof notes === "object") {
+      for (const key of Object.keys(DEFAULT_NOTE_STRINGS)) {
+        if (typeof notes[key] === "string" && notes[key]) noteStrings[key] = notes[key];
+      }
+    }
+  });
+  bus.onCommand(CMD_SET_NOTE_CONTEXT, data => {
+    noteContext = {
+      attachTitle: typeof data?.attachTitle === "string" && data.attachTitle ? data.attachTitle : null,
+      colors: Array.isArray(data?.colors)
+        ? data.colors.filter(color => color && typeof color.id === "string" && typeof color.swatch === "string")
+        : [],
+      lastColor: typeof data?.lastColor === "string" ? data.lastColor : "yellow",
+    };
+    const payload = state.get("currentSelectionPayload");
+    if (payload && document.getElementById(SELECTION_TOOLBAR_ID)) renderSelectionToolbar(payload);
+  });
 
   const getApp = () => facade.getApp();
   const finitePositive = (value, fallback) => {
@@ -431,16 +466,11 @@ export function installSelectionFeature({ bus, facade, state }) {
     toolbar.style.top = `${top}px`;
   }
 
-  function createAction(label, icon, action) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "lyceumSelectionAction";
-    button.title = label;
-    button.setAttribute("aria-label", label);
+  function svgIcon(icon) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "16");
-    svg.setAttribute("height", "16");
+    svg.setAttribute("width", "15");
+    svg.setAttribute("height", "15");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", "1.8");
@@ -449,14 +479,64 @@ export function installSelectionFeature({ bus, facade, state }) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", icon);
     svg.append(path);
-    const text = document.createElement("span");
-    text.textContent = label;
-    button.append(svg, text);
+    return svg;
+  }
+
+  function createAction(label, icon, action, { text = label, title = label, className = "" } = {}) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `lyceumSelectionAction ${className}`.trim();
+    button.title = title;
+    button.setAttribute("aria-label", title);
+    const content = document.createElement("span");
+    content.className = "lyceumSelectionActionText";
+    content.textContent = text;
+    button.append(svgIcon(icon), content);
     button.addEventListener("click", event => {
       stopSelectionEvent(event);
       void action();
     });
     return button;
+  }
+
+  function selectionFrameRect() {
+    const rects = Array.from(document.querySelectorAll(`.${SELECTION_RECT_CLASS}`)).map(element => element.getBoundingClientRect());
+    if (rects.length === 0) return { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const left = Math.min(...rects.map(rect => rect.left));
+    const top = Math.min(...rects.map(rect => rect.top));
+    const right = Math.max(...rects.map(rect => rect.right));
+    const bottom = Math.max(...rects.map(rect => rect.bottom));
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
+  /** Hands the selection to the host as a note action, then clears it. */
+  function emitNoteAction(action, color) {
+    const payload = state.get("currentSelectionPayload");
+    if (!payload?.text) return;
+    bus.emit(EVT_NOTE_SELECTION, {
+      action,
+      ...(color ? { color } : {}),
+      selection: payload,
+      rect: selectionFrameRect(),
+    });
+    clearCustomSelection();
+  }
+
+  async function copySelection(payload) {
+    try {
+      await navigator.clipboard.writeText(payload.text);
+    } catch {
+      const temporary = document.createElement("textarea");
+      temporary.value = payload.text;
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      document.body.append(temporary);
+      temporary.select();
+      document.execCommand("copy");
+      temporary.remove();
+    }
+    state.set("toolbarDismissed", true);
+    clearSelectionToolbar();
   }
 
   function renderSelectionToolbar(payload) {
@@ -466,30 +546,44 @@ export function installSelectionFeature({ bus, facade, state }) {
     toolbar.id = SELECTION_TOOLBAR_ID;
     toolbar.className = "lyceumSelectionToolbar";
     toolbar.setAttribute("role", "toolbar");
-    toolbar.setAttribute("aria-label", "Ações do texto selecionado");
-    toolbar.append(
-      createAction("Adicionar nota", "M12 5v14 M5 12h14", () => {
-        bus.emit(EVT_CREATE_CONCEPT, { payload });
-        state.set("toolbarDismissed", true);
-        clearSelectionToolbar();
-      }),
-      createAction("Copiar texto", "M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M4 17H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h11", async () => {
-        try {
-          await navigator.clipboard.writeText(payload.text);
-        } catch {
-          const temporary = document.createElement("textarea");
-          temporary.value = payload.text;
-          temporary.style.position = "fixed";
-          temporary.style.opacity = "0";
-          document.body.append(temporary);
-          temporary.select();
-          document.execCommand("copy");
-          temporary.remove();
-        }
-        state.set("toolbarDismissed", true);
-        clearSelectionToolbar();
-      }),
-    );
+    toolbar.setAttribute("aria-label", noteStrings.toolbar);
+
+    if (noteContext.colors.length > 0) {
+      const swatches = document.createElement("div");
+      swatches.className = "lyceumSelectionSwatches";
+      for (const color of noteContext.colors) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "lyceumSelectionSwatch";
+        const label = `${noteStrings.highlight}: ${color.label || color.id}${color.id === noteContext.lastColor ? " (H)" : ""}`;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        const dot = document.createElement("span");
+        dot.style.background = color.swatch;
+        button.append(dot);
+        button.addEventListener("click", event => {
+          stopSelectionEvent(event);
+          emitNoteAction("highlight", color.id);
+        });
+        swatches.append(button);
+      }
+      toolbar.append(swatches);
+      const divider = document.createElement("span");
+      divider.className = "lyceumSelectionDivider";
+      toolbar.append(divider);
+    }
+
+    toolbar.append(createAction(noteStrings.note, ICON_NOTE, () => emitNoteAction("note"), {
+      title: `${noteStrings.note} (N)`,
+    }));
+    if (noteContext.attachTitle) {
+      toolbar.append(createAction(noteStrings.attach, ICON_ATTACH, () => emitNoteAction("attach"), {
+        text: noteContext.attachTitle,
+        title: `${noteStrings.attach}: ${noteContext.attachTitle} (A)`,
+        className: "lyceumSelectionAttach",
+      }));
+    }
+    toolbar.append(createAction(noteStrings.copy, ICON_COPY, () => copySelection(payload), { text: "", title: noteStrings.copy }));
     toolbar.addEventListener("pointerdown", event => event.stopPropagation());
     document.body.append(toolbar);
     positionSelectionToolbar();
@@ -643,6 +737,9 @@ export function installSelectionFeature({ bus, facade, state }) {
         state.set("selectedTextForClipboard", "");
         event.target?.setPointerCapture?.(event.pointerId);
         stopSelectionEvent(event);
+        // preventDefault keeps focus where it was (often the host app), so
+        // take it explicitly: the one-key note actions need it.
+        window.focus();
       },
       true,
     );
@@ -735,7 +832,18 @@ export function installSelectionFeature({ bus, facade, state }) {
       event => {
         if (event.key === "Escape" && state.get("customSelection")) {
           clearCustomSelection();
+          return;
         }
+        // One-key note actions while a selection is shown: H highlight,
+        // N note, A add to the note open in the Caderno.
+        if (event.ctrlKey || event.metaKey || event.altKey || !state.get("currentSelectionPayload")) return;
+        if (!document.getElementById(SELECTION_TOOLBAR_ID)) return;
+        const key = event.key.toLowerCase();
+        if (key === "h") emitNoteAction("highlight", noteContext.lastColor);
+        else if (key === "n") emitNoteAction("note");
+        else if (key === "a" && noteContext.attachTitle) emitNoteAction("attach");
+        else return;
+        stopSelectionEvent(event);
       },
       true,
     );

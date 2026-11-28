@@ -10,9 +10,10 @@ export type PdfRenderer = "pdfjs";
  * What a reading tab shows:
  * - `book`: a local PDF/EPUB/learning document identified by `fileHash`;
  * - `newtab`: the new tab page with the omnibox;
- * - `web`: an article extracted from `url`.
+ * - `web`: an article extracted from `url`;
+ * - `notes`: the Caderno (there is at most one; it follows the reader beside it).
  */
-export type TabKind = "book" | "newtab" | "web";
+export type TabKind = "book" | "newtab" | "web" | "notes";
 
 /**
  * A tab's current page, and one entry of its back/forward history.

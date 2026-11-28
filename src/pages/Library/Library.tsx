@@ -531,13 +531,14 @@ function LibraryContent() {
     filePath: string,
     fileHash?: string,
     pdfRenderer?: PdfRenderer,
+    options: { openNotebook?: boolean } = {},
   ) => {
     const launchState = await openBookForReading(filePath, fileHash, pdfRenderer);
     if (!launchState) {
       return;
     }
 
-    navigate("/reading", { state: launchState });
+    navigate("/reading", { state: { ...launchState, openNotebook: options.openNotebook } });
   }, [navigate, openBookForReading]);
 
   /** Opens the book as a `.lyceum` language-learning edition in /reading. */
@@ -1800,6 +1801,18 @@ function LibraryContent() {
               }}
               onOpenPreview={(bookToOpen = selectedBook) => {
                 void handleOpenPreview(bookToOpen);
+              }}
+              onOpenNotes={async (bookToOpen = selectedBook) => {
+                if (!bookToOpen.filePath) {
+                  toast.error(t("library:toasts.filePathNotFound"));
+                  return;
+                }
+                await handleOpen(
+                  bookToOpen.filePath,
+                  bookToOpen.fileHash,
+                  bookToOpen.fileType === "pdf" ? "pdfjs" : undefined,
+                  { openNotebook: true },
+                );
               }}
               onOpenLearning={activeSection === "usb" ? undefined : (bookToOpen = selectedBook) => {
                 handleOpenForLearning(bookToOpen);

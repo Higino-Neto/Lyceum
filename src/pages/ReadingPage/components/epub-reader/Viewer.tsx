@@ -16,7 +16,12 @@ import {
   
 } from "lucide-react";
 import toast from "react-hot-toast";
-import ViewerCore from "./ViewerCore";
+import ViewerCore, { type EpubNoteHighlight, type EpubSelectionPayload } from "./ViewerCore";
+import type { NoteSourceInput } from "../../../../core/notes";
+import { highlightFill } from "../../../../features/notes/noteColors";
+import type { RevealRequest } from "../../../../features/notes/notebookSession";
+import { SelectionNoteBar } from "../../../../features/notes/ui/SelectionNoteBar";
+import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
 import ReaderToolbar from "./ReaderToolbar";
 import VocabularyPanel from "./VocabularyPanel";
 import TableOfContents from "./TableOfContents";
@@ -29,7 +34,6 @@ import {
 } from "./languageServices";
 import {
   LearningOverlayAnchor,
-  TextSelectionPayload,
   
   WordInteractionPayload,
   
@@ -41,8 +45,22 @@ interface ViewerProps {
   epubData: ArrayBuffer;
   fileHash: string;
   fileName?: string;
+  filePath?: string;
   /** Reader focus mode from the workspace: hide the toolbar and panels. */
   chromeless?: boolean;
+}
+
+/** Label of the table-of-contents entry for a section href. */
+function tocLabelForHref(items: NavItem[], href: string | undefined): string | null {
+  if (!href) return null;
+  const target = href.split("#")[0];
+  for (const item of items) {
+    const itemHref = item.href.split("#")[0];
+    if (itemHref && (target.endsWith(itemHref) || itemHref.endsWith(target))) return item.label.trim() || null;
+    const nested = item.subitems ? tocLabelForHref(item.subitems, href) : null;
+    if (nested) return nested;
+  }
+  return null;
 }
 
 interface ActiveWordLookup {
@@ -346,7 +364,7 @@ function LearningDock({
   );
 }
 
-export default function Viewer({ epubData, fileHash, fileName, chromeless = false }: ViewerProps) {
+export default function Viewer({ epubData, fileHash, fileName, filePath, chromeless = false }: ViewerProps) {
   const { t, i18n } = useTranslation();
   const overlayHostRef = useRef<HTMLDivElement>(null);
   const [isVocabularyPanelOpen, setIsVocabularyPanelOpen] = useState(false);
@@ -355,6 +373,18 @@ export default function Viewer({ epubData, fileHash, fileName, chromeless = fals
   const [currentSectionHref, setCurrentSectionHref] = useState<string | undefined>();
   const [readingProgress, setReadingProgress] = useState(0);
   const [currentLocation, setCurrentLocation] = useState(0);
+  const [noteSelection, setNoteSelection] = useState<{ draft: SelectionDraft; rect: NonNullable<EpubSelectionPayload["rect"]> } | null>(null);
+  const [revealRequest, setRevealRequest] = useState<{ cfi: string; nonce: number } | null>(null);
+  const noteSource = useMemo<NoteSourceInput>(() => ({
+    key: fileHash,
+    kind: "book",
+    title: (fileName ?? fileHash).replace(/\.epub$/i, ""),
+    fileType: "epub",
+    filePath: filePath ?? null,
+  }), [fileHash, fileName, filePath]);
+  const readerNotes = useReaderNotes(noteSource, (request: RevealRequest) => {
+    if (request.anchor.locator.format === "epub") setRevealRequest({ cfi: request.anchor.locator.cfi, nonce: request.nonce });
+  });
   const [totalLocations, setTotalLocations] = useState(0);
   const [vocabularyFilter, setVocabularyFilter] =
     useState<VocabularyFilter>("all");
@@ -447,6 +477,7 @@ export default function Viewer({ epubData, fileHash, fileName, chromeless = fals
   const handleDismissOverlays = () => {
     setActiveWordLookup(null);
     setActiveSelectionLookup(null);
+    setNoteSelection(null);
   };
 
   const handleWordClick = async ({
@@ -548,7 +579,24 @@ if (controller.signal.aborted) return;
     selectedText,
     anchor,
     scrollTop,
-  }: TextSelectionPayload) => {
+    cfiRange,
+    href,
+    position,
+    rect,
+  }: EpubSelectionPayload) => {
+    setNoteSelection(cfiRange && rect ? {
+      rect,
+      draft: {
+        source: noteSource,
+        anchor: {
+          sourceKey: fileHash,
+          locator: { format: "epub", cfi: cfiRange, href },
+          excerpt: selectedText,
+          position: position ?? readingProgress / 100,
+          chapter: tocLabelForHref(toc, href),
+        },
+      },
+    } : null);
     const cacheKey = `${settings.sourceLanguage}:${settings.targetLanguage}:${selectedText}`;
     const cachedTranslation = selectionTranslationCacheRef.current.get(cacheKey) || null;
 
@@ -649,6 +697,12 @@ if (controller.signal.aborted) return;
   };
 
 
+  const noteTheme = settings.theme === "dark" ? "dark" : "light";
+  const noteHighlights = useMemo<EpubNoteHighlight[]>(() => readerNotes.notes.flatMap((note) =>
+    note.anchors.flatMap((anchor) => anchor.sourceKey === fileHash && anchor.locator.format === "epub"
+      ? [{ id: note.id, cfi: anchor.locator.cfi, fill: highlightFill(note.color, noteTheme) }]
+      : [])), [fileHash, noteTheme, readerNotes.notes]);
+
   const visibleVocabularyEntries = useMemo(
     () =>
       trackedEntries.filter((entry) => {
@@ -716,7 +770,34 @@ if (controller.signal.aborted) return;
           onNavigationLoaded={setToc}
           onNavigateToChapter={(href) => setCurrentSectionHref(href)}
           currentSectionHref={currentSectionHref}
+          noteHighlights={noteHighlights}
+          onNoteHighlightClick={(noteId, rect) => {
+            setNoteSelection(null);
+            readerNotes.activateNote(noteId, rect);
+          }}
+          revealRequest={revealRequest}
         />
+
+        {noteSelection && !readerNotes.popoverOpen && (
+          <SelectionNoteBar
+            rect={noteSelection.rect}
+            onHighlight={(color) => {
+              void readerNotes.highlight(noteSelection.draft, color);
+              setNoteSelection(null);
+            }}
+            onNote={() => {
+              readerNotes.startNote(noteSelection.draft, noteSelection.rect);
+              setNoteSelection(null);
+              setActiveSelectionLookup(null);
+            }}
+            attachTitle={readerNotes.attachTarget?.title}
+            onAttach={() => {
+              void readerNotes.attachToActive(noteSelection.draft);
+              setNoteSelection(null);
+            }}
+          />
+        )}
+        {readerNotes.overlay}
 
         {activeWordLookup && (
           <TranslationDock

@@ -1,6 +1,6 @@
 import ePub, { Book, Contents, Rendition } from "epubjs";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   TextSelectionPayload,
   VocabularyEntry,
@@ -20,7 +20,7 @@ interface ViewerCoreProps {
   vocabularyEntries: Record<string, VocabularyEntry>;
   onWordClick: (payload: WordInteractionPayload) => void;
   onWordRightClick: (payload: WordInteractionPayload) => void;
-  onTextSelection: (payload: TextSelectionPayload) => void;
+  onTextSelection: (payload: EpubSelectionPayload) => void;
   onVocabularyIndex: (count: number) => void;
   onDismissOverlays: () => void;
   onViewerScroll: (scrollTop: number) => void;
@@ -29,6 +29,27 @@ interface ViewerCoreProps {
   onNavigationLoaded?: (toc: NavItem[]) => void;
   onNavigateToChapter?: (href: string) => void;
   currentSectionHref?: string;
+  /** Note highlights to paint (EPUB CFI ranges). */
+  noteHighlights?: EpubNoteHighlight[];
+  onNoteHighlightClick?: (noteId: string, rect: { left: number; top: number; width: number; height: number }) => void;
+  /** Scrolls to a passage whenever `nonce` changes. */
+  revealRequest?: { cfi: string; nonce: number } | null;
+}
+
+export interface EpubNoteHighlight {
+  id: string;
+  cfi: string;
+  fill: string;
+}
+
+/** Selection details the notes need, on top of the learning payload. */
+export interface EpubSelectionPayload extends TextSelectionPayload {
+  cfiRange?: string;
+  href?: string;
+  /** Fraction of the book where the selection starts (0..1). */
+  position?: number;
+  /** Selection box in viewport pixels. */
+  rect?: { left: number; top: number; width: number; height: number };
 }
 
 interface LyceumDocument extends Document {
@@ -110,11 +131,18 @@ export default function ViewerCore({
   onNavigationLoaded,
   onNavigateToChapter,
   currentSectionHref,
+  noteHighlights,
+  onNoteHighlightClick,
+  revealRequest,
 }: ViewerCoreProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<Book | null>(null);
   const renditionRef = useRef<Rendition | null>(null);
+  const [renditionEpoch, setRenditionEpoch] = useState(0);
+  const appliedHighlightsRef = useRef(new Map<string, string>());
+  const noteClickRef = useRef(onNoteHighlightClick);
+  noteClickRef.current = onNoteHighlightClick;
   const isInitializedRef = useRef(false);
   const ensureScrollablePromiseRef = useRef<Promise<void> | null>(null);
   const latestLocationRef = useRef<PersistedEpubLocation | null>(null);
@@ -819,7 +847,38 @@ const persistReadingLocation = useCallback(
       selectedText,
       anchor,
       scrollTop: containerRef.current?.scrollTop || 0,
+      ...describeSelectionForNotes(doc, range, rect),
     });
+  };
+
+  /** CFI, section, book position and screen box of a selection (for notes). */
+  const describeSelectionForNotes = (doc: Document, range: Range, rect: DOMRect): Partial<EpubSelectionPayload> => {
+    const rendition = renditionRef.current;
+    const frame = doc.defaultView?.frameElement as HTMLIFrameElement | null;
+    const frameBox = frame?.getBoundingClientRect();
+    const viewportRect = {
+      left: rect.left + (frameBox?.left ?? 0),
+      top: rect.top + (frameBox?.top ?? 0),
+      width: rect.width,
+      height: rect.height,
+    };
+    try {
+      const contents = (rendition?.getContents() as unknown as Contents[] | undefined)?.find((item) => item.document === doc);
+      const cfiRange = contents?.cfiFromRange(range);
+      if (!cfiRange) return { rect: viewportRect };
+      const book = bookRef.current;
+      let position: number | undefined;
+      if (book && book.locations.length() > 0) {
+        position = clampProgress(book.locations.percentageFromCfi(cfiRange));
+      } else {
+        const index = Number(frame?.dataset.sectionIndex);
+        const total = totalSpineItemsRef.current;
+        if (Number.isFinite(index) && total > 0) position = clampProgress(index / total);
+      }
+      return { cfiRange, href: frame?.dataset.sectionKey, position, rect: viewportRect };
+    } catch {
+      return { rect: viewportRect };
+    }
   };
 
   const attachDocumentListeners = (doc: LyceumDocument) => {
@@ -1136,6 +1195,8 @@ const persistReadingLocation = useCallback(
         });
 
         renditionRef.current = rendition;
+        appliedHighlightsRef.current = new Map();
+        setRenditionEpoch((value) => value + 1);
         isInitializedRef.current = true;
 
         registerThemes(rendition);
@@ -1270,6 +1331,61 @@ const persistReadingLocation = useCallback(
 
     rendition.display(href).catch(console.error);
   }, [currentSectionHref]);
+
+  // Note highlights: epub.js keeps annotations and re-paints them as
+  // sections render, so only the differences are applied here.
+  useEffect(() => {
+    const rendition = renditionRef.current;
+    if (!rendition) return;
+    const applied = appliedHighlightsRef.current;
+    const wanted = new Map((noteHighlights ?? []).map((item) => [`${item.cfi}|${item.fill}`, item]));
+    for (const [key] of applied) {
+      if (wanted.has(key)) continue;
+      try {
+        rendition.annotations.remove(key.slice(0, key.lastIndexOf("|")), "highlight");
+      } catch { /* Already gone with its section. */ }
+      applied.delete(key);
+    }
+    for (const [key, item] of wanted) {
+      if (applied.has(key)) continue;
+      try {
+        rendition.annotations.highlight(
+          item.cfi,
+          { noteId: item.id },
+          (event: MouseEvent) => {
+            const target = event?.target as Element | null;
+            const box = target?.getBoundingClientRect?.();
+            noteClickRef.current?.(item.id, box
+              ? { left: box.left, top: box.top, width: box.width, height: box.height }
+              : { left: event.clientX, top: event.clientY, width: 0, height: 0 });
+          },
+          "lyceum-note-highlight",
+          { fill: item.fill, "fill-opacity": "1", "mix-blend-mode": "multiply" },
+        );
+        applied.set(key, item.id);
+      } catch { /* An outdated CFI must not break reading. */ }
+    }
+  }, [noteHighlights, renditionEpoch]);
+
+  useEffect(() => {
+    if (!renditionRef.current || !revealRequest?.cfi) return;
+    const cfi = revealRequest.cfi;
+    let attempts = 0;
+    let timer = 0;
+    // Wait for the saved position to be restored, or it would win.
+    const go = () => {
+      const rendition = renditionRef.current;
+      if (!rendition) return;
+      if (isRestoringScrollRef.current && attempts < 25) {
+        attempts += 1;
+        timer = window.setTimeout(go, 200);
+        return;
+      }
+      rendition.display(cfi).catch(console.error);
+    };
+    go();
+    return () => window.clearTimeout(timer);
+  }, [revealRequest?.cfi, revealRequest?.nonce, renditionEpoch]);
 
   useEffect(() => {
     if (!renditionRef.current) return;

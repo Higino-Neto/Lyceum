@@ -79,7 +79,7 @@ const Omnibox = forwardRef<OmniboxHandle, OmniboxProps>(function Omnibox({ tab, 
   const [activeIndex, setActiveIndex] = useState(0);
   const booksQuery = useLibraryBooks(focused);
 
-  const currentLabel = tab ? (tab.kind === "web" ? tab.url ?? "" : tab.kind === "book" ? tabTitle(tab, "") : "") : "";
+  const currentLabel = tab ? (tab.kind === "web" ? tab.url ?? "" : tab.kind === "book" ? tabTitle(tab, "") : tab.kind === "notes" ? t("notes:notebook.title") : "") : "";
 
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -140,7 +140,7 @@ const Omnibox = forwardRef<OmniboxHandle, OmniboxProps>(function Omnibox({ tab, 
     const tabSuggestion = (candidate: DocumentTab): Suggestion => ({
       id: `tab:${candidate.id}`,
       group: "tabs",
-      title: tabTitle(candidate, t("tabs:newTab")),
+      title: tabTitle(candidate, t("tabs:newTab"), t("notes:notebook.title")),
       subtitle: candidate.kind === "web" ? candidate.url : undefined,
       Icon: tabIcon(candidate),
       badge: t("tabs:omnibox.switchToTab"),

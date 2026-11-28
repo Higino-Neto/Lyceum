@@ -15,7 +15,7 @@ const FILE_TYPES: FileType[] = ["pdf", "epub", "lyceum"];
 function ReaderWindowBar() {
   const { t } = useTranslation();
   const { activeTab } = useTabContext();
-  const title = activeTab ? tabTitle(activeTab, t("tabs:newTab")) : "Lyceum";
+  const title = activeTab ? tabTitle(activeTab, t("tabs:newTab"), t("notes:notebook.title")) : "Lyceum";
 
   return (
     <div

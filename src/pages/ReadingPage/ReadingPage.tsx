@@ -27,10 +27,11 @@ import ReaderStage from "./components/browser/ReaderStage";
 import type { OmniboxHandle } from "./components/browser/Omnibox";
 import type { PaneSession } from "./components/browser/ReaderPane";
 import { resolveDropTarget, type DropTarget, type Point } from "../../features/reader-tabs/model/dropZones";
-import { bookLocation } from "../../features/reader-tabs/model/locations";
+import { bookLocation, NOTES_LOCATION } from "../../features/reader-tabs/model/locations";
 import { getCachedArticle } from "../../features/reader-tabs/web/webArticle";
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
+import { useNotebookControls } from "../../features/notes/useNotebookControls";
 import { useTranslation } from "react-i18next";
 
 export interface ReadingLaunchState {
@@ -43,6 +44,8 @@ export interface ReadingLaunchState {
   source?: "library" | "local";
   libraryDocumentId?: string;
   navigationId?: string;
+  /** Open the Caderno beside the book (e.g. "notes" in the library). */
+  openNotebook?: boolean;
 }
 
 const processedNavigationIds = new Set<string>();
@@ -183,7 +186,7 @@ export function ReadingWorkspace({
 
     const current = getTabById(activeTabId ?? "");
     const reuseBlankTab = current?.kind === "newtab" && current.back.length === 0;
-    openLocation(
+    const openedId = openLocation(
       bookLocation(
         incomingTab.fileHash,
         incomingTab.fileName || t("reading:unnamedBook"),
@@ -197,6 +200,9 @@ export function ReadingWorkspace({
       ),
       { disposition: reuseBlankTab ? "current" : "new", buffer: incomingTab.fileBuffer },
     );
+    if (incomingTab.openNotebook && openedId && scope !== "preview") {
+      openLocation(NOTES_LOCATION, { disposition: "split", tabId: openedId });
+    }
     onIncomingTabConsumed?.();
     // Only react to a new launch request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,6 +224,7 @@ export function ReadingWorkspace({
   }, [incomingTab?.fileHash, onEmptyTabs, openNewTab, scope, tabs.length]);
 
   usePaneFocusTracking(visibleTabIds.length === 2, activeTabId, setActiveTab);
+  const { toggleNotebook } = useNotebookControls();
 
   const focusOmnibox = useCallback(() => {
     if (focusMode) setPeek(true);
@@ -242,6 +249,9 @@ export function ReadingWorkspace({
     back: () => activeTabId && goBack(activeTabId),
     forward: () => activeTabId && goForward(activeTabId),
     toggleFocus: toggleFocusMode,
+    toggleNotebook: () => {
+      if (scope !== "preview") toggleNotebook();
+    },
     escape: () => {
       if (!focusMode) return false;
       exitFocusMode();

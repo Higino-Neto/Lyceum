@@ -14,10 +14,6 @@ import {
   runDatabaseMigrations,
 } from "./database-migrations";
 import {
-  createAnnotationRepository,
-  ensureAnnotationSchema,
-} from "./annotation-repository";
-import {
   ensureApplicationSchema,
   ensureBootstrapSchema,
   ensurePostMigrationSchema,
@@ -55,14 +51,6 @@ import type {
   LibrarySortOption,
   ReadingStatus,
 } from "../src/types/LibraryTypes";
-import type {
-  AnnotatedPage,
-  ConceptGraphPayload,
-  ConceptRelation,
-  CreateKeyConceptInput,
-  KeyConcept,
-  UpdateKeyConceptInput,
-} from "../src/types/AnnotationTypes";
 
 const { app } = electron;
 
@@ -83,7 +71,6 @@ export interface DocumentWithCategories extends DocumentRecord {
 }
 
 let db: Database.Database;
-let annotations: ReturnType<typeof createAnnotationRepository>;
 let documentQueries: DocumentQueryRepository;
 let documentSearchIndex: DocumentSearchIndex;
 let documentMetadata: DocumentMetadataRepository;
@@ -175,9 +162,6 @@ export function initDatabase() {
     db.close();
     throw error;
   }
-
-  ensureAnnotationSchema(db);
-  annotations = createAnnotationRepository(db);
 
   ensurePostMigrationSchema(db);
   categories = createSqliteCategoryRepository(
@@ -311,50 +295,6 @@ export function updateReadingStatus(fileHash: string, status: ReadingStatus): bo
     }
   }
   return updated;
-}
-
-export function createKeyConcept(input: CreateKeyConceptInput): KeyConcept {
-  return annotations.createConcept(input);
-}
-
-export function updateKeyConcept(id: string, updates: UpdateKeyConceptInput): KeyConcept {
-  return annotations.updateConcept(id, updates);
-}
-
-export function deleteKeyConcept(id: string): boolean {
-  return annotations.deleteConcept(id);
-}
-
-export function createConceptRelation(
-  bookId: string,
-  conceptAId: string,
-  conceptBId: string,
-): ConceptRelation {
-  return annotations.createRelation(bookId, conceptAId, conceptBId);
-}
-
-export function deleteConceptRelation(conceptAId: string, conceptBId: string): boolean {
-  return annotations.deleteRelation(conceptAId, conceptBId);
-}
-
-export function getKeyConceptsByBook(bookId: string): KeyConcept[] {
-  return annotations.getConceptsByBook(bookId);
-}
-
-export function getKeyConceptsByPage(bookId: string, page: number): KeyConcept[] {
-  return annotations.getConceptsByPage(bookId, page);
-}
-
-export function getConceptGraph(bookId: string): ConceptGraphPayload {
-  return annotations.getGraph(bookId);
-}
-
-export function getAnnotatedPages(bookId: string): AnnotatedPage[] {
-  return annotations.getAnnotatedPages(bookId);
-}
-
-export function getRelatedKeyConcepts(conceptId: string): KeyConcept[] {
-  return annotations.getRelatedConcepts(conceptId);
 }
 
 export function addDocument(

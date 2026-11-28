@@ -11,6 +11,8 @@ export interface ReaderShortcutHandlers {
   back: () => void;
   forward: () => void;
   toggleFocus: () => void;
+  /** Ctrl+Shift+N: show or hide the Caderno beside the reader. */
+  toggleNotebook: () => void;
   /** Returns true when Escape was used (focus mode was on). */
   escape: () => boolean;
 }
@@ -42,6 +44,10 @@ export function useReaderShortcuts(enabled: boolean, handlers: ReaderShortcutHan
         return true;
       }
       switch (key) {
+        case "n":
+          if (!shift) return false;
+          h.toggleNotebook();
+          return true;
         case "w": h.closeTab(); return true;
         case "t": h.newTab(); return true;
         case "o": h.openFile(); return true;
