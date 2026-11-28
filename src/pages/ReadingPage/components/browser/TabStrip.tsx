@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useState, type MouseEvent } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Loader2, Plus, X } from "lucide-react";
@@ -8,6 +8,7 @@ import { useTranslation } from "../../../../i18n";
 import type { DocumentTab, SplitPair } from "../../../../types/DocumentTab";
 import TabContextMenu from "./TabContextMenu";
 import { tabIcon, tabTitle } from "./tabVisuals";
+import "./tabStrip.css";
 
 interface TabStripProps {
   canDetach: boolean;
@@ -33,18 +34,35 @@ const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ c
   const [menu, setMenu] = useState<MenuState | null>(null);
   const dismissMenu = useCallback(() => setMenu(null), []);
   const menuTab = menu ? tabs.find((tab) => tab.id === menu.tabId) : undefined;
-  const compact = tabs.length >= 9;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the active tab in view once tabs reach their minimum width.
+  useEffect(() => {
+    if (!activeTabId) return;
+    scrollRef.current
+      ?.querySelector<HTMLElement>(`[data-tab-id="${window.CSS.escape(activeTabId)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeTabId, tabs.length]);
 
   return (
     <div
       ref={ref}
       role="tablist"
       aria-label={t("tabs:ariaLabels.strip")}
-      className="flex h-9 min-w-0 items-end gap-px px-2"
+      className="flex h-10 min-w-0 items-end px-2"
       onDoubleClick={(event) => {
         if (event.target === event.currentTarget) openNewTab();
       }}
     >
+      {/* Like a browser: every tab starts at the same width and all shrink
+          together as more open; past the minimum width the row scrolls. */}
+      <div
+        ref={scrollRef}
+        className="flex h-full min-w-0 flex-initial items-end gap-px overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onWheel={(event) => {
+          if (event.deltaY !== 0 && !event.shiftKey) event.currentTarget.scrollLeft += event.deltaY;
+        }}
+      >
       <SortableContext items={tabs.map((tab) => tab.id)} strategy={horizontalListSortingStrategy}>
         {tabs.map((tab, index) => {
           const pair = findSplit(splits, tab.id);
@@ -55,7 +73,6 @@ const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ c
               key={tab.id}
               tab={tab}
               pair={pair}
-              compact={compact}
               isActive={tab.id === activeTabId}
               isVisible={isVisible}
               // A hairline only between two inactive, unpaired neighbours.
@@ -70,15 +87,16 @@ const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ c
           );
         })}
       </SortableContext>
+      </div>
 
       <button
         type="button"
         onClick={() => openNewTab()}
-        className="mb-1 ml-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+        className="mb-1 ml-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
         title={t("tabs:ariaLabels.newTab")}
         aria-label={t("tabs:ariaLabels.newTab")}
       >
-        <Plus size={16} />
+        <Plus size={17} />
       </button>
       <div className="h-full min-w-4 flex-1" onDoubleClick={() => openNewTab()} />
 
@@ -107,7 +125,6 @@ export default TabStrip;
 interface SortableTabProps {
   tab: DocumentTab;
   pair: SplitPair | undefined;
-  compact: boolean;
   isActive: boolean;
   isVisible: boolean;
   showSeparator: boolean;
@@ -116,7 +133,7 @@ interface SortableTabProps {
   onContextMenu: (event: MouseEvent) => void;
 }
 
-function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, onActivate, onClose, onContextMenu }: SortableTabProps) {
+function SortableTab({ tab, pair, isActive, isVisible, showSeparator, onActivate, onClose, onContextMenu }: SortableTabProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tab.id });
   const title = tabTitle(tab, t("tabs:newTab"));
@@ -125,16 +142,17 @@ function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, o
   return (
     <div
       ref={setNodeRef}
+      data-tab-id={tab.id}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={[
-        "relative h-8 min-w-0 flex-shrink",
-        compact ? "basis-28" : "basis-48",
-        "max-w-[220px]",
-        side === "right" ? "-ml-px" : "",
+        // Same basis for every tab so they shrink evenly; the active tab keeps
+        // room for its close button, like in browsers.
+        "lx-tab @container relative h-9 w-[240px] shrink grow-0 basis-[240px]",
+        isActive ? "min-w-[92px]" : "min-w-[48px]",
         isDragging ? "opacity-40" : "",
       ].join(" ")}
     >
-      {showSeparator && <span aria-hidden className="absolute -left-px top-2 h-4 w-px bg-border" />}
+      {showSeparator && <span aria-hidden className="absolute -left-px top-2.5 h-4 w-px bg-border" />}
       <div
         {...attributes}
         {...listeners}
@@ -154,7 +172,7 @@ function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, o
         }}
         onContextMenu={onContextMenu}
         className={[
-          "group flex h-full w-full cursor-default select-none items-center gap-2 px-3 text-left outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-primary",
+          "group flex h-full w-full cursor-default select-none items-center gap-2.5 px-3.5 text-left outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-primary @max-[64px]:justify-center @max-[64px]:px-0",
           side === "left" ? "rounded-tl-md" : side === "right" ? "rounded-tr-md" : "rounded-t-md",
           isVisible
             ? "bg-surface text-foreground"
@@ -162,9 +180,10 @@ function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, o
           isVisible && pair && !isActive ? "text-foreground-muted" : "",
         ].join(" ")}
       >
-        {side === "right" && <span aria-hidden className="absolute left-0 top-2 h-4 w-px bg-border-strong" />}
+        {side === "right" && <span aria-hidden className="absolute left-0 top-2.5 h-4 w-px bg-border-strong" />}
         <TabGlyph tab={tab} active={isActive} />
-        <span className="min-w-0 flex-1 truncate text-[13px]">{title}</span>
+        {/* Narrow tabs show only the icon; the active one keeps its close button. */}
+        <span className={`min-w-0 flex-1 truncate text-[14px] ${isActive ? "@max-[104px]:hidden" : "@max-[64px]:hidden"}`}>{title}</span>
         <button
           type="button"
           tabIndex={-1}
@@ -174,13 +193,14 @@ function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, o
             onClose();
           }}
           className={[
-            "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm text-foreground-subtle transition-opacity hover:bg-surface-muted hover:text-foreground",
-            isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+            "ml-auto flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-sm text-foreground-subtle transition-opacity hover:bg-surface-muted hover:text-foreground",
+            // Narrow inactive tabs drop the close button (middle click still closes).
+            isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 @max-[96px]:hidden",
           ].join(" ")}
           title={t("tabs:ariaLabels.close")}
           aria-label={t("tabs:ariaLabels.close")}
         >
-          <X size={13} />
+          <X size={14} />
         </button>
       </div>
     </div>
@@ -189,10 +209,10 @@ function SortableTab({ tab, pair, compact, isActive, isVisible, showSeparator, o
 
 function TabGlyph({ tab, active }: { tab: DocumentTab; active: boolean }) {
   if (tab.isLoading) {
-    return <Loader2 size={14} className="flex-shrink-0 animate-spin text-foreground-subtle" />;
+    return <Loader2 size={15} className="flex-shrink-0 animate-spin text-foreground-subtle" />;
   }
   const Icon = tabIcon(tab);
-  return <Icon size={14} className={`flex-shrink-0 ${active ? "text-primary" : "text-foreground-subtle"}`} />;
+  return <Icon size={15} className={`flex-shrink-0 ${active ? "text-primary" : "text-foreground-subtle"}`} />;
 }
 
 /** Floating copy of a tab while it is dragged (flat, no shadow). */
@@ -200,9 +220,9 @@ export function TabDragPreview({ tab }: { tab: DocumentTab }) {
   const { t } = useTranslation();
   const Icon = tabIcon(tab);
   return (
-    <div className="flex h-8 w-52 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-foreground">
-      <Icon size={14} className="flex-shrink-0 text-primary" />
-      <span className="truncate text-[13px]">{tabTitle(tab, t("tabs:newTab"))}</span>
+    <div className="flex h-9 w-56 items-center gap-2.5 rounded-md border border-border-strong bg-surface px-3.5 text-foreground">
+      <Icon size={15} className="flex-shrink-0 text-primary" />
+      <span className="truncate text-[14px]">{tabTitle(tab, t("tabs:newTab"))}</span>
     </div>
   );
 }

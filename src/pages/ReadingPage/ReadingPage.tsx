@@ -17,6 +17,7 @@ import { ExternalLink, Save } from "lucide-react";
 import useReadingSession from "./hooks/useReadingSession";
 import { useReaderFocusMode } from "./hooks/useReaderFocusMode";
 import { useReaderShortcuts } from "./hooks/useReaderShortcuts";
+import { usePaneFocusTracking } from "./hooks/usePaneFocusTracking";
 import ReadingSessionCompletedModal from "./components/ReadingSessionCompletedModal";
 import type { PdfRenderer } from "./components/pdf-reader/pdfRenderer";
 import { TabProvider, useTabContext } from "../../contexts/TabContext";
@@ -118,6 +119,7 @@ export function ReadingWorkspace({
     tabs,
     activeTab,
     activeTabId,
+    visibleTabIds,
     openLocation,
     openNewTab,
     openReadableFile,
@@ -215,20 +217,7 @@ export function ReadingWorkspace({
     }
   }, [incomingTab?.fileHash, onEmptyTabs, openNewTab, scope, tabs.length]);
 
-  // Clicking inside a reader iframe does not reach React; the window blur
-  // that follows tells us which pane took focus.
-  useEffect(() => {
-    const onBlur = () => {
-      window.requestAnimationFrame(() => {
-        const element = document.activeElement;
-        if (!(element instanceof HTMLIFrameElement)) return;
-        const paneId = element.closest("[data-reader-pane]")?.getAttribute("data-reader-pane");
-        if (paneId && paneId !== activeTabId) setActiveTab(paneId);
-      });
-    };
-    window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
-  }, [activeTabId, setActiveTab]);
+  usePaneFocusTracking(visibleTabIds.length === 2, activeTabId, setActiveTab);
 
   const focusOmnibox = useCallback(() => {
     if (focusMode) setPeek(true);

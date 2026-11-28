@@ -24,6 +24,18 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.16.1",
+    date: "2026-11-28",
+    title: {
+      en: "Reading tabs: correct focus in split view and browser-like sizing",
+      "pt-BR": "Abas de leitura: foco correto na tela dividida e tamanho como no navegador",
+    },
+    items: [
+      { kind: "fixed", text: { en: "In split view, clicking or typing inside a book now makes its tab active right away, without clicking outside the document first.", "pt-BR": "Na tela dividida, clicar ou digitar dentro de um livro agora ativa a aba dele na hora, sem precisar clicar fora do documento." } },
+      { kind: "improved", text: { en: "Tabs are slightly larger and shrink evenly as you open more, like in a browser: narrow tabs show only their icon, and the row scrolls once they reach the minimum width.", "pt-BR": "As abas ficaram um pouco maiores e encolhem por igual conforme você abre mais, como no navegador: abas estreitas mostram só o ícone e a linha rola quando chegam à largura mínima." } },
+    ],
+  },
+  {
     version: "1.16.0",
     date: "2026-11-28",
     title: {

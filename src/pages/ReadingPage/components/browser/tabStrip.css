@@ -1,0 +1,21 @@
+/* A new tab grows into its slot instead of popping in, like in browsers. */
+@keyframes lx-tab-grow {
+  from {
+    flex-basis: 0;
+    opacity: 0;
+  }
+}
+
+.lx-tab {
+  animation: lx-tab-grow 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-tab {
+    animation: none;
+  }
+}
+
+[data-reduced-effects="true"] .lx-tab {
+  animation: none;
+}
