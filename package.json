@@ -1,7 +1,7 @@
 {
   "name": "lyceum",
   "private": true,
-  "version": "1.18.1",
+  "version": "1.19.0",
   "author": {
     "name": "Higino-Neto",
     "email": "higino.dev@gmail.com"
@@ -73,10 +73,10 @@
     "@noble/ed25519": "3.2.0",
     "@supabase/supabase-js": "^2.95.3",
     "adm-zip": "^0.6.1",
-    "better-sqlite3": "^12.6.2",
+    "better-sqlite3": "^13.2.0",
     "chokidar": "^5.0.0",
     "dompurify": "^3.5.0",
-    "electron-updater": "^6.8.3",
+    "electron-updater": "^6.8.11",
     "graphology": "^0.26.0",
     "graphology-layout-forceatlas2": "^0.10.1",
     "i18next": "^26.4.2",
@@ -116,8 +116,8 @@
     "@vitejs/plugin-react": "^4.2.1",
     "@vitest/coverage-v8": "^1.6.1",
     "autoprefixer": "^10.4.24",
-    "electron": "^30.0.1",
-    "electron-builder": "^24.13.3",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "epubjs": "^0.3.93",
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.0",

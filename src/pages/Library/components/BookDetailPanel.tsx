@@ -462,7 +462,7 @@ export default function BookDetailPanel({
       return;
     }
 
-    setThumbnailDialog({ open: true, imagePath: file.path });
+    setThumbnailDialog({ open: true, imagePath: window.api.getPathForFile(file) });
   };
 
   const handleThumbnailClick = async () => {
