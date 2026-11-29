@@ -1,4 +1,4 @@
-import { ipcMain, clipboard, nativeImage, shell } from "electron";
+import { ipcMain, clipboard, ClipboardItem, nativeImage, shell } from "electron";
 import { PDFDocument } from "pdf-lib";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
@@ -41,7 +41,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { copyWindowsFilesToClipboard } from "../services/windows-file-clipboard";
-import { buildLinuxFileClipboardPayload } from "../services/linux-file-clipboard";
+import { buildLinuxFileClipboardPayload, writeLinuxFileClipboard } from "../services/linux-file-clipboard";
 
 let win: Electron.BrowserWindow | null = null;
 
@@ -425,14 +425,14 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       if (process.platform === "win32") {
         await copyWindowsFilesToClipboard(paths);
       } else if (process.platform === "linux") {
-        const payload = buildLinuxFileClipboardPayload(paths);
-        clipboard.writeBuffer(payload.format, payload.data);
+        await writeLinuxFileClipboard(clipboard, buildLinuxFileClipboardPayload(paths), ClipboardItem);
       } else {
-        clipboard.writeText(paths.join("\n"));
+        // Sync on Electron 22 (Legacy), a Promise on Electron 44+.
+        await clipboard.writeText(paths.join("\n"));
       }
       return { success: true, count: paths.length };
     } catch (error) {
-      clipboard.writeText(paths.join("\n"));
+      await Promise.resolve(clipboard.writeText(paths.join("\n"))).catch(() => undefined);
       return { success: false, count: paths.length, error: error instanceof Error ? error.message : String(error) };
     }
   });

@@ -4,7 +4,11 @@
   "appId": "com.higino.lyceum",
   "asar": true,
   "productName": "Lyceum",
-  "npmRebuild": true,
+  // Every native dependency of the modern build ships N-API prebuilds
+  // (better-sqlite3 13, sharp, @napi-rs/canvas), so nothing is compiled for
+  // Electron. electron-builder.legacy.json5 turns this back on: better-sqlite3 8,
+  // installed by prepare-legacy-dependencies, must be compiled for Electron 22.
+  "npmRebuild": false,
   "buildDependenciesFromSource": false,
   "extraMetadata": {
     "lyceumBuildFlavor": "modern"
@@ -36,6 +40,7 @@
   ],
   "asarUnpack": [
     "node_modules/better-sqlite3/build/Release/*.node",
+    "node_modules/better-sqlite3/prebuilds/*.node",
     "node_modules/sharp/**/*.{node,dll}",
     "node_modules/@img/**",
     "node_modules/@napi-rs/canvas*/**/*",
@@ -58,6 +63,10 @@
     "!**/node_modules/**/*.md",
     "!**/node_modules/**/{test,tests,__tests__,example,examples,docs,doc}/**",
     "!**/node_modules/better-sqlite3/{deps,src}/**",
+    "!**/node_modules/better-sqlite3/prebuilds/{darwin,linuxmusl}-*.node",
+    // Build tooling pulled in by the mobile-only @capacitor-community/sqlite;
+    // never loaded by Electron.
+    "!**/node_modules/@rollup/**",
     "!**/node_modules/sharp/{src,install}/**"
   ],
   "win": {
@@ -98,9 +107,11 @@
       "application/x-cbr"
     ],
     "desktop": {
-      "Name": "Lyceum",
-      "Categories": "Education;Office;Viewer;",
-      "StartupWMClass": "Lyceum"
+      "entry": {
+        "Name": "Lyceum",
+        "Categories": "Education;Office;Viewer;",
+        "StartupWMClass": "Lyceum"
+      }
     }
   },
   "deb": {

@@ -1,6 +1,7 @@
 {
   "extends": "./electron-builder.json5",
   "electronVersion": "22.3.27",
+  "npmRebuild": true,
   "extraMetadata": {
     "lyceumBuildFlavor": "legacy"
   },

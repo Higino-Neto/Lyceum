@@ -24,6 +24,19 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.19.0",
+    date: "2026-11-29",
+    title: {
+      en: "A newer, more secure engine",
+      "pt-BR": "Um motor mais novo e mais seguro",
+    },
+    items: [
+      { kind: "improved", text: { en: "Lyceum now runs on Electron 45 (Chromium 156), with more than a year of browser security fixes. Web articles opened in the reader are rendered by an up-to-date engine.", "pt-BR": "O Lyceum agora roda no Electron 45 (Chromium 156), com mais de um ano de correções de segurança do navegador. Artigos da web abertos no leitor são renderizados por um motor atualizado." } },
+      { kind: "improved", text: { en: "The library database uses a newer SQLite, and its engine no longer needs to be rebuilt for each version of the app.", "pt-BR": "O banco de dados da biblioteca usa um SQLite mais novo, e o motor dele não precisa mais ser recompilado a cada versão do app." } },
+      { kind: "fixed", text: { en: "Windows 7/8 (Legacy): adding PDFs to the PDF Builder by dragging files works.", "pt-BR": "Windows 7/8 (Legacy): adicionar PDFs ao PDF Builder arrastando arquivos agora funciona." } },
+    ],
+  },
+  {
     version: "1.18.1",
     date: "2026-11-29",
     title: {
