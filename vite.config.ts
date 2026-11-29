@@ -123,12 +123,12 @@ export default defineConfig({
                 "nodemailer",
                 "nodemailer/lib/mail-composer",
                 "@napi-rs/canvas",
-                "pdfjs-dist/legacy/build/pdf.mjs",
-              ],
-              output: electronMainOutput,
                 // Native module: loaded from the packaged node_modules (see
                 // asarUnpack) so its JS always matches its libvips binary.
                 "sharp",
+                "pdfjs-dist/legacy/build/pdf.mjs",
+              ],
+              output: electronMainOutput,
             },
             commonjsOptions: {
               ignoreDynamicRequires: true,
