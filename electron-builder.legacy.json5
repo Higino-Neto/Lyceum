@@ -1,8 +1,6 @@
 {
   "extends": "./electron-builder.json5",
   "electronVersion": "22.3.27",
-  // better-sqlite3 8 (installed by prepare-legacy-dependencies) is not N-API
-  // and must be compiled for Electron 22.
   "npmRebuild": true,
   "extraMetadata": {
     "lyceumBuildFlavor": "legacy"

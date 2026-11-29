@@ -7,6 +7,14 @@
     "email": "higino.dev@gmail.com"
   },
   "description": "Lyceum is a desktop and mobile reading companion.",
+  "homepage": "https://higino-neto.github.io/Lyceum/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Higino-Neto/Lyceum.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Higino-Neto/Lyceum/issues"
+  },
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {

@@ -6,7 +6,8 @@
   "productName": "Lyceum",
   // Every native dependency of the modern build ships N-API prebuilds
   // (better-sqlite3 13, sharp, @napi-rs/canvas), so nothing is compiled for
-  // Electron. The Legacy config turns this back on for better-sqlite3 8.
+  // Electron. electron-builder.legacy.json5 turns this back on: better-sqlite3 8,
+  // installed by prepare-legacy-dependencies, must be compiled for Electron 22.
   "npmRebuild": false,
   "buildDependenciesFromSource": false,
   "extraMetadata": {
@@ -80,6 +81,7 @@
     // bigger and the first launch read more from disk.
     "!**/node_modules/{sql.js,jeep-sqlite,@stencil,@capacitor,@capacitor-community,@capgo,@codemirror,@lezer,sigma}/**",
     "!**/node_modules/graphology*/**",
+    "!**/node_modules/@rollup/**",
     "!dist/images/**",
     "!dist/*.{png,mp4,gif}",
     "!dist/{react.svg,electron-vite.svg,electron-vite.animate.svg}"
