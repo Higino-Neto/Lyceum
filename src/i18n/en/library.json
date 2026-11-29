@@ -852,5 +852,87 @@
     "addSelected_other": "Add {{count}} folders",
     "added_one": "{{count}} source folder added",
     "added_other": "{{count}} source folders added"
+  },
+  "drive": {
+    "sidebarLabel": "Google Drive",
+    "connectTitle": "Your Google Drive library",
+    "connectSubtitle": "Use the books you already keep in Drive",
+    "benefits": {
+      "browse": "Browse your Drive folders with covers and book details",
+      "download": "Download any book or a whole folder into your library",
+      "backup": "Back up your whole library to Drive in one click"
+    },
+    "connect": "Connect Google Drive",
+    "waitingBrowser": "Finish signing in in your browser…",
+    "unavailable": "Google sign-in is not configured in this build.",
+    "desktopOnly": "Google Drive is available in the desktop app.",
+    "privacy": "Lyceum only reads your books and creates its own backup folder. It never changes or deletes your files.",
+    "myDrive": "My Drive",
+    "back": "Back",
+    "searchPlaceholder": "Search Drive",
+    "searchResults": "Results for “{{query}}”",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "downloadFolder": "Download folder",
+    "backup": "Back up to Drive",
+    "connectedAs": "Connected as",
+    "backToLibrary": "Back to library",
+    "disconnect": "Disconnect Google Drive",
+    "emptyFolder": "No books or folders here.",
+    "noResults": "No books found.",
+    "bookCount_one": "{{count}} book",
+    "bookCount_other": "{{count}} books",
+    "inLibrary": "In library",
+    "download": "Download",
+    "downloadToLibrary": "Download to library",
+    "alreadyInLibrary": "Already in your library",
+    "openInDrive": "Open in Drive",
+    "details": {
+      "title": "Book in Drive",
+      "file": "File",
+      "format": "Format",
+      "size": "Size",
+      "modified": "Modified",
+      "created": "Added to Drive",
+      "origin": "Origin",
+      "fromLyceum": "Lyceum backup",
+      "fromDrive": "Google Drive",
+      "description": "Description"
+    },
+    "progress": {
+      "preparing": "Preparing…",
+      "download": "Downloading {{done}} of {{total}}: {{name}}",
+      "backup": "Backing up {{done}} of {{total}}: {{name}}"
+    },
+    "backupDialog": {
+      "title": "Back up library to Google Drive",
+      "body": "Lyceum will copy your books to a “Lyceum” folder in your Drive.",
+      "structure": "Your folders are kept; each source folder gets its own subfolder.",
+      "incremental": "Run it again any time: only new books are sent.",
+      "metadata": "Title, author and cover go along, so Drive shows the real cover.",
+      "skipAnywhere": "Skip books that are already anywhere in my Drive",
+      "skipAnywhereHint": "Compares file contents, so renamed copies are recognized too.",
+      "start": "Start backup"
+    },
+    "toasts": {
+      "connected": "Google Drive connected",
+      "disconnected": "Google Drive disconnected",
+      "canceled": "Transfer canceled",
+      "downloaded_one": "{{count}} book downloaded to your library",
+      "downloaded_other": "{{count}} books downloaded to your library",
+      "alreadyInLibrary_one": "{{count}} book was already in your library",
+      "alreadyInLibrary_other": "{{count}} books were already in your library",
+      "downloadErrors_one": "{{count}} book could not be downloaded",
+      "downloadErrors_other": "{{count}} books could not be downloaded",
+      "backupDone": "Backup finished: {{uploaded}} sent, {{skipped}} already in Drive",
+      "backupErrors_one": "{{count}} book could not be sent",
+      "backupErrors_other": "{{count}} books could not be sent"
+    },
+    "errors": {
+      "authExpired": "Your Google Drive access expired. Disconnect and connect again.",
+      "connectFailed": "Could not connect to Google Drive",
+      "downloadFailed": "Download failed",
+      "backupFailed": "Backup failed"
+    }
   }
 }

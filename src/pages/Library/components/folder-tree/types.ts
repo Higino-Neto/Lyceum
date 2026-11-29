@@ -24,6 +24,9 @@ export interface FolderTreeProps {
   onImportBook?: (targetFolder: string | null) => Promise<void>;
   visibleStatuses?: ReadingStatus[];
   onToggleStatus?: (status: ReadingStatus) => void;
+  /** Google Drive row under "Source folders" (desktop only). */
+  driveSelected?: boolean;
+  onDriveSelect?: () => void;
 }
 
 export interface ContextMenuState {
@@ -58,7 +61,8 @@ export type FolderTreeListItem =
       visible: boolean;
       onToggle: () => void;
     }
-  | { kind: "watch"; folder: WatchFolderInfo; count: number | string };
+  | { kind: "watch"; folder: WatchFolderInfo; count: number | string }
+  | { kind: "drive" };
 
 export interface FolderTreeData {
   folders: FolderInfo[];

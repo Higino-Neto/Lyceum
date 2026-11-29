@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Folder, FolderPlus, RefreshCw, X } from "lucide-react";
+import { Cloud, Eye, EyeOff, Folder, FolderPlus, RefreshCw, X } from "lucide-react";
 import toast from "react-hot-toast";
 import type { FolderInfo, ReadingStatus } from "../../../../types/LibraryTypes";
 import {
@@ -175,6 +175,8 @@ function FolderTreeContainer({
   onImportBook,
   visibleStatuses = [],
   onToggleStatus,
+  driveSelected = false,
+  onDriveSelect,
   data,
   loadChildren,
 }: FolderTreeProps & { data: FolderTreeData; loadChildren?: LoadFolderChildren }) {
@@ -420,7 +422,7 @@ function FolderTreeContainer({
     const items: FolderTreeListItem[] = [{ kind: "root", totalBooks, dropTarget: dragOver === "root" }];
     items.push(...libraryNodes);
     if (creatingFolderAt === "") items.push({ kind: "create", parentPath: "", depth: 1 });
-    if (sourceNodes.length > 0)
+    if (sourceNodes.length > 0 || onDriveSelect)
       items.push({
         kind: "section",
         id: "source",
@@ -428,6 +430,7 @@ function FolderTreeContainer({
         onAdd: handleAddSourceFolder,
       });
     items.push(...sourceNodes);
+    if (onDriveSelect) items.push({ kind: "drive" });
 
     items.push({
       kind: "section" as const,
@@ -453,7 +456,7 @@ function FolderTreeContainer({
       });
     items.push(...data.watchFolders.map((folder) => ({ kind: "watch" as const, folder, count: data.watchFolderCounts[folder.id] ?? "?" })));
     return items;
-  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, visibleStatuses, onToggleStatus]);
+  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, visibleStatuses, onToggleStatus, onDriveSelect]);
 
   async function handleResync() {
     setSyncing(true);
@@ -643,13 +646,27 @@ function FolderTreeContainer({
       );
     }
     if (item.kind === "watch") return renderWatchItem(item);
+    if (item.kind === "drive") {
+      return (
+        <button
+          type="button"
+          onClick={onDriveSelect}
+          className={`flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
+            driveSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
+          }`}
+        >
+          <Cloud size={15} className="text-foreground-subtle" />
+          <span className="flex-1 truncate text-left">{t("library:drive.sidebarLabel")}</span>
+        </button>
+      );
+    }
     if (item.kind !== "folder") return null;
     const folderBookCount = countBooksFromIndex(item.node.folder.path, libraryPath, folderCountIndex, false);
     const itemTotalBooks = countBooksFromIndex(item.node.folder.path, libraryPath, folderCountIndex, includeSubfolders);
     return (
       <FolderTreeNode
         node={item.node}
-        selectedPath={multiSelection.size > 0 ? null : selectedFolder}
+        selectedPath={multiSelection.size > 0 || driveSelected ? null : selectedFolder}
         isMultiSelected={multiSelection.has(item.node.folder.path)}
         searchTerm={searchTerm}
         isRenaming={renamingFolder === item.node.folder.fullPath}
@@ -790,7 +807,7 @@ function FolderTreeContainer({
       <button
         onClick={() => onFolderSelect(null)}
         className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-          selectedFolder === null
+          selectedFolder === null && !driveSelected
             ? "bg-surface-muted text-foreground"
             : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
         } ${item.dropTarget ? "bg-primary-muted text-primary ring-1 ring-focus-ring" : ""}`}

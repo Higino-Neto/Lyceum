@@ -84,6 +84,7 @@ import {
   setWindow as setLibraryWindow,
 } from "./handlers/library.handler";
 import {
+  getLibraryRoots,
   scanLibrary as queueLibraryScan,
   setLibraryChangeEmitter,
 } from "./services/library-service";
@@ -117,6 +118,8 @@ import { filePathString, nonEmptyString, safePathSegment } from "./ipc/validatio
 import { registerWindowHandlers } from "./handlers/windows.handler";
 import { registerWebHandlers } from "./handlers/web.handler";
 import { registerFileDialogHandlers } from "./handlers/file-dialogs.handler";
+import { registerGoogleDriveHandlers } from "./handlers/google-drive.handler";
+import { GoogleDriveService } from "./services/google-drive";
 
 const {
   app,
@@ -4155,6 +4158,53 @@ registerWebHandlers(ipcMain, {
   renderPage: renderWebPage,
   saveToLibrary: (fileName, bytes) => saveBytesToLibrary(fileName, bytes, WEB_ARTICLE_EXTENSIONS),
   openExternal: (url) => electron.shell.openExternal(url),
+});
+
+// Google Drive as a library source (browse, download, back up). Its Google
+// connection and token are separate from the Kindle e-mail sign-in.
+let googleDriveService: GoogleDriveService | null = null;
+function getGoogleDriveService() {
+  googleDriveService ||= new GoogleDriveService({
+    googleClient: {
+      clientId: process.env.LYCEUM_GOOGLE_CLIENT_ID || import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID || "",
+      clientSecret: process.env.LYCEUM_GOOGLE_CLIENT_SECRET || import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_SECRET || undefined,
+    },
+    openBrowser: (url) => electron.shell.openExternal(url),
+    secrets: electron.safeStorage,
+    configPath: path.join(app.getPath("userData"), "google-drive.json"),
+    thumbnailCacheDir: path.join(app.getPath("userData"), "drive-thumbnails"),
+    libraryPath: LIBRARY_PATH,
+    hasLocalHash: (fileHash) => Boolean(getDocumentByHash(fileHash)),
+    listLocalBooks: () => getAllDocuments()
+      .filter((document) => document.filePath && document.fileHash && fs.existsSync(document.filePath))
+      .map((document) => ({
+        fileHash: document.fileHash,
+        filePath: document.filePath,
+        title: document.title,
+        author: document.author,
+        thumbnailPath: document.thumbnailPath,
+      })),
+    libraryRoots: () => getLibraryRoots(),
+    uniqueFilePath: getUniqueFilePath,
+    coverThumbnail: async (imagePath) => {
+      const sharp = require("sharp");
+      return sharp(imagePath).resize(400, undefined, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    },
+  });
+  return googleDriveService;
+}
+
+registerGoogleDriveHandlers(ipcMain, {
+  service: getGoogleDriveService,
+  sendProgress: (payload) => win?.webContents.send("drive:progress", payload),
+  onLibraryChanged: () => {
+    void queueLibraryScan().catch(() => undefined);
+  },
+  focusWindow: () => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  },
 });
 
 registerFileDialogHandlers(ipcMain, {

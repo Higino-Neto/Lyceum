@@ -852,5 +852,87 @@
     "addSelected_other": "Adicionar {{count}} pastas",
     "added_one": "{{count}} pasta fonte adicionada",
     "added_other": "{{count}} pastas fonte adicionadas"
+  },
+  "drive": {
+    "sidebarLabel": "Google Drive",
+    "connectTitle": "Sua biblioteca no Google Drive",
+    "connectSubtitle": "Use os livros que você já guarda no Drive",
+    "benefits": {
+      "browse": "Navegue pelas pastas do Drive com capas e detalhes dos livros",
+      "download": "Baixe qualquer livro, ou uma pasta inteira, para a sua biblioteca",
+      "backup": "Faça backup da biblioteca inteira no Drive com um clique"
+    },
+    "connect": "Conectar Google Drive",
+    "waitingBrowser": "Conclua o login no navegador…",
+    "unavailable": "O login com Google não está configurado nesta versão.",
+    "desktopOnly": "O Google Drive está disponível no aplicativo para computador.",
+    "privacy": "O Lyceum só lê os seus livros e cria a própria pasta de backup. Ele nunca altera nem apaga os seus arquivos.",
+    "myDrive": "Meu Drive",
+    "back": "Voltar",
+    "searchPlaceholder": "Buscar no Drive",
+    "searchResults": "Resultados para “{{query}}”",
+    "refresh": "Atualizar",
+    "retry": "Tentar de novo",
+    "downloadFolder": "Baixar pasta",
+    "backup": "Backup no Drive",
+    "connectedAs": "Conectado como",
+    "backToLibrary": "Voltar à biblioteca",
+    "disconnect": "Desconectar Google Drive",
+    "emptyFolder": "Nenhum livro ou pasta aqui.",
+    "noResults": "Nenhum livro encontrado.",
+    "bookCount_one": "{{count}} livro",
+    "bookCount_other": "{{count}} livros",
+    "inLibrary": "Na biblioteca",
+    "download": "Baixar",
+    "downloadToLibrary": "Baixar para a biblioteca",
+    "alreadyInLibrary": "Já está na sua biblioteca",
+    "openInDrive": "Abrir no Drive",
+    "details": {
+      "title": "Livro no Drive",
+      "file": "Arquivo",
+      "format": "Formato",
+      "size": "Tamanho",
+      "modified": "Modificado",
+      "created": "Adicionado ao Drive",
+      "origin": "Origem",
+      "fromLyceum": "Backup do Lyceum",
+      "fromDrive": "Google Drive",
+      "description": "Descrição"
+    },
+    "progress": {
+      "preparing": "Preparando…",
+      "download": "Baixando {{done}} de {{total}}: {{name}}",
+      "backup": "Enviando {{done}} de {{total}}: {{name}}"
+    },
+    "backupDialog": {
+      "title": "Backup da biblioteca no Google Drive",
+      "body": "O Lyceum vai copiar os seus livros para uma pasta “Lyceum” no seu Drive.",
+      "structure": "As suas pastas são mantidas; cada pasta fonte vira uma subpasta.",
+      "incremental": "Rode de novo quando quiser: só os livros novos são enviados.",
+      "metadata": "Título, autor e capa vão junto, então o Drive mostra a capa de verdade.",
+      "skipAnywhere": "Pular livros que já estão em qualquer lugar do meu Drive",
+      "skipAnywhereHint": "Compara o conteúdo dos arquivos, então cópias renomeadas também são reconhecidas.",
+      "start": "Iniciar backup"
+    },
+    "toasts": {
+      "connected": "Google Drive conectado",
+      "disconnected": "Google Drive desconectado",
+      "canceled": "Transferência cancelada",
+      "downloaded_one": "{{count}} livro baixado para a biblioteca",
+      "downloaded_other": "{{count}} livros baixados para a biblioteca",
+      "alreadyInLibrary_one": "{{count}} livro já estava na biblioteca",
+      "alreadyInLibrary_other": "{{count}} livros já estavam na biblioteca",
+      "downloadErrors_one": "{{count}} livro não pôde ser baixado",
+      "downloadErrors_other": "{{count}} livros não puderam ser baixados",
+      "backupDone": "Backup concluído: {{uploaded}} enviados, {{skipped}} já estavam no Drive",
+      "backupErrors_one": "{{count}} livro não pôde ser enviado",
+      "backupErrors_other": "{{count}} livros não puderam ser enviados"
+    },
+    "errors": {
+      "authExpired": "O acesso ao Google Drive expirou. Desconecte e conecte de novo.",
+      "connectFailed": "Não foi possível conectar ao Google Drive",
+      "downloadFailed": "Falha no download",
+      "backupFailed": "Falha no backup"
+    }
   }
 }

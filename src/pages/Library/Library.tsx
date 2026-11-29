@@ -44,6 +44,7 @@ import {
 } from "./components";
 import BookGrid, { type GridDensity } from "./components/BookGrid";
 import KindleSendPanel from "./components/KindleSendPanel";
+import DriveLibraryView from "./components/drive/DriveLibraryView";
 import DuplicateFinderDialog from "./components/DuplicateFinderDialog";
 import { getBookFiles } from "./components/BookGrid/bookFiles";
 import type { SelectionModifiers } from "./components/BookGrid/selectionModifiers";
@@ -183,6 +184,7 @@ function LibraryContent() {
     ["reading", "want_to_read", "read", "paused"],
   );
   const [activeSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "synced");
+  const [driveOpen, setDriveOpen] = useState(false);
 
   const [selectedBook, setSelectedBook] = useState<BookWithThumbnail | null>(
     null,
@@ -382,6 +384,7 @@ function LibraryContent() {
   );
 
   const handleFolderSelect = useCallback((folderPath: string | null) => {
+    setDriveOpen(false);
     selectFolder(folderPath);
     setSelectedBook(null);
     setSelectedFileMap(new Map());
@@ -1394,6 +1397,14 @@ function LibraryContent() {
               draggingBookHashes={folderDragDrop.draggedBooks}
               onImportBook={handleImportBook}
               visibleStatuses={visibleStatuses}
+              driveSelected={driveOpen}
+              onDriveSelect={window.api?.getDriveStatus ? () => {
+                setDriveOpen(true);
+                setSelectedBook(null);
+                setSelectedFileMap(new Map());
+                setKindlePanelOpen(false);
+                if (sidebarIsDrawer) setShowSidebar(false);
+              } : undefined}
               onToggleStatus={(status) => {
                 setVisibleStatuses((current) =>
                   current.includes(status)
@@ -1445,6 +1456,7 @@ function LibraryContent() {
               <SectionTabs
                 activeSection={activeSection}
                 onSectionChange={(section) => {
+                  setDriveOpen(false);
                   setActiveSection(section);
                   setSelectedFileMap(new Map());
                   setSelectedBook(null);
@@ -1573,6 +1585,11 @@ function LibraryContent() {
             </div>
           </header>
 
+          {driveOpen ? (
+            <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
+              <DriveLibraryView onClose={() => setDriveOpen(false)} />
+            </main>
+          ) : (
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
             <div className="flex-shrink-0 border-border">
               <FilterBar
@@ -1738,6 +1755,7 @@ function LibraryContent() {
               />
             )}
           </main>
+          )}
         </div>
 
         <AnimatePresence initial={false}>

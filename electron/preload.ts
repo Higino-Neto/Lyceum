@@ -22,6 +22,16 @@ import type { LyceumConversionOptions } from "../src/lib/lyceum/schema/types";
 import type { OutputPreviewRequest, OutputPreviewResult } from "./services/output-preview-types";
 import type { ExerciseAnalysis, PdfToolThumbnail, ToolFileKind, ToolPickedFile, ToolRunRequest } from "./services/pdf-tools-types";
 import type { KindleEmailPublicConfig, KindleEmailSaveInput } from "./services/kindle-email-types";
+import type {
+  DriveBackupOptions,
+  DriveBackupResult,
+  DriveDownloadResult,
+  DriveListing,
+  DriveListOptions,
+  DriveProgressPayload,
+  DriveResult,
+  DriveStatus,
+} from "./services/google-drive-types";
 import type { KindleSendErrorCode, KindleSendStage } from "../src/features/kindle/kindleSendPlan";
 
 type KindleSendProgressPayload = { fileHash: string; progress: number; stage: KindleSendStage; detail?: string };
@@ -290,6 +300,23 @@ const api = {
         outputFormat?: string;
       }>;
     }>("kindle-email:send-books", options),
+
+  // Google Drive (library source + backup)
+  getDriveStatus: () => invoke<DriveStatus>("drive:status"),
+  connectDrive: () => invoke<DriveResult<{ status: DriveStatus }>>("drive:connect"),
+  cancelConnectDrive: () => invoke<boolean>("drive:cancel-connect"),
+  disconnectDrive: () => invoke<DriveStatus>("drive:disconnect"),
+  listDrive: (options?: DriveListOptions) => invoke<DriveResult<{ listing: DriveListing }>>("drive:list", options),
+  getDriveThumbnail: (fileId: string) => invoke<string | null>("drive:thumbnail", fileId),
+  downloadFromDrive: (input: { fileIds?: string[]; folderId?: string; targetFolder?: string }) =>
+    invoke<DriveResult<{ result: DriveDownloadResult }>>("drive:download", input),
+  backupToDrive: (options?: DriveBackupOptions) => invoke<DriveResult<{ result: DriveBackupResult }>>("drive:backup", options),
+  cancelDriveTransfer: () => invoke<boolean>("drive:cancel-transfer"),
+  onDriveProgress: (callback: (payload: DriveProgressPayload) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, payload: DriveProgressPayload) => callback(payload);
+    ipcRenderer.on("drive:progress", listener);
+    return () => { ipcRenderer.removeListener("drive:progress", listener); };
+  },
 
   /** Absolute path of a File dropped from the OS file manager (File.path is gone in modern Electron). */
   getPathForFile: (file: File) => webUtils.getPathForFile(file),

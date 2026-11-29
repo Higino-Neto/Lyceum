@@ -5,8 +5,9 @@ import type { AddressInfo } from "node:net";
 /**
  * Google sign-in for desktop apps: authorization code + PKCE with a loopback
  * redirect (https://developers.google.com/identity/protocols/oauth2/native-app).
- * Only the `gmail.send` scope is requested — Lyceum can send mail as the user
- * but cannot read the mailbox.
+ * Each feature asks only for its own scopes: Kindle e-mail requests
+ * `gmail.send` (send, never read the mailbox); Google Drive has its own
+ * connection and token (see google-drive.ts).
  */
 
 export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
@@ -82,7 +83,7 @@ main{max-width:28rem;padding:2rem;text-align:center}h1{font-size:1.25rem}</style
 export async function signInWithGoogle(
   client: GoogleOAuthClient,
   openBrowser: (url: string) => Promise<void> | void,
-  options: { loginHint?: string; signal?: AbortSignal } = {},
+  options: { loginHint?: string; signal?: AbortSignal; scopes?: string[] } = {},
 ): Promise<GoogleTokens> {
   const verifier = base64Url(crypto.randomBytes(48));
   const challenge = base64Url(crypto.createHash("sha256").update(verifier).digest());
@@ -126,7 +127,7 @@ export async function signInWithGoogle(
         client_id: client.clientId,
         redirect_uri: redirectUri,
         response_type: "code",
-        scope: `openid email ${GMAIL_SEND_SCOPE}`,
+        scope: ["openid", "email", ...(options.scopes ?? [GMAIL_SEND_SCOPE])].join(" "),
         code_challenge: challenge,
         code_challenge_method: "S256",
         state,
