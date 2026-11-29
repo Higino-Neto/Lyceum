@@ -11,11 +11,17 @@ import {
 import toast from "react-hot-toast";
 import { BookWithThumbnail } from "../types/LibraryTypes";
 import type { LyceumConversionOptions } from "../lib/lyceum/schema/types";
-import { DEFAULT_CUSTOM_IMAGE_SETTINGS, type ImagePresetId } from "../lib/lyceum/images/imagePresets";
+import { type ImagePresetId } from "../lib/lyceum/images/imagePresets";
 import { translate } from "../i18n";
 import { isPathBasedBook } from "../utils/localBooks";
 import { canSendToKindle, toKindleSendPayload, type KindleDelivery } from "../features/kindle/kindleConversion";
 import { describeKindleError } from "../features/kindle/kindleSendMessages";
+import {
+  canConvertBook,
+  getBookSourceFormat,
+  getOptionsForProfile,
+  isSupportedConversionInput,
+} from "./conversionOptions";
 
 export type ConversionOutputFormat = "epub" | "pdf" | "txt" | "html" | "azw3" | "kfx" | "lyceum";
 export type ConversionProfile = "ereader" | "light" | "compatible";
@@ -80,46 +86,6 @@ export interface ConversionOptions extends LyceumConversionOptions {
   txtChapterHeadings: boolean;
   txtLineEnding: "lf" | "crlf";
   htmlIncludeToc: boolean;
-}
-
-export const defaultConversionOptions: ConversionOptions = {
-  preserveCover: true,
-  preserveMetadata: true,
-  generateIndex: true,
-  imagePreset: "original",
-  imageMaxWidth: DEFAULT_CUSTOM_IMAGE_SETTINGS.maxWidth,
-  imageMaxHeight: DEFAULT_CUSTOM_IMAGE_SETTINGS.maxHeight,
-  imageQuality: DEFAULT_CUSTOM_IMAGE_SETTINGS.quality,
-  imageGrayscale: false,
-  pdfPageSize: "A4",
-  pdfMarginTopMm: 20,
-  pdfMarginBottomMm: 20,
-  pdfMarginLeftMm: 20,
-  pdfMarginRightMm: 20,
-  pdfLineHeight: 1.5,
-  pdfParagraphSpacingEm: 0.5,
-  pdfFontSizePt: 14,
-  pdfChapterPageBreaks: true,
-  pdfIncludeToc: false,
-  pdfGenerateOutline: true,
-  epubLayout: "auto",
-  epubLineHeight: 1.45,
-  epubParagraphSpacingEm: 0.9,
-  kindleProfile: "kindle-compatible",
-  txtChapterHeadings: true,
-  txtLineEnding: "crlf",
-  htmlIncludeToc: true,
-};
-
-export function getOptionsForProfile(profile: ConversionProfile): ConversionOptions {
-  const base = { ...defaultConversionOptions };
-  if (profile === "light") {
-    base.generateIndex = false;
-    base.epubLayout = "reflow";
-  } else if (profile === "compatible") {
-    base.epubLayout = "fixed-layout";
-  }
-  return base;
 }
 
 export interface BookConversionConfig {
@@ -196,24 +162,7 @@ interface ConversionApi {
   }>;
 }
 
-const supportedInputs = new Set(["epub", "pdf", "txt", "html", "cbz"]);
 const ConversionQueueContext = createContext<ConversionQueueContextValue | null>(null);
-
-function inferFormat(book: BookWithThumbnail): string {
-  return (book.fileType || book.filePath.split(".").pop() || "").toLowerCase();
-}
-
-export function canConvertBook(
-  book: BookWithThumbnail,
-  targetFormat: ConversionOutputFormat,
-): boolean {
-  const sourceFormat = inferFormat(book);
-  return supportedInputs.has(sourceFormat) && sourceFormat !== targetFormat;
-}
-
-export function getBookSourceFormat(book: BookWithThumbnail): string {
-  return inferFormat(book) || translate("conversion:formats.unknownFile");
-}
 
 function createQueueId(book: BookWithThumbnail, targetFormat: ConversionOutputFormat) {
   const random = typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -537,7 +486,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
          status: convertible ? "pending" : "error",
          message: convertible
            ? translate("conversion:queue.messages.pending")
-           : supportedInputs.has(sourceFormat)
+           : isSupportedConversionInput(sourceFormat)
              ? translate("conversion:queue.messages.sameFormat")
              : translate("conversion:queue.messages.unsupportedSource"),
          progress: 0,

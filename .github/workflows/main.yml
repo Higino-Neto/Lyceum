@@ -219,7 +219,10 @@ jobs:
           }
       - run: npm run test:mobile
       - run: npm run build:mobile
-      - run: node scripts/prepare-mobile-ota.mjs
+      - name: Bundle and sign the mobile OTA update
+        env:
+          MOBILE_OTA_SIGNING_KEY: ${{ secrets.MOBILE_OTA_SIGNING_KEY }}
+        run: node scripts/prepare-mobile-ota.mjs
       - name: Prepare native Android assets
         env:
           MOBILE_NATIVE_TARGET: android

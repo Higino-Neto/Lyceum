@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { BookOpen, DatabaseBackup, Download, Keyboard, Library, Palette, Plug, SlidersHorizontal, UserCircle, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -63,10 +63,14 @@ export default function SettingsDialog({
     setStoredActiveTab(tab);
   };
 
+  // Read the remembered tab only when the dialog opens, not on every tab change.
+  const storedActiveTabRef = useRef(storedActiveTab);
+  storedActiveTabRef.current = storedActiveTab;
+
   useEffect(() => {
     if (!isOpen) return;
 
-    const nextTab = resolveSettingsTabId(initialTab) ?? resolveSettingsTabId(storedActiveTab) ?? "general";
+    const nextTab = resolveSettingsTabId(initialTab) ?? resolveSettingsTabId(storedActiveTabRef.current) ?? "general";
     setActiveTabState(nextTab);
     setStoredActiveTab(nextTab);
 

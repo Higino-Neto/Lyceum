@@ -239,7 +239,7 @@ export function FolderGrid({
       if (success && draggingBookHashes.length === 1) {
         toast.success(t("library:folders.bookMovedToast"));
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:folders.moveBookFailedToast"));
     } finally {
       setDragOverPath(null);

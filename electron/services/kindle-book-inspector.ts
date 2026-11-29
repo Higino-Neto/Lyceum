@@ -170,7 +170,7 @@ export const KINDLE_THUMB_WIDTH = 352;
 export const KINDLE_THUMB_HEIGHT = 469;
 
 async function writeThumbnail(image: Uint8Array | string, outputPath: string, format: "webp" | "kindle-jpeg" = "webp"): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const sharp = require("sharp");
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const input = sharp(typeof image === "string" ? image : Buffer.from(image)).rotate();

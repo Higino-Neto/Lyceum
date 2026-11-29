@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { signOtaManifest } from "./release/ota-signature.mjs";
 
 const root = process.cwd();
 const packageJson = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
@@ -61,6 +62,17 @@ const manifest = {
   size: result.size,
   notes: `Lyceum Mobile ${version}`,
 };
+
+// Phones install a bundle only when this signature matches the public key in
+// src/mobile/otaSignature.ts. Release builds must sign; local builds may skip.
+const signingKey = process.env.MOBILE_OTA_SIGNING_KEY?.trim();
+if (signingKey) {
+  manifest.signature = signOtaManifest(manifest, signingKey);
+} else if (process.env.CI) {
+  throw new Error("MOBILE_OTA_SIGNING_KEY is required to publish a mobile OTA bundle");
+} else {
+  console.warn("[prepare-mobile-ota] MOBILE_OTA_SIGNING_KEY is not set; the manifest is unsigned and phones will refuse it.");
+}
 
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(JSON.stringify({ ...manifest, zipPath, manifestPath }, null, 2));

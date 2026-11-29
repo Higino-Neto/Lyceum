@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea or improvement for Lyceum.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe what you are trying to achieve and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How you imagine it could work.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Screenshots, similar apps, or the books and formats involved.

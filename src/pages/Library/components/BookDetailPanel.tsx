@@ -254,11 +254,16 @@ export default function BookDetailPanel({
     }
   }, [selectedVariant.fileHash, selectedVariant.filePath]);
 
+  // Re-validate the selection only when the set of variants changes; the
+  // array itself is rebuilt on every render.
+  const formatVariantsRef = useRef(formatVariants);
+  formatVariantsRef.current = formatVariants;
   useEffect(() => {
+    const variants = formatVariantsRef.current;
     setSelectedVariantHash((current) =>
-      formatVariants.some((variant) => variant.fileHash === current)
+      variants.some((variant) => variant.fileHash === current)
         ? current
-        : formatVariants[0]?.fileHash || book.fileHash,
+        : variants[0]?.fileHash || book.fileHash,
     );
   }, [book.fileHash, variantSignature]);
 
@@ -293,7 +298,7 @@ export default function BookDetailPanel({
       } else {
         toast.error(result.error || t("library:detail.toasts.vocabularyFailed"));
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:detail.toasts.vocabularyFailed"));
     } finally {
       setIsExtractingVocabulary(false);
@@ -356,7 +361,7 @@ export default function BookDetailPanel({
       } else {
         toast.error(t("library:detail.toasts.updateError", { message: result.error }));
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:detail.toasts.updateFailed"));
     } finally {
       setIsSaving(false);
@@ -853,7 +858,7 @@ export default function BookDetailPanel({
                 }
                 await onRefresh(selectedVariant.fileHash);
                 if (failed) toast.error(t("library:detail.updateStatusFailed"));
-              } catch (err) {
+              } catch {
                 toast.error(t("library:detail.updateStatusFailed"));
               }
             }}

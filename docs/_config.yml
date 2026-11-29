@@ -1,0 +1,15 @@
+title: Lyceum
+description: A smarter home for every book you read. Ebook library, reader, converter and Kindle sideload for Windows, Linux and Android.
+lang: en
+theme: jekyll-theme-primer
+
+# Working notes, plans and checklists stay in the repository but are not
+# published on the public site.
+exclude:
+  - book-edge.md
+  - dashboard-2-plan.md
+  - mobile-ui-improvement-plan.md
+  - mobile-library-checklist.md
+  - kfx-kindle-previewer-checklist.md
+  - pdf-to-epub-checklist.md
+  - reader-browser-tabs-checklist.md

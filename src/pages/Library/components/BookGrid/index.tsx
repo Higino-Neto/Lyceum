@@ -30,7 +30,8 @@ import FolderContextMenu from "../FolderContextMenu";
 import type { SelectionModifiers } from "./selectionModifiers";
 import DropActionMenu from "../DropActionMenu";
 import BookCard from "./BookCard";
-import BookListItem, { listRowHeight } from "./BookListItem";
+import BookListItem from "./BookListItem";
+import { listRowHeight } from "./bookListLayout";
 import BookListHeader from "./BookListHeader";
 import FolderListItem from "./FolderListItem";
 import { getSelectedFilesKey } from "./bookFiles";
@@ -329,17 +330,18 @@ export default function BookGrid({
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
 
+  const lastVirtualIndex = lastVirtualRow?.index;
   useEffect(() => {
     if (
-      lastVirtualRow &&
-      lastVirtualRow.index >= rowCount - 5 &&
+      lastVirtualIndex !== undefined &&
+      lastVirtualIndex >= rowCount - 5 &&
       hasMore &&
       !loadingMore &&
       onLoadMoreRef.current
     ) {
       onLoadMoreRef.current();
     }
-  }, [lastVirtualRow?.index, rowCount, hasMore, loadingMore]);
+  }, [lastVirtualIndex, rowCount, hasMore, loadingMore]);
 
   useEffect(() => {
     virtualizer.measure();

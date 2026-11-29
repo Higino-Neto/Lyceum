@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in Lyceum does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For security problems, please follow the [security policy](https://github.com/Higino-Neto/Lyceum/blob/main/SECURITY.md) instead of opening an issue.
+  - type: input
+    id: version
+    attributes:
+      label: Lyceum version
+      description: Shown in Settings → About & updates.
+      placeholder: "1.18.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 10/11
+        - Windows Legacy (7/8/8.1)
+        - Linux (AppImage)
+        - Linux (DEB/RPM)
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Settings → About & updates → Diagnostics → "Open logs" opens the log folder. Remove any personal data before pasting.
+      render: text

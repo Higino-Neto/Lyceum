@@ -17,7 +17,7 @@ export default function useEpubViewerLoader() {
       setEpubData(document.fileBuffer);
       setFileName(document.title);
       setFileHash(document.fileHash);
-    } catch (error) {
+    } catch {
       toast.error(translate("reading:viewer.epub.loadFailed"));
     }
   };

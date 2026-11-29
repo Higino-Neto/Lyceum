@@ -123,6 +123,8 @@
     "manifestOtaNoVersion": "Manifesto OTA sem versão válida",
     "manifestOtaNoUrl": "Manifesto OTA sem URL HTTPS válida",
     "manifestOtaNoChecksum": "Manifesto OTA sem checksum SHA-256 válido",
+    "manifestOtaNoSignature": "Manifesto OTA sem assinatura",
+    "manifestOtaBadSignature": "A assinatura do pacote OTA não confere; a atualização foi recusada",
     "otaHttpsRequired": "A URL do OTA precisa usar HTTPS",
     "githubInvalidResponse": "O GitHub devolveu uma resposta de releases inválida.",
     "githubNotPublished": "Ainda não existe uma versão mobile publicada com os arquivos de atualização.",

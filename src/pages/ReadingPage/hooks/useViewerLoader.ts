@@ -36,7 +36,7 @@ export default function useViewerLoader() {
       setPdfData(document.fileBuffer ?? null);
       setFileName(document.title);
       setFileHash(document.fileHash);
-    } catch (error) {
+    } catch {
       toast.error(translate("reading:viewer.loadFailed"));
     }
   };

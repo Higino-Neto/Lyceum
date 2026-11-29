@@ -24,6 +24,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.18.1",
+    date: "2026-11-29",
+    title: {
+      en: "Security and reliability update",
+      "pt-BR": "Atualização de segurança e confiabilidade",
+    },
+    items: [
+      { kind: "fixed", text: { en: "Updated the components that open ZIP-based books (EPUB, CBZ) and process images, closing known security issues with malicious files.", "pt-BR": "Atualizamos os componentes que abrem livros em ZIP (EPUB, CBZ) e processam imagens, fechando falhas de segurança conhecidas com arquivos maliciosos." } },
+      { kind: "improved", text: { en: "Android: app updates are now digitally signed, and the app refuses any update that was not published by Lyceum.", "pt-BR": "Android: as atualizações do app agora são assinadas digitalmente, e o app recusa qualquer atualização que não tenha sido publicada pelo Lyceum." } },
+      { kind: "fixed", text: { en: "The library side panel and folder buttons now always use the current language and folder list.", "pt-BR": "O painel lateral da biblioteca e os botões de pasta agora sempre usam o idioma e a lista de pastas atuais." } },
+      { kind: "new", text: { en: "Lyceum has a website with a privacy policy and a security policy.", "pt-BR": "O Lyceum ganhou um site com política de privacidade e política de segurança." } },
+    ],
+  },
+  {
     version: "1.18.0",
     date: "2026-11-29",
     title: {

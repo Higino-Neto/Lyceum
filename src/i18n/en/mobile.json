@@ -123,6 +123,8 @@
     "manifestOtaNoVersion": "The OTA manifest has no valid version",
     "manifestOtaNoUrl": "The OTA manifest has no valid HTTPS URL",
     "manifestOtaNoChecksum": "The OTA manifest has no valid SHA-256 checksum",
+    "manifestOtaNoSignature": "The OTA manifest is not signed",
+    "manifestOtaBadSignature": "The OTA bundle signature does not match; the update was refused",
     "otaHttpsRequired": "The OTA URL must use HTTPS",
     "githubInvalidResponse": "GitHub returned an invalid release response.",
     "githubNotPublished": "There is no published mobile version with the update files yet.",

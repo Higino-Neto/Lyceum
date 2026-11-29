@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildPdf, imagesToCbz } from "./pdf-tools";
 
 const require = createRequire(import.meta.url);
-const sharp = require("sharp") as typeof import("sharp");
+const sharp = require("sharp") as typeof import("sharp").default;
 
 let tempDir: string | null = null;
 

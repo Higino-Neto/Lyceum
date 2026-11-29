@@ -416,6 +416,11 @@ function FolderTreeContainer({
     setDragOver(null);
   };
 
+  // Section "+" buttons call the latest handlers (fresh translations and
+  // refresh callbacks) without rebuilding the whole list on every render.
+  const addFolderHandlersRef = useRef({ watch: handleAddWatchFolder, source: handleAddSourceFolder });
+  addFolderHandlersRef.current = { watch: handleAddWatchFolder, source: handleAddSourceFolder };
+
   const listItems = useMemo<FolderTreeListItem[]>(() => {
     const libraryNodes = withCreateRows(flattenTree(libraryFolders, expandedPaths, 0, sourceRootPaths), creatingFolderAt);
     const sourceNodes = withCreateRows(flattenTree(sourceFolders, expandedPaths, 0, sourceRootPaths), creatingFolderAt);
@@ -427,7 +432,7 @@ function FolderTreeContainer({
         kind: "section",
         id: "source",
         labelKey: "library:sections.sourceFolders",
-        onAdd: handleAddSourceFolder,
+        onAdd: () => void addFolderHandlersRef.current.source(),
       });
     items.push(...sourceNodes);
     if (onDriveSelect) items.push({ kind: "drive" });
@@ -452,7 +457,7 @@ function FolderTreeContainer({
         kind: "section",
         id: "watch",
         labelKey: "library:sections.watchFolders",
-        onAdd: handleAddWatchFolder,
+        onAdd: () => void addFolderHandlersRef.current.watch(),
       });
     items.push(...data.watchFolders.map((folder) => ({ kind: "watch" as const, folder, count: data.watchFolderCounts[folder.id] ?? "?" })));
     return items;

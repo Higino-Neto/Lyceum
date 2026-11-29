@@ -2,11 +2,14 @@ import { Capacitor } from "@capacitor/core";
 import { translate } from "../i18n";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { fetchLatestMobileReleaseJson, fetchWithTimeout } from "./githubReleaseResolver";
+import { verifyOtaSignature } from "./otaSignature";
 
 type MobileOtaManifest = {
   version: string;
   url: string;
-  checksum?: string;
+  checksum: string;
+  /** Ed25519 signature (base64) of version, url and checksum; see otaSignature.ts. */
+  signature: string;
   notes?: string;
 };
 
@@ -19,10 +22,13 @@ export function parseMobileOtaManifest(value: unknown): MobileOtaManifest {
   if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) throw new Error(translate("mobile:updater.manifestOtaNoVersion"));
   if (!url.startsWith("https://")) throw new Error(translate("mobile:updater.manifestOtaNoUrl"));
   if (!/^[a-f0-9]{64}$/.test(checksum)) throw new Error(translate("mobile:updater.manifestOtaNoChecksum"));
+  const signature = typeof record.signature === "string" ? record.signature.trim() : "";
+  if (!/^[A-Za-z0-9+/]{86}==$/.test(signature)) throw new Error(translate("mobile:updater.manifestOtaNoSignature"));
   return {
     version,
     url,
     checksum,
+    signature,
     notes: typeof record.notes === "string" ? record.notes : undefined,
   };
 }
@@ -56,14 +62,23 @@ async function getInstalledBundleVersion() {
   return import.meta.env.VITE_APP_VERSION || "0.0.0";
 }
 
+/** Parses a manifest and refuses it unless its signature matches the release key. */
+export async function verifyMobileOtaManifest(value: unknown, publicKey?: string): Promise<MobileOtaManifest> {
+  const manifest = parseMobileOtaManifest(value);
+  if (!(await verifyOtaSignature(manifest, manifest.signature, publicKey))) {
+    throw new Error(translate("mobile:updater.manifestOtaBadSignature"));
+  }
+  return manifest;
+}
+
 async function fetchManifest() {
   if (!UPDATE_MANIFEST_URL) {
-    return parseMobileOtaManifest(await fetchLatestMobileReleaseJson("lyceum-mobile-ota.json"));
+    return verifyMobileOtaManifest(await fetchLatestMobileReleaseJson("lyceum-mobile-ota.json"));
   }
   if (!UPDATE_MANIFEST_URL.startsWith("https://")) throw new Error(translate("mobile:updater.otaHttpsRequired"));
   const response = await fetchWithTimeout(`${UPDATE_MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`Mobile update manifest returned ${response.status}`);
-  return parseMobileOtaManifest(await response.json());
+  return verifyMobileOtaManifest(await response.json());
 }
 
 export async function initializeMobileUpdater() {

@@ -370,7 +370,7 @@ export function deleteBook(
       if (fs.existsSync(doc.filePath)) {
         fs.unlinkSync(doc.filePath);
       }
-    } catch (error) {
+    } catch {
       return { success: false, error: "Erro ao excluir arquivo do disco" };
     }
   }

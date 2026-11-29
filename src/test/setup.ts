@@ -1,8 +1,13 @@
 /// <reference types="vitest/globals" />
 import "@testing-library/jest-dom";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { i18next } from "../i18n";
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY } from "../i18n/config";
+
+// The full suite runs ~190 files in parallel; under that load an async UI
+// update can take longer than Testing Library's 1 s default for findBy/waitFor,
+// which made tests fail intermittently while passing alone.
+configure({ asyncUtilTimeout: 5000 });
 
 // Importing the i18n module boots the shared i18next instance. Tests always run
 // with the default language and no persisted preference so assertions on user

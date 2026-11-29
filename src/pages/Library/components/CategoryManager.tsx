@@ -74,7 +74,7 @@ export default function CategoryManager({
         setNewName("");
         setNewColor(PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]);
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:categories.toasts.createFailed"));
     }
   };
@@ -91,7 +91,7 @@ export default function CategoryManager({
         setEditingId(null);
         setNewName("");
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:categories.toasts.updateFailed"));
     }
   };
@@ -106,7 +106,7 @@ export default function CategoryManager({
         await loadCategories();
         onCategoriesChange();
       }
-    } catch (error) {
+    } catch {
       toast.error(t("library:categories.toasts.deleteFailed"));
     }
   };

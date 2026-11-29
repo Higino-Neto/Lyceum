@@ -1,76 +1,41 @@
-# Lyceum Documentation
+---
+title: Lyceum
+---
 
-This documentation explains Lyceum from end to end: product behavior, architecture, local data, cloud sync, development, testing, and releases.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/public/logo.svg" alt="Lyceum logo" width="76" />
+</p>
 
-## Contents
+# Lyceum
 
-- [Architecture](architecture.md)
-- [Library and Reader](library-reader.md)
-- [Semantic Design Tokens](design-tokens.md)
-- [PDF Reader Architecture](pdf-reader-architecture.md)
-- [Data and Sync](data-and-sync.md)
-- [Development Guide](development.md)
-- [Release Guide](release.md)
+**A smarter home for every book you read.**
 
-## Product Overview
+Lyceum is a free, open-source reading app for Windows, Linux and Android. It manages your ebook library, reads almost any format, tracks your progress, converts between formats locally and sends books to your Kindle or other e-reader.
 
-Lyceum is an Electron desktop app for people who read long-form material and want a durable record of that work. It is organized around four main areas:
+[Download the latest release](https://github.com/Higino-Neto/Lyceum/releases/latest) · [Source code](https://github.com/Higino-Neto/Lyceum) · [Report a problem](https://github.com/Higino-Neto/Lyceum/issues)
 
-- Dashboard: statistics, heatmaps, streaks, charts, and ranking.
-- Register Reading: manual reading entries and book-level history.
-- Library: local document management for PDF and EPUB files.
-- Reader: tabbed embedded reading with persistent document state.
+![Lyceum library](https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/public/images/lyceum-library-v3.png)
 
-## Core Workflows
+## What it does
 
-1. A user signs in with Supabase Auth.
-2. The user imports, opens, or discovers local PDF and EPUB documents.
-3. Documents are stored in local SQLite with metadata, thumbnails, reader state, and sync status.
-4. The reader opens documents in tabs and restores state when possible.
-5. Reading sessions can be registered and synchronized to Supabase.
-6. Dashboard and ranking views aggregate reading entries.
+- **Library.** Import PDF, EPUB, CBZ, TXT, HTML, AZW3 and KFX files, organize them in real folders, edit metadata and covers, and link existing folders on your disk without copying them.
+- **Reader.** Read PDF and EPUB in browser-style tabs with split view, and pick up exactly where you stopped.
+- **Language learning.** Read books in a foreign language with word-level knowledge tracking, offline dictionaries and translation.
+- **Notes.** Highlights, quick notes and a notebook connected to your books.
+- **Reading statistics.** Heatmaps, streaks and charts of pages and time read.
+- **Format conversion.** Convert between formats on your own computer, without Calibre or other tools.
+- **Send to Kindle.** Prepare and copy books to a connected Kindle, or send them by e-mail.
 
-## Repository Map
+Your library and your books stay on your device. An optional account syncs reading statistics, friends and device-to-device transfers.
 
-```text
-electron/      Native desktop services, IPC, SQLite, file watcher, backup, packaging entry
-src/           React renderer application
-public/        Static assets and screenshots
-docs/          GitHub Pages documentation
-scripts/       Project scripts
-.github/       Release and docs workflows
-```
+## Privacy and security
 
-## Local Desktop Responsibilities
+- [Privacy policy](privacy.md) · [Política de privacidade](privacidade.md)
+- [Security policy](https://github.com/Higino-Neto/Lyceum/blob/main/SECURITY.md)
 
-Electron owns the things the browser cannot do safely:
+## For developers
 
-- Open native file dialogs.
-- Watch the managed library folder.
-- Read and move local files.
-- Generate thumbnails.
-- Persist local state in SQLite.
-- Handle app windows, file associations, and updates.
+- [Technical documentation](technical.md)
+- [Contributing](https://github.com/Higino-Neto/Lyceum/blob/main/CONTRIBUTING.md)
 
-The React renderer owns user interaction and calls Electron through `window.api`, exposed by the preload script.
-
-## Cloud Responsibilities
-
-Supabase owns authenticated, cross-device data:
-
-- Profiles
-- Reading entries
-- Categories
-- Book records
-- Reading stats and ranking data
-
-Local library documents can exist without cloud sync. Reading statistics require a signed-in user and configured Supabase environment variables.
-
-## Publishing Documentation
-
-The repository includes `.github/workflows/docs.yml`, which publishes this `docs/` directory to GitHub Pages. In GitHub:
-
-1. Open repository Settings.
-2. Go to Pages.
-3. Set Source to GitHub Actions.
-4. Push documentation changes to `main`.
+Lyceum is free software under the [GNU AGPL v3.0 or later](https://github.com/Higino-Neto/Lyceum/blob/main/LICENSE).

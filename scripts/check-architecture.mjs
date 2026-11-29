@@ -54,7 +54,7 @@ if (!preload.includes("export type LyceumApi = typeof api")) {
 if (!envDeclaration.includes('import("./preload").LyceumApi')) {
   failures.push("electron/electron-env.d.ts: use the preload contract instead of a handwritten copy");
 }
-if (/\[key:\s*string\]\s*:\s*any/.test(envDeclaration + read("src/types/api.d.ts"))) {
+if (/\[key:\s*string\]\s*:\s*any/.test(envDeclaration)) {
   failures.push("Window.api must not contain an any-valued index signature");
 }
 

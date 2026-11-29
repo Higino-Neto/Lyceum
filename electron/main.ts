@@ -291,16 +291,6 @@ async function inspectOnWorker(filePath: string, fileType: "pdf" | "epub" | "cbz
   }
 }
 
-async function extractMetadata(filePath: string) {
-  const metadata = (await inspectOnWorker(filePath, "pdf"))?.metadata;
-  return metadata ?? extractMetadataMainThread(filePath);
-}
-
-async function extractEpubMetadata(filePath: string) {
-  const metadata = (await inspectOnWorker(filePath, "epub"))?.metadata;
-  return metadata ?? extractEpubMetadataMainThread(filePath);
-}
-
 async function validateCbzFile(filePath: string) {
   const inspected = await inspectOnWorker(filePath, "cbz");
   if (inspected) return { pageCount: inspected.numPages || 1 };
@@ -1030,7 +1020,7 @@ async function buildUsbBookRecord(
 
   if (fileType === "pdf") {
     const inspected = await inspectBookFile({ filePath, fileType: "pdf", includeMetadata: true });
-    const metadata = inspected.metadata as Awaited<ReturnType<typeof extractMetadata>> | undefined;
+    const metadata = inspected.metadata as Awaited<ReturnType<typeof extractMetadataMainThread>> | undefined;
     title = metadata?.title || title;
     author = metadata?.author || author;
     publisher = metadata?.producer || null;
@@ -1038,7 +1028,7 @@ async function buildUsbBookRecord(
     numPages = inspected.numPages || 1;
   } else if (fileType === "epub") {
     const inspected = await inspectBookFile({ filePath, fileType: "epub", includeMetadata: true });
-    const metadata = inspected.metadata as Awaited<ReturnType<typeof extractEpubMetadata>> | undefined;
+    const metadata = inspected.metadata as Awaited<ReturnType<typeof extractEpubMetadataMainThread>> | undefined;
     title = metadata?.title || title;
     author = metadata?.author || author;
     publisher = metadata?.producer || null;
@@ -2209,7 +2199,7 @@ function setupFileWatcher() {
           console.log("[Main] Document deleted from DB:", fileHash);
           win?.webContents.send("library:updated");
         }
-      } catch (err) {
+      } catch {
         // File doesn't exist or can't be read - ignore
         console.log("[Main] Could not process unlink event:", filePath);
       }

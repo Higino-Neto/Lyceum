@@ -221,7 +221,7 @@ export default function useReadingStatePersistence(
     pendingStateRef.current = null;
 
     return normalized;
-  }, [fileHash]);
+  }, [clearScheduledSave, fileHash]);
 
   const saveNow = useCallback(
     async (partialState?: Partial<PersistedReadingState>) => {

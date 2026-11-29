@@ -9,7 +9,7 @@ import {
 } from "../../utils";
 import FormatChips from "./FormatChips";
 import { getFileSelectionState } from "./bookFiles";
-import { areBooksEqual } from "./BookListItem";
+import { areBooksEqual } from "./bookListLayout";
 import { useLazyThumbnail } from "./useLazyThumbnail";
 import { setBookDragImage } from "../../utils/bookDragPreview";
 import { useTranslation } from "../../../../i18n";

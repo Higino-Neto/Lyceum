@@ -709,6 +709,10 @@ function LibraryContent() {
 
     return failed === 0;
   };
+  // The clipboard shortcut listener reads the latest handler without being
+  // re-attached on every render.
+  const handleMoveBooksRef = useRef(handleMoveBooks);
+  handleMoveBooksRef.current = handleMoveBooks;
 
   const mergeFiles = async (fileHashes: string[]): Promise<boolean> => {
     const uniqueHashes = Array.from(new Set(fileHashes.filter(Boolean)));
@@ -1070,7 +1074,7 @@ function LibraryContent() {
         );
       } else if (event.key.toLowerCase() === "v" && cutBookHashes.length > 0) {
         event.preventDefault();
-        void handleMoveBooks(cutBookHashes, selectedFolder).then((success) => {
+        void handleMoveBooksRef.current(cutBookHashes, selectedFolder).then((success) => {
           if (success) {
             setCutBookHashes([]);
             clearSelection();
@@ -1097,7 +1101,6 @@ function LibraryContent() {
     clearSelection,
     copiedBookHashes,
     cutBookHashes,
-    handleMoveBooks,
     refreshLibraryState,
     selectedHashes,
     selectedFolder,

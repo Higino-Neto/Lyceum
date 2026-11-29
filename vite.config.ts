@@ -126,6 +126,9 @@ export default defineConfig({
                 "pdfjs-dist/legacy/build/pdf.mjs",
               ],
               output: electronMainOutput,
+                // Native module: loaded from the packaged node_modules (see
+                // asarUnpack) so its JS always matches its libvips binary.
+                "sharp",
             },
             commonjsOptions: {
               ignoreDynamicRequires: true,

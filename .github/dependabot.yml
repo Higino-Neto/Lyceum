@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      # Minor and patch updates arrive as one PR; majors stay separate so each
+      # can be tested on its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned to the vendored Mozilla viewer in vendor/pdfjs-*; update both together.
+      - dependency-name: pdfjs-dist
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

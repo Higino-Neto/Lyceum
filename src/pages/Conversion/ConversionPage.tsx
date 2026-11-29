@@ -23,15 +23,14 @@ import {
   X,
 } from "lucide-react";
 import {
-  canConvertBook,
   useConversionQueue,
   type ConversionOutputFormat,
   type ConversionProfile,
   type ConversionQueueItem,
   type BookConversionConfig,
   type ConversionOptions,
-  defaultConversionOptions,
 } from "../../contexts/ConversionQueueContext";
+import { canConvertBook, defaultConversionOptions } from "../../contexts/conversionOptions";
 import { BookWithThumbnail } from "../../types/LibraryTypes";
 import { fetchAllLibraryBooks } from "../../components/library/fetchAllLibraryBooks";
 import {

@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ConversionQueueProvider,
-  defaultConversionOptions,
   useConversionQueue,
 } from "../contexts/ConversionQueueContext";
+import { defaultConversionOptions } from "../contexts/conversionOptions";
 import { ConversionDialog } from "../pages/Conversion/ConversionPage";
 import type { BookWithThumbnail } from "../types/LibraryTypes";
 

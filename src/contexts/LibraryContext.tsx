@@ -179,7 +179,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     () => (libraryFoldersQuery.data ?? []) as string[],
     [libraryFoldersQuery.data],
   );
-  const watchFolderCounts = watchFolderCountsQuery.data ?? {};
+  const watchFolderCounts = useMemo(
+    () => watchFolderCountsQuery.data ?? {},
+    [watchFolderCountsQuery.data],
+  );
   const isLoading =
     folderTreeQuery.isLoading ||
     libraryFoldersQuery.isLoading ||
@@ -257,6 +260,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       operations,
       refreshFolders,
       selectedFolder,
+      setSelectedFolder,
       sourceFolders,
       watchFolderPaths,
       watchFolders,

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { assertStableVersion, expectedArtifacts, readProductVersion } from "./release-config.mjs";
+import { readAppOtaPublicKey, verifyOtaManifestSignature } from "./ota-signature.mjs";
 
 const artifactDir = path.resolve(process.argv[2] || "release-assets");
 const version = process.argv[3] || readProductVersion();
@@ -42,6 +43,13 @@ for (const manifestName of ["lyceum-mobile-latest.json", "lyceum-mobile-ota.json
   if (manifest.version !== version) {
     throw new Error(`${manifestName} declares ${manifest.version}, expected ${version}`);
   }
+}
+
+// Phones refuse an OTA bundle whose manifest signature does not match the key
+// built into the app; catch that here instead of publishing a dead update.
+const otaManifest = JSON.parse(readFileSync(byName.get("lyceum-mobile-ota.json"), "utf8"));
+if (!verifyOtaManifestSignature(otaManifest, readAppOtaPublicKey(process.cwd()))) {
+  throw new Error("lyceum-mobile-ota.json is unsigned or its signature does not match src/mobile/otaSignature.ts");
 }
 
 for (const [metadataName, packageName] of [

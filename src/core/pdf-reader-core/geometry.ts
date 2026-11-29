@@ -40,7 +40,7 @@ export interface ClusterLine {
   items: ClusterItem[];
 }
 
-export interface MergeRect extends SourceRect {}
+export type MergeRect = SourceRect;
 
 export interface MergeLine {
   center: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultConversionOptions } from "../contexts/ConversionQueueContext";
+import { defaultConversionOptions } from "../contexts/conversionOptions";
 import { PDF_LAYOUT_PRESETS, matchPdfLayoutPreset } from "../pages/Conversion/pdfLayoutPresets";
 
 describe("PDF layout presets", () => {

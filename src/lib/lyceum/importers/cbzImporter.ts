@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import JSZip, { type JSZipObject } from "jszip";
 import type sharpType from "sharp";
+import type { Metadata as SharpMetadata } from "sharp";
 import { createManifest, mergeBookMetadata } from "../schema/manifest";
 import type {
   ImportInput,
@@ -276,7 +277,7 @@ export async function parseCbzBuffer(
       throw new Error(`CBZ invalido: ${page.zipPath} tem extensao de imagem, mas a assinatura do arquivo nao confere.`);
     }
 
-    let metadata: sharpType.Metadata;
+    let metadata: SharpMetadata;
     try {
       metadata = await sharp(Buffer.from(bytes), { animated: page.mediaType === "image/webp" || page.mediaType === "image/gif" }).metadata();
     } catch (error) {

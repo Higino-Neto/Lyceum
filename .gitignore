@@ -49,3 +49,7 @@ FEATURES.md
 graphify-out
 # Frozen app snapshot used by npm run start:last / start:fresh
 .lyceum-run/
+
+# Mozilla PDF.js test suite (not part of the generic viewer build)
+/vendor/pdfjs-4.10.38/test/
+*.tsbuildinfo
