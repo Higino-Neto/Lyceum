@@ -85,7 +85,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "4.10.38",
     "react-i18next": "^17.0.15",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.5",
     "sigma": "^3.0.3",
     "tar": "^7.5.22",
     "wink-lemmatizer": "^3.0.4",
