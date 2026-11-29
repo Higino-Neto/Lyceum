@@ -299,7 +299,7 @@ jobs:
           path: release-mobile
 
   publish-release:
-    name: ${{ inputs.dry_run && 'Validate the complete artifact set (dry run, nothing published)' || 'Publish one atomic GitHub Release' }}
+    name: Publish one atomic GitHub Release (validate only on a dry run)
     needs: [validate-release, build-windows, build-windows-legacy, build-linux, build-android]
     runs-on: ubuntu-22.04
     permissions:
