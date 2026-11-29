@@ -1,3 +1,4 @@
+import { useFeatureFlag } from "../../../features/feature-flags/featureFlags";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -236,7 +237,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const [conversionOptions, setConversionOptionsState] = useState<ConversionOptions>(loadKindleConversionOptions);
   const [prefs, setPrefsState] = useState<SendPrefs>(() => readJson(PREFS_STORAGE_KEY, DEFAULT_PREFS));
   const [pageNumbers, setPageNumbersState] = useState<PageNumbersMode>(readStoredPageNumbers);
-  const [mode, setModeState] = useState<SendMode>(readStoredMode);
+  const [storedMode, setModeState] = useState<SendMode>(readStoredMode);
   const [devices, setDevices] = useState<KindleSendDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [loadingDevices, setLoadingDevices] = useState(true);
@@ -248,7 +249,10 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const [progress, setProgress] = useState<Map<string, LiveProgress>>(new Map());
   const [results, setResults] = useState<Record<SendMode, Map<string, KindleSendResultItem>>>({ usb: new Map(), email: new Map() });
   const [lastEmailRun, setLastEmailRun] = useState(false);
-  const emailAvailable = Boolean(window.api?.getKindleEmailConfig);
+  // E-mail sending waits on Google OAuth verification: remote flag, off by default.
+  const emailFlag = useFeatureFlag("kindle_email");
+  const emailAvailable = emailFlag && Boolean(window.api?.getKindleEmailConfig);
+  const mode: SendMode = emailAvailable ? storedMode : "usb";
   const sendingRef = useRef(false);
 
   const setPrefs = (patch: Partial<SendPrefs>) => {

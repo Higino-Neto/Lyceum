@@ -134,3 +134,8 @@ export function useAuth() {
   }
   return context;
 }
+
+/** Like useAuth, but returns null outside AuthProvider (isolated component tests). */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
+}

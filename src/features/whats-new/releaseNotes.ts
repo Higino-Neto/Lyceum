@@ -27,13 +27,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: "1.18.0",
     date: "2026-11-29",
     title: {
-      en: "Your Google Drive library inside Lyceum",
-      "pt-BR": "Sua biblioteca do Google Drive dentro do Lyceum",
+      en: "Send to Kindle by e-mail is paused",
+      "pt-BR": "Envio ao Kindle por e-mail pausado",
     },
     items: [
-      { kind: "new", text: { en: "Library → Source folders → Google Drive: connect your Google account and browse the books you keep in Drive, with covers, author, format, size and dates.", "pt-BR": "Biblioteca → Pastas fonte → Google Drive: conecte sua conta Google e navegue pelos livros que você guarda no Drive, com capa, autor, formato, tamanho e datas." } },
-      { kind: "new", text: { en: "Download one book or a whole folder (subfolders included) straight into your library. Books you already have are recognized by content and marked “In library”.", "pt-BR": "Baixe um livro ou uma pasta inteira (com subpastas) direto para a biblioteca. Livros que você já tem são reconhecidos pelo conteúdo e marcados como “Na biblioteca”." } },
-      { kind: "new", text: { en: "Back up your whole library to a “Lyceum” folder in Drive in one click. Your folders are kept, covers and metadata go along, and running it again only sends new books.", "pt-BR": "Faça backup da biblioteca inteira numa pasta “Lyceum” do Drive com um clique. As pastas são mantidas, capa e metadados vão junto, e rodar de novo só envia os livros novos." } },
+      { kind: "removed", text: { en: "Sending to Kindle by e-mail is paused while Google reviews Lyceum's sign-in. It will come back in an update; sending over USB works as before.", "pt-BR": "O envio ao Kindle por e-mail está pausado enquanto o Google analisa o login do Lyceum. Ele volta numa próxima atualização; o envio por USB continua igual." } },
     ],
   },
   {

@@ -5,6 +5,11 @@ import { ConversionQueueProvider, useConversionQueue } from "../../contexts/Conv
 import { KINDLE_CONVERSION_DEFAULTS_KEY } from "../../features/kindle/kindleConversion";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
+const flags = vi.hoisted(() => ({ kindleEmail: true }));
+vi.mock("../../features/feature-flags/featureFlags", () => ({
+  useFeatureFlag: (flag: string) => flag === "kindle_email" && flags.kindleEmail,
+}));
+
 const book: BookWithThumbnail = {
   id: 1,
   title: "Kindle Book.azw3",
@@ -35,6 +40,7 @@ const book: BookWithThumbnail = {
 
 describe("KindleSendPanel", () => {
   beforeEach(() => {
+    flags.kindleEmail = true;
     localStorage.clear();
     Object.defineProperty(window, "api", {
       value: {
@@ -157,6 +163,16 @@ describe("KindleSendPanel", () => {
     expect(window.api.sendBooksToKindleEmail).toHaveBeenCalledWith(expect.objectContaining({ compressImages: true }));
     fireEvent.click(screen.getByRole("button", { name: "Abrir configurações da Amazon" }));
     expect(window.api.openKindlePersonalDocuments).toHaveBeenCalled();
+  });
+
+  it("hides e-mail sending until the kindle_email flag is on", async () => {
+    flags.kindleEmail = false;
+    localStorage.setItem("lyceum-kindle-send-mode", "email");
+    Object.assign(window.api, { getKindleEmailConfig: vi.fn().mockResolvedValue(null) });
+    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
+
+    await waitFor(() => expect(screen.queryByRole("tablist")).not.toBeInTheDocument());
+    expect(window.api.getKindleEmailConfig).not.toHaveBeenCalled();
   });
 
   it("opens the conversion window in Kindle mode with the selected books", async () => {

@@ -45,6 +45,7 @@ import {
 import BookGrid, { type GridDensity } from "./components/BookGrid";
 import KindleSendPanel from "./components/KindleSendPanel";
 import DriveLibraryView from "./components/drive/DriveLibraryView";
+import { useFeatureFlag } from "../../features/feature-flags/featureFlags";
 import DuplicateFinderDialog from "./components/DuplicateFinderDialog";
 import { getBookFiles } from "./components/BookGrid/bookFiles";
 import type { SelectionModifiers } from "./components/BookGrid/selectionModifiers";
@@ -184,7 +185,10 @@ function LibraryContent() {
     ["reading", "want_to_read", "read", "paused"],
   );
   const [activeSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "synced");
-  const [driveOpen, setDriveOpen] = useState(false);
+  // Google Drive waits on Google OAuth verification: remote flag, off by default.
+  const driveEnabled = useFeatureFlag("google_drive") && Boolean(window.api?.getDriveStatus);
+  const [driveOpenState, setDriveOpen] = useState(false);
+  const driveOpen = driveEnabled && driveOpenState;
 
   const [selectedBook, setSelectedBook] = useState<BookWithThumbnail | null>(
     null,
@@ -1398,7 +1402,7 @@ function LibraryContent() {
               onImportBook={handleImportBook}
               visibleStatuses={visibleStatuses}
               driveSelected={driveOpen}
-              onDriveSelect={window.api?.getDriveStatus ? () => {
+              onDriveSelect={driveEnabled ? () => {
                 setDriveOpen(true);
                 setSelectedBook(null);
                 setSelectedFileMap(new Map());
