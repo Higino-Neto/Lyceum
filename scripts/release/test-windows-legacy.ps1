@@ -15,7 +15,9 @@ try {
   if (-not [string]::IsNullOrEmpty($Installer)) {
     $resolvedInstaller = (Resolve-Path $Installer).Path
     $installDirectory = Join-Path $testRoot "installed"
-    $installTargetArgument = '/D="' + $installDirectory + '"'
+    # NSIS requires /D to be the last argument and unquoted (it may contain
+    # spaces); the NSIS bundled with electron-builder 26 no longer strips quotes.
+    $installTargetArgument = "/D=$installDirectory"
     $installProcess = Start-Process -FilePath $resolvedInstaller `
       -ArgumentList "/S",$installTargetArgument `
       -PassThru
@@ -28,7 +30,8 @@ try {
     }
     $resolvedExecutable = Join-Path $installDirectory "Lyceum.exe"
     if (-not (Test-Path $resolvedExecutable)) {
-      throw "Installer completed but Lyceum.exe is missing from $installDirectory."
+      $found = @(Get-ChildItem -Path $testRoot, "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Lyceum.exe" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+      throw "Installer completed but Lyceum.exe is missing from $installDirectory. Found instead: $($found -join '; ')"
     }
   } else {
     $resolvedExecutable = (Resolve-Path $Executable).Path
