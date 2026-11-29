@@ -57,7 +57,8 @@
     "outside": "Release to open in a new window"
   },
   "split": {
-    "divider": "Resize split view"
+    "divider": "Resize split view",
+    "swap": "Swap sides"
   },
   "focus": {
     "hint": "Press Esc to leave focus mode"

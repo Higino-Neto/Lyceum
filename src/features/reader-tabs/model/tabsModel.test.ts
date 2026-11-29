@@ -17,6 +17,7 @@ import {
   navigateTab,
   reorderTabs,
   setSplitRatio,
+  swapSplitSides,
   unsplitTab,
   type TabsState,
 } from "./tabsModel";
@@ -198,5 +199,22 @@ describe("notebook tab", () => {
     const restored = parseStoredTabs(serializeTabs(state));
     expect(restored.tabs.map((tab) => tab.kind)).toEqual(["book", "notes"]);
     expect(restored.splits).toEqual([{ leftId: reader.id, rightId: notes.id, ratio: 0.5 }]);
+  });
+});
+
+describe("swapping split sides", () => {
+  it("swaps when a split tab is dropped on its partner, keeping the pair adjacent", () => {
+    const a = createTab(book("a"));
+    const b = createTab(book("b"));
+    const c = createTab(book("c"));
+    const split = createSplit(insertTab(insertTab(insertTab(EMPTY_TABS_STATE, a), b), c), a.id, c.id, "right", 0.3);
+    const swapped = reorderTabs(split, a.id, c.id);
+    expect(swapped.splits[0]).toMatchObject({ leftId: c.id, rightId: a.id });
+    expect(swapped.splits[0]!.ratio).toBeCloseTo(0.7);
+    expect(swapped.tabs.map((tab) => tab.id)).toEqual([c.id, a.id, b.id]);
+    expect(getVisibleTabIds(swapped)).toEqual([c.id, a.id]);
+    const back = swapSplitSides(swapped, a.id).splits[0]!;
+    expect(back).toMatchObject({ leftId: a.id, rightId: c.id });
+    expect(back.ratio).toBeCloseTo(0.3);
   });
 });

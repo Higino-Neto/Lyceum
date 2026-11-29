@@ -35,7 +35,8 @@
     "morePassages_one": "+{{count}} trecho",
     "morePassages_other": "+{{count}} trechos",
     "links_one": "{{count}} ligação",
-    "links_other": "{{count}} ligações"
+    "links_other": "{{count}} ligações",
+    "ctrlClick": "Clique para abrir · Ctrl+clique também mostra no texto"
   },
   "editor": {
     "back": "Voltar para a lista",
@@ -75,7 +76,7 @@
     "export": "Exportar em Markdown",
     "newNote": "Nova nota",
     "scopeLabel": "Quais notas",
-    "search": "Buscar notas… ( / )",
+    "search": "Buscar notas…",
     "clearSearch": "Limpar busca",
     "filterColor": "Só {{color}}",
     "kindLabel": "Tipo",
@@ -97,7 +98,12 @@
     "keyToggle": "mostra ou esconde o Caderno",
     "sources": "Fontes",
     "recent": "Editadas recentemente",
-    "totals": "{{notes}} notas · {{links}} ligações"
+    "totals": "{{notes}} notas · {{links}} ligações",
+    "searchShort": "Buscar",
+    "filters": "Filtros e ordem",
+    "clearFilters": "Limpar filtros",
+    "more": "Mais",
+    "resize": "Arraste para redimensionar · duplo clique restaura"
   },
   "map": {
     "label": "Onde estão as notas no texto"

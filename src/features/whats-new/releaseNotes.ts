@@ -24,6 +24,20 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.17.1",
+    date: "2026-11-28",
+    title: {
+      en: "A cleaner Notebook and easier split view",
+      "pt-BR": "Caderno mais limpo e tela dividida mais fácil",
+    },
+    items: [
+      { kind: "improved", text: { en: "The Notebook toolbar fits in one slim row: the title chooses which notes to show, and search, filters, graph and export are one click away instead of always on screen.", "pt-BR": "A barra do Caderno cabe numa linha fina: o título escolhe quais notas mostrar, e busca, filtros, grafo e exportação ficam a um clique em vez de ocupar a tela." } },
+      { kind: "new", text: { en: "Drag the divider between the note list and the editor to resize them; the Notebook remembers your width.", "pt-BR": "Arraste a divisória entre a lista de notas e o editor para redimensioná-los; o Caderno lembra a largura escolhida." } },
+      { kind: "improved", text: { en: "Clicking a note only opens it, so the book keeps its page. Ctrl+click, or the page chip on the note, shows the passage in the book.", "pt-BR": "Clicar numa nota só a abre, e o livro continua na mesma página. Ctrl+clique, ou o marcador de página da nota, mostra o trecho no livro." } },
+      { kind: "new", text: { en: "Split view: a button in the middle of the divider swaps the two sides, and dragging one split tab onto the other in the tab strip swaps them too.", "pt-BR": "Tela dividida: um botão no meio da divisória inverte os dois lados, e arrastar uma aba dividida sobre a outra na barra de abas também os inverte." } },
+    ],
+  },
+  {
     version: "1.17.0",
     date: "2026-11-28",
     title: {

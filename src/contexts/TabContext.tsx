@@ -34,6 +34,7 @@ import {
   reorderTabs as reorderTabsInState,
   replaceTab,
   setSplitRatio as setSplitRatioInState,
+  swapSplitSides,
   unsplitTab as unsplitTabInState,
   type DropZone,
   type SplitSide,
@@ -148,6 +149,8 @@ interface TabContextValue {
   unsplitTab: (tabId: string) => void;
   toggleSplit: () => void;
   setSplitRatio: (tabId: string, ratio: number) => void;
+  /** Swaps the left and right tabs of the split `tabId` is in. */
+  swapSplit: (tabId: string) => void;
   detachTab: (tabId: string) => Promise<void>;
   updateTabBuffer: (tabId: string, buffer: ArrayBuffer) => void;
   /** Renames a tab (e.g. once a web page title is known). */
@@ -446,6 +449,10 @@ export function TabProvider({
     commit((current) => setSplitRatioInState(current, tabId, ratio));
   }, [commit]);
 
+  const swapSplit = useCallback((tabId: string) => {
+    commit((current) => swapSplitSides(current, tabId));
+  }, [commit]);
+
   const detachTab = useCallback(async (tabId: string) => {
     const tab = stateRef.current.tabs.find((candidate) => candidate.id === tabId);
     if (!tab || tab.kind !== "book" || !window.api?.openInNewWindow) {
@@ -573,6 +580,7 @@ export function TabProvider({
     unsplitTab,
     toggleSplit,
     setSplitRatio,
+    swapSplit,
     detachTab,
     updateTabBuffer,
     updateTabTitle,
@@ -583,7 +591,7 @@ export function TabProvider({
   }), [
     activeSplit, activeTab, activeTabId, addTab, closeOtherTabs, detachTab, dropTab, getTabById, goBack, goForward,
     openEpubFile, openLocation, openNewTab, openPdfFile, openReadableFile, removeTab, reorderTabs, scope,
-    setActiveTab, setSplitRatio, splitTab, splits, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle,
+    setActiveTab, setSplitRatio, splitTab, splits, swapSplit, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle,
     visibleTabIds,
   ]);
 

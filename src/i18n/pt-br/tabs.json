@@ -57,7 +57,8 @@
     "outside": "Solte para abrir em uma nova janela"
   },
   "split": {
-    "divider": "Redimensionar tela dividida"
+    "divider": "Redimensionar tela dividida",
+    "swap": "Inverter lados"
   },
   "focus": {
     "hint": "Pressione Esc para sair do modo foco"

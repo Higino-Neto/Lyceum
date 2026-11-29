@@ -13,7 +13,8 @@ interface NoteCardProps {
   /** Shown when browsing every source. */
   sourceTitle?: string | null;
   linkCount: number;
-  onSelect: (note: Note) => void;
+  /** `reveal`: Ctrl/Cmd+click also brings the passage into view in the reader. */
+  onSelect: (note: Note, reveal: boolean) => void;
   onReveal: (note: Note, anchor: NoteAnchor) => void;
 }
 
@@ -33,22 +34,23 @@ function NoteCardImpl({ note, sourceKey, selected, sourceTitle, linkCount, onSel
       aria-selected={selected}
       tabIndex={-1}
       data-note-card={note.id}
-      onClick={() => onSelect(note)}
+      onClick={(event) => onSelect(note, event.ctrlKey || event.metaKey)}
+      title={t("notes:card.ctrlClick")}
       className={[
-        "group relative flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 transition-colors",
-        selected ? "border-primary-border bg-primary-muted/60" : "border-transparent hover:border-border hover:bg-surface-muted/70",
+        "group relative flex cursor-pointer gap-2.5 rounded-md border px-2.5 py-2 transition-colors",
+        selected ? "border-border-strong bg-surface-muted" : "border-transparent hover:bg-surface-muted/60",
       ].join(" ")}
     >
       <span className="mt-0.5 w-1 flex-shrink-0 self-stretch rounded-full" style={{ backgroundColor: NOTE_SWATCHES[note.color] }} />
       <div className="min-w-0 flex-1">
         {highlightOnly ? (
-          <p className="line-clamp-3 text-sm italic leading-snug text-foreground">
+          <p className="line-clamp-3 text-[13px] italic leading-snug text-foreground">
             <Quote size={11} className="mr-1 inline -translate-y-0.5 text-foreground-subtle" />
             {title}
           </p>
         ) : (
           <>
-            <p className="line-clamp-2 text-sm font-medium leading-snug text-foreground">{title}</p>
+            <p className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground">{title}</p>
             {bodyPreview && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-foreground-muted">{bodyPreview}</p>}
             {excerpt && excerpt !== title && (
               <p className="mt-1 line-clamp-2 border-l-2 border-border-strong pl-2 text-xs italic leading-relaxed text-foreground-muted">{excerpt}</p>

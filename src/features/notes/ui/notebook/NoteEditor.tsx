@@ -108,7 +108,7 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
     const element = bodyRef.current;
     if (!element) return;
     element.style.height = "auto";
-    element.style.height = `${Math.max(140, element.scrollHeight)}px`;
+    element.style.height = `${Math.max(72, element.scrollHeight)}px`;
   }, [body]);
 
   const linked = useMemo(() => {
@@ -188,8 +188,8 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
 
   return (
     <article className="flex h-full min-h-0 flex-col bg-surface" aria-label={noteDisplayTitle(note) || t("notes:untitled")}>
-      <div className="h-1 flex-shrink-0" style={{ backgroundColor: NOTE_SWATCHES[note.color] }} />
-      <div className="flex flex-shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+      <div className="h-0.5 flex-shrink-0" style={{ backgroundColor: NOTE_SWATCHES[note.color] }} />
+      <div className="flex h-10 flex-shrink-0 items-center gap-1 px-2">
         {onBack && (
           <button
             type="button"
@@ -224,7 +224,7 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[720px] px-5 pb-10 pt-4">
+        <div className="mx-auto max-w-[720px] px-6 pb-10 pt-2">
           <input
             value={title}
             onChange={(event) => {
@@ -328,7 +328,7 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
             />
           </div>
 
-          <section className="mt-7">
+          <section className="mt-6">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
               <MapPin size={12} />
               {t("notes:editor.passages", { count: note.anchors.length })}
@@ -376,7 +376,7 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
             {note.anchors.length > 0 && <p className="mt-2 text-[11px] text-foreground-subtle">{t("notes:editor.attachHint")}</p>}
           </section>
 
-          <section className="mt-7">
+          <section className="mt-6">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
               <Link2 size={12} />
               {t("notes:editor.links", { count: linked.length })}

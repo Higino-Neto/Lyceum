@@ -202,6 +202,18 @@ export function closeOtherTabs(state: TabsState, keepId: string): TabsState {
   });
 }
 
+/** Swaps the two sides of the split `tabId` is in (the divider keeps its place on screen). */
+export function swapSplitSides(state: TabsState, tabId: string): TabsState {
+  const pair = findSplit(state.splits, tabId);
+  if (!pair) return state;
+  return normalizeState({
+    ...state,
+    splits: state.splits.map((candidate) => (candidate === pair
+      ? { leftId: pair.rightId, rightId: pair.leftId, ratio: clampSplitRatio(1 - pair.ratio) }
+      : candidate)),
+  });
+}
+
 /** Moves `activeId` to `overId`'s slot; a split pair moves as one block. */
 export function reorderTabs(state: TabsState, activeId: string, overId: string): TabsState {
   if (activeId === overId) return state;
@@ -210,7 +222,8 @@ export function reorderTabs(state: TabsState, activeId: string, overId: string):
     return pair ? [pair.leftId, pair.rightId] : [id];
   };
   const moving = block(activeId);
-  if (moving.includes(overId)) return state;
+  // Dropping one half of a split on the other half swaps their sides.
+  if (moving.includes(overId)) return swapSplitSides(state, activeId);
   const oldIndex = state.tabs.findIndex((tab) => tab.id === moving[0]);
   const overIndex = state.tabs.findIndex((tab) => tab.id === overId);
   if (oldIndex === -1 || overIndex === -1) return state;

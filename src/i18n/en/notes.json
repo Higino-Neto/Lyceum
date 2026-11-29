@@ -35,7 +35,8 @@
     "morePassages_one": "+{{count}} passage",
     "morePassages_other": "+{{count}} passages",
     "links_one": "{{count}} link",
-    "links_other": "{{count}} links"
+    "links_other": "{{count}} links",
+    "ctrlClick": "Click to open · Ctrl+click also shows it in the text"
   },
   "editor": {
     "back": "Back to the list",
@@ -75,7 +76,7 @@
     "export": "Export as Markdown",
     "newNote": "New note",
     "scopeLabel": "Which notes",
-    "search": "Search notes… ( / )",
+    "search": "Search notes…",
     "clearSearch": "Clear search",
     "filterColor": "Only {{color}}",
     "kindLabel": "Kind",
@@ -97,7 +98,12 @@
     "keyToggle": "show or hide the notebook",
     "sources": "Sources",
     "recent": "Recently edited",
-    "totals": "{{notes}} notes · {{links}} links"
+    "totals": "{{notes}} notes · {{links}} links",
+    "searchShort": "Search",
+    "filters": "Filters and order",
+    "clearFilters": "Clear filters",
+    "more": "More",
+    "resize": "Drag to resize · double-click to reset"
   },
   "map": {
     "label": "Where the notes are in the text"

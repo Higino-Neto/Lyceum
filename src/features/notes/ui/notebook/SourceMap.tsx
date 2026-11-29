@@ -32,21 +32,26 @@ function SourceMapImpl({ marks, orientation, selectedNoteId, titles, onPick, cla
       className={`relative ${vertical ? "h-full w-full" : "h-full w-full"} ${className}`}
       onMouseLeave={() => setHovered(null)}
     >
-      {/* Density wash: darker where passages cluster. */}
-      <div className={`absolute inset-0 flex ${vertical ? "flex-col" : "flex-row"} overflow-hidden rounded-sm bg-surface-muted`}>
-        {density.map((count, index) => (
-          <span
-            key={index}
-            className="flex-1 bg-primary"
-            style={{ opacity: count === 0 ? 0 : 0.08 + (count / peak) * 0.22 }}
-          />
-        ))}
-      </div>
+      {vertical ? (
+        // A thin rail beside the list: only the marks carry colour.
+        <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border" />
+      ) : (
+        // Density wash: darker where passages cluster.
+        <div className="absolute inset-0 flex flex-row overflow-hidden rounded-sm bg-surface-muted">
+          {density.map((count, index) => (
+            <span
+              key={index}
+              className="flex-1 bg-primary"
+              style={{ opacity: count === 0 ? 0 : 0.08 + (count / peak) * 0.22 }}
+            />
+          ))}
+        </div>
+      )}
       {marks.map((mark) => {
         const selected = mark.noteId === selectedNoteId;
         const offset = `${mark.position * 100}%`;
         const style = vertical
-          ? { top: `calc(${offset} - 1px)`, left: mark.written ? 2 : 5, right: mark.written ? 2 : 5, height: selected ? 4 : 3 }
+          ? { top: `calc(${offset} - 1px)`, left: mark.written ? 0 : 2, right: mark.written ? 0 : 2, height: selected ? 4 : 2 }
           : { left: `calc(${offset} - 1px)`, top: mark.written ? 2 : 5, bottom: mark.written ? 2 : 5, width: selected ? 4 : 3 };
         return (
           <button
