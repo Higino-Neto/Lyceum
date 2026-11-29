@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyceum: a smarter home for every book you read</title>
+  <meta name="description" content="Lyceum is a free app to organize your ebooks, read almost any format, take notes, learn languages while you read and send books to your Kindle. For Windows, Linux and Android.">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:title" content="Lyceum">
+  <meta property="og:description" content="A smarter home for every book you read. Free for Windows, Linux and Android.">
+  <meta property="og:image" content="https://higino-neto.github.io/Lyceum/assets/overview.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="32x32">
+  <style>
+    :root {
+      --background: #09090b;
+      --surface: #18181b;
+      --surface-muted: #27272a;
+      --foreground: #f4f4f5;
+      --foreground-muted: #a1a1aa;
+      --foreground-subtle: #82828c;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --primary: #4ade80;
+      --primary-hover: #86efac;
+      --primary-foreground: #052e16;
+      --link: #86efac;
+      --radius: 4px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f4f5f7;
+        --surface: #fcfcfd;
+        --surface-muted: #f2f4f7;
+        --foreground: #111827;
+        --foreground-muted: #52525b;
+        --foreground-subtle: #64748b;
+        --border: #e4e4e7;
+        --border-strong: #cbd5e1;
+        --primary: #15803d;
+        --primary-hover: #166534;
+        --primary-foreground: #ffffff;
+        --link: #15803d;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, .button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+    p { margin: 0; }
+
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+    @media (min-width: 720px) { .container { padding: 0 32px; } }
+
+    /* Header */
+    .site-header { border-bottom: 1px solid var(--border); }
+    .site-header .container {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      color: var(--foreground); font-weight: 600; font-size: 17px;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 22px; height: 22px; }
+    .site-nav { display: flex; gap: 24px; font-size: 14px; }
+    .site-nav a { color: var(--foreground-muted); }
+    .site-nav a:hover { color: var(--foreground); text-decoration: none; }
+    @media (max-width: 479px) { .site-nav .optional { display: none; } }
+
+    /* Buttons */
+    .button {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 40px; padding: 8px 16px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius);
+      background: var(--surface); color: var(--foreground);
+      font: inherit; font-size: 15px; font-weight: 500; line-height: 1.3;
+      text-align: center; cursor: pointer;
+    }
+    .button:hover { background: var(--surface-muted); text-decoration: none; }
+    .button-primary {
+      background: var(--primary); border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .button-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .button-large { min-height: 48px; padding: 12px 24px; font-size: 16px; }
+
+    /* Hero */
+    .hero { padding: 72px 0 56px; }
+    .hero h1 { font-size: 40px; max-width: 18ch; }
+    .hero .lead {
+      margin-top: 16px; max-width: 56ch;
+      font-size: 18px; color: var(--foreground-muted);
+    }
+    .hero-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+      margin-top: 32px;
+    }
+    .hero-meta { margin-top: 12px; font-size: 14px; color: var(--foreground-subtle); }
+    .hero-shot {
+      margin-top: 56px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    @media (max-width: 719px) {
+      .hero { padding: 48px 0 40px; }
+      .hero h1 { font-size: 30px; }
+      .hero .lead { font-size: 17px; }
+      .hero-shot { margin-top: 40px; }
+      .hero-actions .button { width: 100%; }
+    }
+
+    /* Sections */
+    section { padding: 72px 0; border-top: 1px solid var(--border); }
+    @media (max-width: 719px) { section { padding: 48px 0; } }
+    .section-title { font-size: 28px; }
+    .section-intro { margin-top: 12px; max-width: 60ch; color: var(--foreground-muted); }
+
+    /* Features */
+    .feature {
+      display: grid; gap: 24px; align-items: center;
+      padding: 40px 0;
+    }
+    .feature + .feature { border-top: 1px solid var(--border); }
+    .feature:first-of-type { padding-top: 0; }
+    .feature:last-of-type { padding-bottom: 0; }
+    .feature h3 { font-size: 21px; }
+    .feature p { margin-top: 10px; color: var(--foreground-muted); }
+    .feature img { border-radius: var(--radius); }
+    @media (min-width: 880px) {
+      .feature { grid-template-columns: 1fr 1.7fr; gap: 48px; padding: 48px 0; }
+    }
+
+    /* Download */
+    .platforms {
+      display: grid; gap: 16px; margin-top: 32px;
+    }
+    @media (min-width: 880px) { .platforms { grid-template-columns: repeat(3, 1fr); } }
+    .platform {
+      display: flex; flex-direction: column; gap: 16px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .platform h3 { font-size: 19px; }
+    .platform .requirement { margin-top: 2px; font-size: 14px; color: var(--foreground-subtle); }
+    .platform .buttons { display: flex; flex-direction: column; gap: 8px; }
+    .platform .button { width: 100%; }
+    .platform .size { white-space: nowrap; margin-left: 6px; font-weight: 400; opacity: 0.75; }
+    .platform .button:not(.button-primary) .size { color: var(--foreground-subtle); opacity: 1; }
+    .platform .other { font-size: 14px; color: var(--foreground-muted); }
+    .platform .other a { white-space: nowrap; }
+    .platform .note {
+      margin-top: auto; padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 14px; color: var(--foreground-muted);
+    }
+    .platform.is-current { border-color: var(--primary); }
+    .download-footer {
+      margin-top: 24px; font-size: 14px; color: var(--foreground-muted);
+    }
+
+    /* Questions */
+    .faq { display: grid; gap: 32px 48px; margin: 32px 0 0; }
+    @media (min-width: 720px) { .faq { grid-template-columns: 1fr 1fr; } }
+    .faq dt { font-weight: 600; }
+    .faq dd { margin: 6px 0 0; color: var(--foreground-muted); }
+
+    /* Footer */
+    .site-footer {
+      padding: 32px 0 48px; border-top: 1px solid var(--border);
+      font-size: 14px; color: var(--foreground-subtle);
+    }
+    .site-footer .container {
+      display: flex; flex-wrap: wrap; gap: 16px 32px;
+      justify-content: space-between; align-items: center;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .footer-links a { color: var(--foreground-muted); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="./">
+        <img src="assets/logo.svg" alt="" width="22" height="22">
+        Lyceum
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a class="optional" href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a class="optional" href="https://github.com/Higino-Neto/Lyceum">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="container">
+        <h1>A smarter home for every book you read</h1>
+        <p class="lead">Lyceum keeps your ebooks organized, opens almost any format and helps you learn languages while you read. Free, works offline, on your computer and on your phone.</p>
+        <div class="hero-actions">
+          <a class="button button-primary button-large" id="hero-download" href="#download">Download Lyceum</a>
+          <a id="hero-other" href="#download">Other systems</a>
+        </div>
+        <p class="hero-meta" id="hero-meta">Free for Windows, Linux and Android</p>
+        <div class="hero-shot">
+          <img src="assets/overview.webp" width="1918" height="1078" alt="The Lyceum library on a computer and on a phone, in dark and light themes">
+        </div>
+      </div>
+    </div>
+
+    <section id="features" aria-label="Features">
+      <div class="container">
+
+        <div class="feature">
+          <div>
+            <h3>Your whole library in one place</h3>
+            <p>Add your books and Lyceum finds the covers, authors and series on its own. Keep them in folders, mark what you are reading and find any title in seconds, even with a typo.</p>
+          </div>
+          <img src="assets/hero-library.webp" width="1552" height="1012" loading="lazy" alt="Library with a folder list on the left and book covers on the right">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>A reader that works like a browser</h3>
+            <p>Open several books in tabs, read two side by side and always pick up where you stopped. Opens PDF, EPUB, MOBI, AZW3, DOCX, comics and more.</p>
+          </div>
+          <img src="assets/reader-split.webp" width="1552" height="1012" loading="lazy" alt="Two books open side by side, with tabs at the top">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>Learn languages while you read</h3>
+            <p>Tap any word to see its translation and meaning. Lyceum remembers the words you already know, so each new book shows only what is still new to you. Offline dictionaries for English, Portuguese, Spanish, French and German.</p>
+          </div>
+          <img src="assets/language-learning.webp" width="1552" height="1012" loading="lazy" alt="A French book with a word selected and its translation in a side panel">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>Notes that stay with your books</h3>
+            <p>Highlight in one click and write notes next to the passage. The notebook keeps every note in reading order, one click away from the page it came from.</p>
+          </div>
+          <img src="assets/notebook.webp" width="1552" height="1012" loading="lazy" alt="The notebook open beside a book, listing highlights and notes">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>Convert between formats</h3>
+            <p>Turn an EPUB into a PDF, or a comic into a file your e-reader can open. A preview shows the result before you convert, with no other programs to install.</p>
+          </div>
+          <img src="assets/conversion.webp" width="1552" height="1012" loading="lazy" alt="Preview of a converted book next to the conversion settings">
+        </div>
+
+        <div class="feature">
+          <div>
+            <h3>Send books to your Kindle</h3>
+            <p>Connect your Kindle with a USB cable and send several books at once. Lyceum converts them to a format the Kindle reads along the way.</p>
+          </div>
+          <img src="assets/kindle.webp" width="1552" height="1012" loading="lazy" alt="Two books selected and the Send to Kindle panel open">
+        </div>
+      </div>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <div class="container">
+        <h2 class="section-title" id="download-title">Download</h2>
+        <p class="section-intro">Lyceum is free. Choose your system below. <span id="release-version"></span></p>
+
+        <div class="platforms">
+          <div class="platform" id="windows">
+            <div>
+              <h3>Windows</h3>
+              <p class="requirement">Windows 10 and 11</p>
+            </div>
+            <div class="buttons">
+              <a class="button button-primary" data-asset="win-x64" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Download installer<span class="size" data-size="win-x64"></span></a>
+            </div>
+            <p class="other">
+              Laptop with an ARM processor: <a data-asset="win-arm64" href="https://github.com/Higino-Neto/Lyceum/releases/latest">ARM installer</a><br>
+              Windows 7, 8 and 8.1: <a data-asset="win-legacy" href="https://github.com/Higino-Neto/Lyceum/releases/latest">older version installer</a>
+            </p>
+            <p class="note">If Windows shows “Windows protected your PC”, click <strong>More info</strong> and then <strong>Run anyway</strong>. The app updates itself after it is installed.</p>
+          </div>
+
+          <div class="platform" id="linux">
+            <div>
+              <h3>Linux</h3>
+              <p class="requirement">64-bit (x86_64)</p>
+            </div>
+            <div class="buttons">
+              <a class="button" data-asset="deb" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Ubuntu, Debian, Mint<span class="size" data-size="deb"></span></a>
+              <a class="button" data-asset="rpm" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Fedora, openSUSE<span class="size" data-size="rpm"></span></a>
+              <a class="button" data-asset="appimage" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Any distribution (AppImage)<span class="size" data-size="appimage"></span></a>
+            </div>
+            <p class="note">Open the .deb or .rpm file to install it with your software center. For the AppImage, allow it to run as a program in the file’s properties, then open it.</p>
+          </div>
+
+          <div class="platform" id="android">
+            <div>
+              <h3>Android</h3>
+              <p class="requirement">Android 7.0 or newer</p>
+            </div>
+            <div class="buttons">
+              <a class="button button-primary" data-asset="apk" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Download app<span class="size" data-size="apk"></span></a>
+            </div>
+            <p class="other">Smaller file for most recent phones: <a data-asset="apk-arm64" href="https://github.com/Higino-Neto/Lyceum/releases/latest">arm64 version</a></p>
+            <p class="note">Open the downloaded file. If your phone asks, allow your browser to install apps, then tap <strong>Install</strong>.</p>
+          </div>
+        </div>
+
+        <p class="download-footer">Lyceum is not available for macOS or iPhone yet. Looking for something else? See <a href="https://github.com/Higino-Neto/Lyceum/releases/latest">all files and checksums</a>.</p>
+      </div>
+    </section>
+
+    <section id="questions" aria-labelledby="questions-title">
+      <div class="container">
+        <h2 class="section-title" id="questions-title">Questions</h2>
+        <dl class="faq">
+          <div>
+            <dt>Is Lyceum free?</dt>
+            <dd>Yes. The library, reader, notes, converter and Kindle transfer are free and do not need an account. Lyceum is also open source.</dd>
+          </div>
+          <div>
+            <dt>Do I need an internet connection?</dt>
+            <dd>No. Your books stay on your device and open offline. The internet is only used for things like looking up book details, translations and updates.</dd>
+          </div>
+          <div>
+            <dt>Which formats can it open?</dt>
+            <dd>PDF, EPUB, MOBI, AZW, AZW3, DOCX, FB2, TXT, HTML, CBZ and CBR.</dd>
+          </div>
+          <div>
+            <dt>What happens to my files?</dt>
+            <dd>Lyceum reads the books where they already are. Nothing is uploaded unless you choose to sign in and sync. Read the <a href="privacy.html">privacy policy</a>.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>Lyceum is free software under the <a href="https://github.com/Higino-Neto/Lyceum/blob/main/LICENSE">AGPL-3.0</a> license.</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/Higino-Neto/Lyceum">Source code</a>
+        <a href="https://github.com/Higino-Neto/Lyceum/issues">Report a problem</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="privacidade.html">Privacidade</a>
+        <a href="technical.html">For developers</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var REPO = "Higino-Neto/Lyceum";
+      var CACHE_KEY = "lyceum:latest-release";
+      var PATTERNS = {
+        "win-x64": /-Windows-x64-Setup\.exe$/,
+        "win-arm64": /-Windows-arm64-Setup\.exe$/,
+        "win-legacy": /-Windows-Legacy-x64-Setup\.exe$/,
+        "deb": /\.deb$/,
+        "rpm": /\.rpm$/,
+        "appimage": /\.AppImage$/,
+        "apk": /-Android-universal\.apk$/,
+        "apk-arm64": /-Android-arm64\.apk$/
+      };
+      var assets = {};
+      var version = "";
+
+      function detectOs() {
+        var ua = navigator.userAgent || "";
+        var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+        if (/android/i.test(ua)) return "android";
+        if (/iphone|ipad|ipod/i.test(ua)) return "ios";
+        if (/win/i.test(platform) || /windows/i.test(ua)) return "windows";
+        if (/mac/i.test(platform)) return "mac";
+        if (/linux|x11/i.test(platform) || /linux/i.test(ua)) return "linux";
+        return "";
+      }
+
+      function formatSize(bytes) {
+        return Math.round(bytes / 1048576) + " MB";
+      }
+
+      function applyAssets() {
+        document.querySelectorAll("[data-asset]").forEach(function (link) {
+          var asset = assets[link.getAttribute("data-asset")];
+          if (asset) link.href = asset.url;
+        });
+        document.querySelectorAll("[data-size]").forEach(function (el) {
+          var asset = assets[el.getAttribute("data-size")];
+          el.textContent = asset ? formatSize(asset.size) : "";
+        });
+        if (version) {
+          document.getElementById("release-version").textContent = "Latest version: " + version + ".";
+        }
+        updateHero();
+      }
+
+      var os = detectOs();
+      var windowsKey = "win-x64";
+
+      function updateHero() {
+        var button = document.getElementById("hero-download");
+        var meta = document.getElementById("hero-meta");
+        var suffix = version ? " · Version " + version : "";
+        var key = null;
+        if (os === "windows") {
+          key = windowsKey;
+          button.textContent = "Download for Windows";
+        } else if (os === "android") {
+          key = "apk";
+          button.textContent = "Download for Android";
+        } else if (os === "linux") {
+          button.textContent = "Download for Linux";
+          button.href = "#linux";
+          meta.textContent = "Free for Windows, Linux and Android" + suffix;
+          return;
+        } else if (os === "mac" || os === "ios") {
+          button.textContent = "See download options";
+          meta.textContent = "Lyceum is available for Windows, Linux and Android. macOS and iPhone are not supported yet.";
+          return;
+        } else {
+          meta.textContent = "Free for Windows, Linux and Android" + suffix;
+          return;
+        }
+        var asset = assets[key];
+        button.href = asset ? asset.url : "#download";
+        meta.textContent = "Free" + suffix + (asset ? " · " + formatSize(asset.size) : "");
+      }
+
+      var current = { windows: "windows", linux: "linux", android: "android" }[os];
+      if (current) document.getElementById(current).classList.add("is-current");
+
+      function useRelease(release) {
+        version = String(release.tag_name || "").replace(/^v/, "");
+        (release.assets || []).forEach(function (asset) {
+          Object.keys(PATTERNS).forEach(function (key) {
+            if (PATTERNS[key].test(asset.name)) {
+              assets[key] = { url: asset.browser_download_url, size: asset.size };
+            }
+          });
+        });
+        applyAssets();
+      }
+
+      updateHero();
+
+      if (os === "windows" && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        navigator.userAgentData.getHighEntropyValues(["architecture"]).then(function (values) {
+          if (values.architecture === "arm") {
+            windowsKey = "win-arm64";
+            updateHero();
+          }
+        }).catch(function () {});
+      }
+
+      var cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null"); } catch (e) {}
+      if (cached && cached.assets) {
+        useRelease(cached);
+        return;
+      }
+
+      fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+        headers: { Accept: "application/vnd.github+json" }
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (release) {
+          var slim = {
+            tag_name: release.tag_name,
+            assets: (release.assets || []).map(function (a) {
+              return { name: a.name, browser_download_url: a.browser_download_url, size: a.size };
+            })
+          };
+          try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(slim)); } catch (e) {}
+          useRelease(slim);
+        })
+        .catch(function () {
+          // Links keep pointing at the latest release page.
+        });
+    })();
+  </script>
+</body>
+</html>
