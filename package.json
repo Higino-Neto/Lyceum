@@ -115,7 +115,7 @@
     "@vitejs/plugin-react": "^4.2.1",
     "@vitest/coverage-v8": "^1.6.1",
     "autoprefixer": "^10.4.24",
-    "electron": "^30.0.1",
+    "electron": "^42.11.16",
     "electron-builder": "^24.13.3",
     "epubjs": "^0.3.93",
     "eslint": "^8.57.0",
