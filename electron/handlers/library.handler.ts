@@ -32,7 +32,7 @@ import {
   refreshLibraryPathWatcher,
   setFolderChangeEmitter,
   stopLibraryPathWatcher,
-  watchLibraryPath,
+  scheduleLibraryPathWatcher,
 } from "../services/library-service";
 import {
   LIBRARY_PATH,
@@ -48,6 +48,7 @@ import { generateThumbnailInWorker as generateThumbnail } from "../workers/proce
 import { openReadableFile } from "../services/document-service";
 import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-format-service";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
+import { registerEpubSource } from "../services/epubStreamSource";
 import {
   addManagedSourceFolder,
   addManagedWatchFolder,
@@ -71,13 +72,16 @@ import path from "node:path";
 let win: BrowserWindow | null = null;
 let refreshFileWatchers: (() => void) | null = null;
 
+/** Delay before the folder watcher walks the library (kept off the first screen). */
+const LIBRARY_WATCH_START_DELAY_MS = 8_000;
+
 export function setWindow(w: BrowserWindow | null) {
   win = w;
   setLibraryChangeEmitter(w ? () => w.webContents.send("library:updated") : null);
   setNotificationEmitter(w ? (n) => w.webContents.send("library:notification", n) : null);
   setFolderChangeEmitter(w ? (payload) => w.webContents.send("folder:changed", payload) : null);
   if (w) {
-    watchLibraryPath();
+    scheduleLibraryPathWatcher(LIBRARY_WATCH_START_DELAY_MS);
   } else {
     stopLibraryPathWatcher();
   }
@@ -303,6 +307,7 @@ export function registerLibraryHandlers() {
       const document = await openReadableFile(filePath);
       if (!document) return { success: false, error: "Failed to add document" };
       if (document.fileType === "pdf") registerPdfSource(document.fileHash, document.readerPath);
+      if (document.fileType === "epub") registerEpubSource(document.fileHash, document.readerPath);
       return { success: true, ...document };
     } catch (error) {
       if (error instanceof ReaderOpenError) {

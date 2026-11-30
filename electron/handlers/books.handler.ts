@@ -23,6 +23,7 @@ import {
 import { reopenDocument, renameBook, deleteBook } from "../services/document-service";
 import { cachePdfBuffer } from "../services/pdfCache";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
+import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
 import { renderPdfPageToPng } from "../services/pdf-page-renderer";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
@@ -583,6 +584,9 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     const result = await reopenDocument(filePath, fileHash, metadataOnly);
     if (result?.fileType === "pdf" && result.fileHash && (result.readerPath || result.filePath)) {
       registerPdfSource(result.fileHash, result.readerPath || result.filePath!);
+    }
+    if (result?.fileType === "epub" && result.fileHash && (result.readerPath || result.filePath)) {
+      registerEpubSource(result.fileHash, result.readerPath || result.filePath!);
     }
     if (result?.fileBuffer && result.fileHash && !result.filePath) {
       cachePdfBuffer(result.fileHash, result.fileBuffer);

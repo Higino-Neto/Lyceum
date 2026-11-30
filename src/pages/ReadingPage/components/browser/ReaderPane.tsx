@@ -56,7 +56,9 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
     );
   }
 
-  if (tab.isLoading || (tab.fileType === "epub" && !tab.buffer)) {
+  // An EPUB renders from its buffer when one came with the launch, otherwise
+  // it streams from disk once the tab is resolved.
+  if (tab.isLoading || (tab.fileType === "epub" && !tab.buffer && !tab.isResolved)) {
     return (
       <div className="flex h-full items-center justify-center bg-surface text-foreground-subtle">
         <Loader2 size={20} className="animate-spin" aria-label={t("common:status.loading")} />
@@ -80,7 +82,7 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
     return (
       <EpubViewer
         key={tab.fileHash}
-        epubData={tab.buffer!}
+        epubData={tab.buffer}
         fileHash={tab.fileHash}
         fileName={tab.fileName}
         filePath={tab.filePath}

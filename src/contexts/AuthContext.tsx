@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type Session, type User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { consumeAuthRedirectSession } from "../utils/auth";
 import { translate } from "../i18n";
@@ -24,10 +24,39 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * The user of the session Supabase saved on this device (desktop keeps it in
+ * localStorage). Used to open the app right away, and to keep it usable
+ * offline: the library and vocabulary are local, so a missing connection
+ * must not log anyone out. Only a session the server rejects does that.
+ */
+function readStoredUser(): User | null {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!/^sb-.+-auth-token$/.test(key)) continue;
+      const stored = JSON.parse(localStorage.getItem(key) ?? "null") as
+        | { user?: User; refresh_token?: string; currentSession?: { user?: User; refresh_token?: string } }
+        | null;
+      const session = stored?.currentSession ?? stored;
+      if (session?.user?.id && session.refresh_token) return session.user;
+    }
+  } catch {
+    // No readable saved session: fall back to asking Supabase.
+  }
+  return null;
+}
+
+function isOffline(error: unknown): boolean {
+  return isAuthRetryableFetchError(error) || (typeof navigator !== "undefined" && navigator.onLine === false);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [storedUser] = useState<User | null>(readStoredUser);
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(storedUser);
+  // With a saved session the app opens immediately; Supabase confirms (or
+  // renews) it in the background, which offline can take half a minute.
+  const [isLoading, setIsLoading] = useState(!storedUser);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
 
   const applySession = useCallback((nextSession: Session | null) => {
@@ -57,15 +86,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const recoveredSession = await consumeAuthRedirectSession();
         const {
           data: { session: currentSession },
+          error: sessionError,
         } = await supabase.auth.getSession();
 
         if (!isMounted) return;
         setAuthErrorMessage(null);
-        applySession(recoveredSession ?? currentSession);
+        const restored = recoveredSession ?? currentSession;
+        // Offline: keep the saved user instead of logging out; the token is
+        // renewed automatically once the connection is back.
+        if (!restored && storedUser && isOffline(sessionError)) return;
+        applySession(restored);
       } catch (error) {
         console.error("Error restoring auth session:", error);
 
         if (!isMounted) return;
+        if (storedUser && isOffline(error)) return;
         setAuthErrorMessage(
           error instanceof Error ? error.message : translate("auth:errors.sessionRestoreFailed"),
         );
@@ -86,6 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (_event === "INITIAL_SESSION" && bootstrapped) {
         return;
       }
+      // A missing session that is not an explicit sign-out (e.g. the token
+      // could not be renewed offline) must not drop a saved user.
+      if (!nextSession && _event !== "SIGNED_OUT" && storedUser) {
+        setIsLoading(false);
+        return;
+      }
 
       if (nextSession || _event !== "INITIAL_SESSION") {
         setAuthErrorMessage(null);
@@ -104,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubscribeAuthDeepLink?.();
       subscription.unsubscribe();
     };
-  }, [applySession]);
+  }, [applySession, storedUser]);
 
   const handleSignOut = useCallback(async () => {
     await supabase.auth.signOut();

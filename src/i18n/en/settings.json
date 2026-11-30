@@ -260,12 +260,28 @@
     }
   },
   "performance": {
-    "title": "Visual effects",
-    "description": "On slower computers, blur, heavy shadows and animations can make the interface sluggish or freeze it.",
+    "title": "Performance",
+    "description": "Tune Lyceum to your computer. On modest machines, economy mode trims background work, memory use and visual effects.",
     "reduceEffects": {
       "title": "Reduce effects",
       "description": "Removes background blur (backdrop-blur), large shadows and transition animations. Screens keep working normally.",
       "toggleLabel": "Toggle reduced effects"
+    },
+    "mode": {
+      "title": "Performance mode",
+      "options": {
+        "auto": "Automatic",
+        "economy": "Economy",
+        "max": "Maximum"
+      },
+      "hints": {
+        "auto": "Uses economy mode only on modest computers (up to 2 cores, 4 GB of memory or no graphics acceleration).",
+        "economy": "One background process at a time, fewer books kept in memory and no animations. Reading and vocabulary work as usual.",
+        "max": "Uses every available resource, even on modest computers."
+      },
+      "detected": "Detected: {{cpus}} cores, {{memory}} GB of memory{{gpu}}.",
+      "noGpu": " and no graphics acceleration",
+      "activeEconomy": "Economy mode is on."
     }
   },
   "zoom": {

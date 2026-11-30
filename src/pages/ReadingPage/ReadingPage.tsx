@@ -32,6 +32,7 @@ import { getCachedArticle } from "../../features/reader-tabs/web/webArticle";
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
 import { useNotebookControls } from "../../features/notes/useNotebookControls";
+import { releaseLaunchBuffer, withLaunchBuffer } from "../../features/reader-tabs/readerLaunch";
 import { useTranslation } from "react-i18next";
 
 export interface ReadingLaunchState {
@@ -49,6 +50,9 @@ export interface ReadingLaunchState {
 }
 
 const processedNavigationIds = new Set<string>();
+
+/** How long restored tabs wait for a book handed over by the OS. */
+const LAUNCH_WAIT_MS = 8000;
 
 function inferFileType(fileName?: string, fileType?: FileType): FileType {
   if (fileType) {
@@ -401,17 +405,34 @@ export function ReadingWorkspace({
 export default function ReadingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const routeState = (location.state as ReadingLaunchState | null) ?? null;
+  const rawRouteState = (location.state as ReadingLaunchState | null) ?? null;
+  const routeState = useMemo(() => withLaunchBuffer(rawRouteState), [rawRouteState]);
 
   const handleRouteStateConsumed = useCallback(() => {
+    releaseLaunchBuffer(rawRouteState?.navigationId);
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: null,
     });
-  }, [location.pathname, location.search, navigate]);
+  }, [location.pathname, location.search, navigate, rawRouteState?.navigationId]);
+
+  // Opened by the OS with a book (`#/reading?launch=1`): the book arrives
+  // over IPC a moment later, so restored tabs wait for it instead of loading.
+  const [awaitingLaunch, setAwaitingLaunch] = useState(
+    () => new URLSearchParams(location.search).get("launch") === "1" && !rawRouteState,
+  );
+  useEffect(() => {
+    if (!awaitingLaunch) return;
+    if (rawRouteState) {
+      setAwaitingLaunch(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setAwaitingLaunch(false), LAUNCH_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaitingLaunch, rawRouteState]);
 
   return (
-    <TabProvider scope="main">
+    <TabProvider scope="main" hydrationPaused={awaitingLaunch}>
       <ReadingWorkspace
         incomingTab={routeState}
         onIncomingTabConsumed={handleRouteStateConsumed}

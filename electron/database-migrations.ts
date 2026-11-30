@@ -3,6 +3,14 @@ import { ensureNotesSchema } from "./infrastructure/sqlite-schema";
 
 export const CURRENT_SQLITE_SCHEMA_VERSION = 5;
 
+/** The database was migrated by a newer Lyceum; this build cannot open it. */
+export class NewerSchemaError extends Error {
+  constructor(readonly schemaVersion: number, readonly supportedVersion: number) {
+    super(`SQLite schema version ${schemaVersion} is newer than supported version ${supportedVersion}`);
+    this.name = "NewerSchemaError";
+  }
+}
+
 type SqliteDatabase = Database.Database;
 
 interface Migration {
@@ -283,9 +291,7 @@ export function runDatabaseMigrations(
 ): number {
   const initialVersion = getSqliteSchemaVersion(database);
   if (initialVersion > CURRENT_SQLITE_SCHEMA_VERSION) {
-    throw new Error(
-      `SQLite schema version ${initialVersion} is newer than supported version ${CURRENT_SQLITE_SCHEMA_VERSION}`,
-    );
+    throw new NewerSchemaError(initialVersion, CURRENT_SQLITE_SCHEMA_VERSION);
   }
   if (targetVersion < 0 || targetVersion > CURRENT_SQLITE_SCHEMA_VERSION) {
     throw new Error(`Invalid SQLite migration target: ${targetVersion}`);

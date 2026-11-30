@@ -42,7 +42,8 @@ import useBookVocabulary from "./useBookVocabulary";
 import { formatNumber, useTranslation } from "../../../../i18n";
 
 interface ViewerProps {
-  epubData: ArrayBuffer;
+  /** The whole file, when the launch carried it; otherwise the book is streamed. */
+  epubData?: ArrayBuffer;
   fileHash: string;
   fileName?: string;
   filePath?: string;

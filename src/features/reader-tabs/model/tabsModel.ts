@@ -387,7 +387,12 @@ export function evictBuffers(state: TabsState, limit: number): TabsState {
   const tabs = state.tabs.map((tab) => {
     if (tab.buffer && !keep.has(tab.id)) {
       changed = true;
-      return { ...tab, buffer: undefined };
+      // EPUBs render from the buffer: mark the tab unresolved so it reopens
+      // (from the buffer cache or disk) when it is focused again, instead of
+      // showing a spinner forever. PDFs stream from disk and stay resolved.
+      return tab.fileType === "pdf"
+        ? { ...tab, buffer: undefined }
+        : { ...tab, buffer: undefined, isResolved: false };
     }
     return tab;
   });

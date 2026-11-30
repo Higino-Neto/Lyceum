@@ -238,6 +238,18 @@ export function ensurePostMigrationSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_word_index_fileHash ON book_word_index(fileHash);
     CREATE INDEX IF NOT EXISTS idx_word_index_word ON book_word_index(word);
   `);
+  // Additive cache (no schema version bump, so older builds still open the
+  // database): what the library scan concluded for each file it processed.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS library_scan_cache (
+      filePath TEXT PRIMARY KEY,
+      fileMtime INTEGER NOT NULL,
+      fileSize INTEGER NOT NULL,
+      fileHash TEXT,
+      outcome TEXT NOT NULL,
+      updatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
   ensureLanguageLearningSchema(db);
 }
 

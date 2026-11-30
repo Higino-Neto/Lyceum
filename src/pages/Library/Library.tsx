@@ -87,6 +87,7 @@ import Select from "../../components/ui/Select";
 import { LIBRARY_STATUS_SELECT_OPTIONS } from "../../lib/readingStatus";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { shouldHandleFileClipboardShortcut } from "../../utils/fileClipboardShortcuts";
+import { navigateToReader } from "../../features/reader-tabs/readerLaunch";
 
 interface UsbLibraryApi {
   openUsbBook: (filePath: string) => Promise<OpenBookResult>;
@@ -485,7 +486,7 @@ function LibraryContent() {
     try {
       result = isUsbBook
         ? await (window.api as unknown as UsbLibraryApi).openUsbBook(filePath)
-        : await window.api.reopenPdf(filePath, fileHash, filePath.toLowerCase().endsWith(".pdf"));
+        : await window.api.reopenPdf(filePath, fileHash, true); // the reader streams PDFs and EPUBs
     } finally {
       if (preparingToast) toast.dismiss(preparingToast);
     }
@@ -545,7 +546,7 @@ function LibraryContent() {
       return;
     }
 
-    navigate("/reading", { state: { ...launchState, openNotebook: options.openNotebook } });
+    navigateToReader(navigate, { ...launchState, openNotebook: options.openNotebook });
   }, [navigate, openBookForReading]);
 
   /** Opens the book as a `.lyceum` language-learning edition in /reading. */

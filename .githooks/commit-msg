@@ -1,0 +1,11 @@
+#!/bin/sh
+# Commits in this repository are authored only by the maintainer: drop any
+# AI co-author / attribution line (Claude, Anthropic) before the commit is made.
+# Enabled per clone with: git config core.hooksPath .githooks
+msg_file="$1"
+tmp="$(mktemp)"
+grep -viE '^(co-authored-by:.*(claude|anthropic)|.*noreply@anthropic\.com|.*generated with \[?claude code)' "$msg_file" > "$tmp" || true
+# Trim trailing blank lines left behind.
+awk 'NF { for (; blank > 0; blank--) print ""; print; next } { blank++ }' "$tmp" > "$msg_file"
+rm -f "$tmp"
+exit 0

@@ -49,6 +49,7 @@ import {
 import { CMD_SET_BOOK_LANDMARKS, type BookLandmark } from "../../../../core/pdf-reader-core/contract";
 import { translate, useTranslation } from "../../../../i18n";
 import { usePagePicking } from "./usePagePicking";
+import { markPerf } from "../../../../lib/perfMarks";
 
 interface PdfJsViewerProps {
   fileHash: string;
@@ -398,6 +399,7 @@ export default function PdfJsViewer({
         syncAnnotationButtonState();
         syncNotes();
       } else if (data.type === EVT_DOCUMENT_READY) {
+        markPerf("lyceum:pdf-document-ready");
         syncViewerTheme();
         syncViewerChrome();
         syncBookEdgeStrings();

@@ -12,9 +12,11 @@ import { ReaderSettings, THEME_COLORS, HIGHLIGHT_COLORS, getFontStack } from "./
 import useReadingStatePersistence from "../../hooks/useReadingStatePersistence";
 import type { NavItem } from "./types";
 import { useTranslation } from "../../../../i18n";
+import { markPerf } from "../../../../lib/perfMarks";
 
 interface ViewerCoreProps {
-  epubData: ArrayBuffer;
+  /** The whole file, when the launch carried it; otherwise the book is streamed. */
+  epubData?: ArrayBuffer;
   fileHash: string;
   settings: ReaderSettings;
   vocabularyEntries: Record<string, VocabularyEntry>;
@@ -34,6 +36,61 @@ interface ViewerCoreProps {
   onNoteHighlightClick?: (noteId: string, rect: { left: number; top: number; width: number; height: number }) => void;
   /** Scrolls to a passage whenever `nonce` changes. */
   revealRequest?: { cfi: string; nonce: number } | null;
+}
+
+
+/**
+ * Opens the book from its buffer when one is at hand, otherwise streams it
+ * from the main process (lyceum-epub://<hash>/): epub.js then fetches only
+ * the chapters and images it displays instead of unzipping and blob-copying
+ * the whole file up front. Falls back to loading the full file if streaming
+ * is unavailable for this book.
+ */
+async function openEpubBook(epubData: ArrayBuffer | undefined, fileHash: string): Promise<Book> {
+  if (epubData) return ePub(epubData);
+  const streamed = ePub(`lyceum-epub://${fileHash}/`, { openAs: "directory" });
+  try {
+    await streamed.opened;
+    return streamed;
+  } catch (error) {
+    console.warn("[epub] Streaming unavailable; loading the whole file", error);
+    streamed.destroy();
+    const reopened = await window.api.openDocumentByHash(fileHash, undefined, false);
+    if (!reopened || "error" in reopened || !reopened.fileBuffer) throw error;
+    return ePub(reopened.fileBuffer);
+  }
+}
+
+/** Whole-book unique word counts, keyed by file hash (bump on extraction changes). */
+const BOOK_WORD_COUNT_CACHE_PREFIX = "lyceum:epub-word-count:v1:";
+
+function readCachedWordCount(key: string): number | null {
+  try {
+    const value = Number(localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedWordCount(key: string, count: number) {
+  try {
+    localStorage.setItem(key, String(count));
+  } catch {
+    // The count is recomputed next time.
+  }
+}
+
+function waitForIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) idle(() => resolve(), { timeout: 3000 });
+    else window.setTimeout(resolve, 500);
+  });
+}
+
+function yieldToUi(): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, 0));
 }
 
 export interface EpubNoteHighlight {
@@ -167,6 +224,8 @@ export default function ViewerCore({
     onNavigateToChapter,
   });
   const renderedSectionWordsRef = useRef(new Map<string, Set<string>>());
+  /** Unique words of the whole book, once known (cached per file hash). */
+  const bookWordCountRef = useRef<number | null>(null);
 
   settingsRef.current = settings;
   vocabularyEntriesRef.current = vocabularyEntries;
@@ -704,6 +763,10 @@ const persistReadingLocation = useCallback(
     const sectionWords = extractUniqueWords(text);
     renderedSectionWordsRef.current.set(sectionKey, sectionWords);
 
+    // Once the whole book is counted, the partial (on-screen) count must not
+    // overwrite it.
+    if (bookWordCountRef.current !== null) return;
+
     const allWords = new Set<string>();
     renderedSectionWordsRef.current.forEach((words) => {
       words.forEach((word) => allWords.add(word));
@@ -1074,8 +1137,19 @@ const persistReadingLocation = useCallback(
     [stabilizeRestoredScroll],
   );
 
-  const indexBookVocabulary = async (book: Book) => {
+  const indexBookVocabulary = async (book: Book, isCurrent: () => boolean) => {
+    const cacheKey = `${BOOK_WORD_COUNT_CACHE_PREFIX}${fileHash}`;
+    const cached = readCachedWordCount(cacheKey);
+    if (cached !== null) {
+      bookWordCountRef.current = cached;
+      callbacksRef.current.onVocabularyIndex(cached);
+      return;
+    }
     try {
+      // Parsing every chapter is the heaviest part of opening a big book:
+      // wait until the first page is on screen and the UI is idle, and yield
+      // between chapters so scrolling and lookups never stall.
+      await waitForIdle();
       const allWords = new Set<string>();
       await book.loaded.spine;
       const sections = (book.spine as unknown as {
@@ -1100,8 +1174,13 @@ const persistReadingLocation = useCallback(
         const words = extractUniqueWords(textSource);
         words.forEach((word) => allWords.add(word));
         section.unload?.();
+        if (!isCurrent()) return;
+        await yieldToUi();
       }
 
+      if (!isCurrent()) return;
+      bookWordCountRef.current = allWords.size;
+      writeCachedWordCount(cacheKey, allWords.size);
       callbacksRef.current.onVocabularyIndex(allWords.size);
     } catch (error) {
       console.error("Failed to index EPUB vocabulary:", error);
@@ -1112,11 +1191,12 @@ const persistReadingLocation = useCallback(
   // listeners across re-renders without re-binding every iframe document.
   /* eslint-disable react-hooks/exhaustive-deps */
   useEffect(() => {
-    if (!containerRef.current || !epubData || isInitializedRef.current) return;
+    if (!containerRef.current || (!epubData && !fileHash) || isInitializedRef.current) return;
 
     let isMounted = true;
     clearRestoreTimeouts();
     renderedSectionWordsRef.current = new Map();
+    bookWordCountRef.current = null;
     latestLocationRef.current = null;
     currentScrollTopRef.current = 0;
 
@@ -1125,7 +1205,11 @@ const persistReadingLocation = useCallback(
         renditionRef.current?.destroy();
         bookRef.current?.destroy();
 
-        const book = ePub(epubData);
+        const book = await openEpubBook(epubData, fileHash);
+        if (!isMounted) {
+          book.destroy();
+          return;
+        }
         bookRef.current = book;
         await book.ready;
 
@@ -1261,6 +1345,7 @@ const persistReadingLocation = useCallback(
           if (contents?.document) {
             processDocument(contents.document, section?.href || "rendered-section");
           }
+          markPerf("lyceum:epub-rendered");
 
           if (settingsRef.current.epubReadingMode !== "paginated") {
             void ensureScrollableContent();
@@ -1302,7 +1387,7 @@ const persistReadingLocation = useCallback(
 
         void ensureScrollableContent();
 
-        void indexBookVocabulary(book);
+        void indexBookVocabulary(book, () => isMounted && bookRef.current === book);
       } catch (error) {
         console.error("EPUB load error:", error);
       }

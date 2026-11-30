@@ -23,6 +23,14 @@ import {
   type AppTheme,
   type EffectiveTheme,
 } from "../theme/appearance";
+import {
+  browserHardwareGuess,
+  isPerformanceMode,
+  resolveEconomyMode,
+  setEconomyModeFlag,
+  type HardwareProfile,
+  type PerformanceMode,
+} from "../lib/performanceProfile";
 
 // Kept as public re-exports for existing consumers (settings UI, tests).
 export { ACCENT_COLORS };
@@ -38,6 +46,7 @@ export interface AppSettings {
   unifiedLibraryView: boolean;
   betaConversionEnabled: boolean;
   reducedEffects: boolean;
+  performanceMode: PerformanceMode;
   hotkeysEnabled: boolean;
   hotkeysCustomized: boolean;
   hotkeyBindings: Partial<Record<NavigationRouteId, string>>;
@@ -51,6 +60,12 @@ export interface AppSettings {
 interface AppSettingsContextValue {
   settings: AppSettings;
   effectiveTheme: EffectiveTheme;
+  /** Economy mode in effect (setting, or "auto" on modest hardware). */
+  economyMode: boolean;
+  /** Visual effects reduced by the user or by economy mode. */
+  effectiveReducedEffects: boolean;
+  hardware: HardwareProfile | null;
+  setPerformanceMode: (mode: PerformanceMode) => void;
   setTheme: (theme: AppTheme) => void;
   setAccentColor: (accentColor: AccentColorId) => void;
   setCopyYesterdayReadings: (value: boolean) => void;
@@ -79,6 +94,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   unifiedLibraryView: false,
   betaConversionEnabled: true,
   reducedEffects: false,
+  performanceMode: "auto",
   hotkeysEnabled: true,
   hotkeysCustomized: false,
   hotkeyBindings: {},
@@ -138,6 +154,7 @@ function loadSettings(): AppSettings {
       betaConversionEnabled:
         parsed.betaConversionEnabled ?? DEFAULT_SETTINGS.betaConversionEnabled,
       reducedEffects: parsed.reducedEffects ?? DEFAULT_SETTINGS.reducedEffects,
+      performanceMode: isPerformanceMode(parsed.performanceMode) ? parsed.performanceMode : DEFAULT_SETTINGS.performanceMode,
       hotkeysEnabled: parsed.hotkeysEnabled ?? DEFAULT_SETTINGS.hotkeysEnabled,
       hotkeysCustomized: parsed.hotkeysCustomized ?? DEFAULT_SETTINGS.hotkeysCustomized,
       // Drop bindings for routes that no longer exist (e.g. the old register screen).
@@ -190,16 +207,42 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     );
   }, [effectiveTheme, settings.accentColor, settings.theme]);
 
+  const [hardware, setHardware] = useState<HardwareProfile | null>(() =>
+    typeof navigator === "undefined" ? null : browserHardwareGuess(),
+  );
   useEffect(() => {
-    document.documentElement.dataset.reducedEffects = settings.reducedEffects
+    let cancelled = false;
+    void window.api?.getHardwareProfile?.()
+      .then((profile) => {
+        if (!cancelled && profile) setHardware(profile);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const economyMode = resolveEconomyMode(settings.performanceMode, hardware);
+  const effectiveReducedEffects = settings.reducedEffects || economyMode;
+
+  useEffect(() => {
+    setEconomyModeFlag(economyMode);
+    void window.api?.setEconomyMode?.(economyMode)?.catch?.(() => undefined);
+  }, [economyMode]);
+
+  useEffect(() => {
+    document.documentElement.dataset.reducedEffects = effectiveReducedEffects
       ? "true"
       : "false";
-  }, [settings.reducedEffects]);
+  }, [effectiveReducedEffects]);
 
   const value = useMemo<AppSettingsContextValue>(
     () => ({
       settings,
       effectiveTheme,
+      economyMode,
+      effectiveReducedEffects,
+      hardware,
       setTheme: (theme) =>
         setSettings((current) => ({
           ...current,
@@ -245,6 +288,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           ...current,
           reducedEffects: value,
         })),
+      setPerformanceMode: (mode) =>
+        setSettings((current) => ({ ...current, performanceMode: mode })),
       setHotkeysEnabled: (value) =>
         setSettings((current) => ({ ...current, hotkeysEnabled: value })),
       setHotkeyBinding: (routeId, key) =>
@@ -275,7 +320,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setContinueReadingEnabled: (value) =>
         setSettings((current) => ({ ...current, continueReadingEnabled: value })),
     }),
-    [effectiveTheme, settings],
+    [economyMode, effectiveReducedEffects, effectiveTheme, hardware, settings],
   );
 
   return (

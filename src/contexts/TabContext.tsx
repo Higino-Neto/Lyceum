@@ -1,3 +1,4 @@
+import { isEconomyMode } from "../lib/performanceProfile";
 import {
   createContext,
   useCallback,
@@ -47,12 +48,18 @@ import { bookLocation, NEW_TAB_LOCATION, type BookLocationOptions } from "../fea
 // Visible tabs (both panes of a split) are always kept; the remaining slots
 // cover the most recently used tabs so switching between a few books stays
 // instant while memory stays bounded regardless of how many tabs are open.
-const MAX_STATE_BUFFERS = 3;
+// Book bytes stay on a tab only while it is on screen (two panes in a split,
+// plus the last tab in single view for quick back-and-forth). Tabs you leave
+// reload when focused again, usually straight from bookBufferCache.
+const MAX_STATE_BUFFERS = 2;
 // Module-level cache of decoded buffers keyed by file hash. Unlike React state
 // this survives tab switches, so re-activating a book reuses its bytes instead
 // of re-reading the file from disk and re-cloning it over IPC.
 const MAX_CACHED_BUFFERS = 6;
 const MAX_CACHED_BUFFER_BYTES = 128 * 1024 * 1024;
+/** Economy mode keeps far fewer book bytes around (EPUBs stream anyway). */
+const ECONOMY_CACHED_BUFFERS = 2;
+const ECONOMY_CACHED_BUFFER_BYTES = 32 * 1024 * 1024;
 
 class BookBufferCache {
   private entries = new Map<string, ArrayBuffer>();
@@ -80,7 +87,10 @@ class BookBufferCache {
     this.entries.set(fileHash, buffer);
     this.totalBytes += buffer.byteLength;
 
-    while (this.entries.size > this.capacity || this.totalBytes > this.maxBytes) {
+    const economy = isEconomyMode();
+    const capacity = economy ? Math.min(this.capacity, ECONOMY_CACHED_BUFFERS) : this.capacity;
+    const maxBytes = economy ? Math.min(this.maxBytes, ECONOMY_CACHED_BUFFER_BYTES) : this.maxBytes;
+    while (this.entries.size > capacity || this.totalBytes > maxBytes) {
       const oldest = this.entries.keys().next().value as string | undefined;
       if (oldest === undefined) {
         break;
@@ -165,6 +175,11 @@ interface TabProviderProps {
   children: React.ReactNode;
   scope?: TabScope;
   initialTab?: InitialTabData | null;
+  /**
+   * Hold off reopening restored tabs (e.g. while a book handed over by the
+   * OS is on its way, so the old active tab does not load for nothing).
+   */
+  hydrationPaused?: boolean;
 }
 
 const TabContext = createContext<TabContextValue | null>(null);
@@ -213,6 +228,7 @@ export function TabProvider({
   children,
   scope = "main",
   initialTab = null,
+  hydrationPaused = false,
 }: TabProviderProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<TabsState>(() => createInitialState(scope, initialTab));
@@ -512,9 +528,10 @@ export function TabProvider({
     update((candidate) => ({ ...candidate, isLoading: true, loadError: undefined }));
 
     try {
-      const reopened = await window.api.openDocumentByHash(fileHash, tab.filePath, tab.fileType === "pdf");
-      if (!reopened || "error" in reopened || !reopened.fileHash ||
-          (tab.fileType === "epub" && !reopened.fileBuffer)) {
+      // PDFs and EPUBs are streamed from disk by their readers: only the
+      // file's identity and location are needed, never its bytes.
+      const reopened = await window.api.openDocumentByHash(fileHash, tab.filePath, true);
+      if (!reopened || "error" in reopened || !reopened.fileHash) {
         throw new Error(t("tabs:errors.reopenFailed"));
       }
 
@@ -549,6 +566,7 @@ export function TabProvider({
 
   // Load every visible book that has not been resolved yet (both split panes).
   useEffect(() => {
+    if (hydrationPaused) return;
     for (const tabId of visibleTabIds) {
       const tab = tabs.find((candidate) => candidate.id === tabId);
       if (!tab || tab.kind !== "book" || tab.buffer || tab.isResolved || tab.loadError) continue;
@@ -556,7 +574,7 @@ export function TabProvider({
       pendingLoadsRef.current.add(tab.id);
       void hydrateTab(tab);
     }
-  }, [hydrateTab, tabs, visibleTabIds]);
+  }, [hydrateTab, hydrationPaused, tabs, visibleTabIds]);
 
   const value = useMemo<TabContextValue>(() => ({
     scope,

@@ -66,7 +66,12 @@ function toArrayBuffer(buffer: Buffer): ArrayBuffer {
 async function loadReadableFile(filePath: string, metadataOnly: boolean, knownHash?: string): Promise<ReadableFile> {
   const strategy = readerStrategyForPath(filePath);
   if (strategy.kind === "pdf" || strategy.kind === "epub") {
-    const file = metadataOnly && strategy.kind === "pdf" ? await hashFile(filePath) : await readAndHash(filePath);
+    // metadataOnly: the reader streams the file (lyceum-pdf:// / lyceum-epub://),
+    // so only the identity is needed. A trusted hash skips reading it at all.
+    if (metadataOnly && knownHash) {
+      return { fileBuffer: undefined, fileHash: knownHash, fileType: strategy.kind, readerPath: filePath, converted: false };
+    }
+    const file = metadataOnly ? await hashFile(filePath) : await readAndHash(filePath);
     return {
       fileBuffer: "buffer" in file ? file.buffer : undefined,
       fileHash: file.fileHash,
@@ -77,10 +82,28 @@ async function loadReadableFile(filePath: string, metadataOnly: boolean, knownHa
   }
   const fileHash = knownHash || (await hashFile(filePath)).fileHash;
   const copy = await prepareReaderCopy(filePath, fileHash);
-  const fileBuffer = metadataOnly && copy.fileType === "pdf"
+  const fileBuffer = metadataOnly
     ? undefined
     : toArrayBuffer(await fs.promises.readFile(copy.readPath));
   return { fileBuffer, fileHash, fileType: copy.fileType, readerPath: copy.readPath, converted: true };
+}
+
+/**
+ * The stored hash, when the file at `filePath` is the one the library record
+ * describes and is unchanged since (same path, size and mtime). Reopening a
+ * book then skips hashing it (hundreds of MB for large PDFs).
+ */
+function trustedHash(document: DocumentRecord, filePath: string): string | undefined {
+  if (!document.fileHash || !document.filePath || document.filePath !== filePath) return undefined;
+  if (typeof document.fileSize !== "number" || typeof document.fileMtime !== "number") return undefined;
+  try {
+    const stats = fs.statSync(filePath);
+    return stats.size === document.fileSize && Math.round(stats.mtimeMs) === document.fileMtime
+      ? document.fileHash
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function readerErrorResult(error: unknown): ReopenedDocumentResult | null {
@@ -93,17 +116,28 @@ function storedFileType(filePath: string, fallback?: string | null): BookFileTyp
   return (extension || fallback || "pdf") as BookFileType;
 }
 
+export interface OpenReadableFileOptions {
+  /**
+   * Read the book's bytes into `fileBuffer` (default true). Callers whose
+   * reader streams the file (lyceum-pdf:// for PDFs, lyceum-epub:// for EPUBs)
+   * pass false so a large book is not loaded into memory and copied over IPC.
+   */
+  readBuffer?: boolean;
+}
+
 export async function openReadableFile(
-  filePath: string
+  filePath: string,
+  options: OpenReadableFileOptions = {},
 ): Promise<(DocumentRecord & { fileBuffer: ArrayBuffer; fileType: "pdf" | "epub"; title: string; readerPath: string; converted: boolean }) | null> {
   const title = path.basename(filePath, path.extname(filePath));
   const thumbnailsDir = path.join(app.getPath("userData"), "thumbnails");
   const strategy = readerStrategyForPath(filePath);
   const isNative = strategy.kind === "pdf" || strategy.kind === "epub";
+  const skipBuffer = options.readBuffer === false;
 
   const existingByPath = getDocumentByFilePath(filePath);
   if (existingByPath) {
-    const readable = await loadReadableFile(filePath, false);
+    const readable = await loadReadableFile(filePath, skipBuffer, skipBuffer ? trustedHash(existingByPath, filePath) : undefined);
     updateLastOpened(existingByPath.fileHash);
     return {
       ...existingByPath,
@@ -120,10 +154,11 @@ export async function openReadableFile(
   const bookFileType = storedFileType(filePath);
   // Thumbnails/page counts for converted formats are filled in later by the
   // library's thumbnail queue; inspection here only understands PDF/EPUB.
+  const nativeWithoutBuffer = skipBuffer && isNative;
   const processed = isNative
-    ? await openAndProcess({ filePath, thumbnailsDir, fileType: inferFileTypeFromPath(filePath) })
+    ? await openAndProcess({ filePath, thumbnailsDir, fileType: inferFileTypeFromPath(filePath), includeBuffer: !nativeWithoutBuffer })
     : { ...(await hashFile(filePath)), thumbnailPath: undefined, numPages: 1, buffer: undefined };
-  const readable = isNative && processed.buffer
+  const readable = isNative && (processed.buffer || nativeWithoutBuffer)
     ? { fileBuffer: processed.buffer, fileHash: processed.fileHash, fileType: inferFileTypeFromPath(filePath), readerPath: filePath, converted: false }
     : await loadReadableFile(filePath, false, processed.fileHash);
 
@@ -224,11 +259,15 @@ export async function reopenDocument(
           return { error: "READ_ERROR", message: "Erro ao ler o arquivo" };
         }
         const result = formatOpenedDocumentResult(openedDocument);
-        if (metadataOnly && result.fileType === "pdf") result.fileBuffer = undefined;
+        if (metadataOnly) result.fileBuffer = undefined;
         return result;
       }
 
-      const readable = await loadReadableFile(existingCandidatePath, metadataOnly);
+      const readable = await loadReadableFile(
+        existingCandidatePath,
+        metadataOnly,
+        trustedHash(knownDocument, existingCandidatePath),
+      );
       const hash = readable.fileHash;
 
       if (existingCandidatePath !== knownDocument.filePath && hash === knownDocument.fileHash) {
@@ -276,7 +315,7 @@ export async function reopenDocument(
         return { error: "READ_ERROR", message: "Erro ao ler o arquivo" };
       }
       const result = formatOpenedDocumentResult(openedDocument, foundPath);
-      if (metadataOnly && result.fileType === "pdf") result.fileBuffer = undefined;
+      if (metadataOnly) result.fileBuffer = undefined;
       return result;
     }
 

@@ -53,3 +53,4 @@ graphify-out
 # Mozilla PDF.js test suite (not part of the generic viewer build)
 /vendor/pdfjs-4.10.38/test/
 *.tsbuildinfo
+perf-results/

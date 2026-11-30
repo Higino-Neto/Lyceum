@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
-import { WATCHER_IGNORED_PATTERNS } from "./watcher-ignores";
+import { watchIgnoreFor } from "./watcher-ignores";
 import {
   getAllDocuments,
   addDocument,
@@ -17,7 +17,10 @@ import {
   updateProcessingStatus,
   deleteDocument,
   getSourceFolders,
+  getScanCacheEntry,
+  recordScanResult,
   type DocumentRecord,
+  type ScanOutcome,
   type WatchFolderRecord,
 } from "../local-database";
 import {
@@ -297,6 +300,24 @@ function isCompletedDocumentCurrent(existing: DocumentRecord | undefined, filePa
   }
 }
 
+/**
+ * True when the file was already handled by a previous scan and has not
+ * changed since: either indexed (possibly as a duplicate of a book stored at
+ * another path, whose document still exists) or known to be unreadable.
+ */
+function isUnchangedSinceLastScan(filePath: string): boolean {
+  const entry = getScanCacheEntry(filePath);
+  if (!entry) return false;
+  try {
+    const stats = fs.statSync(filePath);
+    if (entry.fileMtime !== Math.round(stats.mtimeMs) || entry.fileSize !== stats.size) return false;
+  } catch {
+    return false;
+  }
+  if (entry.outcome === "failed") return true;
+  return Boolean(entry.fileHash && getDocumentByHash(entry.fileHash));
+}
+
 function getSupportedThumbnailFileType(filePath: string, fileType?: string | null): BookFileType | null {
   const inferred = (fileType || inferBookFileTypeFromPath(filePath)).toLowerCase();
   if (
@@ -410,9 +431,39 @@ export function resolveManagedFolderPath(targetFolderPath: string | null | undef
   };
 }
 
+type ProcessOutcome = { fileHash: string | null; outcome: ScanOutcome } | undefined;
+
+/**
+ * Indexes one book file and remembers the outcome per (path, mtime, size), so
+ * the startup scan skips files it already handled: content duplicates of a
+ * book stored under another path and unreadable files used to be re-hashed
+ * and re-inspected on every launch (hundreds of MB, seconds of CPU).
+ */
 export async function processFile(filePath: string, options: ProcessFileOptions = {}): Promise<void> {
+  let stats: fs.Stats;
   try {
-    if (!fs.existsSync(filePath)) return;
+    stats = fs.statSync(filePath);
+  } catch {
+    return;
+  }
+  const result = await indexFile(filePath, options);
+  if (!result) return;
+  try {
+    recordScanResult({
+      filePath,
+      fileMtime: Math.round(stats.mtimeMs),
+      fileSize: stats.size,
+      fileHash: result.fileHash,
+      outcome: result.outcome,
+    });
+  } catch (error) {
+    console.warn("[LibraryService] Could not record scan result:", error);
+  }
+}
+
+async function indexFile(filePath: string, options: ProcessFileOptions): Promise<ProcessOutcome> {
+  try {
+    if (!fs.existsSync(filePath)) return undefined;
 
     const lowerPath = filePath.toLowerCase();
     const isPdf = lowerPath.endsWith(".pdf");
@@ -420,7 +471,7 @@ export async function processFile(filePath: string, options: ProcessFileOptions 
     const isCbz = lowerPath.endsWith(".cbz");
     const isAzw3 = lowerPath.endsWith(".azw3");
     const isKfx = lowerPath.endsWith(".kfx");
-    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx) return;
+    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx) return undefined;
     const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : "pdf";
     const thumbnailsDir = THUMBNAILS_DIR();
     const shouldGenerateThumbnail = options.generateThumbnail !== false;
@@ -462,12 +513,12 @@ export async function processFile(filePath: string, options: ProcessFileOptions 
       }
       updateDocumentNumPages(fileHash, numPages);
       updateFileSize(fileHash, stats.size);
-      return;
+      return { fileHash, outcome: "indexed" };
     }
 
     if (existing && existing.processingStatus === "failed" && isPdf && !isPdfMagicBytesValid(filePath)) {
       emitLibraryChanged?.();
-      return;
+      return { fileHash, outcome: "failed" };
     }
 
     if (existing) {
@@ -511,12 +562,18 @@ export async function processFile(filePath: string, options: ProcessFileOptions 
         emitLibraryChanged?.();
       }
     }
+    return { fileHash, outcome: pdfCorrupted ? "failed" : "indexed" };
   } catch (error) {
     console.error("[LibraryService] Error processing file:", error);
-    const { fileHash } = await hashFile(filePath);
-    const existing = getDocumentByHash(fileHash);
-    if (existing) {
-      updateProcessingStatus(fileHash, "failed");
+    try {
+      const { fileHash } = await hashFile(filePath);
+      const existing = getDocumentByHash(fileHash);
+      if (existing) {
+        updateProcessingStatus(fileHash, "failed");
+      }
+      return { fileHash, outcome: "failed" };
+    } catch {
+      return { fileHash: null, outcome: "failed" };
     }
   }
 }
@@ -536,6 +593,10 @@ export async function scanLibrary(): Promise<ScanLibraryResult> {
       try {
         const existingByPath = getDocumentByPath(filePath);
         if (isCompletedDocumentCurrent(existingByPath, filePath)) {
+          skipped++;
+          continue;
+        }
+        if (isUnchangedSinceLastScan(filePath)) {
           skipped++;
           continue;
         }
@@ -841,7 +902,27 @@ function scheduleFolderChanged(event: FolderChangedPayload["event"], changedPath
   }, 250);
 }
 
+let folderWatchStartTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Starts the folder watcher a little after the window appears: walking the
+ * library and source folders to set it up competes with the first screen
+ * (and with a book opened from the file manager) on slower machines.
+ */
+export function scheduleLibraryPathWatcher(delayMs: number) {
+  if (folderWatcher || folderWatchStartTimer) return;
+  folderWatchStartTimer = setTimeout(() => {
+    folderWatchStartTimer = null;
+    watchLibraryPath();
+  }, delayMs);
+  folderWatchStartTimer.unref?.();
+}
+
 export function stopLibraryPathWatcher() {
+  if (folderWatchStartTimer) {
+    clearTimeout(folderWatchStartTimer);
+    folderWatchStartTimer = null;
+  }
   if (folderWatchDebounce) {
     clearTimeout(folderWatchDebounce);
     folderWatchDebounce = null;
@@ -855,6 +936,10 @@ export function stopLibraryPathWatcher() {
 
 export function watchLibraryPath() {
   stopLibraryPathWatcher();
+  if (folderWatchStartTimer) {
+    clearTimeout(folderWatchStartTimer);
+    folderWatchStartTimer = null;
+  }
 
   const watchedPaths = getLibraryRoots()
     .map((root) => root.path)
@@ -867,7 +952,7 @@ export function watchLibraryPath() {
     ignoreInitial: true,
     depth: 99,
     ignorePermissionErrors: true,
-    ignored: WATCHER_IGNORED_PATTERNS,
+    ignored: watchIgnoreFor(watchedPaths),
     awaitWriteFinish: {
       stabilityThreshold: 500,
       pollInterval: 100,

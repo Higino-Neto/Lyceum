@@ -35,6 +35,7 @@ import { listRowHeight } from "./bookListLayout";
 import BookListHeader from "./BookListHeader";
 import FolderListItem from "./FolderListItem";
 import { getSelectedFilesKey } from "./bookFiles";
+import { markPerf } from "../../../../lib/perfMarks";
 import { thumbnailCache } from "./thumbnailCache";
 import { useTranslation } from "../../../../i18n";
 import { useLocalStorage } from "../../../../hooks/useLocalStorage";
@@ -349,6 +350,10 @@ export default function BookGrid({
 
   useEffect(() => {
     thumbnailCache.prefetch(virtualThumbnailPaths);
+  }, [virtualThumbnailPaths]);
+
+  useEffect(() => {
+    if (virtualThumbnailPaths.length > 0) requestAnimationFrame(() => markPerf("lyceum:library-rendered"));
   }, [virtualThumbnailPaths]);
 
   useEffect(() => {

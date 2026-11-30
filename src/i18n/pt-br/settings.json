@@ -260,12 +260,28 @@
     }
   },
   "performance": {
-    "title": "Efeitos visuais",
-    "description": "Em computadores mais fracos, desfoque, sombras pesadas e animações podem deixar a interface lenta ou travar.",
+    "title": "Desempenho",
+    "description": "Ajuste o Lyceum ao seu computador. Em máquinas mais modestas, o modo econômico reduz o trabalho em segundo plano, o uso de memória e os efeitos visuais.",
     "reduceEffects": {
       "title": "Reduzir efeitos",
       "description": "Remove desfoque de fundo (backdrop-blur), sombras grandes e animações de transição. As telas continuam funcionando normalmente.",
       "toggleLabel": "Alternar redução de efeitos"
+    },
+    "mode": {
+      "title": "Modo de desempenho",
+      "options": {
+        "auto": "Automático",
+        "economy": "Econômico",
+        "max": "Máximo"
+      },
+      "hints": {
+        "auto": "Usa o modo econômico só em computadores modestos (até 2 núcleos, 4 GB de memória ou sem aceleração de vídeo).",
+        "economy": "Um processo de fundo por vez, menos livros guardados em memória e sem animações. A leitura e o vocabulário funcionam normalmente.",
+        "max": "Usa todos os recursos disponíveis, mesmo em computadores modestos."
+      },
+      "detected": "Detectado: {{cpus}} núcleos, {{memory}} GB de memória{{gpu}}.",
+      "noGpu": " e sem aceleração de vídeo",
+      "activeEconomy": "Modo econômico ativo."
     }
   },
   "zoom": {

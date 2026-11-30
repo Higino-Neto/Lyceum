@@ -3,10 +3,11 @@ import type { Session } from "electron";
 const SHARED_POLICY = [
   "default-src 'self'",
   "worker-src 'self' blob: lyceum-pdfjs:",
-  "frame-src 'self' blob: pdf-resource: lyceum-pdfjs: lyceum-pdf: thumb:",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: thumb: img-preview: lyceum-pdfjs: https://*.supabase.co https://covers.openlibrary.org https://books.google.com https://*.googleusercontent.com https://www.loc.gov https://tile.loc.gov",
-  "font-src 'self' data: lyceum-pdfjs:",
+  "frame-src 'self' blob: lyceum-epub: pdf-resource: lyceum-pdfjs: lyceum-pdf: thumb:",
+  "style-src 'self' 'unsafe-inline' lyceum-epub:",
+  "img-src 'self' data: blob: lyceum-epub: thumb: img-preview: lyceum-pdfjs: https://*.supabase.co https://covers.openlibrary.org https://books.google.com https://*.googleusercontent.com https://www.loc.gov https://tile.loc.gov",
+  "font-src 'self' data: lyceum-pdfjs: lyceum-epub:",
+  "media-src 'self' blob: lyceum-epub:",
   "object-src 'none'",
   "base-uri 'self'",
 ];
@@ -18,7 +19,7 @@ export function contentSecurityPolicy(isDevelopment: boolean): string {
     ? "script-src 'self' 'unsafe-eval'"
     : "script-src 'self'";
   const developmentConnections = isDevelopment ? " http://localhost:* ws: wss:" : "";
-  const connections = `connect-src 'self' blob: lyceum-pdf: lyceum-pdfjs: ${REMOTE_CONNECTIONS}${developmentConnections}`;
+  const connections = `connect-src 'self' blob: lyceum-pdf: lyceum-epub: lyceum-pdfjs: ${REMOTE_CONNECTIONS}${developmentConnections}`;
   return [SHARED_POLICY[0], scripts, ...SHARED_POLICY.slice(1, 5), connections, ...SHARED_POLICY.slice(5)].join("; ") + ";";
 }
 

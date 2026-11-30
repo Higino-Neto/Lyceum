@@ -4,13 +4,15 @@ import RankingTable from "../components/RankingTable/RankingTable";
 import ReadingHeatMap from "../components/ReadingHeatmap";
 import WeeklyStreak from "../components/WeeklyStreak";
 import ReadingStatsCard from "../components/ReadingStatsCard";
-import ReadingCharts from "../components/ReadingCharts/ReadingCharts";
 import ReadingTable from "../components/ReadingTable/ReadingTable";
 import useReadingStats from "../../../hooks/useReadingStats";
 import { useAppSettings } from "../../../contexts/AppSettingsContext";
 import toast from "react-hot-toast";
 import useGetReadings from "../../../hooks/useGetReadings";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
+
+// recharts (~380 KB) loads after the rest of the dashboard is on screen.
+const ReadingCharts = lazy(() => import("../components/ReadingCharts/ReadingCharts"));
 import {
   panelStagger,
   softFadeUp,
@@ -116,7 +118,9 @@ export default function OverviewTab() {
               transition={panelTransition}
               whileHover={hoverMotion}
             >
-              <ReadingCharts />
+              <Suspense fallback={<div className="min-h-[18rem]" />}>
+                <ReadingCharts />
+              </Suspense>
             </motion.div>
             <motion.div
               className="overflow-y-auto rounded-sm border border-border bg-surface"

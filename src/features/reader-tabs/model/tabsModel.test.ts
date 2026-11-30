@@ -132,6 +132,18 @@ describe("tabsModel", () => {
     expect(state.tabs.filter((tab) => tab.buffer).map((tab) => tab.id).sort()).toEqual(["a", "b"]);
   });
 
+  it("marks evicted EPUB tabs unresolved so they reload when focused again", () => {
+    const buffer = new ArrayBuffer(4);
+    let state = ["a", "b", "c"].reduce(
+      (current, id) => insertTab(current, createTab(book(id, "epub"), { id, buffer })),
+      EMPTY_TABS_STATE,
+    );
+    state = evictBuffers(state, 1);
+    const evicted = state.tabs.filter((tab) => !tab.buffer);
+    expect(evicted.length).toBeGreaterThan(0);
+    expect(evicted.every((tab) => tab.isResolved === false)).toBe(true);
+  });
+
   it("closeOtherTabs and unsplitTab", () => {
     let state = createSplit(stateWith("a", "b", "c"), "a", "b", "right");
     expect(unsplitTab(state, "a").splits).toEqual([]);

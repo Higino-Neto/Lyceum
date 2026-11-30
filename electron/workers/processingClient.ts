@@ -91,8 +91,12 @@ interface WorkerSlot {
   ready: boolean;
   busy: boolean;
   startupTimeout: ReturnType<typeof setTimeout>;
+  idleTimer?: ReturnType<typeof setTimeout>;
   current?: PendingTask;
 }
+
+/** Extra workers (beyond the first) exit after this long without work. */
+const IDLE_WORKER_MS = 45_000;
 
 class ProcessingWorkerPool {
   private slots = new Set<WorkerSlot>();
@@ -102,13 +106,18 @@ class ProcessingWorkerPool {
   private retryAfter = 0;
   private lastFailure: Error | null = null;
 
-  constructor(private readonly size: number, private readonly workerPath: string) {
+  constructor(private size: number, private readonly workerPath: string) {
     if (!fs.existsSync(workerPath)) throw new Error(`Processing worker bundle not found: ${workerPath}`);
     this.spawnWorker();
   }
 
   get available() {
     return !this.disposed;
+  }
+
+  /** Caps how many workers may run at once (economy mode lowers it). */
+  setSize(size: number) {
+    this.size = Math.max(1, size);
   }
 
   run<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPayloads[K], options: RunOptions = {}): Promise<WorkerTaskResults[K]> {
@@ -152,9 +161,26 @@ class ProcessingWorkerPool {
     for (const slot of this.slots) {
       clearTimeout(slot.startupTimeout);
       if (slot.current) this.finishTask(slot.current, error);
+      if (slot.idleTimer) clearTimeout(slot.idleTimer);
       void slot.worker.terminate();
     }
     this.slots.clear();
+  }
+
+  /**
+   * Each worker holds its own copy of pdf.js, sharp and friends (tens of MB):
+   * once a burst of work is over, keep a single one warm and let the rest go.
+   */
+  private scheduleIdleExit(slot: WorkerSlot) {
+    if (slot.idleTimer) clearTimeout(slot.idleTimer);
+    slot.idleTimer = setTimeout(() => {
+      slot.idleTimer = undefined;
+      if (this.disposed || slot.busy || this.queue.length > 0 || this.slots.size <= 1) return;
+      this.slots.delete(slot);
+      clearTimeout(slot.startupTimeout);
+      void slot.worker.terminate().catch(() => undefined);
+    }, IDLE_WORKER_MS);
+    slot.idleTimer.unref?.();
   }
 
   private spawnWorker() {
@@ -194,11 +220,13 @@ class ProcessingWorkerPool {
     if (message.success) this.finishTask(task, undefined, message.value);
     else if ("error" in message) this.finishTask(task, new WorkerTaskError(message.error, task.request.kind, message.stack));
     this.pump();
+    if (!slot.busy) this.scheduleIdleExit(slot);
   }
 
   private handleWorkerFailure(slot: WorkerSlot, error: Error) {
     if (!this.slots.delete(slot)) return;
     clearTimeout(slot.startupTimeout);
+    if (slot.idleTimer) clearTimeout(slot.idleTimer);
     if (slot.current) this.finishTask(slot.current, error);
     void slot.worker.terminate().catch(() => undefined);
     this.lastFailure = error;
@@ -237,6 +265,10 @@ class ProcessingWorkerPool {
     for (const slot of this.slots) {
       if (!slot.ready || slot.busy || this.queue.length === 0) continue;
       const task = this.queue.shift()!;
+      if (slot.idleTimer) {
+        clearTimeout(slot.idleTimer);
+        slot.idleTimer = undefined;
+      }
       slot.busy = true;
       slot.current = task;
       task.slot = slot;
@@ -252,15 +284,32 @@ class ProcessingWorkerPool {
 }
 
 let pool: ProcessingWorkerPool | null = null;
+let economyMode = false;
+
+/**
+ * Workers to run at most: one per spare core (up to 4), at most 2 on
+ * machines with 8 GB of RAM or less, and a single one in economy mode.
+ */
+function workerPoolSize() {
+  if (economyMode) return 1;
+  const cpuCount = os.availableParallelism?.() || os.cpus().length || 2;
+  const byCpu = Math.max(1, Math.min(4, cpuCount - 1));
+  const totalGb = os.totalmem() / 1024 ** 3;
+  return totalGb <= 8 ? Math.min(2, byCpu) : byCpu;
+}
+
+/** Economy mode (performance setting): background processing uses one worker. */
+export function setProcessingEconomyMode(enabled: boolean) {
+  economyMode = enabled;
+  pool?.setSize(workerPoolSize());
+}
 
 function getPool() {
   if (pool?.available) return pool;
   const workerPath = resolveProcessingWorkerPath();
   if (!fs.existsSync(workerPath)) return null;
-  const cpuCount = os.availableParallelism?.() || os.cpus().length || 2;
-  const size = Math.max(1, Math.min(4, cpuCount - 1));
   try {
-    pool = new ProcessingWorkerPool(size, workerPath);
+    pool = new ProcessingWorkerPool(workerPoolSize(), workerPath);
     return pool;
   } catch (error) {
     console.error("[processingClient] Could not start processing workers:", error);
@@ -323,19 +372,27 @@ export async function readAndHash(filePath: string): Promise<HashFileResult & { 
   }
 }
 
-export interface OpenFileInput { filePath: string; thumbnailsDir: string; fileType: BookFileType; force?: boolean }
+export interface OpenFileInput {
+  filePath: string;
+  thumbnailsDir: string;
+  fileType: BookFileType;
+  force?: boolean;
+  /** Also return the file's bytes (default true). */
+  includeBuffer?: boolean;
+}
 
-export async function openAndProcess(input: OpenFileInput): Promise<InspectBookResult & { buffer: ArrayBuffer }> {
+export async function openAndProcess(input: OpenFileInput): Promise<InspectBookResult & { buffer?: ArrayBuffer }> {
+  const { includeBuffer = true, ...task } = input;
   try {
     return await runProcessingTask("inspect-book", {
-      ...input,
-      includeBuffer: true,
+      ...task,
+      includeBuffer,
       includeMetadata: true,
       includeThumbnail: true,
-    }) as InspectBookResult & { buffer: ArrayBuffer };
+    }) as InspectBookResult & { buffer?: ArrayBuffer };
   } catch (error) {
     console.warn("[processingClient] inspection worker failed; using main-thread fallback:", error);
-    const base = await readAndHash(input.filePath);
+    const base = includeBuffer ? await readAndHash(input.filePath) : await hashFile(input.filePath);
     const [metadata, numPages, thumbnailPath] = await Promise.all([
       extractBookMetadata(input.filePath, input.fileType),
       input.fileType === "pdf" ? getPdfPageCount(input.filePath) : input.fileType === "epub" ? getEpubChapterCount(input.filePath) : input.fileType === "cbz" ? getCbzPageCount(input.filePath) : undefined,

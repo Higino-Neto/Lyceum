@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { getCachedPdfBuffer } from "./services/pdfCache";
 import { getPdfSource, registerPdfSource } from "./services/pdfSourceRegistry";
+import { EPUB_STREAM_SCHEME, handleEpubStreamRequest, registerEpubSource, setEpubSourceResolver } from "./services/epubStreamSource";
 import { parseByteRange } from "./services/pdfByteRange";
 import path from "node:path";
 import os from "node:os";
@@ -50,7 +51,7 @@ import {
 } from "./services/document-processing";
 import { deleteBook, openReadableFile as openReadableDocument } from "./services/document-service";
 import { isReaderSupportedPath, ReaderOpenError } from "./services/reader-format-service";
-import { WATCHER_IGNORED_PATTERNS } from "./services/watcher-ignores";
+import { watchIgnoreFor } from "./services/watcher-ignores";
 import { registerLinuxRecommendedApp } from "./services/linux-file-associations";
 import { openPathDetached } from "./services/open-path";
 import {
@@ -112,6 +113,7 @@ import { createSqliteLanguageLearningRepository } from "./infrastructure/sqlite-
 import { createLanguageLearningService, translateWithMyMemory } from "./services/language-learning-service";
 import { createLearningBackupService, isLearningBackup, type LearningBackupService } from "./services/language-learning-backup";
 import { registerPlatformHandlers } from "./handlers/platform.handler";
+import { registerPerformanceHandlers } from "./handlers/performance.handler";
 import { installProcessErrorLogging, registerDiagnosticsHandlers } from "./handlers/diagnostics.handler";
 import { createAppLogger } from "./services/app-logger";
 import { filePathString, nonEmptyString, safePathSegment } from "./ipc/validation";
@@ -120,6 +122,7 @@ import { registerWebHandlers } from "./handlers/web.handler";
 import { registerFileDialogHandlers } from "./handlers/file-dialogs.handler";
 import { registerGoogleDriveHandlers } from "./handlers/google-drive.handler";
 import { GoogleDriveService } from "./services/google-drive";
+import { NewerSchemaError } from "./database-migrations";
 
 const {
   app,
@@ -130,6 +133,9 @@ const {
   protocol,
 } = electron;
 const require = createRequire(import.meta.url);
+// Everything imported above has been evaluated by now: this is the cost of
+// loading the main bundle before Electron can even start the app.
+logPerf("main-evaluated");
 
 // Chromium only picks the system keyring on GNOME/KDE. On other Linux sessions
 // (Hyprland, Sway, i3...) it falls back to "basic_text" and safeStorage reports
@@ -193,6 +199,12 @@ if (VITE_DEV_SERVER_URL) {
     path.join(os.tmpdir(), `lyceum-electron-dev-cache-${process.pid}`),
   );
   app.commandLine.appendSwitch("disable-gpu-shader-disk-cache");
+  // Dev-only: lets automation (Playwright connectOverCDP) drive the real app.
+  // Usage: LYCEUM_REMOTE_DEBUGGING_PORT=9222 npm run dev
+  const remoteDebuggingPort = process.env.LYCEUM_REMOTE_DEBUGGING_PORT;
+  if (remoteDebuggingPort && /^\d+$/.test(remoteDebuggingPort)) {
+    app.commandLine.appendSwitch("remote-debugging-port", remoteDebuggingPort);
+  }
 }
 
 if (isPackagedSmokeTest) {
@@ -247,6 +259,11 @@ function logStartupEnvironment() {
     insideAsar: __dirname.includes("app.asar"),
     worker,
   });
+}
+
+/** Main-process milestone (ms since process start), parsed by scripts/perf/bench.mjs. */
+function logPerf(name: string) {
+  console.info(`[Perf] ${name} ${Math.round(performance.now())}`);
 }
 
 function runStartupStage<T>(name: string, task: () => T): T {
@@ -417,9 +434,10 @@ function getUniqueFilePath(targetDir: string, fileName: string): string {
   return uniquePath;
 }
 
-async function openReadableFile(filePath: string) {
-  const document = await openReadableDocument(filePath);
+async function openReadableFile(filePath: string, options?: { readBuffer?: boolean }) {
+  const document = await openReadableDocument(filePath, options);
   if (document?.fileType === "pdf") registerPdfSource(document.fileHash, document.readerPath);
+  if (document?.fileType === "epub") registerEpubSource(document.fileHash, document.readerPath);
   return document;
 }
 
@@ -2157,7 +2175,7 @@ function setupFileWatcher() {
     ignoreInitial: true,
     depth: 99,
     ignorePermissionErrors: true,
-    ignored: WATCHER_IGNORED_PATTERNS,
+    ignored: watchIgnoreFor(watchedPaths),
     awaitWriteFinish: {
       stabilityThreshold: 1000,
       pollInterval: 100,
@@ -2730,6 +2748,7 @@ function createAppWindow(
   // If the event never fires (for example a load failure), the window stays
   // hidden so the error can be diagnosed without a blank frame.
   appWindow.once("ready-to-show", () => {
+    logPerf("window-shown");
     appWindow.show();
   });
 
@@ -4264,21 +4283,13 @@ if (!gotTheLock) {
     }
 
     const filePath = findLaunchFileArg(commandLine.slice(1));
-    
     console.log("[Main] File path found from commandLine:", filePath);
-    
-    if (filePath && fs.existsSync(filePath)) {
-      const document = await openReadableFile(filePath);
-      if (document) {
-        win?.webContents.send("file-opened", document.fileType === "pdf"
-          ? { ...document, fileBuffer: undefined }
-          : document);
-        console.log("[Main] Sent file-opened event to renderer");
-      } else {
-        console.log("[Main] Failed to open document:", filePath);
-      }
-    } else {
-      console.log("[Main] File does not exist or path is invalid:", filePath);
+    if (!filePath) return;
+
+    const document = await openLaunchFile(filePath);
+    if (document) {
+      sendOpenedDocument(document);
+      console.log("[Main] Sent file-opened event to renderer");
     }
   });
 }
@@ -4310,39 +4321,36 @@ function findLaunchFileArg(args: string[]): string | undefined {
   return undefined;
 }
 
-async function handleFileArg(filePath: string) {
-  console.log("[Main] handleFileArg called with:", filePath);
-  
-  if (!win) {
-    console.log("[Main] Window not ready, skipping");
-    return;
-  }
-  
+type OpenedReadableDocument = NonNullable<Awaited<ReturnType<typeof openReadableFile>>>;
+
+/**
+ * Opens a file handed over by the OS (file manager, `lyceum <file>`). The
+ * reader streams PDFs (lyceum-pdf://) and EPUBs (lyceum-epub://), so the
+ * book's bytes are never loaded here or copied to the renderer.
+ */
+async function openLaunchFile(filePath: string): Promise<OpenedReadableDocument | null> {
   if (!fs.existsSync(filePath)) {
-    console.error("[Main] File not found:", filePath);
-    return;
+    console.error("[Main] Launch file not found:", filePath);
+    return null;
   }
-
   if (!isReaderSupportedPath(filePath)) {
-    console.error("[Main] Invalid file type:", filePath);
-    return;
+    console.error("[Main] Invalid launch file type:", filePath);
+    return null;
   }
-
-  console.log("[Main] Opening file:", { filePath });
-
   try {
-    const document = await openReadableFile(filePath);
-    if (document) {
-      win.webContents.send("file-opened", document.fileType === "pdf"
-        ? { ...document, fileBuffer: undefined }
-        : document);
-      return;
-    }
-
-    console.log("[Main] Failed to open document:", filePath);
+    const document = await openReadableFile(filePath, { readBuffer: false });
+    if (!document) console.log("[Main] Failed to open document:", filePath);
+    return document;
   } catch (error) {
-    console.error("[Main] Error opening startup file:", error);
+    console.error("[Main] Error opening launch file:", error);
+    return null;
   }
+}
+
+function sendOpenedDocument(document: OpenedReadableDocument) {
+  win?.webContents.send("file-opened", document.fileType === "pdf"
+    ? { ...document, fileBuffer: undefined }
+    : document);
 }
 
 const startArgs = process.argv.slice(1);
@@ -4355,6 +4363,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "lyceum-pdfjs", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
   { scheme: "lyceum-pdf", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
   { scheme: "pdf-resource", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+  { scheme: EPUB_STREAM_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
 ]);
 
 // File log for errors and warnings (userData/logs/lyceum.log, rotated), so
@@ -4482,7 +4491,41 @@ async function runPackagedSmokeTest() {
   }
 }
 
+const LAUNCH_FILE_SERVICES_DELAY_MS = 5_000;
+const RELEASES_URL = "https://github.com/Higino-Neto/Lyceum/releases/latest";
+
+/**
+ * A startup failure must never leave a windowless process behind: it would
+ * keep the single-instance lock and swallow every later launch (including
+ * "open with Lyceum" from the file manager), so the app looks dead.
+ */
+function handleFatalStartupError(error: unknown) {
+  console.error("[Startup] Fatal startup error", error);
+  const newerDatabase = error instanceof NewerSchemaError;
+  try {
+    const choice = dialog.showMessageBoxSync({
+      type: "error",
+      title: "Lyceum",
+      message: newerDatabase
+        ? "Seus dados foram salvos por uma versão mais nova do Lyceum."
+        : "O Lyceum não conseguiu iniciar.",
+      detail: newerDatabase
+        ? `Esta versão (${app.getVersion()}) não consegue abri-los. Instale a versão mais recente do Lyceum; seus livros e seu vocabulário continuam intactos.`
+        : `${error instanceof Error ? error.message : String(error)}\n\nOs detalhes ficam em ${path.join(app.getPath("userData"), "logs")}.`,
+      buttons: newerDatabase ? ["Baixar a versão mais recente", "Fechar"] : ["Fechar"],
+      defaultId: 0,
+      cancelId: newerDatabase ? 1 : 0,
+    });
+    if (newerDatabase && choice === 0) void electron.shell.openExternal(RELEASES_URL);
+  } catch (dialogError) {
+    console.error("[Startup] Could not show the startup error dialog", dialogError);
+  }
+  // Give openExternal a moment to hand the URL over before exiting.
+  setTimeout(() => app.exit(1), newerDatabase ? 1_000 : 0);
+}
+
 app.whenReady().then(async () => {
+  logPerf("app-ready");
   logStartupEnvironment();
 
   void registerLinuxRecommendedApp();
@@ -4526,6 +4569,9 @@ app.whenReady().then(async () => {
     return handleLyceumPdfRequest(request);
   });
 
+  registerStreamProtocol(EPUB_STREAM_SCHEME, (request) => handleEpubStreamRequest(request));
+  setEpubSourceResolver((fileHash) => getDocumentByHash(fileHash)?.filePath ?? undefined);
+
   registerStreamProtocol("pdf-resource", async (request) => {
     const filePath = request.url.replace(/^pdf-resource:\/\//, "");
     return createLocalFileResponse(decodeURIComponent(filePath), "application/pdf", request);
@@ -4537,6 +4583,7 @@ app.whenReady().then(async () => {
   );
 
   const database = runStartupStage("SQLite initialization", () => initDatabase());
+  logPerf("db-ready");
   runStartupStage("library directory initialization", () => ensureLibraryFolder());
   const categories = getCategoryRepository();
   registerBackupHandlers(ipcMain, categories, {
@@ -4657,6 +4704,7 @@ app.whenReady().then(async () => {
     },
   });
   registerPlatformHandlers(ipcMain);
+  registerPerformanceHandlers(ipcMain);
   registerDiagnosticsHandlers(ipcMain, appLogger);
 
   // Keep native window backgrounds aligned when the OS theme changes while a
@@ -4675,7 +4723,15 @@ app.whenReady().then(async () => {
   if (initialAuthRoute) {
     pendingAuthDeepLinkParams = initialAuthRoute.params;
   }
-  createWindow(initialAuthRoute?.route ?? "/", initialAuthRoute?.params);
+  // A file from the OS file manager starts opening right away, in parallel
+  // with the renderer boot, instead of after the window finishes loading.
+  const launchFile = !initialAuthRoute ? startupFile : undefined;
+  const launchDocument = launchFile ? openLaunchFile(launchFile) : null;
+  // With a book to open, start on the reader: no dashboard to build first.
+  if (launchDocument) createWindow("/reading", { launch: "1" });
+  else createWindow(initialAuthRoute?.route ?? "/", initialAuthRoute?.params);
+  logPerf("window-created");
+  win?.webContents.once("did-finish-load", () => logPerf("renderer-loaded"));
   pendingAuthDeepLink = null;
 
   setUpdateWindow(win);
@@ -4699,14 +4755,24 @@ app.whenReady().then(async () => {
     runBackgroundStartupStage("library scan", () => queueLibraryScan());
   });
 
-  if (win?.webContents.isLoading()) win.webContents.once("did-finish-load", startSecondaryServices);
-  else startSecondaryServices();
+  // Library scan, update check, watchers and category import compete with
+  // the reader for CPU and disk; when the OS asked to open a book, let the
+  // book appear first.
+  const scheduleSecondaryServices = launchDocument
+    ? () => setTimeout(startSecondaryServices, LAUNCH_FILE_SERVICES_DELAY_MS)
+    : startSecondaryServices;
+  if (win?.webContents.isLoading()) win.webContents.once("did-finish-load", scheduleSecondaryServices);
+  else scheduleSecondaryServices();
 
-  if (!initialAuthRoute && startupFile) {
-    console.log("[Main] Startup file detected, waiting for window to load...");
-    win?.webContents.once("did-finish-load", () => {
-      console.log("[Main] Window loaded, now calling handleFileArg...");
-      handleFileArg(startupFile);
-    });
+  if (launchDocument) {
+    console.log("[Main] Startup file detected, opening while the window loads...");
+    const targetWindow = win;
+    const deliver = () => {
+      void launchDocument.then((document) => {
+        if (document && win === targetWindow) sendOpenedDocument(document);
+      });
+    };
+    if (targetWindow?.webContents.isLoading()) targetWindow.webContents.once("did-finish-load", deliver);
+    else deliver();
   }
-});
+}).catch(handleFatalStartupError);

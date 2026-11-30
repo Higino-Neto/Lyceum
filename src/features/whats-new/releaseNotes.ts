@@ -24,6 +24,26 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.19.0",
+    date: "2026-11-30",
+    title: {
+      en: "Faster everywhere, lighter on modest computers",
+      "pt-BR": "Mais rápido em tudo e mais leve em computadores modestos",
+    },
+    items: [
+      { kind: "fixed", text: { en: "Lyceum no longer gets stuck invisible in the background when it cannot start: it explains what happened (for example, data saved by a newer version) instead of ignoring every later attempt to open it.", "pt-BR": "O Lyceum não fica mais preso invisível em segundo plano quando não consegue iniciar: ele explica o que aconteceu (por exemplo, dados salvos por uma versão mais nova) em vez de ignorar todas as tentativas seguintes de abri-lo." } },
+      { kind: "improved", text: { en: "Books opened from the file manager appear much sooner: the book loads while the window opens, and library scanning waits until it is on screen.", "pt-BR": "Livros abertos pelo explorador de arquivos aparecem bem mais rápido: o livro carrega enquanto a janela abre, e a varredura da biblioteca espera ele aparecer." } },
+      { kind: "improved", text: { en: "EPUBs are read straight from disk, chapter by chapter, instead of being loaded whole: large books open up to four times faster and use less than half the memory.", "pt-BR": "EPUBs são lidos direto do disco, capítulo por capítulo, em vez de carregados inteiros: livros grandes abrem até quatro vezes mais rápido e usam menos da metade da memória." } },
+      { kind: "improved", text: { en: "The library no longer re-reads duplicate or damaged files on every launch, which used to keep the processor busy for a long time after opening Lyceum.", "pt-BR": "A biblioteca não relê mais arquivos duplicados ou danificados a cada abertura, o que deixava o processador ocupado por muito tempo depois de abrir o Lyceum." } },
+      { kind: "improved", text: { en: "Reopening a book no longer re-reads the whole file to identify it when it has not changed.", "pt-BR": "Reabrir um livro não relê mais o arquivo inteiro para identificá-lo quando ele não mudou." } },
+      { kind: "fixed", text: { en: "Without internet, Lyceum opens right away with your account and keeps your library and vocabulary available, instead of waiting half a minute and asking you to sign in again.", "pt-BR": "Sem internet, o Lyceum abre na hora com a sua conta e mantém sua biblioteca e seu vocabulário disponíveis, em vez de esperar meio minuto e pedir para entrar de novo." } },
+      { kind: "new", text: { en: "Performance mode in Settings: Automatic switches to Economy on modest computers (fewer background processes, less memory, no animations); you can also choose Economy or Maximum yourself.", "pt-BR": "Modo de desempenho nas Configurações: o Automático passa para o Econômico em computadores modestos (menos processos em segundo plano, menos memória, sem animações); você também pode escolher Econômico ou Máximo." } },
+      { kind: "improved", text: { en: "Reading tabs you leave free their memory and reload when you come back to them; a tab that showed a spinner forever after switching back now reopens correctly.", "pt-BR": "As abas de leitura que você deixa liberam a memória e recarregam quando você volta a elas; uma aba que ficava girando para sempre ao voltar agora reabre corretamente." } },
+      { kind: "improved", text: { en: "The app starts lighter: screens load when first opened, and the installed app is about 100 MB smaller.", "pt-BR": "O app inicia mais leve: as telas carregam quando são abertas pela primeira vez, e o app instalado ficou cerca de 100 MB menor." } },
+      { kind: "fixed", text: { en: "Linux: the deb/rpm packages set up the app's sandbox and command correctly again, so Lyceum opens on distributions that restrict it, and upgrades no longer report a failed transaction.", "pt-BR": "Linux: os pacotes deb/rpm voltam a configurar corretamente a proteção (sandbox) e o comando do app, então o Lyceum abre nas distribuições que a restringem, e as atualizações não acusam mais transação com falha." } },
+    ],
+  },
+  {
     version: "1.18.1",
     date: "2026-11-29",
     title: {

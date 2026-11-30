@@ -3,6 +3,7 @@ import type { KnowledgeState, LinguisticDocument } from "../../../../core/langua
 import type { OccurrenceIndex } from "../../../../core/language-learning";
 import type { LearningReaderSettings } from "../../../../features/language-learning/settings";
 import { applyStateClasses, buildChapterSegments, estimateSegmentHeight, renderBlocksHtml, type ChapterSegment } from "./renderChapter";
+import { markPerf } from "../../../../lib/perfMarks";
 
 export interface ScrollTarget {
   ordinal?: number;
@@ -153,6 +154,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
     element.innerHTML = renderBlocksHtml(chapter.blocks.slice(segment.blockStart, segment.blockEnd), segment.firstOrdinal, formStatesRef.current);
     element.style.height = "";
     runtime.mounted.add(segmentIndex);
+    markPerf("lyceum:learning-rendered");
     return true;
   }, [chapter]);
 

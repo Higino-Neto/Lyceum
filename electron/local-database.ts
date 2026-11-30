@@ -86,8 +86,8 @@ function normalizeStoredPath(filePath: string | null | undefined): string | null
 
 function hydrateDocumentFileMetadata(): void {
   try {
-    const docs = db.prepare<[], Pick<DocumentRecord, "id" | "filePath" | "fileName" | "folderPath" | "fileMtime">>(
-      `SELECT id, filePath, fileName, folderPath, fileMtime FROM documents WHERE filePath IS NOT NULL`
+    const docs = db.prepare<[], Pick<DocumentRecord, "id" | "filePath" | "fileName" | "folderPath" | "fileMtime" | "importedAt" | "updatedAt">>(
+      `SELECT id, filePath, fileName, folderPath, fileMtime, importedAt, updatedAt FROM documents WHERE filePath IS NOT NULL`
     ).all();
 
     const update = db.prepare(
@@ -105,6 +105,16 @@ function hydrateDocumentFileMetadata(): void {
         const nextFileName = doc.fileName || getFileName(doc.filePath);
         const nextFolderPath = getFolderPath(doc.filePath);
         const nextMtime = doc.fileMtime ?? getFileMtime(doc.filePath);
+        // Rewriting every row on every launch costs WAL writes for nothing.
+        if (
+          doc.fileName === nextFileName &&
+          doc.folderPath === nextFolderPath &&
+          (nextMtime === null || nextMtime === undefined || doc.fileMtime === nextMtime) &&
+          doc.importedAt &&
+          doc.updatedAt
+        ) {
+          continue;
+        }
 
         update.run(nextFileName, nextFolderPath, nextMtime, doc.id);
       }
@@ -178,14 +188,13 @@ export function initDatabase() {
   `);
   updateStmt.run();
 
+  // Only touch rows whose type is actually wrong (this used to rewrite the
+  // whole table on every launch).
   db.exec(`
-    UPDATE documents
-    SET fileType = CASE
-      WHEN LOWER(filePath) LIKE '%.epub' THEN 'epub'
-      WHEN LOWER(filePath) LIKE '%.pdf' THEN 'pdf'
-      ELSE fileType
-    END
-    WHERE filePath IS NOT NULL
+    UPDATE documents SET fileType = 'epub'
+    WHERE LOWER(filePath) LIKE '%.epub' AND fileType IS NOT 'epub';
+    UPDATE documents SET fileType = 'pdf'
+    WHERE LOWER(filePath) LIKE '%.pdf' AND fileType IS NOT 'pdf';
   `);
 
   db.exec(`DELETE FROM documents WHERE fileType = 'pdf' AND LOWER(filePath) LIKE '%.docx'`);
@@ -196,7 +205,7 @@ export function initDatabase() {
   hydrateDocumentFileMetadata();
 
   documentSearchIndex = createSqliteDocumentSearchIndex(db);
-  documentSearchIndex.rebuild();
+  documentSearchIndex.rebuildIfStale();
   documentMetadata = createSqliteDocumentMetadataRepository(db, documentSearchIndex);
   documentFiles = createSqliteDocumentFileRepository(db, documentSearchIndex);
   readerProgress = createSqliteReaderProgressRepository(db);
@@ -526,6 +535,31 @@ export function mergeDocuments(fileHashes: string[], bookId: string): {
 
 export function getDocumentByTitle(title: string): DocumentRecord | undefined {
   return documentQueries.byTitle(title);
+}
+
+export type ScanOutcome = "indexed" | "failed";
+
+export interface ScanCacheEntry {
+  filePath: string;
+  fileMtime: number;
+  fileSize: number;
+  fileHash: string | null;
+  outcome: ScanOutcome;
+}
+
+export function getScanCacheEntry(filePath: string): ScanCacheEntry | undefined {
+  return db
+    .prepare("SELECT filePath, fileMtime, fileSize, fileHash, outcome FROM library_scan_cache WHERE filePath = ?")
+    .get(filePath) as ScanCacheEntry | undefined;
+}
+
+export function recordScanResult(entry: ScanCacheEntry) {
+  db.prepare(
+    `INSERT INTO library_scan_cache (filePath, fileMtime, fileSize, fileHash, outcome, updatedAt)
+     VALUES (@filePath, @fileMtime, @fileSize, @fileHash, @outcome, CURRENT_TIMESTAMP)
+     ON CONFLICT(filePath) DO UPDATE SET fileMtime = excluded.fileMtime, fileSize = excluded.fileSize,
+       fileHash = excluded.fileHash, outcome = excluded.outcome, updatedAt = excluded.updatedAt`,
+  ).run(entry);
 }
 
 export function getDocumentByPath(filePath: string): DocumentRecord | undefined {

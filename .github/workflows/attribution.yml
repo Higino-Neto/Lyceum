@@ -1,0 +1,29 @@
+name: Attribution
+
+# Commits are authored by the maintainer only: reject any AI co-author or
+# attribution line (Claude / Anthropic) so it never reaches the contributor list.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  no-ai-attribution:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            scripts/check-no-ai-attribution.sh "$HEAD"
+          else
+            scripts/check-no-ai-attribution.sh "$BASE..$HEAD"
+          fi

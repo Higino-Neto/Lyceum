@@ -124,6 +124,9 @@ const api = {
     return () => { ipcRenderer.removeListener("reading-shortcut", listener); };
   },
 
+  getHardwareProfile: (): Promise<{ cpus: number; memoryGb: number; gpuAccelerated: boolean }> =>
+    ipcRenderer.invoke("performance:hardware"),
+  setEconomyMode: (enabled: boolean) => ipcRenderer.invoke("performance:set-economy", enabled),
   zoomIn: () => ipcRenderer.invoke("zoom:in"),
   zoomOut: () => ipcRenderer.invoke("zoom:out"),
   zoomReset: () => ipcRenderer.invoke("zoom:reset"),

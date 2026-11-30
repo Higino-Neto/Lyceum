@@ -6,6 +6,8 @@ export interface DocumentSearchIndex {
   refreshById(documentId: number): void;
   refreshByHash(fileHash: string): void;
   rebuild(): void;
+  /** Rebuilds only when the index no longer mirrors the documents table. */
+  rebuildIfStale(): void;
 }
 
 /** Keeps FTS writes together and independent of the local-database facade. */
@@ -48,6 +50,22 @@ export function createSqliteDocumentSearchIndex(db: Database.Database): Document
         "SELECT id FROM documents WHERE fileHash = ?",
       ).get(fileHash);
       if (document) refreshById(document.id);
+    },
+    rebuildIfStale() {
+      try {
+        const indexed = db.prepare<[], { count: number; maxId: number | null }>(
+          "SELECT COUNT(*) AS count, MAX(documentId) AS maxId FROM documents_fts",
+        ).get();
+        const documents = db.prepare<[], { count: number; maxId: number | null }>(
+          "SELECT COUNT(*) AS count, MAX(id) AS maxId FROM documents",
+        ).get();
+        // Writes keep the index in sync incrementally; a full rebuild is only
+        // needed after a crash, a schema change or an external edit.
+        if (indexed && documents && indexed.count === documents.count && indexed.maxId === documents.maxId) return;
+      } catch {
+        // Fall through to a full rebuild.
+      }
+      this.rebuild();
     },
     rebuild() {
       try {

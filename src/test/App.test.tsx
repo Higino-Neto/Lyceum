@@ -210,7 +210,8 @@ describe('App', () => {
     renderWithProviders(<App />);
     await flushBootstrap();
     fireEvent.click(screen.getByRole('button', { name: 'Conta' }));
-    expect(screen.getByRole('heading', { name: 'Conta', level: 1 })).toBeInTheDocument();
+    // The settings dialog is code-split: it loads on first open.
+    expect(await screen.findByRole('heading', { name: 'Conta', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Geral' }));
     expect(screen.getByRole('heading', { name: 'Geral', level: 1 })).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { PERFORMANCE_MODES } from "../../lib/performanceProfile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -1551,7 +1552,7 @@ function ZoomSettingsSection() {
 }
 
 function MotionSettingsSection() {
-  const { settings, setReducedEffects } = useAppSettings();
+  const { settings, setReducedEffects, setPerformanceMode, economyMode, hardware } = useAppSettings();
   const { t } = useTranslation();
 
   return (
@@ -1559,6 +1560,40 @@ function MotionSettingsSection() {
         title={t("settings:performance.title")}
         description={t("settings:performance.description")}
       >
+        <div className="mb-5 space-y-2">
+          <p className="text-sm font-medium text-foreground">{t("settings:performance.mode.title")}</p>
+          <div role="radiogroup" aria-label={t("settings:performance.mode.title")} className="inline-flex rounded border border-border-strong bg-surface p-0.5">
+            {PERFORMANCE_MODES.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={settings.performanceMode === mode}
+                onClick={() => setPerformanceMode(mode)}
+                className={`h-7 rounded-sm px-3 text-sm transition-colors ${
+                  settings.performanceMode === mode
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {t(`settings:performance.mode.options.${mode}`)}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs leading-5 text-foreground-subtle">
+            {t(`settings:performance.mode.hints.${settings.performanceMode}`)}
+          </p>
+          {hardware && (
+            <p className="text-xs leading-5 text-foreground-subtle">
+              {t("settings:performance.mode.detected", {
+                cpus: hardware.cpus,
+                memory: hardware.memoryGb,
+                gpu: hardware.gpuAccelerated ? "" : t("settings:performance.mode.noGpu"),
+              })}
+              {economyMode && settings.performanceMode === "auto" ? ` ${t("settings:performance.mode.activeEconomy")}` : ""}
+            </p>
+          )}
+        </div>
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-foreground">

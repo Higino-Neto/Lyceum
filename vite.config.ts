@@ -112,7 +112,10 @@ export default defineConfig({
           },
           build: {
             target: electronTarget,
-            emptyOutDir: true,
+            // Never empty: in dev every main rebuild would wipe preload.cjs
+            // (built separately), leaving window.api undefined. `prebuild`
+            // (scripts/clean-build.mjs) already cleans dist-electron.
+            emptyOutDir: false,
             sourcemap: false,
             rollupOptions: {
               external: [

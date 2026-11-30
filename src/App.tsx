@@ -1,23 +1,13 @@
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import "./index.css";
-import Dashboard from "./pages/DashboardPage/DashboardPage";
 import Sidebar from "./components/Sidebar";
-import SignIn from "./pages/SignInPage";
-import SignUp from "./pages/SignUpPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import ReadingPage from "./pages/ReadingPage/ReadingPage";
-import Library from "./pages/Library/Library";
-import { ConversionDialog } from "./pages/Conversion/ConversionPage";
-import PdfBuilderPage from "./pages/PdfBuilder/PdfBuilderPage";
 import type { ConversionQueueItem } from "./contexts/ConversionQueueContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
-import SettingsDialog from "./components/settings/SettingsDialog";
 import type { SettingsTabId } from "./components/settings/SettingsDialog";
 import toast from "react-hot-toast";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
 import { useAppSettings } from "./contexts/AppSettingsContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ConversionQueueProvider } from "./contexts/ConversionQueueContext";
@@ -36,7 +26,48 @@ import { useDesktopDeviceSync } from "./features/device-sync/useDesktopDeviceSyn
 import { useNavigationBootstrap } from "./features/navigation/useNavigationBootstrap";
 import { useTranslation } from "./i18n";
 import AppToaster from "./components/AppToaster";
-import ReaderWindowPage from "./pages/ReadingPage/ReaderWindowPage";
+import { navigateToReader } from "./features/reader-tabs/readerLaunch";
+import { isEconomyMode } from "./lib/performanceProfile";
+
+// Pages and rarely opened dialogs load on demand: the startup bundle only has
+// to parse the shell and the page actually shown (on slow machines parsing
+// the whole app up front cost seconds before the first paint).
+const loadReadingPage = () => import("./pages/ReadingPage/ReadingPage");
+const loadLibrary = () => import("./pages/Library/Library");
+const loadDashboard = () => import("./pages/DashboardPage/DashboardPage");
+const Dashboard = lazy(loadDashboard);
+const ReadingPage = lazy(loadReadingPage);
+const Library = lazy(loadLibrary);
+const PdfBuilderPage = lazy(() => import("./pages/PdfBuilder/PdfBuilderPage"));
+const SignIn = lazy(() => import("./pages/SignInPage"));
+const SignUp = lazy(() => import("./pages/SignUpPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const ReaderWindowPage = lazy(() => import("./pages/ReadingPage/ReaderWindowPage"));
+const SettingsDialog = lazy(() => import("./components/settings/SettingsDialog"));
+const ConversionDialog = lazy(() =>
+  import("./pages/Conversion/ConversionPage").then((module) => ({ default: module.ConversionDialog })),
+);
+
+/**
+ * Warms page chunks once the first screen is up: the reader first (the heart
+ * of the app, often opened right away), then the library and dashboard.
+ */
+function prefetchMainPages() {
+  // Economy mode: no speculative work; pages load when opened.
+  if (isEconomyMode()) return;
+  const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+  const whenIdle = (run: () => void, timeout: number) => (idle ? idle(run, { timeout }) : window.setTimeout(run, 0));
+  window.setTimeout(() => whenIdle(() => {
+    void loadReadingPage().catch(() => undefined);
+    window.setTimeout(() => whenIdle(() => {
+      void loadLibrary().catch(() => undefined);
+      void loadDashboard().catch(() => undefined);
+    }, 5000), 2000);
+  }, 1500), 300);
+}
+
+const RouteFallback = () => <div className="h-full w-full bg-background" />;
 import { useReaderImmersive } from "./features/reader-tabs/readerChrome";
 
 // import React from "react";
@@ -71,6 +102,14 @@ function AppShell() {
   const [panelsVisible, setPanelsVisible] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [conversionOpen, setConversionOpen] = useState(false);
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  const [conversionMounted, setConversionMounted] = useState(false);
+  if (settingsOpen && !settingsMounted) setSettingsMounted(true);
+  if (conversionOpen && !conversionMounted) setConversionMounted(true);
+
+  useEffect(() => {
+    prefetchMainPages();
+  }, []);
   const [settingsInitialTab, setSettingsInitialTab] = useState<
     SettingsTabId | undefined
   >();
@@ -230,16 +269,13 @@ function AppShell() {
 
     const unsubscribe = window.api.onFileOpened((data) => {
       if (data && data.fileHash) {
-        navigate("/reading", {
-          state: {
-            fileHash: data.fileHash,
-            fileBuffer: data.fileBuffer,
-            fileName: data.title,
-            filePath: data.filePath,
-            fileType: data.fileType,
-            source: "local",
-            navigationId: crypto.randomUUID(),
-          },
+        navigateToReader(navigate, {
+          fileHash: data.fileHash,
+          fileBuffer: data.fileBuffer,
+          fileName: data.title,
+          filePath: data.filePath,
+          fileType: data.fileType,
+          source: "local",
         });
       }
     });
@@ -301,11 +337,8 @@ function AppShell() {
   const handleOpenConverted = useCallback(
     async (item: ConversionQueueItem) => {
       if (!item.outputHash || !item.outputPath) return;
-      const result = await window.api.openDocumentByHash(
-        item.outputHash,
-        item.outputPath,
-        item.targetFormat === "pdf",
-      );
+      // The reader streams the converted file; no need to copy its bytes.
+      const result = await window.api.openDocumentByHash(item.outputHash, item.outputPath, true);
       if (!result) {
         toast.error(t("conversion:queue.errors.openConvertedFailed"));
         return;
@@ -317,16 +350,13 @@ function AppShell() {
         return;
       }
       setConversionOpen(false);
-      navigate("/reading", {
-        state: {
-          fileBuffer: result.fileBuffer,
-          fileHash: result.fileHash,
-          fileName: result.fileName,
-          filePath: result.foundAt || result.filePath || item.outputPath,
-          fileType: result.fileType ?? (item.targetFormat === "pdf" ? "pdf" : "epub"),
-          source: "library",
-          navigationId: crypto.randomUUID(),
-        },
+      navigateToReader(navigate, {
+        fileBuffer: result.fileBuffer,
+        fileHash: result.fileHash,
+        fileName: result.fileName,
+        filePath: result.foundAt || result.filePath || item.outputPath,
+        fileType: result.fileType ?? (item.targetFormat === "pdf" ? "pdf" : "epub"),
+        source: "library",
       });
     },
     [navigate, t],
@@ -493,6 +523,7 @@ function AppShell() {
               onMouseEnter={() => settings.autoHideEnabled && hidePanels(250)}
             >
               <ErrorBoundary variant="page" resetKey={location.pathname}>
+                <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route
                     path="/"
@@ -559,21 +590,31 @@ function AppShell() {
                   />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                 </Routes>
+                </Suspense>
               </ErrorBoundary>
             </main>
             {/* {showAppNavigation && ( */}
               {/* <> */}
-                <ConversionDialog
-                  isOpen={conversionOpen}
-                  onClose={() => setConversionOpen(false)}
-                  onOpenConverted={handleOpenConverted}
-                />
-                <SettingsDialog
-                  isOpen={settingsOpen}
-                  onClose={() => setSettingsOpen(false)}
-                  initialTab={settingsInitialTab}
-                  initialFriendId={settingsFriendId}
-                />
+                {/* Mounted on first open, then kept for their close animation. */}
+                {conversionMounted && (
+                  <Suspense fallback={null}>
+                    <ConversionDialog
+                      isOpen={conversionOpen}
+                      onClose={() => setConversionOpen(false)}
+                      onOpenConverted={handleOpenConverted}
+                    />
+                  </Suspense>
+                )}
+                {settingsMounted && (
+                  <Suspense fallback={null}>
+                    <SettingsDialog
+                      isOpen={settingsOpen}
+                      onClose={() => setSettingsOpen(false)}
+                      initialTab={settingsInitialTab}
+                      initialFriendId={settingsFriendId}
+                    />
+                  </Suspense>
+                )}
                 <WhatsNewDialog />
                 <CommandPalette
                   onOpenSettings={(tab) => openSettings(tab)}
@@ -604,7 +645,9 @@ function App() {
     return (
       <AuthProvider>
         <AppToaster />
-        <ReaderWindowPage />
+        <Suspense fallback={<RouteFallback />}>
+          <ReaderWindowPage />
+        </Suspense>
       </AuthProvider>
     );
   }

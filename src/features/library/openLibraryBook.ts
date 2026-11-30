@@ -3,6 +3,7 @@ import type { NavigateFunction } from "react-router-dom";
 import { translate } from "../../i18n";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 import { needsReaderConversion, readerErrorKey, readerFormatLabel } from "./model/readerFormats";
+import { navigateToReader } from "../reader-tabs/readerLaunch";
 
 export const SELECT_LIBRARY_FOLDER_EVENT = "lyceum:select-library-folder";
 
@@ -54,7 +55,7 @@ export async function resolveLibraryBook(
     : null;
   let result: ReopenResult | null = null;
   try {
-    result = await window.api.reopenPdf(filePath, book.fileHash, filePath.toLowerCase().endsWith(".pdf")) as ReopenResult | null;
+    result = await window.api.reopenPdf(filePath, book.fileHash, true) as ReopenResult | null; // streamed by the reader
   } finally {
     if (preparing) toast.dismiss(preparing);
   }
@@ -81,8 +82,6 @@ export async function resolveLibraryBook(
 export async function openLibraryBook(book: BookWithThumbnail, navigate: NavigateFunction): Promise<boolean> {
   const launch = await resolveLibraryBook(book);
   if (!launch) return false;
-  navigate("/reading", {
-    state: { ...launch, navigationId: crypto.randomUUID() },
-  });
+  navigateToReader(navigate, launch);
   return true;
 }

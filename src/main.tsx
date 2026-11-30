@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppSettingsProvider, useAppSettings } from "./contexts/AppSettingsContext.tsx";
 import "./i18n/index.ts";
 import ErrorBoundary, { installGlobalErrorReporting } from "./components/ErrorBoundary.tsx";
+import { markPerf } from "./lib/perfMarks";
 
 installGlobalErrorReporting();
 
@@ -18,14 +19,21 @@ const Router = isDev ? BrowserRouter : HashRouter;
 const queryClient = new QueryClient();
 
 function Root() {
-  const { settings } = useAppSettings();
+  const { effectiveReducedEffects } = useAppSettings();
   return (
-    <MotionConfig reducedMotion={settings.reducedEffects ? "always" : "never"}>
+    <MotionConfig reducedMotion={effectiveReducedEffects ? "always" : "never"}>
       <Router>
         <App />
       </Router>
     </MotionConfig>
   );
+}
+
+function FirstRenderMark() {
+  React.useEffect(() => {
+    requestAnimationFrame(() => markPerf("lyceum:first-render"));
+  }, []);
+  return null;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -34,6 +42,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <AppSettingsProvider>
           <Root />
+          <FirstRenderMark />
         </AppSettingsProvider>
       </QueryClientProvider>
     </ErrorBoundary>
