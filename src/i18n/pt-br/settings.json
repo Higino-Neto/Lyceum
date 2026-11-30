@@ -161,7 +161,10 @@
       "downloaded": "Atualização pronta para instalar.",
       "notAvailable": "Você está usando a versão mais recente.",
       "error": "Não foi possível verificar atualizações.",
-      "idle": "Nenhuma verificação feita nesta sessão."
+      "idle": "Nenhuma verificação feita nesta sessão.",
+      "authorizing": "Confirme a senha de administrador na janela que abriu para instalar.",
+      "installing": "Instalando a atualização… O Lyceum continua funcionando enquanto isso.",
+      "installed": "Atualização instalada. Reiniciando o Lyceum…"
     },
     "availableVersion": "Versão disponível: {{version}} - publicada em {{date}}",
     "availableVersionNoDate": "Versão disponível: {{version}}",
@@ -177,7 +180,8 @@
     "installedAppOnly": "Atualizações automáticas funcionam apenas no app instalado",
     "checkFailed": "Falha ao buscar atualizações",
     "downloadFailed": "Falha ao baixar atualização",
-    "nothingToInstall": "Nenhuma atualização pronta para instalar"
+    "nothingToInstall": "Nenhuma atualização pronta para instalar",
+    "installing": "Instalando…"
   },
   "account": {
     "personal": {

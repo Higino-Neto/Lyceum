@@ -64,6 +64,9 @@ type DesktopUpdateStatus =
   | "not-available"
   | "downloading"
   | "downloaded"
+  | "authorizing"
+  | "installing"
+  | "installed"
   | "error";
 
 interface DesktopUpdateState {
@@ -256,6 +259,9 @@ const UPDATE_STATUS_LABEL_KEYS: Record<
   "not-available": "settings:updates.status.notAvailable",
   downloading: "settings:updates.status.downloading",
   downloaded: "settings:updates.status.downloaded",
+  authorizing: "settings:updates.status.authorizing",
+  installing: "settings:updates.status.installing",
+  installed: "settings:updates.status.installed",
   error: "settings:updates.status.error",
 };
 
@@ -1124,6 +1130,10 @@ export function UpdatesSettingsPanel() {
   const releaseDate = formatUpdateDate(updateState.updateInfo?.releaseDate, locale);
   const isChecking = updateState.status === "checking" || isRequesting;
   const isDownloading = updateState.status === "downloading";
+  const isInstalling =
+    updateState.status === "authorizing" ||
+    updateState.status === "installing" ||
+    updateState.status === "installed";
   const canDownload = updateState.status === "available" && !isRequesting;
 
   return (
@@ -1202,6 +1212,17 @@ export function UpdatesSettingsPanel() {
                   >
                     <Download size={14} />
                     {t("settings:updates.installNow")}
+                  </button>
+                ) : null}
+                {isInstalling ? (
+                  <button
+                    type="button"
+                    disabled
+                    aria-busy="true"
+                    className="inline-flex h-9 cursor-wait items-center gap-2 rounded bg-primary px-3 text-sm font-medium text-primary-foreground opacity-80"
+                  >
+                    <RefreshCw size={14} className="animate-spin" />
+                    {t("settings:updates.installing")}
                   </button>
                 ) : null}
               </div>

@@ -161,7 +161,10 @@
       "downloaded": "Update ready to install.",
       "notAvailable": "You are using the latest version.",
       "error": "Could not check for updates.",
-      "idle": "No check has been made in this session."
+      "idle": "No check has been made in this session.",
+      "authorizing": "Confirm the administrator password in the window that opened to install.",
+      "installing": "Installing the update… Lyceum keeps working meanwhile.",
+      "installed": "Update installed. Restarting Lyceum…"
     },
     "availableVersion": "Available version: {{version}} - released on {{date}}",
     "availableVersionNoDate": "Available version: {{version}}",
@@ -177,7 +180,8 @@
     "installedAppOnly": "Automatic updates only work in the installed app",
     "checkFailed": "Could not look for updates",
     "downloadFailed": "Could not download the update",
-    "nothingToInstall": "No update ready to install"
+    "nothingToInstall": "No update ready to install",
+    "installing": "Installing…"
   },
   "account": {
     "personal": {

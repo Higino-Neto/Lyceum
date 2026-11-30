@@ -4,6 +4,7 @@ import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { desktopUpdateChannel, resolveDesktopRelease, type GithubRelease } from "./desktop-release-resolver";
+import { detectLinuxPackageKind, installLinuxPackage, LinuxInstallError } from "./linux-package-installer";
 
 const { app } = electron;
 const GITHUB_OWNER = "Higino-Neto";
@@ -55,6 +56,9 @@ export type LyceumUpdateStatus =
   | "not-available"
   | "downloading"
   | "downloaded"
+  | "authorizing"
+  | "installing"
+  | "installed"
   | "error";
 
 export interface LyceumUpdateReleaseInfo {
@@ -86,6 +90,9 @@ export interface LyceumUpdateState {
 }
 
 let updateWindow: ElectronBrowserWindow | null = null;
+/** Path of the downloaded installer (from "update-downloaded"). */
+let downloadedFile: string | null = null;
+let linuxInstallRunning = false;
 let initialized = false;
 let state: LyceumUpdateState = {
   status: updatesEnabled() ? "idle" : "disabled",
@@ -166,6 +173,11 @@ function patchState(patch: Partial<LyceumUpdateState>) {
     state.updateAvailable = true;
   }
 
+  if (nextStatus === "authorizing" || nextStatus === "installing" || nextStatus === "installed") {
+    state.canInstall = false;
+    state.canCheck = false;
+  }
+
   if (nextStatus === "not-available" || nextStatus === "disabled") {
     state.canInstall = false;
     state.updateAvailable = false;
@@ -228,6 +240,7 @@ export function initializeUpdateService() {
   });
 
   autoUpdater.on("update-downloaded", (info) => {
+    downloadedFile = info.downloadedFile || null;
     patchState({
       status: "downloaded",
       updateInfo: toReleaseInfo(info),
@@ -308,11 +321,57 @@ export function installDownloadedUpdate() {
     };
   }
 
+  // deb/rpm: install without blocking the app (see linux-package-installer).
+  const linuxKind = detectLinuxPackageKind(process.resourcesPath);
+  const expectedVersion = state.updateInfo?.version;
+  const installer = downloadedFile ?? (autoUpdater as unknown as { installerPath?: string | null }).installerPath ?? null;
+  if (linuxKind && installer && expectedVersion) {
+    if (!linuxInstallRunning) void installLinuxUpdate(linuxKind, installer, expectedVersion);
+    return { success: true, state };
+  }
+
   setImmediate(() => {
     autoUpdater.quitAndInstall(false, true);
   });
 
   return { success: true, state };
+}
+
+async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: string) {
+  linuxInstallRunning = true;
+  patchState({ status: "authorizing", error: undefined });
+  try {
+    await installLinuxPackage({
+      kind,
+      file,
+      expectedVersion: version,
+      onAuthorizing: () => {
+        // pkexec returns only after the password and the package manager, so
+        // "installing" is shown right away; the prompt sits on top of it.
+        setTimeout(() => {
+          if (state.status === "authorizing") patchState({ status: "installing" });
+        }, 1500);
+      },
+    });
+    patchState({ status: "installed", error: undefined });
+    // Already installed: the quit handler must not run the installer again.
+    autoUpdater.autoInstallOnAppQuit = false;
+    setTimeout(() => {
+      app.relaunch();
+      app.quit();
+    }, 1200);
+  } catch (error) {
+    const message = error instanceof LinuxInstallError
+      ? error.manualCommand && error.code !== "cancelled"
+        ? `${error.message} Para instalar manualmente: ${error.manualCommand}`
+        : error.message
+      : error instanceof Error ? error.message : String(error);
+    console.warn("[Updates] Linux package install failed:", error);
+    // Back to "downloaded" so the button can be used again.
+    patchState({ status: "downloaded", error: message });
+  } finally {
+    linuxInstallRunning = false;
+  }
 }
 
 export function registerUpdateHandlers(ipcMain: IpcMain) {

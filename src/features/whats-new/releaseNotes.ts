@@ -24,6 +24,18 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.19.1",
+    date: "2026-11-30",
+    title: {
+      en: "Updates install from the app on Linux",
+      "pt-BR": "Atualizações instalam pelo app no Linux",
+    },
+    items: [
+      { kind: "fixed", text: { en: "Linux (deb/rpm): \"Install now\" no longer freezes Lyceum or ends with \"pkexec exited with code 1\". The app keeps working while it asks for the administrator password and installs, shows each step, and restarts in the new version by itself.", "pt-BR": "Linux (deb/rpm): \"Instalar agora\" não trava mais o Lyceum nem termina com \"pkexec exited with code 1\". O app continua funcionando enquanto pede a senha de administrador e instala, mostra cada etapa e reinicia sozinho na versão nova." } },
+      { kind: "fixed", text: { en: "If you cancel the password prompt, the update stays ready to install, and Lyceum shows the command to install it manually when the system cannot ask for the password.", "pt-BR": "Se você cancelar a janela de senha, a atualização continua pronta para instalar, e o Lyceum mostra o comando para instalar manualmente quando o sistema não consegue pedir a senha." } },
+    ],
+  },
+  {
     version: "1.19.0",
     date: "2026-11-30",
     title: {
