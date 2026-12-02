@@ -32,6 +32,22 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.20.0",
+    date: "2026-12-02",
+    title: {
+      en: "Lyceum in Spanish, French and German",
+      "pt-BR": "Lyceum em espanhol, francês e alemão",
+      es: "Lyceum en español, francés y alemán",
+      fr: "Lyceum en espagnol, français et allemand",
+      de: "Lyceum auf Spanisch, Französisch und Deutsch",
+    },
+    items: [
+      { kind: "new", text: { en: "The whole interface is now available in Spanish, French and German. Lyceum follows your system language, and you can change it anytime in Settings.", "pt-BR": "A interface inteira agora está disponível em espanhol, francês e alemão. O Lyceum segue o idioma do seu sistema, e você pode trocá-lo quando quiser nas Configurações.", es: "Toda la interfaz ahora está disponible en español, francés y alemán. Lyceum sigue el idioma de tu sistema y puedes cambiarlo cuando quieras en Configuración.", fr: "Toute l'interface est désormais disponible en espagnol, français et allemand. Lyceum suit la langue de votre système, et vous pouvez la changer à tout moment dans les Paramètres.", de: "Die gesamte Oberfläche gibt es jetzt auf Spanisch, Französisch und Deutsch. Lyceum folgt deiner Systemsprache, und du kannst sie jederzeit in den Einstellungen ändern." } },
+      { kind: "improved", text: { en: "If your system uses a language Lyceum does not have yet, it opens in English instead of Portuguese.", "pt-BR": "Se o seu sistema usa um idioma que o Lyceum ainda não tem, ele abre em inglês em vez de português.", es: "Si tu sistema usa un idioma que Lyceum todavía no tiene, se abre en inglés en lugar de portugués.", fr: "Si votre système utilise une langue que Lyceum ne propose pas encore, il s'ouvre en anglais plutôt qu'en portugais.", de: "Wenn dein System eine Sprache nutzt, die Lyceum noch nicht hat, öffnet es sich auf Englisch statt auf Portugiesisch." } },
+      { kind: "fixed", text: { en: "Very large counts (such as 1,000,000 words) no longer show English text in Portuguese.", "pt-BR": "Contagens muito grandes (como 1.000.000 de palavras) não aparecem mais com texto em inglês no português.", es: "Los conteos muy grandes (como 1.000.000 de palabras) ya no muestran texto en inglés.", fr: "Les très grands nombres (comme 1 000 000 de mots) ne s'affichent plus avec du texte en anglais.", de: "Sehr große Zahlen (etwa 1.000.000 Wörter) zeigen keinen englischen Text mehr." } },
+    ],
+  },
+  {
     version: "1.19.1",
     date: "2026-11-30",
     title: {
