@@ -7,6 +7,7 @@ import { useLanguage, useTranslation } from "../../i18n";
 import {
   getUnseenReleaseNotes,
   getVisibleReleaseNotes,
+  localizedNote,
   type ReleaseNoteKind,
 } from "./releaseNotes";
 import { OPEN_WHATS_NEW_EVENT } from "./whatsNewEvents";
@@ -170,7 +171,7 @@ export default function WhatsNewDialog() {
           </div>
 
           <main className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-            <h3 className="text-xl font-semibold tracking-normal">{selected.title[language]}</h3>
+            <h3 className="text-xl font-semibold tracking-normal">{localizedNote(selected.title, language)}</h3>
             <div className="mt-5 space-y-5">
               {KIND_ORDER.map((kind) => {
                 const items = selected.items.filter((item) => item.kind === kind);
@@ -188,7 +189,7 @@ export default function WhatsNewDialog() {
                           key={item.text.en}
                           className="relative pl-4 text-sm leading-6 text-foreground-muted before:absolute before:left-0 before:top-[0.7em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-border-strong"
                         >
-                          {item.text[language]}
+                          {localizedNote(item.text, language)}
                         </li>
                       ))}
                     </ul>

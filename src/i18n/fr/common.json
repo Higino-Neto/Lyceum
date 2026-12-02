@@ -1,0 +1,165 @@
+{
+  "app": {
+    "name": "Lyceum",
+    "offline": "Hors ligne",
+    "loading": "Chargement…",
+    "saving": "Enregistrement…",
+    "version": "Version {{version}}"
+  },
+  "actions": {
+    "add": "Ajouter",
+    "apply": "Appliquer",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "confirm": "Confirmer",
+    "continue": "Continuer",
+    "create": "Créer",
+    "delete": "Supprimer",
+    "dismiss": "Ignorer",
+    "edit": "Modifier",
+    "export": "Exporter",
+    "import": "Importer",
+    "next": "Suivant",
+    "open": "Ouvrir",
+    "previous": "Précédent",
+    "refresh": "Actualiser",
+    "remove": "Retirer",
+    "rename": "Renommer",
+    "reset": "Réinitialiser",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "search": "Rechercher",
+    "select": "Sélectionner",
+    "selectAll": "Tout sélectionner",
+    "send": "Envoyer",
+    "skip": "Passer",
+    "start": "Commencer",
+    "stop": "Arrêter",
+    "submit": "Valider",
+    "undo": "Annuler l’action",
+    "view": "Voir"
+  },
+  "states": {
+    "active": "Actif",
+    "available": "Disponible",
+    "disabled": "Désactivé",
+    "enabled": "Activé",
+    "error": "Une erreur est survenue",
+    "empty": "Rien ici pour l’instant",
+    "loading": "Chargement…",
+    "off": "Désactivé",
+    "on": "Activé",
+    "success": "Terminé",
+    "warning": "Attention"
+  },
+  "fields": {
+    "all": "Tous",
+    "author": "Auteur",
+    "category": "Catégorie",
+    "date": "Date",
+    "email": "E-mail",
+    "name": "Nom",
+    "none": "Aucun",
+    "notes": "Notes",
+    "password": "Mot de passe",
+    "pages": "Pages",
+    "status": "Statut",
+    "title": "Titre",
+    "total": "Total",
+    "unknown": "Inconnu"
+  },
+  "periods": {
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "thisWeek": "Cette semaine",
+    "lastWeek": "La semaine dernière",
+    "thisMonth": "Ce mois-ci",
+    "lastMonth": "Le mois dernier",
+    "thisYear": "Cette année",
+    "lastYear": "L’année dernière",
+    "allTime": "Depuis toujours"
+  },
+  "units": {
+    "page_one": "{{count}} page",
+    "page_other": "{{count}} pages",
+    "minute_one": "{{count}} minute",
+    "minute_other": "{{count}} minutes",
+    "hour_one": "{{count}} heure",
+    "hour_other": "{{count}} heures",
+    "day_one": "{{count}} jour",
+    "day_other": "{{count}} jours",
+    "book_one": "{{count}} livre",
+    "book_other": "{{count}} livres",
+    "minuteShort": "{{count}} min",
+    "pageShort": "{{count}} p."
+  },
+  "messages": {
+    "noResults": "Aucun résultat",
+    "notFound": "Page introuvable",
+    "notFoundDescription": "La page que vous cherchez n’existe pas.",
+    "goHome": "Aller au tableau de bord",
+    "offlineNotice": "Vous êtes hors ligne. Vos données sont stockées localement sur cet appareil."
+  },
+  "confirm": {
+    "title": "Veuillez confirmer",
+    "irreversible": "Cette action est irréversible."
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire",
+    "invalidEmail": "Saisissez une adresse e-mail valide",
+    "passwordTooShort": "Utilisez au moins {{count}} caractères"
+  },
+  "labels": {
+    "total": "Total : {{count}}"
+  },
+  "errors": {
+    "bookCreateFailed": "Erreur lors de la création du livre dans la base de données",
+    "bookCreateEmptyResponse": "Le livre « {{title}} » n’a pas pu être créé : réponse vide",
+    "bookCreateFailedFor": "Erreur lors de la création du livre « {{title}} » : {{reason}}",
+    "unknownError": "Erreur inconnue",
+    "openLibrarySearchFailed": "Échec de la recherche sur Open Library",
+    "userNotFound": "Utilisateur introuvable"
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "appBody": "Lyceum a rencontré une erreur inattendue. Elle a été consignée dans les journaux. Recharger règle généralement le problème.",
+    "pageBody": "Cet écran a rencontré une erreur et s’est arrêté ; le reste de l’application fonctionne toujours. L’erreur a été consignée dans les journaux.",
+    "retry": "Réessayer",
+    "reload": "Recharger",
+    "openLogs": "Ouvrir les journaux"
+  },
+  "whatsNew": {
+    "title": "Nouveautés",
+    "versions": "Versions",
+    "current": "Actuelle",
+    "gotIt": "Compris",
+    "open": "Nouveautés",
+    "kinds": {
+      "new": "Nouveau",
+      "improved": "Amélioré",
+      "fixed": "Corrigé",
+      "removed": "Retiré"
+    }
+  },
+  "status": {
+    "loading": "Chargement..."
+  },
+  "palette": {
+    "title": "Rechercher dans Lyceum",
+    "placeholder": "Rechercher des livres, dossiers, pages, paramètres…",
+    "noResults": "Aucun résultat. Essayez avec moins de mots ou d’autres mots.",
+    "hint": "↑↓ pour naviguer · Entrée pour ouvrir · les fautes de frappe sont tolérées",
+    "themeLight": "Passer au thème clair",
+    "themeDark": "Passer au thème sombre",
+    "convert": "Convertir un livre",
+    "open": "Rechercher (Ctrl+K)",
+    "groups": {
+      "books": "Livres",
+      "folders": "Dossiers",
+      "pages": "Pages",
+      "settings": "Paramètres",
+      "actions": "Actions"
+    }
+  }
+}

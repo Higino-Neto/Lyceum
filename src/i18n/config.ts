@@ -1,4 +1,9 @@
-export const DEFAULT_LANGUAGE = "pt-BR";
+/**
+ * Language used when the user's system language has no translation, and the
+ * fallback for any key a translation does not provide. English is the
+ * reference shape every other language is checked against.
+ */
+export const DEFAULT_LANGUAGE = "en";
 
 export const LANGUAGE_STORAGE_KEY = "lyceum:language";
 
@@ -18,6 +23,30 @@ export const SUPPORTED_LANGUAGES = [
     intlLocale: "en-US",
     dir: "ltr",
     matchTags: ["en-us", "en-gb", "en"],
+  },
+  {
+    code: "es",
+    label: "Español",
+    englishName: "Spanish",
+    intlLocale: "es",
+    dir: "ltr",
+    matchTags: ["es-es", "es-419", "es-mx", "es"],
+  },
+  {
+    code: "fr",
+    label: "Français",
+    englishName: "French",
+    intlLocale: "fr-FR",
+    dir: "ltr",
+    matchTags: ["fr-fr", "fr-ca", "fr"],
+  },
+  {
+    code: "de",
+    label: "Deutsch",
+    englishName: "German",
+    intlLocale: "de-DE",
+    dir: "ltr",
+    matchTags: ["de-de", "de-at", "de-ch", "de"],
   },
 ] as const;
 
@@ -39,7 +68,7 @@ export function getLanguageDefinition(
 ): LanguageDefinition {
   return (
     SUPPORTED_LANGUAGES.find((language) => language.code === code) ??
-    (SUPPORTED_LANGUAGES[0] as LanguageDefinition)
+    (SUPPORTED_LANGUAGES.find((language) => language.code === DEFAULT_LANGUAGE) as LanguageDefinition)
   );
 }
 

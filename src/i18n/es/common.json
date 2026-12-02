@@ -1,0 +1,165 @@
+{
+  "app": {
+    "name": "Lyceum",
+    "offline": "Sin conexión",
+    "loading": "Cargando…",
+    "saving": "Guardando…",
+    "version": "Versión {{version}}"
+  },
+  "actions": {
+    "add": "Añadir",
+    "apply": "Aplicar",
+    "back": "Atrás",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "continue": "Continuar",
+    "create": "Crear",
+    "delete": "Eliminar",
+    "dismiss": "Descartar",
+    "edit": "Editar",
+    "export": "Exportar",
+    "import": "Importar",
+    "next": "Siguiente",
+    "open": "Abrir",
+    "previous": "Anterior",
+    "refresh": "Actualizar",
+    "remove": "Quitar",
+    "rename": "Cambiar nombre",
+    "reset": "Restablecer",
+    "retry": "Intentar de nuevo",
+    "save": "Guardar",
+    "search": "Buscar",
+    "select": "Seleccionar",
+    "selectAll": "Seleccionar todo",
+    "send": "Enviar",
+    "skip": "Omitir",
+    "start": "Empezar",
+    "stop": "Detener",
+    "submit": "Enviar",
+    "undo": "Deshacer",
+    "view": "Ver"
+  },
+  "states": {
+    "active": "Activo",
+    "available": "Disponible",
+    "disabled": "Desactivado",
+    "enabled": "Activado",
+    "error": "Algo salió mal",
+    "empty": "Aún no hay nada aquí",
+    "loading": "Cargando…",
+    "off": "Desactivado",
+    "on": "Activado",
+    "success": "Listo",
+    "warning": "Advertencia"
+  },
+  "fields": {
+    "all": "Todos",
+    "author": "Autor",
+    "category": "Categoría",
+    "date": "Fecha",
+    "email": "Correo electrónico",
+    "name": "Nombre",
+    "none": "Ninguno",
+    "notes": "Notas",
+    "password": "Contraseña",
+    "pages": "Páginas",
+    "status": "Estado",
+    "title": "Título",
+    "total": "Total",
+    "unknown": "Desconocido"
+  },
+  "periods": {
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "thisWeek": "Esta semana",
+    "lastWeek": "La semana pasada",
+    "thisMonth": "Este mes",
+    "lastMonth": "El mes pasado",
+    "thisYear": "Este año",
+    "lastYear": "El año pasado",
+    "allTime": "Desde siempre"
+  },
+  "units": {
+    "page_one": "{{count}} página",
+    "page_other": "{{count}} páginas",
+    "minute_one": "{{count}} minuto",
+    "minute_other": "{{count}} minutos",
+    "hour_one": "{{count}} hora",
+    "hour_other": "{{count}} horas",
+    "day_one": "{{count}} día",
+    "day_other": "{{count}} días",
+    "book_one": "{{count}} libro",
+    "book_other": "{{count}} libros",
+    "minuteShort": "{{count}} min",
+    "pageShort": "{{count}} p."
+  },
+  "messages": {
+    "noResults": "No se encontraron resultados",
+    "notFound": "Página no encontrada",
+    "notFoundDescription": "La página que buscas no existe.",
+    "goHome": "Ir al panel",
+    "offlineNotice": "Estás sin conexión. Tus datos se guardan localmente en este dispositivo."
+  },
+  "confirm": {
+    "title": "Confirma, por favor",
+    "irreversible": "Esta acción no se puede deshacer."
+  },
+  "validation": {
+    "required": "Este campo es obligatorio",
+    "invalidEmail": "Escribe un correo electrónico válido",
+    "passwordTooShort": "Usa al menos {{count}} caracteres"
+  },
+  "labels": {
+    "total": "Total: {{count}}"
+  },
+  "errors": {
+    "bookCreateFailed": "Error al crear el libro en la base de datos",
+    "bookCreateEmptyResponse": "No se pudo crear el libro \"{{title}}\": respuesta vacía",
+    "bookCreateFailedFor": "Error al crear el libro \"{{title}}\": {{reason}}",
+    "unknownError": "Error desconocido",
+    "openLibrarySearchFailed": "No se pudo buscar en Open Library",
+    "userNotFound": "Usuario no encontrado"
+  },
+  "errorBoundary": {
+    "title": "Algo salió mal",
+    "appBody": "Lyceum encontró un error inesperado. Quedó registrado en los logs. Recargar suele solucionarlo.",
+    "pageBody": "Esta pantalla encontró un error y se detuvo; el resto de la aplicación sigue funcionando. El error quedó registrado en los logs.",
+    "retry": "Intentar de nuevo",
+    "reload": "Recargar",
+    "openLogs": "Abrir logs"
+  },
+  "whatsNew": {
+    "title": "Novedades",
+    "versions": "Versiones",
+    "current": "Actual",
+    "gotIt": "Entendido",
+    "open": "Novedades",
+    "kinds": {
+      "new": "Nuevo",
+      "improved": "Mejorado",
+      "fixed": "Corregido",
+      "removed": "Eliminado"
+    }
+  },
+  "status": {
+    "loading": "Cargando..."
+  },
+  "palette": {
+    "title": "Buscar en Lyceum",
+    "placeholder": "Busca libros, carpetas, páginas, ajustes…",
+    "noResults": "No se encontró nada. Prueba con menos palabras o con otras.",
+    "hint": "↑↓ para moverte · Enter para abrir · no importan los errores de escritura",
+    "themeLight": "Cambiar al tema claro",
+    "themeDark": "Cambiar al tema oscuro",
+    "convert": "Convertir un libro",
+    "open": "Buscar (Ctrl+K)",
+    "groups": {
+      "books": "Libros",
+      "folders": "Carpetas",
+      "pages": "Páginas",
+      "settings": "Configuración",
+      "actions": "Acciones"
+    }
+  }
+}

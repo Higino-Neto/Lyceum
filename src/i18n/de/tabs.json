@@ -1,0 +1,88 @@
+{
+  "openFile": "Datei öffnen",
+  "newTab": "Neuer Tab",
+  "detach": "In neuem Fenster öffnen",
+  "close": "Schließen",
+  "ariaLabels": {
+    "detach": "In neuem Fenster öffnen",
+    "close": "Schließen",
+    "strip": "Geöffnete Bücher",
+    "newTab": "Neuer Tab (Strg+T)"
+  },
+  "menu": {
+    "split": "In geteilter Ansicht öffnen",
+    "unsplit": "Aus geteilter Ansicht entfernen",
+    "newWindow": "In neues Fenster verschieben",
+    "close": "Tab schließen",
+    "closeOthers": "Andere Tabs schließen"
+  },
+  "toolbar": {
+    "back": "Zurück (Alt+←)",
+    "forward": "Vorwärts (Alt+→)",
+    "split": "Geteilte Ansicht (Strg+\\)",
+    "unsplit": "Geteilte Ansicht verlassen (Strg+\\)",
+    "focus": "Fokusmodus (F11)",
+    "exitFocus": "Fokusmodus verlassen (Esc)",
+    "openInBrowser": "Im Browser öffnen",
+    "saveToLibrary": "In der Bibliothek speichern"
+  },
+  "omnibox": {
+    "placeholder": "Bibliothek durchsuchen oder Link, DOI oder arXiv-ID einfügen",
+    "ariaLabel": "Suchen oder öffnen",
+    "hint": "Enter öffnet hier · Alt+Enter neuer Tab · Umschalt+Enter geteilt",
+    "groups": {
+      "tabs": "Geöffnete Tabs",
+      "books": "Bibliothek",
+      "recent": "Zuletzt verwendet",
+      "links": "Links",
+      "actions": "Aktionen"
+    },
+    "switchToTab": "Zum Tab wechseln",
+    "openLink": "Link öffnen",
+    "openDoi": "DOI {{doi}} öffnen",
+    "openArxiv": "arXiv {{id}} öffnen",
+    "noResults": "Keine Bücher passen zu „{{query}}“"
+  },
+  "newTabPage": {
+    "title": "Neuer Tab",
+    "continueReading": "Weiterlesen",
+    "recent": "Zuletzt geöffnet",
+    "empty": "Deine Bibliothek ist leer. Öffne eine Datei oder füge einen Link ein, um mit dem Lesen zu beginnen.",
+    "shortcuts": "Strg+L suchen · Strg+T neuer Tab · Strg+\\ teilen · F11 Fokus"
+  },
+  "drop": {
+    "left": "Links öffnen",
+    "right": "Rechts öffnen",
+    "center": "Hier öffnen",
+    "outside": "Loslassen, um in einem neuen Fenster zu öffnen"
+  },
+  "split": {
+    "divider": "Größe der geteilten Ansicht ändern",
+    "swap": "Seiten tauschen"
+  },
+  "focus": {
+    "hint": "Drücke Esc, um den Fokusmodus zu verlassen"
+  },
+  "web": {
+    "loading": "{{url}} wird geöffnet…",
+    "failed": "Diese Seite konnte nicht geöffnet werden",
+    "retry": "Erneut versuchen",
+    "openInBrowser": "Im Browser öffnen",
+    "saved": "In deiner Bibliothek gespeichert",
+    "saveFailed": "Diese Seite konnte nicht gespeichert werden",
+    "downloadingPdf": "PDF des Artikels wird heruntergeladen…",
+    "readingTime": "{{minutes}} Min. Lesezeit",
+    "errors": {
+      "invalidUrl": "Das sieht nicht nach einer Webadresse aus",
+      "network": "Die Seite ist nicht erreichbar",
+      "tooLarge": "Die Datei ist zu groß zum Öffnen",
+      "unsupported": "Diese Art von Inhalt kann nicht geöffnet werden",
+      "empty": "Auf dieser Seite wurde kein lesbarer Artikel gefunden",
+      "http": "Die Website hat mit einem Fehler geantwortet ({{status}})"
+    }
+  },
+  "errors": {
+    "reopenFailed": "Das Dokument konnte nicht erneut geöffnet werden",
+    "loadFailed": "Diese Datei konnte nicht geladen werden"
+  }
+}

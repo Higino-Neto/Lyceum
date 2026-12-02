@@ -1,0 +1,505 @@
+{
+  "formats": {
+    "epub": "Lectura adaptable",
+    "pdf": "Diseño fijo",
+    "azw3": "Kindle KF8",
+    "kfx": "Kindle Previewer",
+    "lyceum": "Paquete canónico",
+    "txt": "Texto ligero",
+    "html": "Archivo web",
+    "unknownFile": "archivo"
+  },
+  "status": {
+    "done": "Terminado",
+    "canceled": "Cancelado",
+    "running": "Convirtiendo",
+    "pending": "En espera",
+    "failed": "Falló"
+  },
+  "queue": {
+    "messages": {
+      "preparing": "Preparando el archivo...",
+      "analyzing": "Analizando la estructura y los recursos...",
+      "validating": "Validando el archivo de salida...",
+      "done": "Terminado",
+      "failed": "No se pudo convertir",
+      "canceled": "Cancelado",
+      "pending": "En la cola",
+      "sameFormat": "El origen y la salida tienen el mismo formato",
+      "unsupportedSource": "El conversor actual no admite el formato de origen"
+    },
+    "logs": {
+      "running": "{{title}}: proceso de conversión en marcha",
+      "finished": "{{title}}: conversión terminada en {{seconds}} s",
+      "cancelRequested": "{{title}}: cancelación solicitada",
+      "deleteFailed": "{{title}}: no se pudo eliminar el archivo convertido",
+      "started": "{{title}}: iniciando {{source}} a {{target}}"
+    },
+    "errors": {
+      "noPath": "El resultado de la conversión no tiene una ruta verificable",
+      "deleteFailed": "No se pudo eliminar el archivo convertido",
+      "nothingConvertible": "Ninguno de los libros seleccionados se puede convertir a ese formato",
+      "openConvertedFailed": "No se pudo abrir el archivo convertido"
+    },
+    "toasts": {
+      "queued_one": "{{count}} conversión añadida a la cola",
+      "queued_other": "{{count}} conversiones añadidas a la cola",
+      "deleted": "Archivo convertido eliminado"
+    }
+  },
+  "options": {
+    "pdf": {
+      "pageSize": "Tamaño de página",
+      "pageSizes": {
+        "A4": "A4",
+        "A5": "A5",
+        "Letter": "Carta",
+        "Legal": "Oficio"
+      },
+      "marginTop": "Margen superior",
+      "marginBottom": "Margen inferior",
+      "marginLeft": "Margen izquierdo",
+      "marginRight": "Margen derecho",
+      "fontSize": "Tamaño del texto",
+      "lineHeight": "Interlineado",
+      "paragraphSpacing": "Espacio entre párrafos",
+      "chapterPageBreaks": "Cada capítulo en una página nueva",
+      "generateOutline": "Generar marcadores de capítulos",
+      "advanced": "Márgenes por lado",
+      "presets": {
+        "label": "Diseño",
+        "custom": "Diseño personalizado",
+        "customHint": "Ajustado a mano. Elige un diseño para restablecer.",
+        "standard": {
+          "label": "PDF estándar",
+          "hint": "A4, márgenes de 20 mm, 14 pt, interlineado 1,5. El predeterminado."
+        },
+        "screen": {
+          "label": "Lectura en pantalla",
+          "hint": "Algo más denso que el estándar, para monitor o tableta (A4)."
+        },
+        "ereader": {
+          "label": "Lector electrónico",
+          "hint": "Página pequeña, márgenes finos y letra más grande para pantallas de 6–7\"."
+        },
+        "paperback": {
+          "label": "Bolsillo",
+          "hint": "Proporciones de libro de bolsillo con márgenes clásicos (A5)."
+        },
+        "print": {
+          "label": "Impresión",
+          "hint": "Diseño académico para imprimir: 3 cm arriba/izquierda, 2 cm abajo/derecha, 12 pt, interlineado 1,5."
+        },
+        "large": {
+          "label": "Letra grande",
+          "hint": "Letra de 17 pt con espaciado amplio para leer con más facilidad."
+        }
+      },
+      "marginHorizontal": "Margen horizontal (izquierda y derecha)",
+      "marginVertical": "Margen vertical (arriba y abajo)",
+      "marginUneven": "Los lados tienen márgenes distintos. Mover un control iguala ambos lados; ajusta cada lado en la configuración avanzada.",
+      "adjust": "Ajustar el diseño"
+    },
+    "epub": {
+      "layout": "Diseño",
+      "layouts": {
+        "auto": "Automático",
+        "fixed-layout": "Visual, página por página",
+        "reflow": "Texto adaptable"
+      },
+      "lineHeight": "Interlineado",
+      "paragraphSpacing": "Espacio entre párrafos",
+      "generateIndex": "Generar índice"
+    },
+    "kindle": {
+      "profile": "Perfil de Kindle",
+      "profiles": {
+        "legacy-paperwhite": "Paperwhite antiguo",
+        "kindle-compatible": "Compatibilidad amplia",
+        "modern-kindle": "Kindle moderno",
+        "scribe": "Kindle Scribe"
+      },
+      "preserveCover": "Conservar la portada",
+      "preserveMetadata": "Conservar los metadatos",
+      "generateIndex": "Generar índice",
+      "pdfLayout": "Diseño del PDF",
+      "pdfLayouts": {
+        "auto": "Automático (texto cuando hay texto)",
+        "reflow": "Texto adaptable",
+        "fixed-layout": "Páginas como imágenes (cómics, manga)"
+      },
+      "fontSizes": "Tamaño de letra",
+      "fontSizeModes": {
+        "kindle": "Seguir al Kindle (recomendado)",
+        "original": "Conservar los tamaños del libro"
+      },
+      "fontSizeHints": {
+        "kindle": "El tamaño elegido en el Kindle se aplica a todo el libro",
+        "original": "Los tamaños fijos del libro pueden verse diminutos en el Kindle"
+      },
+      "pageNumbers": "Números de página",
+      "pageNumberModes": {
+        "auto": "Páginas reales (PDF/editorial) o estimadas",
+        "estimate": "Siempre estimadas",
+        "off": "Desactivado"
+      }
+    },
+    "html": {
+      "preserveMetadata": "Conservar los metadatos"
+    },
+    "txt": {
+      "lineEnding": "Fin de línea",
+      "lineEndings": {
+        "crlf": "Windows (CRLF)",
+        "lf": "Unix (LF)"
+      }
+    },
+    "default": {
+      "preserveCover": "Conservar la portada",
+      "preserveMetadata": "Conservar los metadatos"
+    },
+    "images": {
+      "title": "Imágenes",
+      "description": "Reduce las páginas a lo que la pantalla del dispositivo realmente puede mostrar. Ideal para archivos CBZ pesados.",
+      "preset": "Calidad predefinida",
+      "presets": {
+        "original": "Original (sin cambios)",
+        "kindle-basic": "Kindle Basic (1072×1448)",
+        "kindle-paperwhite-legacy": "Paperwhite hasta la 10.ª gen. (1072×1448)",
+        "kindle-paperwhite": "Paperwhite 11.ª/12.ª gen. (1264×1680)",
+        "kindle-oasis": "Kindle Oasis (1264×1680)",
+        "kindle-scribe": "Kindle Scribe (1860×2480)",
+        "kindle-colorsoft": "Kindle Colorsoft (1264×1680, color)",
+        "custom": "Personalizado"
+      },
+      "maxWidth": "Ancho máximo",
+      "maxHeight": "Alto máximo",
+      "quality": "Calidad",
+      "qualityHint": "Los valores más bajos generan archivos más pequeños. 75–85 se ve muy bien en tinta electrónica.",
+      "grayscale": "Convertir a escala de grises",
+      "grayscaleHint": "Los Kindle en blanco y negro no muestran color de todos modos, y las páginas en escala de grises pesan mucho menos.",
+      "colorDeviceWarning": "El Colorsoft muestra color. La escala de grises quitará los colores de este libro.",
+      "originalHint": "Las imágenes se conservan exactamente como están en el archivo de origen.",
+      "textOptionsHidden": "Las opciones de diseño de texto no se aplican a libros basados en imágenes y se ocultaron."
+    }
+  },
+  "libraryPanel": {
+    "title": "Añadir libros",
+    "description": "Desde la biblioteca o desde archivos de tu computadora (PDF, EPUB, CBZ, TXT, HTML).",
+    "open": "Buscar libros",
+    "close": "Cerrar la búsqueda",
+    "desktopOnly": "La búsqueda en la biblioteca solo está disponible en la aplicación de escritorio.",
+    "loading": "Cargando libros...",
+    "empty": "No se encontraron libros.",
+    "addFromComputer": "Desde la computadora"
+  },
+  "selected": {
+    "title_one": "Libros seleccionados ({{count}})",
+    "title_other": "Libros seleccionados ({{count}})",
+    "searchPlaceholder": "Filtrar la selección...",
+    "empty": "Busca en la biblioteca o selecciona libros en la Biblioteca y haz clic en Convertir.",
+    "output": "Salida: {{format}}",
+    "removeTitle": "Quitar de la conversión",
+    "removeAriaLabel": "Quitar {{title}} de la conversión"
+  },
+  "queueTable": {
+    "title_one": "Cola de conversión ({{count}})",
+    "title_other": "Cola de conversión ({{count}})",
+    "empty": "La cola aparece aquí cuando inicias una conversión.",
+    "columns": {
+      "book": "Libro",
+      "formats": "Origen - Salida",
+      "progress": "Progreso",
+      "status": "Estado",
+      "size": "Tamaño",
+      "actions": "Acciones"
+    },
+    "actions": {
+      "cancelTitle": "Detener la conversión",
+      "cancelAriaLabel": "Detener la conversión de {{title}}",
+      "openTitle": "Abrir en Lyceum",
+      "openAriaLabel": "Abrir {{title}} convertido en Lyceum",
+      "revealTitle": "Mostrar en la carpeta",
+      "revealAriaLabel": "Mostrar {{title}} convertido en la carpeta",
+      "deleteTitle": "Eliminar el archivo convertido",
+      "deleteAriaLabel": "Eliminar el archivo convertido de {{title}}",
+      "removeTitle": "Quitar de la cola",
+      "removeAriaLabel": "Quitar {{title}} de la cola"
+    },
+    "deleteConfirm": "¿Eliminar del disco el archivo convertido de \"{{title}}\"?"
+  },
+  "logs": {
+    "title": "Registro de conversión",
+    "clearTitle": "Borrar registro",
+    "clearAriaLabel": "Borrar el registro de conversión",
+    "empty": "No se registró ningún evento en esta sesión.",
+    "levels": {
+      "info": "INFO",
+      "success": "ÉXITO",
+      "warning": "AVISO",
+      "error": "ERROR"
+    }
+  },
+  "recent": {
+    "title": "Conversiones recientes",
+    "empty": "Ninguna conversión terminada en esta sesión."
+  },
+  "settings": {
+    "title": "Configuración de la conversión",
+    "selectBook": "Selecciona o añade un libro para configurar la conversión",
+    "outputFormat": "Formato de salida",
+    "formatOptions": "Opciones de {{format}}",
+    "fileName": "Nombre del archivo",
+    "fileNameHint": "Déjalo vacío para usar el nombre predeterminado. Si ya existe un archivo con este nombre, se añade un número.",
+    "destination": "Destino",
+    "clear": "Limpiar",
+    "nextToOriginal": "Junto al archivo original",
+    "chooseFolder": "Elegir carpeta",
+    "summary_one": "{{count}} libro - configuración individual",
+    "summary_other": "{{count}} libros - configuración individual",
+    "estimated": "{{size}} estimado",
+    "cancel": "Cancelar",
+    "convert_one": "Convertir {{count}} libro",
+    "convert_other": "Convertir {{count}} libros"
+  },
+  "dialog": {
+    "title": "Conversión",
+    "description": "Elige libros, formatos y destino sin salir de la pantalla actual.",
+    "closeTitle": "Cerrar",
+    "closeAriaLabel": "Cerrar la conversión"
+  },
+  "errors": {
+    "providerMissing": "useConversionQueue debe usarse dentro de ConversionQueueProvider"
+  },
+  "preview": {
+    "title": "Vista previa de la salida",
+    "description": "Cómo se verá el {{format}} final, con todas las opciones actuales aplicadas.",
+    "generate": "Generar vista previa",
+    "firstRunHint": "La primera vista previa prepara el libro y puede tardar unos segundos.",
+    "refresh": "Actualizar la vista previa",
+    "generating": "Preparando el libro y renderizando la página...",
+    "updating": "Actualizando...",
+    "chapter": "Capítulo",
+    "sourcePage": "Página de origen",
+    "page": "Página",
+    "previous": "{{label}} anterior",
+    "next": "{{label}} siguiente",
+    "enlarge": "Ver más grande",
+    "approximate": "aproximación (Kindle usa el mismo contenido que el EPUB)",
+    "error": "No se pudo generar la vista previa",
+    "alt": "Vista previa de la página {{page}}",
+    "pageOf": "Página {{page}} de {{total}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "goToPage": "Ir a la página",
+    "go": "Ir",
+    "inChapter": "En: {{title}}",
+    "seeking": "Buscando la página...",
+    "totalEstimated": "El total de páginas es estimado hasta medir todos los capítulos",
+    "finalPages": "Páginas finales",
+    "estimatedSize": "Tamaño estimado",
+    "vsOriginal": "{{delta}} frente al original ({{size}})",
+    "measuring": "Midiendo el libro… {{done}}/{{total}}",
+    "sizeSampled": "Tamaño estimado a partir de {{count}} páginas de muestra",
+    "settings": "Configuración de la conversión"
+  },
+  "tools": {
+    "common": {
+      "documentTitle": "Título del documento",
+      "documentAuthor": "Autor (opcional)",
+      "running": "Procesando...",
+      "done": "Archivo creado: {{name}}",
+      "pages_one": "{{count}} página",
+      "pages_other": "{{count}} páginas",
+      "showInFolder": "Mostrar en la carpeta",
+      "failed": "Falló: {{message}}",
+      "metadata": "Metadatos"
+    },
+    "images": {
+      "pdfDescription": "Documento universal",
+      "cbzDescription": "Cómics y manga",
+      "pageSizes": {
+        "image": "Original",
+        "A4": "A4",
+        "Letter": "Carta"
+      },
+      "margin": "Margen"
+    }
+  },
+  "builder": {
+    "title": "Creador de PDF",
+    "description": "Crea un PDF a partir de páginas de varios PDF e imágenes: combina, reordena, gira, elimina y extrae páginas en un solo lugar.",
+    "addFiles": "Añadir archivos",
+    "addFromLibrary": "Desde la biblioteca",
+    "dropHere": "Suelta PDF o imágenes para añadir sus páginas",
+    "emptyTitle": "Empieza añadiendo PDF o imágenes",
+    "emptyHint": "Arrastra archivos aquí desde tu gestor de archivos. Cada PDF aporta todas sus páginas y cada imagen se convierte en una página. Luego organiza y exporta.",
+    "emptyFooter": "Añade archivos para empezar.",
+    "summary_one": "{{count}} página de {{files}} archivo(s)",
+    "summary_other": "{{count}} páginas de {{files}} archivo(s)",
+    "deletedCount_one": "{{count}} eliminada",
+    "deletedCount_other": "{{count}} eliminadas",
+    "unreadable": "No se pudo abrir {{name}}: {{message}}",
+    "desktopOnly": "El Creador de PDF solo está disponible en la aplicación de escritorio.",
+    "selected_one": "{{count}} seleccionada",
+    "selected_other": "{{count}} seleccionadas",
+    "rotateLeft": "Girar a la izquierda",
+    "rotateRight": "Girar a la derecha",
+    "delete": "Eliminar",
+    "restore": "Restaurar",
+    "clearSelection": "Borrar la selección",
+    "selectionHint": "Mayús+clic selecciona un rango · Ctrl+clic añade · Supr elimina",
+    "rangeLabel": "Conservar solo las posiciones",
+    "rangePlaceholder": "p. ej. 1-3, 7, 10-",
+    "rangeHint": "Posiciones en el orden actual, separadas por comas. \"10-\" llega hasta el final; \"5-1\" invierte.",
+    "applyRange": "Conservar solo estas",
+    "invalidRange": "Rango no válido: {{message}}",
+    "reverse": "Invertir",
+    "selectAll": "Seleccionar todo",
+    "undo": "Deshacer",
+    "thumbSize": "Tamaño de las miniaturas",
+    "sizes": {
+      "small": "P",
+      "medium": "M",
+      "large": "G"
+    },
+    "files_one": "Archivo ({{count}})",
+    "files_other": "Archivos ({{count}})",
+    "image": "Imagen",
+    "removeFile": "Quitar {{name}} y sus páginas",
+    "clearAll": "Quitar todo",
+    "outputFormat": "Formato de salida",
+    "cbzHint": "CBZ solo está disponible cuando todas las páginas son imágenes sin girar.",
+    "imagePageSize": "Páginas de imagen",
+    "export": "Exportar {{format}}",
+    "deleted": "Eliminada",
+    "pageShort": "P. {{page}}",
+    "pageLabel": "Posición {{position}}: archivo {{letter}}, página {{page}}",
+    "pickerTitle": "Añadir PDF de la biblioteca",
+    "pickerDescription": "Aquí solo aparecen los PDF de la biblioteca.",
+    "exercises": {
+      "title": "Buscar ejercicios",
+      "titleSuffix": "Ejercicios",
+      "close": "Cerrar",
+      "fromLibrary": "Ejercicios de un libro",
+      "fromLibraryHint": "Elige libros de la biblioteca y conserva solo sus páginas de ejercicios (con o sin las respuestas).",
+      "onlyExercises": "Solo páginas de ejercicios",
+      "findIn": "Buscar ejercicios en {{name}}",
+      "analyzing": "Leyendo el libro y buscando ejercicios…",
+      "analyzingHint": "Se analizan el índice, los títulos de sección, los encabezados de página y la forma de las preguntas.",
+      "failed": "No se pudo analizar el PDF: {{message}}",
+      "noText": "Este PDF no tiene capa de texto (es un escaneo). Solo se pudo usar su índice, así que la detección es limitada.",
+      "partialText": "Algunas páginas no tienen texto (escaneadas). Los ejercicios de esas páginas solo se encuentran mediante el índice.",
+      "sensitivity": "Sensibilidad",
+      "sensitivities": {
+        "strict": "Estricta",
+        "balanced": "Equilibrada",
+        "broad": "Amplia"
+      },
+      "sensitivityHints": {
+        "strict": "Solo secciones con un título claro de ejercicios o marcadas en el índice.",
+        "balanced": "También páginas que son claramente listas de preguntas, aunque no tengan título.",
+        "broad": "También detecciones débiles. Revisa antes de aplicar."
+      },
+      "includeSolutions": "Incluir respuestas/soluciones",
+      "includeInline": "Incluir ejercicios dentro del texto",
+      "none": "No se encontraron ejercicios con estos filtros",
+      "noneHint": "Prueba la sensibilidad Amplia o incluye los ejercicios dentro del texto. Los libros escaneados sin índice no se pueden analizar.",
+      "noChapter": "Antes del primer capítulo",
+      "kinds": {
+        "exercise": "Ejercicios",
+        "solution": "Respuestas",
+        "inline": "En el texto"
+      },
+      "methods": {
+        "outline": "Encontrado en el índice",
+        "heading": "Encontrado por título de sección",
+        "running-header": "Encontrado por encabezado de página",
+        "pattern": "Encontrado por el formato de las preguntas"
+      },
+      "confidence": {
+        "high": "Confianza alta",
+        "medium": "Confianza media",
+        "low": "Confianza baja"
+      },
+      "pages_one": "{{count}} página · p. {{range}}",
+      "pages_other": "{{count}} páginas · pp. {{range}}",
+      "items_one": "{{count}} pregunta detectada",
+      "items_other": "{{count}} preguntas detectadas",
+      "startsMid": "empieza a mitad de la primera página",
+      "endsMid": "termina a mitad de la última página",
+      "includePage": "Incluir esta página",
+      "excludePage": "Dejar fuera esta página",
+      "selectedPages_one": "{{count}} de {{total}} páginas seleccionada",
+      "selectedPages_other": "{{count}} de {{total}} páginas seleccionadas",
+      "select": "Solo seleccionar",
+      "selectHint": "Selecciona las páginas en el Creador sin cambiar nada.",
+      "remove": "Quitar los ejercicios",
+      "removeHint": "Conserva el libro sin estas páginas: útil para separar la teoría de los ejercicios.",
+      "keep": "Conservar solo los ejercicios",
+      "keptToast_one": "Se conservó {{count}} página de ejercicios",
+      "keptToast_other": "Se conservaron {{count}} páginas de ejercicios",
+      "removedToast_one": "Se quitó {{count}} página",
+      "removedToast_other": "Se quitaron {{count}} páginas",
+      "onlyExercisesHint": "Se aplica a cada PDF que añadas (biblioteca, archivos o arrastrar y soltar): el libro se analiza y solo se añaden sus páginas de ejercicios."
+    }
+  },
+  "kindle": {
+    "banner": "Enviar a {{device}}",
+    "bannerHint": "Los libros se convierten a AZW3 y se copian con su portada y números de página. No se añade nada a tu biblioteca.",
+    "nativeFormat": "El Kindle lee este formato: el archivo se envía tal cual.",
+    "outputFormat": "AZW3 para Kindle",
+    "saveDefaults": "Guardar como predeterminado para Kindle",
+    "defaultsSaved": "Configuración guardada como predeterminada para Kindle",
+    "applyToAll": "Aplicar a todos los libros",
+    "appliedToAll": "Configuración aplicada a {{count}} libros",
+    "start_one": "Convertir y enviar {{count}} libro",
+    "start_other": "Convertir y enviar {{count}} libros",
+    "sent": "Enviado a {{device}}",
+    "sentWithPages": "Enviado a {{device}} con {{count}} páginas"
+  },
+  "pipeline": {
+    "unsupportedCharacters": "Se reemplazaron {{a}} carácter(es) porque la fuente del PDF no los admite.",
+    "pageListOutsideSpine": "{{a}} página(s) de la lista de páginas apuntan a documentos fuera del spine y se ignoraron.",
+    "missingAnchor": "Falta el ancla en {{a}}: {{b}}",
+    "chapterReducedToText": "El capítulo \"{{a}}\" se redujo a texto plano: {{b}}",
+    "chapterOutsideSpine": "Capítulo fuera del spine conservado como contenido extra: {{a}}",
+    "chapterNotFound": "Capítulo no encontrado: {{a}}",
+    "chapterEmpty": "Capítulo sin contenido exportable: {{a}}",
+    "chapterUnreadable": "Capítulo sin texto legible: {{a}}",
+    "cssNotFound": "Hoja de estilos no encontrada: {{a}}",
+    "cssUrlRemoved": "Se quitó una declaración CSS porque su recurso url() no estaba empaquetado.",
+    "htmlNotFound": "Documento HTML no encontrado: {{a}}",
+    "emptySpine": "El EPUB no tiene elementos en su spine.",
+    "imageInsertFailed": "No se pudo insertar la imagen {{a}}: {{b}}",
+    "missingFallback": "Falta la alternativa para {{a}}: {{b}}",
+    "unsupportedImage": "Formato de imagen no admitido: {{a}}",
+    "kindleImageFailed": "La imagen {{a}} no se pudo preparar para Kindle ({{b}}); se omite si el formato no es compatible.",
+    "imageNotOptimized": "Imagen {{a}} conservada sin optimizar ({{b}}).",
+    "imageNotFound": "Imagen no encontrada: {{a}}",
+    "cssImportInvalid": "Se quitó una importación CSS no válida ({{a}}): {{b}}",
+    "cssImportUnresolved": "Se quitó una importación CSS sin resolver: {{a}}",
+    "ncxIgnored": "Índice NCX ignorado: {{a}}",
+    "opfWithoutMetadata": "El OPF no tiene metadatos; se usan los metadatos deducidos por Lyceum.",
+    "cssPropertyRemoved": "Propiedad CSS quitada: {{a}}.",
+    "resourceFallback": "Falta el recurso {{a}}; se usa la alternativa {{b}}.",
+    "htmlResourceBlocked": "Se bloqueó un recurso HTML fuera de la carpeta del documento: {{a}}",
+    "htmlResourceNotFound": "Recurso HTML no encontrado: {{a}}",
+    "resourceIgnored": "Recurso ignorado en el EPUB ({{a}}): {{b}}",
+    "resourceNotFound": "Recurso no encontrado: {{a}}",
+    "resourceNotInManifest": "El recurso referenciado no está en el manifiesto: {{a}}",
+    "cssRuleRemoved": "Regla CSS @{{a}} quitada por compatibilidad con Kindle.",
+    "spineFallback": "Spine ausente o vacío; se usan los documentos HTML del manifiesto.",
+    "spineMissingItem": "El spine hace referencia a un elemento que falta en el manifiesto: {{a}}",
+    "kindleThumbnailFailed": "No se pudo generar la miniatura de portada de Kindle para {{a}} ({{b}}).",
+    "brokenReference": "Enlace roto en {{a}}: {{b}}",
+    "brokenCssReference": "Referencia CSS rota en {{a}}: {{b}}",
+    "ligaturesRepaired": "Se reconstruyeron ligaduras sin Unicode: {{a}}.",
+    "azw3FirstResourceZero": "El primer registro de recursos apunta a cero; los Kindle reales pueden clasificar los índices KF8 como recursos.",
+    "azw3MissingFullName": "Falta el nombre completo del libro o está fuera del registro cero.",
+    "azw3MissingDatp": "Falta el registro DATP; algunos generadores AZW3 reales también lo omiten.",
+    "azw3MissingTbs": "Flujo KF8 sin TBS en los registros de texto; los Kindle reales pueden calcular pocas ubicaciones o un progreso incorrecto.",
+    "azw3UnconvertedLinks": "{{a}} enlace(s) XHTML internos no se convirtieron a kindle:pos:fid.",
+    "unknownError": "error desconocido"
+  }
+}

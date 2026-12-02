@@ -1,0 +1,38 @@
+{
+  "send": {
+    "button": "An meine Geräte senden",
+    "short": "Geräte",
+    "sending": "Sende {{current}} von {{total}}: {{name}}",
+    "sent_one": "Buch gesendet. Es erscheint auf deinen anderen Geräten, sobald Lyceum dort geöffnet ist.",
+    "sent_other": "{{count}} Bücher gesendet. Sie erscheinen auf deinen anderen Geräten, sobald Lyceum dort geöffnet ist.",
+    "unsupportedFormat": "{{name}} wurde nicht gesendet: Smartphones öffnen nur EPUB und PDF. Konvertiere es zuerst in EPUB.",
+    "failed": "{{name}} konnte nicht gesendet werden: {{error}}"
+  },
+  "receive": {
+    "received": "Empfangen von deinem {{device}}: {{name}}",
+    "alreadyInLibrary": "Bereits in deiner Bibliothek: {{name}}",
+    "failed": "{{name}} konnte nicht empfangen werden: {{error}}"
+  },
+  "devices": {
+    "desktop": "Computer",
+    "mobile": "Smartphone"
+  },
+  "vocabulary": {
+    "title": "Synchronisierung zwischen Geräten",
+    "description": "Dein Wortschatz, deine Übersetzungen und Notizen werden auf allen Geräten zusammengeführt, die mit diesem Konto angemeldet sind. Bei jedem Wort gilt die neueste Änderung.",
+    "syncNow": "Jetzt synchronisieren",
+    "syncing": "Synchronisiere...",
+    "lastSync": "Letzte Synchronisierung: {{time}}",
+    "never": "Noch nicht synchronisiert",
+    "done": "Wortschatz synchronisiert",
+    "signInRequired": "Melde dich an, um den Wortschatz zu synchronisieren und Bücher zwischen Geräten zu senden."
+  },
+  "errors": {
+    "NOT_SIGNED_IN": "Melde dich an, um die Gerätesynchronisierung zu nutzen.",
+    "NOT_CONFIGURED": "Die Cloud-Synchronisierung ist in diesem Build nicht verfügbar.",
+    "SETUP_REQUIRED": "Der Cloud-Speicher ist auf dem Server noch nicht eingerichtet.",
+    "FILE_NOT_FOUND": "die Datei wurde nicht gefunden",
+    "FILE_TOO_LARGE": "die Datei ist größer als 500 MB",
+    "generic": "Synchronisierung fehlgeschlagen: {{error}}"
+  }
+}

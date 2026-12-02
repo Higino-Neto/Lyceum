@@ -1,0 +1,133 @@
+{
+  "actions": {
+    "dailyReadings": "Heutige Lesesitzungen",
+    "copyToday": "Heutige Lesesitzungen kopieren",
+    "copyYesterday": "Gestrige Lesesitzungen kopieren",
+    "editReading": "Lesesitzung bearbeiten",
+    "removeReading": "Lesesitzung entfernen",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite"
+  },
+  "toasts": {
+    "noReadingsToday": "Heute wurden keine Lesesitzungen erfasst",
+    "noReadingsYesterday": "Gestern wurden keine Lesesitzungen erfasst",
+    "copied": "Lesesitzungen kopiert!",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "readingRemoved": "Lesesitzung entfernt!",
+    "readingUpdated": "Lesesitzung aktualisiert!",
+    "readingRegistered": "Lesesitzung erfasst!",
+    "registerFailed": "Fehler beim Erfassen der Lesesitzung",
+    "missingCategory": "Lege unter /readings eine Kategorie für dieses Buch fest",
+    "missingPages": "Gib die gelesenen Seiten ein",
+    "missingReadingTime": "Gib die Lesezeit ein",
+    "bookRemoved": "Buch aus dem Schnelllesen entfernt"
+  },
+  "table": {
+    "work": "Titel",
+    "pages": "Seiten",
+    "time": "Zeit",
+    "date": "Datum",
+    "deleteTitle": "Lesesitzung löschen",
+    "deleteMessage": "Möchtest du „{{book}}“ wirklich löschen?",
+    "deleteConfirm": "Löschen"
+  },
+  "heatmap": {
+    "noData": "Keine Daten",
+    "error": "Fehler: {{message}}"
+  },
+  "charts": {
+    "daily": "Täglich (Linie)",
+    "weekday": "Wochentag",
+    "weekly": "Wöchentlich",
+    "category": "Kategorien",
+    "categoryBar": "Balken",
+    "categoryTreemap": "Anteile",
+    "area": "Kumuliert",
+    "noData": "Keine Daten verfügbar",
+    "tooltipEntry": "{{name}}: {{value}} Seiten",
+    "currentUser": "Du"
+  },
+  "ranking": {
+    "filterByCategory": "Nach Kategorie filtern",
+    "allCategories": "Alle",
+    "addFriendsTitle": "Füge Freunde hinzu, um dich mit ihnen zu messen",
+    "addFriendsDescription": "Die Rangliste zeigt jetzt nur noch dich und deine Freunde.",
+    "addFriend": "Freund hinzufügen",
+    "you": "Du",
+    "viewProfile": "Profil ansehen",
+    "avatar": "Avatar",
+    "removeFromCharts": "Aus Diagrammen entfernen",
+    "addToCharts": "Zu Diagrammen hinzufügen",
+    "selectionLimit": "Limit erreicht (max. 2)",
+    "periods": {
+      "today": "Heute",
+      "thisWeek": "Woche",
+      "thisMonth": "Monat",
+      "allTime": "Gesamt"
+    },
+    "periodLabels": {
+      "today": "Heute",
+      "thisWeek": "Diese Woche",
+      "thisMonth": "Dieser Monat",
+      "allTime": "Gesamter Zeitraum"
+    }
+  },
+  "streak": {
+    "goalLabel": "Tagesziel",
+    "goalValue": "{{count}} S./Tag",
+    "pagesPerDay": "Seiten pro Tag",
+    "saveGoal": "Ziel speichern",
+    "goalHit": "🔥 Ziel erreicht!",
+    "tie": "Gleichstand",
+    "you": "Du",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "pages_one": "{{count}} Seite",
+    "pages_other": "{{count}} Seiten"
+  },
+  "quickReading": {
+    "addRegisteredBook": "Buch aus der Bibliothek hinzufügen",
+    "closeBookPicker": "Buchauswahl schließen",
+    "searchRegisteredBook": "Buch in der Bibliothek suchen",
+    "searchPlaceholder": "Buch in der Bibliothek suchen...",
+    "loadingBooks": "Bücher werden geladen...",
+    "noRegisteredBooks": "Keine Bücher in der Bibliothek gefunden",
+    "empty": "Keine Bücher im Schnelllesen",
+    "actions": "Aktionen",
+    "actionsFor": "Aktionen für {{book}}",
+    "removeFromList": "Aus der Liste entfernen",
+    "removeBook": "{{book}} aus dem Schnelllesen entfernen",
+    "addBook": "{{book}} zum Schnelllesen hinzufügen",
+    "totalPages": "{{count}} S. insgesamt",
+    "todayPages": "(+{{count}} S.)",
+    "pagesLabel": "Seiten von {{book}}",
+    "minutesLabel": "Minuten von {{book}}",
+    "dateLabel": "Datum von {{book}}",
+    "pagesPlaceholder": "S.",
+    "minutesPlaceholder": "Min.",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "register": "Lesesitzung erfassen",
+    "noCategory": "Keine Kategorie"
+  },
+  "overview": {
+    "continueReading": "Weiterlesen",
+    "openBook": "{{book}} öffnen",
+    "pageOf": "S. {{page}} von {{total}}"
+  },
+  "register": {
+    "title": "Lesesitzung erfassen",
+    "today": "Heute:",
+    "pagesOfGoal": "{{pages}} / {{goal}} Seiten",
+    "pages_one": "{{count}} Seite",
+    "pages_other": "{{count}} Seiten",
+    "remaining_one": "Noch {{count}} Seite bis zum Ziel",
+    "remaining_other": "Noch {{count}} Seiten bis zum Ziel",
+    "minutes_one": "{{count}} Min.",
+    "minutes_other": "{{count}} Min.",
+    "streak_one": "{{count}} Tag in Folge",
+    "streak_other": "{{count}} Tage in Folge",
+    "recent": "Zuletzt:",
+    "fillRow": "Eine Zeile mit {{book}} ausfüllen"
+  }
+}

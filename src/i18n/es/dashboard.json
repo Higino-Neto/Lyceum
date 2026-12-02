@@ -1,0 +1,133 @@
+{
+  "actions": {
+    "dailyReadings": "Lecturas del día",
+    "copyToday": "Copiar las lecturas de hoy",
+    "copyYesterday": "Copiar las lecturas de ayer",
+    "editReading": "Editar lectura",
+    "removeReading": "Quitar lectura",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente"
+  },
+  "toasts": {
+    "noReadingsToday": "No hay lecturas registradas hoy",
+    "noReadingsYesterday": "No hay lecturas registradas ayer",
+    "copied": "¡Lecturas copiadas!",
+    "copyFailed": "No se pudo copiar",
+    "readingRemoved": "¡Lectura quitada!",
+    "readingUpdated": "¡Lectura actualizada!",
+    "readingRegistered": "¡Lectura registrada!",
+    "registerFailed": "Error al registrar la lectura",
+    "missingCategory": "Define una categoría para este libro en /readings",
+    "missingPages": "Escribe las páginas leídas",
+    "missingReadingTime": "Escribe el tiempo de lectura",
+    "bookRemoved": "Libro quitado de la lectura rápida"
+  },
+  "table": {
+    "work": "Título",
+    "pages": "Páginas",
+    "time": "Tiempo",
+    "date": "Fecha",
+    "deleteTitle": "Eliminar lectura",
+    "deleteMessage": "¿Seguro que quieres eliminar \"{{book}}\"?",
+    "deleteConfirm": "Eliminar"
+  },
+  "heatmap": {
+    "noData": "Sin datos",
+    "error": "Error: {{message}}"
+  },
+  "charts": {
+    "daily": "Diario (línea)",
+    "weekday": "Día de la semana",
+    "weekly": "Semanal",
+    "category": "Categorías",
+    "categoryBar": "Barras",
+    "categoryTreemap": "Proporción",
+    "area": "Acumulado",
+    "noData": "No hay datos disponibles",
+    "tooltipEntry": "{{name}}: {{value}} páginas",
+    "currentUser": "Tú"
+  },
+  "ranking": {
+    "filterByCategory": "Filtrar por categoría",
+    "allCategories": "Todas",
+    "addFriendsTitle": "Añade amigos para competir",
+    "addFriendsDescription": "La clasificación ahora solo te muestra a ti y a tus amigos.",
+    "addFriend": "Añadir amigo",
+    "you": "Tú",
+    "viewProfile": "Ver perfil",
+    "avatar": "Avatar",
+    "removeFromCharts": "Quitar de los gráficos",
+    "addToCharts": "Añadir a los gráficos",
+    "selectionLimit": "Límite alcanzado (máx. 2)",
+    "periods": {
+      "today": "Hoy",
+      "thisWeek": "Semanal",
+      "thisMonth": "Mensual",
+      "allTime": "Total"
+    },
+    "periodLabels": {
+      "today": "Hoy",
+      "thisWeek": "Esta semana",
+      "thisMonth": "Este mes",
+      "allTime": "Desde siempre"
+    }
+  },
+  "streak": {
+    "goalLabel": "Meta diaria",
+    "goalValue": "{{count}} p./día",
+    "pagesPerDay": "Páginas por día",
+    "saveGoal": "Guardar meta",
+    "goalHit": "🔥 ¡Meta alcanzada!",
+    "tie": "empate",
+    "you": "Tú",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "pages_one": "{{count}} página",
+    "pages_other": "{{count}} páginas"
+  },
+  "quickReading": {
+    "addRegisteredBook": "Añadir un libro de la biblioteca",
+    "closeBookPicker": "Cerrar el selector de libros",
+    "searchRegisteredBook": "Buscar un libro de la biblioteca",
+    "searchPlaceholder": "Buscar un libro de la biblioteca...",
+    "loadingBooks": "Cargando libros...",
+    "noRegisteredBooks": "No se encontraron libros en la biblioteca",
+    "empty": "No hay libros en la lectura rápida",
+    "actions": "Acciones",
+    "actionsFor": "Acciones para {{book}}",
+    "removeFromList": "Quitar de la lista",
+    "removeBook": "Quitar {{book}} de la lectura rápida",
+    "addBook": "Añadir {{book}} a la lectura rápida",
+    "totalPages": "{{count}} p. en total",
+    "todayPages": "(+{{count}} p.)",
+    "pagesLabel": "Páginas de {{book}}",
+    "minutesLabel": "Minutos de {{book}}",
+    "dateLabel": "Fecha de {{book}}",
+    "pagesPlaceholder": "págs.",
+    "minutesPlaceholder": "min",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "register": "Registrar lectura",
+    "noCategory": "Sin categoría"
+  },
+  "overview": {
+    "continueReading": "Seguir leyendo",
+    "openBook": "Abrir {{book}}",
+    "pageOf": "p. {{page}} de {{total}}"
+  },
+  "register": {
+    "title": "Registrar lectura",
+    "today": "Hoy:",
+    "pagesOfGoal": "{{pages}} / {{goal}} páginas",
+    "pages_one": "{{count}} página",
+    "pages_other": "{{count}} páginas",
+    "remaining_one": "Falta {{count}} página para la meta",
+    "remaining_other": "Faltan {{count}} páginas para la meta",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "streak_one": "Racha de {{count}} día",
+    "streak_other": "Racha de {{count}} días",
+    "recent": "Recientes:",
+    "fillRow": "Rellenar una fila con {{book}}"
+  }
+}

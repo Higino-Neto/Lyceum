@@ -10,7 +10,7 @@ import "./mobile.css";
 import MobileApp from "./MobileApp";
 import MobileErrorBoundary from "./MobileErrorBoundary";
 import { initializeMobileUpdater } from "./mobileUpdater";
-import "../i18n";
+import { i18nReady } from "../i18n";
 
 registerCapacitorPlatform();
 
@@ -26,7 +26,8 @@ const queryClient = new QueryClient({
   },
 });
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// Wait for the UI language chunk so the first paint is in the user's language.
+void i18nReady.then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <MobileErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -34,7 +35,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       </QueryClientProvider>
     </MobileErrorBoundary>
   </React.StrictMode>,
-);
+));
 
 requestAnimationFrame(() => {
   void initializeMobileUpdater();

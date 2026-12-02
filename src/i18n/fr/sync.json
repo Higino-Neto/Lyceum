@@ -1,0 +1,38 @@
+{
+  "send": {
+    "button": "Envoyer vers mes appareils",
+    "short": "Appareils",
+    "sending": "Envoi {{current}} sur {{total}} : {{name}}",
+    "sent_one": "Livre envoyé. Il apparaîtra sur vos autres appareils lorsque Lyceum y sera ouvert.",
+    "sent_other": "{{count}} livres envoyés. Ils apparaîtront sur vos autres appareils lorsque Lyceum y sera ouvert.",
+    "unsupportedFormat": "{{name}} n’a pas été envoyé : les téléphones n’ouvrent que les EPUB et les PDF. Convertissez-le d’abord en EPUB.",
+    "failed": "Impossible d’envoyer {{name}} : {{error}}"
+  },
+  "receive": {
+    "received": "Reçu depuis votre {{device}} : {{name}}",
+    "alreadyInLibrary": "Déjà dans votre bibliothèque : {{name}}",
+    "failed": "Impossible de recevoir {{name}} : {{error}}"
+  },
+  "devices": {
+    "desktop": "ordinateur",
+    "mobile": "téléphone"
+  },
+  "vocabulary": {
+    "title": "Synchronisation entre appareils",
+    "description": "Votre vocabulaire, vos traductions et vos notes sont fusionnés sur tous les appareils connectés à ce compte. Pour chaque mot, la modification la plus récente l’emporte.",
+    "syncNow": "Synchroniser maintenant",
+    "syncing": "Synchronisation...",
+    "lastSync": "Dernière synchronisation : {{time}}",
+    "never": "Pas encore synchronisé",
+    "done": "Vocabulaire synchronisé",
+    "signInRequired": "Connectez-vous pour synchroniser le vocabulaire et envoyer des livres entre appareils."
+  },
+  "errors": {
+    "NOT_SIGNED_IN": "Connectez-vous pour utiliser la synchronisation entre appareils.",
+    "NOT_CONFIGURED": "La synchronisation dans le cloud n’est pas disponible dans cette version.",
+    "SETUP_REQUIRED": "Le stockage dans le cloud n’est pas encore configuré sur le serveur.",
+    "FILE_NOT_FOUND": "le fichier est introuvable",
+    "FILE_TOO_LARGE": "le fichier dépasse 500 Mo",
+    "generic": "Échec de la synchronisation : {{error}}"
+  }
+}

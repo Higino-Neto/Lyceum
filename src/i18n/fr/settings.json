@@ -1,0 +1,367 @@
+{
+  "title": "Paramètres",
+  "selectTab": "Choisir un onglet",
+  "close": "Fermer",
+  "closeLabel": "Fermer les paramètres",
+  "tabs": {
+    "general": {
+      "label": "Général",
+      "description": "Paramètres généraux de l’application."
+    },
+    "hotkeys": {
+      "label": "Raccourcis",
+      "description": "Personnalisez la navigation rapide au clavier."
+    },
+    "backup": {
+      "label": "Sauvegardes",
+      "description": "Sauvegardes périodiques choisies et lancements manuels."
+    },
+    "beta": {
+      "label": "Bêta",
+      "description": "Fonctionnalités en développement disponibles dans la barre latérale."
+    },
+    "library": {
+      "label": "Bibliothèque",
+      "description": "Dossiers, sections de la bibliothèque et fonctionnalités obsolètes."
+    },
+    "updates": {
+      "label": "À propos et mises à jour",
+      "description": "Nouvelles versions de Lyceum et journaux de diagnostic."
+    },
+    "account": {
+      "label": "Compte",
+      "description": "Données personnelles, sécurité et session."
+    },
+    "friends": {
+      "label": "Amis",
+      "description": "Pseudos, demandes et compétition amicale."
+    },
+    "appearance": {
+      "label": "Apparence",
+      "description": "Thème, couleur d’accent, zoom de l’interface et animations."
+    },
+    "dictionaries": {
+      "label": "Dictionnaires",
+      "description": "Paquets de dictionnaires hors ligne pour le lecteur."
+    },
+    "plugins": {
+      "label": "Fonctionnalités bêta",
+      "description": "Routes et modules expérimentaux que vous pouvez activer ou désactiver."
+    }
+  },
+  "language": {
+    "title": "Langue",
+    "description": "Choisissez la langue de l’application",
+    "label": "Langue de l’application"
+  },
+  "general": {
+    "interface": {
+      "title": "Interface",
+      "description": "Paramètres de la barre de titre et de la barre latérale."
+    },
+    "autoHide": {
+      "title": "Masquage automatique",
+      "description": "Masque automatiquement la barre de titre et la barre latérale."
+    },
+    "overlayMode": {
+      "title": "Mode superposition",
+      "description": "La barre de titre flotte au-dessus du contenu au lieu de le pousser vers le bas."
+    },
+    "dashboard": {
+      "title": "Tableau de bord",
+      "description": "Paramètres du panneau principal."
+    },
+    "copyYesterdayReadings": {
+      "title": "Copier les lectures d’hier",
+      "description": "Le bouton « Lectures du jour » copiera les lectures de la veille au lieu de celles d’aujourd’hui."
+    }
+  },
+  "hotkeys": {
+    "title": "Navigation au clavier",
+    "description": "Échap place le focus sur la route actuelle dans la barre latérale ; les flèches parcourent et ouvrent les routes. Les chiffres ouvrent directement une route.",
+    "enable": {
+      "title": "Activer les raccourcis globaux",
+      "description": "Les raccourcis sont ignorés pendant que vous tapez dans un champ.",
+      "toggleLabel": "Activer ou désactiver les raccourcis globaux"
+    },
+    "routeShortcutLabel": "Raccourci pour {{route}}",
+    "noShortcut": "Aucun raccourci",
+    "resetAutomaticOrder": "Revenir à l’ordre automatique",
+    "automaticOrderNote": "En ordre automatique, activer ou désactiver des routes bêta renumérote les raccourcis. Après une modification manuelle, votre configuration est conservée."
+  },
+  "backups": {
+    "title": "Sauvegarde hebdomadaire",
+    "description": "Lyceum vérifie une fois par semaine et n’envoie que les groupes choisis. Ouvrir l’application ne déclenche pas de nouvelle sauvegarde tant que la période n’est pas écoulée.",
+    "enable": "Activer la sauvegarde périodique",
+    "items": {
+      "libraryAndProgress": "Bibliothèque et progression",
+      "categories": "Catégories"
+    },
+    "lastBackup": "Dernière sauvegarde : {{date}}",
+    "noBackupYet": "Aucune sauvegarde effectuée sur cet appareil",
+    "runNow": "Sauvegarder maintenant",
+    "running": "En cours…",
+    "selectAtLeastOne": "Choisissez au moins un type de données",
+    "completedWithFailures_one": "Sauvegarde terminée avec {{count}} échec",
+    "completedWithFailures_other": "Sauvegarde terminée avec {{count}} échecs",
+    "completed": "Sauvegarde terminée",
+    "failed": "Impossible d’effectuer la sauvegarde",
+    "vocabulary": {
+      "title": "Vocabulaire",
+      "description": "Les mots que vous apprenez sont enregistrés automatiquement après chaque modification (dernier état + une copie par jour, 30 jours). Choisissez un dossier supplémentaire, synchronisé dans le cloud ou sur un disque externe, pour qu’une panne d’ordinateur ne puisse pas effacer votre vocabulaire.",
+      "lastBackup": "Dernière sauvegarde : {{date}} · {{count}} copies quotidiennes",
+      "noBackupYet": "Pas encore de sauvegarde : elle est créée quand vous marquez votre premier mot.",
+      "mirrorAt": "Copie supplémentaire dans {{path}}",
+      "mirrorUpdated": "mise à jour {{date}}",
+      "noMirror": "Aucun dossier supplémentaire : les sauvegardes n’existent que sur cet ordinateur.",
+      "mirrorError": "La dernière copie vers le dossier supplémentaire a échoué : {{error}}",
+      "chooseMirror": "Choisir un dossier supplémentaire",
+      "changeMirror": "Changer de dossier supplémentaire",
+      "removeMirror": "Retirer le dossier supplémentaire",
+      "openFolder": "Ouvrir le dossier des sauvegardes",
+      "restore": "Restaurer depuis un fichier",
+      "mirrorSaved": "Dossier supplémentaire défini ; votre vocabulaire y a été copié",
+      "mirrorFailed": "Ce dossier ne peut pas être utilisé",
+      "restored": "{{count}} mots restaurés",
+      "restoreFailed": "Impossible de restaurer ce fichier"
+    }
+  },
+  "library": {
+    "folders": {
+      "title": "Dossiers",
+      "description": "Contrôlez l’affichage des livres lorsque vous parcourez l’arborescence de la bibliothèque."
+    },
+    "showSubfolderBooks": {
+      "title": "Afficher les livres des sous-dossiers",
+      "description": "Si activé, un dossier liste aussi les livres rangés dans ses sous-dossiers.",
+      "toggleLabel": "Activer ou désactiver les livres des sous-dossiers"
+    },
+    "unifiedView": {
+      "title": "Vue unifiée",
+      "description": "Les dossiers ordinaires apparaissent dans la grille de la bibliothèque. Les collections et les livres fusionnés apparaissent comme des fiches de livre et suivent les mêmes filtres.",
+      "toggleLabel": "Activer ou désactiver la vue unifiée"
+    },
+    "sections": {
+      "title": "Sections de la bibliothèque",
+      "description": "Choisissez ce qui apparaît au-dessus de vos livres."
+    },
+    "deprecated": {
+      "title": "Obsolète",
+      "description": "Anciens éléments d’interface qui seront retirés dans une prochaine version. Désactivés par défaut."
+    }
+  },
+  "updates": {
+    "title": "Mises à jour",
+    "description": "Recherchez de nouvelles versions, suivez le téléchargement et installez sans fermer ni rouvrir Lyceum manuellement.",
+    "status": {
+      "disabled": "Les mises à jour ne sont disponibles que dans l’application installée.",
+      "checking": "Recherche de mises à jour…",
+      "available": "Mise à jour trouvée. Le téléchargement devrait démarrer automatiquement.",
+      "downloading": "Téléchargement de la mise à jour…",
+      "downloaded": "Mise à jour prête à être installée.",
+      "notAvailable": "Vous utilisez la dernière version.",
+      "error": "Impossible de rechercher des mises à jour.",
+      "idle": "Aucune vérification effectuée pendant cette session.",
+      "authorizing": "Confirmez le mot de passe administrateur dans la fenêtre qui s’est ouverte pour installer.",
+      "installing": "Installation de la mise à jour… Lyceum continue de fonctionner pendant ce temps.",
+      "installed": "Mise à jour installée. Redémarrage de Lyceum…"
+    },
+    "availableVersion": "Version disponible : {{version}} - publiée le {{date}}",
+    "availableVersionNoDate": "Version disponible : {{version}}",
+    "lastCheck": "Dernière vérification : {{date}}",
+    "downloadFinished": "Téléchargement terminé : {{date}}",
+    "check": "Vérifier",
+    "download": "Télécharger",
+    "installNow": "Installer maintenant",
+    "installLaterNote": "Si vous n’installez pas maintenant, la mise à jour sera appliquée automatiquement à la fermeture de l’application.",
+    "releaseNotes": "Notes de version",
+    "unavailable": "Les mises à jour ne sont pas disponibles dans cet environnement",
+    "alreadyLatest": "Vous avez déjà la dernière version",
+    "installedAppOnly": "Les mises à jour automatiques ne fonctionnent que dans l’application installée",
+    "storeManaged": "Cette copie de Lyceum est mise à jour via {{store}}.",
+    "checkFailed": "Impossible de rechercher des mises à jour",
+    "downloadFailed": "Impossible de télécharger la mise à jour",
+    "nothingToInstall": "Aucune mise à jour prête à être installée",
+    "installing": "Installation…"
+  },
+  "account": {
+    "personal": {
+      "title": "Informations personnelles",
+      "description": "Données qui identifient votre compte dans Lyceum."
+    },
+    "changeAvatar": "Changer d’avatar",
+    "avatarAlt": "Avatar",
+    "name": "Nom",
+    "email": "E-mail",
+    "nickname": "Pseudo",
+    "nicknamePlaceholder": "votre_pseudo",
+    "nicknameHint": "Sert à trouver des amis dans Lyceum.",
+    "saveAccount": "Enregistrer le compte",
+    "saving": "Enregistrement…",
+    "updated": "Compte mis à jour !",
+    "invalidImageType": "Utilisez une image JPG, PNG ou WEBP",
+    "imageTooLarge": "L’image ne doit pas dépasser 5 Mo",
+    "uploadFailed": "Erreur lors de l’envoi de l’image",
+    "security": {
+      "title": "Sécurité",
+      "description": "Modifiez votre mot de passe."
+    },
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "changePassword": "Changer le mot de passe",
+    "changing": "Modification…",
+    "passwordUpdated": "Mot de passe mis à jour !",
+    "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
+    "session": {
+      "title": "Session",
+      "description": "Mettre fin à l’accès de cet utilisateur à l’application."
+    },
+    "signOut": "Se déconnecter",
+    "signOutConfirmTitle": "Se déconnecter",
+    "signOutConfirmMessage": "Voulez-vous vraiment mettre fin à votre session dans Lyceum ?",
+    "signOutConfirmLabel": "Se déconnecter",
+    "errors": {
+      "notAuthenticated": "Utilisateur non authentifié",
+      "updateFailed": "Erreur lors de la mise à jour de l’utilisateur"
+    }
+  },
+  "appearance": {
+    "theme": {
+      "title": "Thème",
+      "description": "Choisissez entre clair et sombre, ou laissez Lyceum suivre le système."
+    },
+    "themeOptions": {
+      "light": {
+        "label": "Clair",
+        "description": "Interface claire en toutes circonstances."
+      },
+      "dark": {
+        "label": "Sombre",
+        "description": "Interface toujours sombre."
+      },
+      "system": {
+        "label": "Système",
+        "description": "Suit le thème du système d’exploitation."
+      }
+    },
+    "activeTheme": "Thème actif : {{theme}}.",
+    "lightThemeName": "clair",
+    "darkThemeName": "sombre",
+    "accent": {
+      "title": "Couleur d’accent",
+      "description": "La couleur choisie apparaît sur le focus, les boutons principaux, les états actifs et les petites mises en valeur.",
+      "preview": "Aperçu",
+      "primaryButton": "Bouton principal",
+      "activeState": "État actif",
+      "highlightedLink": "Lien mis en valeur",
+      "colors": {
+        "green": "Vert",
+        "blue": "Bleu",
+        "violet": "Violet",
+        "amber": "Ambre",
+        "rose": "Rose",
+        "cyan": "Cyan"
+      }
+    }
+  },
+  "performance": {
+    "title": "Performances",
+    "description": "Adaptez Lyceum à votre ordinateur. Sur les machines modestes, le mode économie réduit le travail en arrière-plan, la mémoire utilisée et les effets visuels.",
+    "reduceEffects": {
+      "title": "Réduire les effets",
+      "description": "Supprime le flou d’arrière-plan (backdrop-blur), les grandes ombres et les animations de transition. Les écrans continuent de fonctionner normalement.",
+      "toggleLabel": "Activer ou désactiver les effets réduits"
+    },
+    "mode": {
+      "title": "Mode de performance",
+      "options": {
+        "auto": "Automatique",
+        "economy": "Économie",
+        "max": "Maximum"
+      },
+      "hints": {
+        "auto": "N’utilise le mode économie que sur les ordinateurs modestes (2 cœurs maximum, 4 Go de mémoire ou pas d’accélération graphique).",
+        "economy": "Un seul processus en arrière-plan à la fois, moins de livres gardés en mémoire et aucune animation. La lecture et le vocabulaire fonctionnent normalement.",
+        "max": "Utilise toutes les ressources disponibles, même sur les ordinateurs modestes."
+      },
+      "detected": "Détecté : {{cpus}} cœurs, {{memory}} Go de mémoire{{gpu}}.",
+      "noGpu": " et pas d’accélération graphique",
+      "activeEconomy": "Le mode économie est activé."
+    }
+  },
+  "zoom": {
+    "title": "Zoom",
+    "description": "Réglez le niveau de zoom de l’interface.",
+    "zoomOut": "Zoom arrière",
+    "zoomIn": "Zoom avant",
+    "reset": "Réinitialiser",
+    "shortcutsHint": "Raccourcis : Ctrl + / Ctrl - pour régler le zoom. Ctrl 0 pour réinitialiser."
+  },
+  "dictionaries": {
+    "search": "Rechercher des dictionnaires…",
+    "from": "Langue de départ",
+    "to": "Langue d’arrivée",
+    "anyFrom": "Toute langue de départ",
+    "anyTo": "Toute langue d’arrivée",
+    "noMatch": "Aucun dictionnaire ne correspond à ces filtres.",
+    "headwords_one": "{{count}} entrée",
+    "headwords_other": "{{count}} entrées",
+    "title": "Dictionnaires hors ligne",
+    "description": "Téléchargez des dictionnaires locaux pour les recherches et la traduction sans dépendre du réseau.",
+    "available_one": "{{count}} dictionnaire disponible",
+    "available_other": "{{count}} dictionnaires disponibles",
+    "refreshList": "Actualiser la liste",
+    "refresh": "Actualiser",
+    "empty": "Aucun dictionnaire disponible.",
+    "languagePair": "{{source}} vers {{target}}",
+    "active": "Actif",
+    "activate": "Activer",
+    "remove": "Retirer",
+    "removeLabel": "Retirer le dictionnaire",
+    "download": "Télécharger",
+    "toasts": {
+      "downloadFailed": "Impossible de télécharger le dictionnaire",
+      "removeFailed": "Impossible de retirer le dictionnaire"
+    },
+    "wiktionaryPack": "{{source}} → toutes les langues · sens, synonymes, prononciation et étymologie"
+  },
+  "beta": {
+    "title": "Onglets de la barre latérale en développement",
+    "description": "Activez ou désactivez chaque fonctionnalité expérimentale de la barre latérale.",
+    "toggleLabel": "Activer ou désactiver l’onglet {{feature}}",
+    "features": {
+      "conversion": {
+        "label": "Conversion",
+        "hint": "Conversion entre formats de document."
+      }
+    }
+  },
+  "plugins": {
+    "title": "Extensions",
+    "description": "Gérez les fonctionnalités expérimentales et les composants facultatifs.",
+    "betaFeatures": "Fonctionnalités bêta",
+    "betaFeaturesDescription": "Activez ou désactivez les routes et fonctionnalités bêta.",
+    "libraryFeatures": "Fonctionnalités de la bibliothèque",
+    "libraryFeaturesDescription": "Activez ou désactivez des éléments de l’interface de la bibliothèque.",
+    "folderGrid": {
+      "title": "Grille et barre des dossiers",
+      "description": "L’ancienne grille de dossiers et la barre « Nouveau dossier » et « Ajouter un livre » en haut de la bibliothèque. Les deux actions sont aussi dans l’arborescence des dossiers.",
+      "toggleLabel": "Activer ou désactiver la grille des dossiers"
+    },
+    "continueReading": {
+      "title": "Reprendre la lecture",
+      "description": "Affiche la section « Reprendre la lecture » dans la bibliothèque.",
+      "toggleLabel": "Activer ou désactiver « Reprendre la lecture »"
+    }
+  },
+  "diagnostics": {
+    "title": "Diagnostic",
+    "description": "Les erreurs et avertissements de Lyceum sont écrits dans un fichier journal. Ouvrez le dossier pour joindre le journal lorsque vous signalez un problème.",
+    "openLogs": "Ouvrir les journaux"
+  },
+  "groups": {
+    "options": "Options",
+    "account": "Compte",
+    "system": "Application"
+  }
+}

@@ -1,0 +1,505 @@
+{
+  "formats": {
+    "epub": "Anpassbares Lesen",
+    "pdf": "Festes Layout",
+    "azw3": "Kindle KF8",
+    "kfx": "Kindle Previewer",
+    "lyceum": "Kanonisches Paket",
+    "txt": "Schlanker Text",
+    "html": "Webdatei",
+    "unknownFile": "Datei"
+  },
+  "status": {
+    "done": "Fertig",
+    "canceled": "Abgebrochen",
+    "running": "Wird konvertiert",
+    "pending": "Wartet",
+    "failed": "Fehlgeschlagen"
+  },
+  "queue": {
+    "messages": {
+      "preparing": "Datei wird vorbereitet...",
+      "analyzing": "Struktur und Ressourcen werden analysiert...",
+      "validating": "Ausgabedatei wird geprüft...",
+      "done": "Fertig",
+      "failed": "Konvertierung fehlgeschlagen",
+      "canceled": "Abgebrochen",
+      "pending": "In der Warteschlange",
+      "sameFormat": "Quelle und Ausgabe haben dasselbe Format",
+      "unsupportedSource": "Quellformat wird vom aktuellen Konverter nicht unterstützt"
+    },
+    "logs": {
+      "running": "{{title}}: Konvertierung läuft",
+      "finished": "{{title}}: Konvertierung in {{seconds}} s abgeschlossen",
+      "cancelRequested": "{{title}}: Abbruch angefordert",
+      "deleteFailed": "{{title}}: konvertierte Datei konnte nicht gelöscht werden",
+      "started": "{{title}}: starte {{source}} nach {{target}}"
+    },
+    "errors": {
+      "noPath": "Das Konvertierungsergebnis hat keinen prüfbaren Pfad",
+      "deleteFailed": "Die konvertierte Datei konnte nicht gelöscht werden",
+      "nothingConvertible": "Keines der ausgewählten Bücher kann in dieses Format konvertiert werden",
+      "openConvertedFailed": "Die konvertierte Datei konnte nicht geöffnet werden"
+    },
+    "toasts": {
+      "queued_one": "{{count}} Konvertierung zur Warteschlange hinzugefügt",
+      "queued_other": "{{count}} Konvertierungen zur Warteschlange hinzugefügt",
+      "deleted": "Konvertierte Datei gelöscht"
+    }
+  },
+  "options": {
+    "pdf": {
+      "pageSize": "Seitenformat",
+      "pageSizes": {
+        "A4": "A4",
+        "A5": "A5",
+        "Letter": "US Letter",
+        "Legal": "US Legal"
+      },
+      "marginTop": "Oberer Rand",
+      "marginBottom": "Unterer Rand",
+      "marginLeft": "Linker Rand",
+      "marginRight": "Rechter Rand",
+      "fontSize": "Textgröße",
+      "lineHeight": "Zeilenhöhe",
+      "paragraphSpacing": "Absatzabstand",
+      "chapterPageBreaks": "Jedes Kapitel auf neuer Seite",
+      "generateOutline": "Kapitel-Lesezeichen erzeugen",
+      "advanced": "Ränder je Seite",
+      "presets": {
+        "label": "Layout",
+        "custom": "Eigenes Layout",
+        "customHint": "Von Hand angepasst. Wähle ein Layout zum Zurücksetzen.",
+        "standard": {
+          "label": "Standard-PDF",
+          "hint": "A4, 20 mm Ränder, 14 pt, Zeilenhöhe 1,5. Die Standardeinstellung."
+        },
+        "screen": {
+          "label": "Bildschirmlesen",
+          "hint": "Etwas dichter als der Standard, für Monitor oder Tablet (A4)."
+        },
+        "ereader": {
+          "label": "E-Reader",
+          "hint": "Kleine Seite, schmale Ränder und größere Schrift für 6–7\"-Bildschirme."
+        },
+        "paperback": {
+          "label": "Taschenbuch",
+          "hint": "Taschenbuchproportionen mit klassischen Rändern (A5)."
+        },
+        "print": {
+          "label": "Druck",
+          "hint": "Akademisches Drucklayout: 3 cm oben/links, 2 cm unten/rechts, 12 pt, Zeilenabstand 1,5."
+        },
+        "large": {
+          "label": "Großdruck",
+          "hint": "17-pt-Schrift mit großzügigem Abstand für leichteres Lesen."
+        }
+      },
+      "marginHorizontal": "Horizontaler Rand (links und rechts)",
+      "marginVertical": "Vertikaler Rand (oben und unten)",
+      "marginUneven": "Die Seiten haben unterschiedliche Ränder. Ein Schieberegler gleicht beide Seiten an; passe jede Seite in den erweiterten Einstellungen an.",
+      "adjust": "Layout feinjustieren"
+    },
+    "epub": {
+      "layout": "Layout",
+      "layouts": {
+        "auto": "Automatisch",
+        "fixed-layout": "Visuell, Seite für Seite",
+        "reflow": "Fließtext"
+      },
+      "lineHeight": "Zeilenhöhe",
+      "paragraphSpacing": "Absatzabstand",
+      "generateIndex": "Inhaltsverzeichnis erzeugen"
+    },
+    "kindle": {
+      "profile": "Kindle-Profil",
+      "profiles": {
+        "legacy-paperwhite": "Älterer Paperwhite",
+        "kindle-compatible": "Breite Kompatibilität",
+        "modern-kindle": "Moderner Kindle",
+        "scribe": "Kindle Scribe"
+      },
+      "preserveCover": "Cover behalten",
+      "preserveMetadata": "Metadaten behalten",
+      "generateIndex": "Inhaltsverzeichnis erzeugen",
+      "pdfLayout": "PDF-Layout",
+      "pdfLayouts": {
+        "auto": "Automatisch (Text, wenn Text vorhanden ist)",
+        "reflow": "Fließtext",
+        "fixed-layout": "Seiten als Bilder (Comics, Manga)"
+      },
+      "fontSizes": "Schriftgröße",
+      "fontSizeModes": {
+        "kindle": "Dem Kindle folgen (empfohlen)",
+        "original": "Größen des Buchs beibehalten"
+      },
+      "fontSizeHints": {
+        "kindle": "Die auf dem Kindle gewählte Größe gilt für das ganze Buch",
+        "original": "Feste Größen aus dem Buch können auf dem Kindle winzig wirken"
+      },
+      "pageNumbers": "Seitenzahlen",
+      "pageNumberModes": {
+        "auto": "Echte Seiten (PDF/Verlag) oder geschätzt",
+        "estimate": "Immer geschätzt",
+        "off": "Aus"
+      }
+    },
+    "html": {
+      "preserveMetadata": "Metadaten behalten"
+    },
+    "txt": {
+      "lineEnding": "Zeilenende",
+      "lineEndings": {
+        "crlf": "Windows (CRLF)",
+        "lf": "Unix (LF)"
+      }
+    },
+    "default": {
+      "preserveCover": "Cover behalten",
+      "preserveMetadata": "Metadaten behalten"
+    },
+    "images": {
+      "title": "Bilder",
+      "description": "Verkleinert Seiten auf das, was der Gerätebildschirm tatsächlich darstellen kann. Ideal für große CBZ-Dateien.",
+      "preset": "Qualitätsvorgabe",
+      "presets": {
+        "original": "Original (keine Änderung)",
+        "kindle-basic": "Kindle Basic (1072×1448)",
+        "kindle-paperwhite-legacy": "Paperwhite bis 10. Gen. (1072×1448)",
+        "kindle-paperwhite": "Paperwhite 11./12. Gen. (1264×1680)",
+        "kindle-oasis": "Kindle Oasis (1264×1680)",
+        "kindle-scribe": "Kindle Scribe (1860×2480)",
+        "kindle-colorsoft": "Kindle Colorsoft (1264×1680, Farbe)",
+        "custom": "Eigene"
+      },
+      "maxWidth": "Max. Breite",
+      "maxHeight": "Max. Höhe",
+      "quality": "Qualität",
+      "qualityHint": "Niedrigere Werte ergeben kleinere Dateien. 75–85 sieht auf E-Ink sehr gut aus.",
+      "grayscale": "In Graustufen umwandeln",
+      "grayscaleHint": "Schwarzweiß-Kindles können ohnehin keine Farbe darstellen, und Seiten in Graustufen sind viel kleiner.",
+      "colorDeviceWarning": "Der Colorsoft zeigt Farbe. Graustufen entfernen die Farben dieses Buchs.",
+      "originalHint": "Bilder bleiben genau so, wie sie in der Quelldatei sind.",
+      "textOptionsHidden": "Textlayout-Optionen gelten nicht für bildbasierte Bücher und wurden ausgeblendet."
+    }
+  },
+  "libraryPanel": {
+    "title": "Bücher hinzufügen",
+    "description": "Aus der Bibliothek oder aus Dateien auf deinem Computer (PDF, EPUB, CBZ, TXT, HTML).",
+    "open": "Bücher suchen",
+    "close": "Suche schließen",
+    "desktopOnly": "Die Bibliothekssuche ist nur in der Desktop-App verfügbar.",
+    "loading": "Bücher werden geladen...",
+    "empty": "Keine Bücher gefunden.",
+    "addFromComputer": "Vom Computer"
+  },
+  "selected": {
+    "title_one": "Ausgewählte Bücher ({{count}})",
+    "title_other": "Ausgewählte Bücher ({{count}})",
+    "searchPlaceholder": "Auswahl filtern...",
+    "empty": "Durchsuche die Bibliothek oder wähle Bücher in der Bibliothek aus und klicke auf Konvertieren.",
+    "output": "Ausgabe: {{format}}",
+    "removeTitle": "Aus der Konvertierung entfernen",
+    "removeAriaLabel": "{{title}} aus der Konvertierung entfernen"
+  },
+  "queueTable": {
+    "title_one": "Konvertierungswarteschlange ({{count}})",
+    "title_other": "Konvertierungswarteschlange ({{count}})",
+    "empty": "Die Warteschlange erscheint hier, sobald du eine Konvertierung startest.",
+    "columns": {
+      "book": "Buch",
+      "formats": "Quelle - Ausgabe",
+      "progress": "Fortschritt",
+      "status": "Status",
+      "size": "Größe",
+      "actions": "Aktionen"
+    },
+    "actions": {
+      "cancelTitle": "Konvertierung stoppen",
+      "cancelAriaLabel": "Konvertierung von {{title}} stoppen",
+      "openTitle": "In Lyceum öffnen",
+      "openAriaLabel": "Konvertiertes {{title}} in Lyceum öffnen",
+      "revealTitle": "Im Ordner anzeigen",
+      "revealAriaLabel": "Konvertiertes {{title}} im Ordner anzeigen",
+      "deleteTitle": "Konvertierte Datei löschen",
+      "deleteAriaLabel": "Konvertierte Datei von {{title}} löschen",
+      "removeTitle": "Aus der Warteschlange entfernen",
+      "removeAriaLabel": "{{title}} aus der Warteschlange entfernen"
+    },
+    "deleteConfirm": "Konvertierte Datei von „{{title}}“ von der Festplatte löschen?"
+  },
+  "logs": {
+    "title": "Konvertierungsprotokoll",
+    "clearTitle": "Protokoll leeren",
+    "clearAriaLabel": "Konvertierungsprotokoll leeren",
+    "empty": "In dieser Sitzung wurde kein Ereignis aufgezeichnet.",
+    "levels": {
+      "info": "INFO",
+      "success": "ERFOLG",
+      "warning": "WARNUNG",
+      "error": "FEHLER"
+    }
+  },
+  "recent": {
+    "title": "Letzte Konvertierungen",
+    "empty": "In dieser Sitzung wurde keine Konvertierung abgeschlossen."
+  },
+  "settings": {
+    "title": "Konvertierungseinstellungen",
+    "selectBook": "Wähle ein Buch aus oder füge eines hinzu, um die Konvertierung einzurichten",
+    "outputFormat": "Ausgabeformat",
+    "formatOptions": "Optionen für {{format}}",
+    "fileName": "Dateiname",
+    "fileNameHint": "Leer lassen, um den Standardnamen zu verwenden. Existiert bereits eine Datei mit diesem Namen, wird eine Nummer angehängt.",
+    "destination": "Ziel",
+    "clear": "Leeren",
+    "nextToOriginal": "Neben der Originaldatei",
+    "chooseFolder": "Ordner wählen",
+    "summary_one": "{{count}} Buch - individuelle Einstellungen",
+    "summary_other": "{{count}} Bücher - individuelle Einstellungen",
+    "estimated": "{{size}} geschätzt",
+    "cancel": "Abbrechen",
+    "convert_one": "{{count}} Buch konvertieren",
+    "convert_other": "{{count}} Bücher konvertieren"
+  },
+  "dialog": {
+    "title": "Konvertierung",
+    "description": "Wähle Bücher, Formate und Ziel, ohne die aktuelle Ansicht zu verlassen.",
+    "closeTitle": "Schließen",
+    "closeAriaLabel": "Konvertierung schließen"
+  },
+  "errors": {
+    "providerMissing": "useConversionQueue muss innerhalb von ConversionQueueProvider verwendet werden"
+  },
+  "preview": {
+    "title": "Ausgabevorschau",
+    "description": "So sieht das fertige {{format}} mit allen aktuellen Optionen aus.",
+    "generate": "Vorschau erzeugen",
+    "firstRunHint": "Die erste Vorschau bereitet das Buch vor und kann einige Sekunden dauern.",
+    "refresh": "Vorschau aktualisieren",
+    "generating": "Buch wird vorbereitet und Seite gerendert...",
+    "updating": "Wird aktualisiert...",
+    "chapter": "Kapitel",
+    "sourcePage": "Quellseite",
+    "page": "Seite",
+    "previous": "Vorherige(s) {{label}}",
+    "next": "Nächste(s) {{label}}",
+    "enlarge": "Größer anzeigen",
+    "approximate": "Annäherung (der Kindle verwendet denselben Inhalt wie das EPUB)",
+    "error": "Die Vorschau konnte nicht erzeugt werden",
+    "alt": "Vorschau von Seite {{page}}",
+    "pageOf": "Seite {{page}} von {{total}}",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "goToPage": "Zu Seite",
+    "go": "Los",
+    "inChapter": "In: {{title}}",
+    "seeking": "Seite wird gesucht...",
+    "totalEstimated": "Die Gesamtseitenzahl ist geschätzt, bis alle Kapitel vermessen sind",
+    "finalPages": "Endgültige Seiten",
+    "estimatedSize": "Geschätzte Größe",
+    "vsOriginal": "{{delta}} ggü. Original ({{size}})",
+    "measuring": "Buch wird vermessen… {{done}}/{{total}}",
+    "sizeSampled": "Größe anhand von {{count}} Beispielseiten geschätzt",
+    "settings": "Konvertierungseinstellungen"
+  },
+  "tools": {
+    "common": {
+      "documentTitle": "Dokumenttitel",
+      "documentAuthor": "Autor (optional)",
+      "running": "Wird verarbeitet...",
+      "done": "Datei erstellt: {{name}}",
+      "pages_one": "{{count}} Seite",
+      "pages_other": "{{count}} Seiten",
+      "showInFolder": "Im Ordner anzeigen",
+      "failed": "Fehlgeschlagen: {{message}}",
+      "metadata": "Metadaten"
+    },
+    "images": {
+      "pdfDescription": "Universelles Dokument",
+      "cbzDescription": "Comics und Manga",
+      "pageSizes": {
+        "image": "Original",
+        "A4": "A4",
+        "Letter": "US Letter"
+      },
+      "margin": "Rand"
+    }
+  },
+  "builder": {
+    "title": "PDF-Ersteller",
+    "description": "Erstelle ein PDF aus Seiten mehrerer PDFs und Bilder: Seiten zusammenführen, neu ordnen, drehen, löschen und extrahieren – alles an einem Ort.",
+    "addFiles": "Dateien hinzufügen",
+    "addFromLibrary": "Aus der Bibliothek",
+    "dropHere": "PDFs oder Bilder hier ablegen, um ihre Seiten hinzuzufügen",
+    "emptyTitle": "Füge zuerst PDFs oder Bilder hinzu",
+    "emptyHint": "Ziehe Dateien aus deinem Dateimanager hierher. Jedes PDF bringt alle seine Seiten mit, jedes Bild wird zu einer Seite. Danach anordnen und exportieren.",
+    "emptyFooter": "Füge Dateien hinzu, um zu beginnen.",
+    "summary_one": "{{count}} Seite aus {{files}} Datei(en)",
+    "summary_other": "{{count}} Seiten aus {{files}} Datei(en)",
+    "deletedCount_one": "{{count}} gelöscht",
+    "deletedCount_other": "{{count}} gelöscht",
+    "unreadable": "{{name}} konnte nicht geöffnet werden: {{message}}",
+    "desktopOnly": "Der PDF-Ersteller ist nur in der Desktop-App verfügbar.",
+    "selected_one": "{{count}} ausgewählt",
+    "selected_other": "{{count}} ausgewählt",
+    "rotateLeft": "Nach links drehen",
+    "rotateRight": "Nach rechts drehen",
+    "delete": "Löschen",
+    "restore": "Wiederherstellen",
+    "clearSelection": "Auswahl aufheben",
+    "selectionHint": "Umschalt+Klick wählt einen Bereich · Strg+Klick fügt hinzu · Entf löscht",
+    "rangeLabel": "Nur diese Positionen behalten",
+    "rangePlaceholder": "z. B. 1-3, 7, 10-",
+    "rangeHint": "Positionen in der aktuellen Reihenfolge, durch Kommas getrennt. „10-“ geht bis zum Ende; „5-1“ kehrt um.",
+    "applyRange": "Nur diese behalten",
+    "invalidRange": "Ungültiger Bereich: {{message}}",
+    "reverse": "Umkehren",
+    "selectAll": "Alle auswählen",
+    "undo": "Rückgängig",
+    "thumbSize": "Größe der Miniaturen",
+    "sizes": {
+      "small": "S",
+      "medium": "M",
+      "large": "L"
+    },
+    "files_one": "Datei ({{count}})",
+    "files_other": "Dateien ({{count}})",
+    "image": "Bild",
+    "removeFile": "{{name}} und seine Seiten entfernen",
+    "clearAll": "Alle entfernen",
+    "outputFormat": "Ausgabeformat",
+    "cbzHint": "CBZ ist nur verfügbar, wenn alle Seiten ungedrehte Bilder sind.",
+    "imagePageSize": "Bildseiten",
+    "export": "{{format}} exportieren",
+    "deleted": "Gelöscht",
+    "pageShort": "S. {{page}}",
+    "pageLabel": "Position {{position}}: Datei {{letter}}, Seite {{page}}",
+    "pickerTitle": "PDF aus der Bibliothek hinzufügen",
+    "pickerDescription": "Hier werden nur PDFs aus der Bibliothek aufgeführt.",
+    "exercises": {
+      "title": "Übungen finden",
+      "titleSuffix": "Übungen",
+      "close": "Schließen",
+      "fromLibrary": "Übungen aus einem Buch",
+      "fromLibraryHint": "Wähle Bücher aus der Bibliothek und behalte nur ihre Übungsseiten (mit oder ohne Lösungen).",
+      "onlyExercises": "Nur Übungsseiten",
+      "findIn": "Übungen in {{name}} finden",
+      "analyzing": "Buch wird gelesen und nach Übungen durchsucht…",
+      "analyzingHint": "Analysiert werden Inhaltsverzeichnis, Abschnittstitel, Kolumnentitel und die Form der Fragen.",
+      "failed": "Das PDF konnte nicht analysiert werden: {{message}}",
+      "noText": "Dieses PDF hat keine Textebene (es ist ein Scan). Nur das Inhaltsverzeichnis konnte genutzt werden, daher ist die Erkennung eingeschränkt.",
+      "partialText": "Einige Seiten haben keinen Text (gescannt). Übungen auf diesen Seiten werden nur über das Inhaltsverzeichnis gefunden.",
+      "sensitivity": "Empfindlichkeit",
+      "sensitivities": {
+        "strict": "Streng",
+        "balanced": "Ausgewogen",
+        "broad": "Großzügig"
+      },
+      "sensitivityHints": {
+        "strict": "Nur Abschnitte mit eindeutigem Übungstitel oder im Inhaltsverzeichnis markiert.",
+        "balanced": "Auch Seiten, die eindeutig Fragenlisten sind, selbst ohne Titel.",
+        "broad": "Auch schwache Treffer. Vor dem Anwenden prüfen."
+      },
+      "includeSolutions": "Lösungen einbeziehen",
+      "includeInline": "Übungen im Fließtext einbeziehen",
+      "none": "Mit diesen Filtern wurden keine Übungen gefunden",
+      "noneHint": "Versuche die Empfindlichkeit „Großzügig“ oder beziehe Übungen im Fließtext ein. Gescannte Bücher ohne Inhaltsverzeichnis können nicht analysiert werden.",
+      "noChapter": "Vor dem ersten Kapitel",
+      "kinds": {
+        "exercise": "Übungen",
+        "solution": "Lösungen",
+        "inline": "Im Text"
+      },
+      "methods": {
+        "outline": "Im Inhaltsverzeichnis gefunden",
+        "heading": "Über Abschnittstitel gefunden",
+        "running-header": "Über Kolumnentitel gefunden",
+        "pattern": "Über die Anordnung der Fragen gefunden"
+      },
+      "confidence": {
+        "high": "Hohe Sicherheit",
+        "medium": "Mittlere Sicherheit",
+        "low": "Geringe Sicherheit"
+      },
+      "pages_one": "{{count}} Seite · S. {{range}}",
+      "pages_other": "{{count}} Seiten · S. {{range}}",
+      "items_one": "{{count}} Frage erkannt",
+      "items_other": "{{count}} Fragen erkannt",
+      "startsMid": "beginnt mitten auf der ersten Seite",
+      "endsMid": "endet mitten auf der letzten Seite",
+      "includePage": "Diese Seite einbeziehen",
+      "excludePage": "Diese Seite weglassen",
+      "selectedPages_one": "{{count}} von {{total}} Seiten ausgewählt",
+      "selectedPages_other": "{{count}} von {{total}} Seiten ausgewählt",
+      "select": "Nur auswählen",
+      "selectHint": "Wählt die Seiten im Ersteller aus, ohne etwas zu ändern.",
+      "remove": "Übungen entfernen",
+      "removeHint": "Behält das Buch ohne diese Seiten – praktisch, um Theorie und Übungen zu trennen.",
+      "keep": "Nur Übungen behalten",
+      "keptToast_one": "{{count}} Übungsseite behalten",
+      "keptToast_other": "{{count}} Übungsseiten behalten",
+      "removedToast_one": "{{count}} Seite entfernt",
+      "removedToast_other": "{{count}} Seiten entfernt",
+      "onlyExercisesHint": "Gilt für jedes hinzugefügte PDF (Bibliothek, Dateien oder Drag & Drop): Das Buch wird analysiert und nur seine Übungsseiten werden hinzugefügt."
+    }
+  },
+  "kindle": {
+    "banner": "An {{device}} senden",
+    "bannerHint": "Bücher werden in AZW3 konvertiert und mit Cover und Seitenzahlen kopiert. Deiner Bibliothek wird nichts hinzugefügt.",
+    "nativeFormat": "Der Kindle liest dieses Format: Die Datei wird unverändert gesendet.",
+    "outputFormat": "AZW3 für Kindle",
+    "saveDefaults": "Als Kindle-Standard speichern",
+    "defaultsSaved": "Einstellungen als Kindle-Standard gespeichert",
+    "applyToAll": "Auf alle Bücher anwenden",
+    "appliedToAll": "Einstellungen auf {{count}} Bücher angewendet",
+    "start_one": "{{count}} Buch konvertieren und senden",
+    "start_other": "{{count}} Bücher konvertieren und senden",
+    "sent": "An {{device}} gesendet",
+    "sentWithPages": "Mit {{count}} Seiten an {{device}} gesendet"
+  },
+  "pipeline": {
+    "unsupportedCharacters": "{{a}} Zeichen wurden ersetzt, weil die PDF-Schrift sie nicht unterstützt.",
+    "pageListOutsideSpine": "{{a}} Seite(n) der Seitenliste verweisen auf Dokumente außerhalb des Spine und wurden ignoriert.",
+    "missingAnchor": "Fehlender Anker in {{a}}: {{b}}",
+    "chapterReducedToText": "Kapitel „{{a}}“ auf reinen Text reduziert: {{b}}",
+    "chapterOutsideSpine": "Kapitel außerhalb des Spine als zusätzlicher Inhalt behalten: {{a}}",
+    "chapterNotFound": "Kapitel nicht gefunden: {{a}}",
+    "chapterEmpty": "Kapitel ohne exportierbaren Inhalt: {{a}}",
+    "chapterUnreadable": "Kapitel ohne lesbaren Text: {{a}}",
+    "cssNotFound": "Stylesheet nicht gefunden: {{a}}",
+    "cssUrlRemoved": "Eine CSS-Deklaration wurde entfernt, weil ihre url()-Ressource nicht mitgepackt wurde.",
+    "htmlNotFound": "HTML-Dokument nicht gefunden: {{a}}",
+    "emptySpine": "Das EPUB hat keine Einträge im Spine.",
+    "imageInsertFailed": "Bild {{a}} konnte nicht eingefügt werden: {{b}}",
+    "missingFallback": "Fehlender Fallback für {{a}}: {{b}}",
+    "unsupportedImage": "Nicht unterstütztes Bildformat: {{a}}",
+    "kindleImageFailed": "Bild {{a}} konnte nicht für den Kindle vorbereitet werden ({{b}}); es wird übersprungen, wenn das Format nicht unterstützt wird.",
+    "imageNotOptimized": "Bild {{a}} ohne Optimierung behalten ({{b}}).",
+    "imageNotFound": "Bild nicht gefunden: {{a}}",
+    "cssImportInvalid": "Ungültiger CSS-Import entfernt ({{a}}): {{b}}",
+    "cssImportUnresolved": "Nicht auflösbarer CSS-Import entfernt: {{a}}",
+    "ncxIgnored": "NCX-Inhaltsverzeichnis ignoriert: {{a}}",
+    "opfWithoutMetadata": "Die OPF hat keine Metadaten; es werden die von Lyceum abgeleiteten Metadaten verwendet.",
+    "cssPropertyRemoved": "CSS-Eigenschaft entfernt: {{a}}.",
+    "resourceFallback": "Ressource {{a}} fehlt; Fallback {{b}} wird verwendet.",
+    "htmlResourceBlocked": "HTML-Ressource außerhalb des Dokumentordners blockiert: {{a}}",
+    "htmlResourceNotFound": "HTML-Ressource nicht gefunden: {{a}}",
+    "resourceIgnored": "Ressource im EPUB ignoriert ({{a}}): {{b}}",
+    "resourceNotFound": "Ressource nicht gefunden: {{a}}",
+    "resourceNotInManifest": "Referenzierte Ressource ist nicht im Manifest: {{a}}",
+    "cssRuleRemoved": "CSS-Regel @{{a}} für die Kindle-Kompatibilität entfernt.",
+    "spineFallback": "Spine fehlt oder ist leer; die HTML-Dokumente des Manifests werden verwendet.",
+    "spineMissingItem": "Der Spine verweist auf einen Eintrag, der im Manifest fehlt: {{a}}",
+    "kindleThumbnailFailed": "Die Kindle-Cover-Miniatur für {{a}} konnte nicht erzeugt werden ({{b}}).",
+    "brokenReference": "Defekter Link in {{a}}: {{b}}",
+    "brokenCssReference": "Defekte CSS-Referenz in {{a}}: {{b}}",
+    "ligaturesRepaired": "Ligaturen ohne Unicode wurden wiederhergestellt: {{a}}.",
+    "azw3FirstResourceZero": "Der erste Ressourceneintrag zeigt auf null; echte Kindles könnten KF8-Indizes als Ressourcen einstufen.",
+    "azw3MissingFullName": "Der vollständige Buchname fehlt oder liegt außerhalb von Eintrag null.",
+    "azw3MissingDatp": "DATP-Eintrag fehlt; manche echten AZW3-Generatoren lassen ihn ebenfalls weg.",
+    "azw3MissingTbs": "KF8-Fluss ohne TBS in den Texteinträgen; echte Kindles berechnen eventuell zu wenige Positionen oder einen falschen Fortschritt.",
+    "azw3UnconvertedLinks": "{{a}} interne XHTML-Link(s) wurden nicht in kindle:pos:fid umgewandelt.",
+    "unknownError": "unbekannter Fehler"
+  }
+}

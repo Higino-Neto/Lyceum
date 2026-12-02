@@ -1,0 +1,93 @@
+{
+  "toolbar": {
+    "spacing": "Abstand",
+    "lineHeight": "Zeilenhöhe: {{value}}",
+    "contentWidth": "Inhaltsbreite",
+    "contentWidthValue": "Inhaltsbreite: {{value}} %",
+    "hideHighlights": "Details ausblenden",
+    "showHighlights": "Details einblenden",
+    "readingMode": "Lesemodus",
+    "modes": {
+      "continuous": "Fortlaufendes Scrollen",
+      "paginated": "Seitenweise"
+    },
+    "vocabulary": "Wortschatz",
+    "toc": "Inhaltsverzeichnis",
+    "focusMode": "Fokusmodus",
+    "sourceLanguage": "Ausgangssprache",
+    "targetLanguage": "Zielsprache",
+    "themes": {
+      "light": "Hell",
+      "dark": "Dunkel",
+      "sepia": "Sepia"
+    },
+    "fonts": {
+      "serif": "Serif",
+      "sansSerif": "Serifenlos"
+    }
+  },
+  "toc": {
+    "title": "Inhaltsverzeichnis",
+    "closeTitle": "Inhaltsverzeichnis schließen",
+    "empty": "Keine Kapitel verfügbar"
+  },
+  "viewer": {
+    "meanings": "Bedeutungen",
+    "processing": "Wird verarbeitet...",
+    "translationLabel": "Übersetzung ({{language}})",
+    "simplifiedVersion": "Vereinfachte Fassung",
+    "noResult": "Für diesen Ausschnitt wurden keine Ergebnisse gefunden.",
+    "close": "Schließen",
+    "selectedExcerpt": "Ausgewählter Ausschnitt",
+    "occurrences_one": "{{count}}-mal",
+    "occurrences_other": "{{count}}-mal",
+    "exitFocusMode": "Fokusmodus verlassen (Esc)",
+    "exitFocusModeShort": "Verlassen",
+    "toasts": {
+      "audioFailed": "Die Audiodatei konnte nicht abgespielt werden.",
+      "noTrackedWords": "Keine verfolgten Wörter zum Exportieren.",
+      "csvExported": "CSV exportiert."
+    },
+    "errors": {
+      "loadDefinitions": "Definitionen konnten nicht geladen werden",
+      "translate": "Übersetzung fehlgeschlagen",
+      "processSelection": "Dieser Ausschnitt konnte gerade nicht verarbeitet werden."
+    }
+  },
+  "navigation": {
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite"
+  },
+  "vocabulary": {
+    "title": "Wortschatz",
+    "currentBook": "Aktuelles Buch",
+    "tracked_one": "{{count}} verfolgtes Wort",
+    "tracked_other": "{{count}} verfolgte Wörter",
+    "summary": "{{known}} bekannt • {{learning}} am Lernen • {{progress}} % abgeschlossen",
+    "empty": "In dieser Ansicht gibt es noch keine Wörter.",
+    "removeSaved": "Aus Gespeicherten entfernen",
+    "saveForReview": "Zum Wiederholen speichern",
+    "closeTitle": "Schließen",
+    "closeAriaLabel": "Wortschatzbereich schließen",
+    "filters": {
+      "all": "Alle",
+      "learning": "Am Lernen",
+      "known": "Bekannt"
+    },
+    "statuses": {
+      "new": "Neu",
+      "learning": "Am Lernen",
+      "known": "Bekannt"
+    }
+  },
+  "errors": {
+    "invalidWord": "Ungültiges Wort für die Suche.",
+    "definitionLookupFailed": "Die Definition dieses Wortes konnte nicht nachgeschlagen werden.",
+    "noDefinitionFound": "Keine Definition gefunden.",
+    "selectionTooLong": "Wähle einen kürzeren Ausschnitt zum Übersetzen aus.",
+    "translationFailed": "Dieser Ausschnitt konnte gerade nicht übersetzt werden.",
+    "emptyTranslation": "Die Übersetzung war leer.",
+    "noTextToTranslate": "Es gibt keinen Text zum Übersetzen.",
+    "noTextToSimplify": "Es gibt keinen Text zum Vereinfachen."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "routes": {
+    "dashboard": "Panel",
+    "library": "Biblioteca",
+    "reader": "Leer",
+    "conversion": "Conversión",
+    "pdfBuilder": "Creador de PDF"
+  },
+  "titleBar": {
+    "menu": "Menú",
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar",
+    "autoHide": "Ocultar automáticamente",
+    "autoHideEnabled": "(Activado)",
+    "overlay": "Superpuesta",
+    "overlayEnabled": "(Activado)"
+  },
+  "sidebar": {
+    "settings": "Configuración",
+    "account": "Cuenta",
+    "signOut": "Cerrar sesión",
+    "signIn": "Iniciar sesión",
+    "friendRequests_one": "{{count}} solicitud de amistad",
+    "friendRequests_other": "{{count}} solicitudes de amistad"
+  }
+}

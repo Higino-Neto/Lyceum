@@ -2,7 +2,15 @@ import type { SupportedLanguageCode } from "../../i18n/config";
 
 export type ReleaseNoteKind = "new" | "improved" | "fixed" | "removed";
 
-type Localized = Record<SupportedLanguageCode, string>;
+/**
+ * English and Portuguese are always written; other languages are optional and
+ * fall back to English (see `localizedNote`).
+ */
+type Localized = { en: string; "pt-BR": string } & Partial<Record<SupportedLanguageCode, string>>;
+
+export function localizedNote(text: Localized, language: SupportedLanguageCode): string {
+  return text[language] ?? text.en;
+}
 
 export interface ReleaseNoteItem {
   kind: ReleaseNoteKind;

@@ -1,0 +1,147 @@
+{
+  "untitled": "Sin título",
+  "color": {
+    "label": "Color",
+    "yellow": "Amarillo",
+    "green": "Verde",
+    "blue": "Azul",
+    "pink": "Rosa",
+    "purple": "Morado"
+  },
+  "selection": {
+    "toolbar": "Acciones del texto seleccionado",
+    "highlight": "Resaltar",
+    "note": "Nota",
+    "attach": "Añadir a",
+    "attachTo": "Añadir este pasaje a «{{title}}» (A)",
+    "copy": "Copiar"
+  },
+  "quick": {
+    "newTitle": "Nueva nota",
+    "editTitle": "Nota",
+    "placeholder": "Escribe sobre este pasaje…",
+    "editPlaceholder": "Escribe…",
+    "hint": "Enter guarda · Mayús+Enter nueva línea · Ctrl+Enter abre en el cuaderno",
+    "attach": "Añadir a una nota existente",
+    "attachSearch": "Buscar notas…",
+    "attachEmpty": "No se encontró ninguna nota con texto.",
+    "openInNotebook": "Cuaderno"
+  },
+  "anchor": {
+    "page": "p. {{page}}"
+  },
+  "card": {
+    "reveal": "Mostrar en el texto",
+    "morePassages_one": "+{{count}} pasaje",
+    "morePassages_other": "+{{count}} pasajes",
+    "links_one": "{{count}} vínculo",
+    "links_other": "{{count}} vínculos",
+    "ctrlClick": "Clic para abrir · Ctrl+clic también lo muestra en el texto"
+  },
+  "editor": {
+    "back": "Volver a la lista",
+    "edited": "editada {{when}}",
+    "created": "Creada {{when}}",
+    "titlePlaceholder": "Título (opcional)",
+    "bodyPlaceholder": "Escribe tu idea… escribe [[ para vincular otra nota",
+    "tagPlaceholder": "Añadir etiqueta…",
+    "removeTag": "Quitar la etiqueta {{tag}}",
+    "passages_one": "{{count}} pasaje",
+    "passages_other": "{{count}} pasajes",
+    "passagesTitle": "Pasajes",
+    "noPassages": "Esta nota aún no apunta a ningún pasaje. Selecciona texto en el lector y elige «Añadir a» para citarlo aquí.",
+    "attachHint": "Selecciona más texto en el lector y pulsa A para añadirlo a esta nota.",
+    "removePassage": "Quitar pasaje",
+    "links_one": "{{count}} vínculo",
+    "links_other": "{{count}} vínculos",
+    "addLink": "Vincular nota",
+    "linkSearch": "Busca una nota para vincular…",
+    "unlink": "Quitar vínculo"
+  },
+  "notebook": {
+    "title": "Cuaderno",
+    "open": "Abrir el cuaderno",
+    "close": "Cerrar el cuaderno",
+    "allNotes": "Todas las notas",
+    "looseNotes": "Notas sueltas",
+    "follow": "Siguiendo: {{title}}",
+    "followingHint": "Sigue al lector que tiene al lado",
+    "count_one": "{{count}} nota",
+    "count_other": "{{count}} notas",
+    "passageCount_one": "{{count}} pasaje",
+    "passageCount_other": "{{count}} pasajes",
+    "viewLabel": "Vista",
+    "viewList": "Notas",
+    "viewGraph": "Grafo",
+    "export": "Exportar como Markdown",
+    "newNote": "Nueva nota",
+    "scopeLabel": "Qué notas",
+    "search": "Buscar notas…",
+    "clearSearch": "Borrar búsqueda",
+    "filterColor": "Solo {{color}}",
+    "kindLabel": "Tipo",
+    "kindAll": "Todo",
+    "kindWritten": "Con texto",
+    "kindHighlights": "Solo resaltados",
+    "orderLabel": "Orden",
+    "orderText": "Orden de lectura",
+    "orderRecent": "Editadas recientemente",
+    "listLabel": "Notas",
+    "pickNote": "Elige una nota para leerla o seguir escribiendo.",
+    "noMatches": "Ninguna nota coincide con estos filtros.",
+    "emptyTitle": "Aún no hay notas",
+    "emptyBody": "Selecciona texto en cualquier lector para resaltarlo o escribir sobre él. Todo lo que anotes se reúne aquí.",
+    "emptyFollowing": "Selecciona texto en el lector junto a este cuaderno:",
+    "keyHighlight": "resalta la selección",
+    "keyNote": "escribe una nota sobre ella",
+    "keyAttach": "añádela a la nota abierta aquí",
+    "keyToggle": "muestra u oculta el cuaderno",
+    "sources": "Fuentes",
+    "recent": "Editadas recientemente",
+    "totals": "{{notes}} notas · {{links}} vínculos",
+    "searchShort": "Buscar",
+    "filters": "Filtros y orden",
+    "clearFilters": "Borrar filtros",
+    "more": "Más",
+    "resize": "Arrastra para cambiar el tamaño · doble clic para restablecer"
+  },
+  "map": {
+    "label": "Dónde están las notas en el texto"
+  },
+  "graph": {
+    "label": "Grafo de notas y sus vínculos",
+    "search": "Buscar una nota…",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar todo",
+    "focusSelected": "Centrar en la nota seleccionada",
+    "highlights": "Resaltados",
+    "sources": "Agrupar por fuente",
+    "hint": "{{notes}} notas · {{links}} vínculos · Mayús+clic vincula la nota seleccionada",
+    "linked": "Notas vinculadas",
+    "emptyTitle": "Aún no hay nada que mostrar",
+    "emptyBody": "Aquí aparecen las notas con texto. Vincúlalas con [[Título]] o con Mayús+clic para ver cómo se conectan las ideas de lo que lees."
+  },
+  "actions": {
+    "undo": "Deshacer",
+    "delete": "Eliminar nota"
+  },
+  "toasts": {
+    "deleted": "Nota eliminada",
+    "attached": "Añadido a «{{title}}»",
+    "exported": "Notas exportadas",
+    "passageRemoved": "Pasaje quitado"
+  },
+  "errors": {
+    "save": "No se pudo guardar la nota",
+    "delete": "No se pudo eliminar la nota",
+    "export": "No se pudieron exportar las notas"
+  },
+  "export": {
+    "highlights": "Resaltados"
+  },
+  "library": {
+    "openWithNotes_one": "{{count}} nota · abrir con el cuaderno",
+    "openWithNotes_other": "{{count}} notas · abrir con el cuaderno"
+  }
+}

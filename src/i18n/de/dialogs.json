@@ -1,0 +1,54 @@
+{
+  "confirm": {
+    "confirm": "Bestätigen",
+    "cancel": "Abbrechen"
+  },
+  "editReading": {
+    "title": "Lesesitzung bearbeiten",
+    "fields": {
+      "source": "Buch / Quelle",
+      "pages": "Seiten",
+      "time": "Zeit (Min.)",
+      "category": "Kategorie",
+      "date": "Datum"
+    },
+    "selectPlaceholder": "Auswählen...",
+    "errors": {
+      "updateFailed": "Aktualisierung fehlgeschlagen"
+    },
+    "actions": {
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saving": "Speichern..."
+    }
+  },
+  "importBook": {
+    "title": "Buch hinzufügen",
+    "description": "Wähle aus, wie die Dateien in die Bibliothek importiert werden sollen:",
+    "targetFolderLabel": "Zielordner:",
+    "targetFolderRoot": "Stammordner der Bibliothek",
+    "actions": {
+      "copy": "Kopieren",
+      "move": "Verschieben"
+    }
+  },
+  "setThumbnail": {
+    "title": "Buchcover festlegen",
+    "selectedImage": "Ausgewähltes Bild:",
+    "loading": "Wird geladen...",
+    "previewAlt": "Cover-Vorschau",
+    "dropzone": "Bild hierher ziehen oder klicken, um eines auszuwählen",
+    "actions": {
+      "clear": "Cover entfernen",
+      "cancel": "Abbrechen",
+      "apply": "Anwenden"
+    },
+    "modePrompt": "Wähle aus, wie das Bild angewendet werden soll:",
+    "modes": {
+      "replace": "Ersetzen",
+      "replaceHint": "Die erste Seite wird zum Bild",
+      "prepend": "Voranstellen",
+      "prependHint": "Neue Seite vor der ersten"
+    }
+  }
+}

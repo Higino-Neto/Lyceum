@@ -1,5 +1,3 @@
-import type { SupportedLanguageCode } from "./config";
-
 import enAuth from "./en/auth.json";
 import enDialogs from "./en/dialogs.json";
 import enLibrary from "./en/library.json";
@@ -17,24 +15,6 @@ import enTabs from "./en/tabs.json";
 import enLearning from "./en/learning.json";
 import enSync from "./en/sync.json";
 import enNotes from "./en/notes.json";
-
-import ptBrAuth from "./pt-br/auth.json";
-import ptBrDialogs from "./pt-br/dialogs.json";
-import ptBrLibrary from "./pt-br/library.json";
-import ptBrReading from "./pt-br/reading.json";
-import ptBrCommon from "./pt-br/common.json";
-import ptBrConversion from "./pt-br/conversion.json";
-import ptBrEpub from "./pt-br/epub.json";
-import ptBrPdf from "./pt-br/pdf.json";
-import ptBrMobile from "./pt-br/mobile.json";
-import ptBrDashboard from "./pt-br/dashboard.json";
-import ptBrFriends from "./pt-br/friends.json";
-import ptBrNavigation from "./pt-br/navigation.json";
-import ptBrSettings from "./pt-br/settings.json";
-import ptBrTabs from "./pt-br/tabs.json";
-import ptBrLearning from "./pt-br/learning.json";
-import ptBrSync from "./pt-br/sync.json";
-import ptBrNotes from "./pt-br/notes.json";
 
 /**
  * One entry per namespace (one JSON file per feature area).
@@ -61,32 +41,13 @@ const en = {
   notes: enNotes,
 };
 
-const ptBR = {
-  common: ptBrCommon,
-  conversion: ptBrConversion,
-  epub: ptBrEpub,
-  pdf: ptBrPdf,
-  mobile: ptBrMobile,
-  auth: ptBrAuth,
-  dashboard: ptBrDashboard,
-  dialogs: ptBrDialogs,
-  library: ptBrLibrary,
-  reading: ptBrReading,
-  navigation: ptBrNavigation,
-  tabs: ptBrTabs,
-  settings: ptBrSettings,
-  friends: ptBrFriends,
-  learning: ptBrLearning,
-  sync: ptBrSync,
-  notes: ptBrNotes,
-};
-
 /** Flat `namespace -> keys` map used for type checking `t()` calls. */
 export type TranslationResources = typeof en;
 
-export const resources: Record<SupportedLanguageCode, TranslationResources> = {
-  en,
-  "pt-BR": ptBR,
-};
+/**
+ * English ships inside the main bundle: it is the fallback for every other
+ * language. The other languages are loaded on demand by `./loaders.ts`.
+ */
+export const englishResources: TranslationResources = en;
 
 export const NAMESPACE_KEYS = Object.keys(en) as Array<keyof TranslationResources>;

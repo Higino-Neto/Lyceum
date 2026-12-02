@@ -1,0 +1,61 @@
+{
+  "nickname": {
+    "sectionTitle": "Votre pseudo",
+    "description": "Partagez ce pseudo avec les personnes que vous souhaitez ajouter en ami.",
+    "label": "Pseudo",
+    "placeholder": "votre_pseudo",
+    "copy": "Copier",
+    "save": "Enregistrer le pseudo",
+    "updated": "Pseudo mis à jour",
+    "copied": "Pseudo copié",
+    "copyFailed": "Impossible de copier le pseudo",
+    "required": "Saisissez un pseudo"
+  },
+
+  "add": {
+    "sectionTitle": "Ajouter un ami",
+    "description": "Recherchez le pseudo exact que l’autre personne vous a communiqué.",
+    "placeholder": "pseudo_de_l_ami",
+    "search": "Rechercher",
+    "tooShort": "Saisissez au moins 3 caractères",
+    "notFound": "Aucun utilisateur trouvé avec ce pseudo",
+    "self": "C’est vous",
+    "viewProfile": "Voir le profil",
+    "requestSent": "Demande envoyée",
+    "send": "Envoyer"
+  },
+
+  "requests": {
+    "incomingTitle": "Demandes reçues ({{count}})",
+    "incomingEmpty": "Aucune demande reçue.",
+    "outgoingTitle": "Demandes envoyées",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "cancel": "Annuler",
+    "accepted": "Demande acceptée",
+    "declined": "Demande refusée",
+    "cancelled": "Demande annulée"
+  },
+
+  "list": {
+    "title": "Amis ({{count}})",
+    "description": "Seuls les amis acceptés apparaissent dans le classement et les comparaisons.",
+    "emptyTitle": "Aucun ami pour l’instant",
+    "emptyDescription": "Partagez votre pseudo ou recherchez celui de quelqu’un d’autre.",
+    "totalLabel": "total",
+    "remove": "Retirer l’ami",
+    "removed": "Ami retiré",
+    "alreadyFriends": "Vous êtes déjà amis"
+  },
+
+  "profile": {
+    "close": "Fermer le profil",
+    "friendsSince": "Amis depuis le {{date}}",
+    "stats": {
+      "total": "Total",
+      "today": "Aujourd’hui",
+      "week": "Semaine",
+      "month": "Mois"
+    }
+  }
+}

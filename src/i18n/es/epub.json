@@ -1,0 +1,93 @@
+{
+  "toolbar": {
+    "spacing": "Espaciado",
+    "lineHeight": "Interlineado: {{value}}",
+    "contentWidth": "Ancho del contenido",
+    "contentWidthValue": "Ancho del contenido: {{value}}%",
+    "hideHighlights": "Ocultar detalles",
+    "showHighlights": "Mostrar detalles",
+    "readingMode": "Modo de lectura",
+    "modes": {
+      "continuous": "Desplazamiento continuo",
+      "paginated": "Libro paginado"
+    },
+    "vocabulary": "Vocabulario",
+    "toc": "Índice",
+    "focusMode": "Modo concentración",
+    "sourceLanguage": "Idioma de origen",
+    "targetLanguage": "Idioma de destino",
+    "themes": {
+      "light": "Claro",
+      "dark": "Oscuro",
+      "sepia": "Sepia"
+    },
+    "fonts": {
+      "serif": "Con serifa",
+      "sansSerif": "Sin serifa"
+    }
+  },
+  "toc": {
+    "title": "Índice",
+    "closeTitle": "Cerrar el índice",
+    "empty": "No hay capítulos disponibles"
+  },
+  "viewer": {
+    "meanings": "Significados",
+    "processing": "Procesando...",
+    "translationLabel": "Traducción ({{language}})",
+    "simplifiedVersion": "Versión simplificada",
+    "noResult": "No se encontraron resultados para este fragmento.",
+    "close": "Cerrar",
+    "selectedExcerpt": "Fragmento seleccionado",
+    "occurrences_one": "{{count}} vez",
+    "occurrences_other": "{{count}} veces",
+    "exitFocusMode": "Salir del modo concentración (Esc)",
+    "exitFocusModeShort": "Salir",
+    "toasts": {
+      "audioFailed": "No se pudo reproducir el audio.",
+      "noTrackedWords": "No hay palabras seguidas para exportar.",
+      "csvExported": "CSV exportado."
+    },
+    "errors": {
+      "loadDefinitions": "No se pudieron cargar las definiciones",
+      "translate": "No se pudo traducir",
+      "processSelection": "No se pudo procesar este fragmento ahora."
+    }
+  },
+  "navigation": {
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente"
+  },
+  "vocabulary": {
+    "title": "Vocabulario",
+    "currentBook": "Libro actual",
+    "tracked_one": "{{count}} palabra seguida",
+    "tracked_other": "{{count}} palabras seguidas",
+    "summary": "{{known}} conocidas • {{learning}} aprendiendo • {{progress}}% completado",
+    "empty": "Aún no hay palabras en esta vista.",
+    "removeSaved": "Quitar de guardadas",
+    "saveForReview": "Guardar para repasar",
+    "closeTitle": "Cerrar",
+    "closeAriaLabel": "Cerrar el panel de vocabulario",
+    "filters": {
+      "all": "Todas",
+      "learning": "Aprendiendo",
+      "known": "Conocidas"
+    },
+    "statuses": {
+      "new": "Nueva",
+      "learning": "Aprendiendo",
+      "known": "Conocida"
+    }
+  },
+  "errors": {
+    "invalidWord": "Palabra no válida para buscar.",
+    "definitionLookupFailed": "No se pudo buscar la definición de esta palabra.",
+    "noDefinitionFound": "No se encontró ninguna definición.",
+    "selectionTooLong": "Selecciona un fragmento más corto para traducir.",
+    "translationFailed": "No se pudo traducir este fragmento ahora.",
+    "emptyTranslation": "La traducción llegó vacía.",
+    "noTextToTranslate": "No hay texto para traducir.",
+    "noTextToSimplify": "No hay texto para simplificar."
+  }
+}

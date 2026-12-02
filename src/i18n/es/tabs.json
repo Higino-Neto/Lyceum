@@ -1,0 +1,88 @@
+{
+  "openFile": "Abrir archivo",
+  "newTab": "Nueva pestaña",
+  "detach": "Abrir en una ventana nueva",
+  "close": "Cerrar",
+  "ariaLabels": {
+    "detach": "Abrir en una ventana nueva",
+    "close": "Cerrar",
+    "strip": "Libros abiertos",
+    "newTab": "Nueva pestaña (Ctrl+T)"
+  },
+  "menu": {
+    "split": "Abrir en vista dividida",
+    "unsplit": "Quitar de la vista dividida",
+    "newWindow": "Mover a una ventana nueva",
+    "close": "Cerrar pestaña",
+    "closeOthers": "Cerrar las demás pestañas"
+  },
+  "toolbar": {
+    "back": "Atrás (Alt+←)",
+    "forward": "Adelante (Alt+→)",
+    "split": "Vista dividida (Ctrl+\\)",
+    "unsplit": "Salir de la vista dividida (Ctrl+\\)",
+    "focus": "Modo concentración (F11)",
+    "exitFocus": "Salir del modo concentración (Esc)",
+    "openInBrowser": "Abrir en el navegador",
+    "saveToLibrary": "Guardar en la biblioteca"
+  },
+  "omnibox": {
+    "placeholder": "Busca en tu biblioteca o pega un enlace, DOI o id de arXiv",
+    "ariaLabel": "Buscar o abrir",
+    "hint": "Enter abre aquí · Alt+Enter nueva pestaña · Mayús+Enter vista dividida",
+    "groups": {
+      "tabs": "Pestañas abiertas",
+      "books": "Biblioteca",
+      "recent": "Recientes",
+      "links": "Enlaces",
+      "actions": "Acciones"
+    },
+    "switchToTab": "Ir a la pestaña",
+    "openLink": "Abrir enlace",
+    "openDoi": "Abrir DOI {{doi}}",
+    "openArxiv": "Abrir arXiv {{id}}",
+    "noResults": "Ningún libro coincide con «{{query}}»"
+  },
+  "newTabPage": {
+    "title": "Nueva pestaña",
+    "continueReading": "Seguir leyendo",
+    "recent": "Abiertos recientemente",
+    "empty": "Tu biblioteca está vacía. Abre un archivo o pega un enlace para empezar a leer.",
+    "shortcuts": "Ctrl+L buscar · Ctrl+T nueva pestaña · Ctrl+\\ dividir · F11 concentración"
+  },
+  "drop": {
+    "left": "Abrir a la izquierda",
+    "right": "Abrir a la derecha",
+    "center": "Abrir aquí",
+    "outside": "Suelta para abrir en una ventana nueva"
+  },
+  "split": {
+    "divider": "Cambiar el tamaño de la vista dividida",
+    "swap": "Intercambiar lados"
+  },
+  "focus": {
+    "hint": "Pulsa Esc para salir del modo concentración"
+  },
+  "web": {
+    "loading": "Abriendo {{url}}…",
+    "failed": "No se pudo abrir esta página",
+    "retry": "Intentar de nuevo",
+    "openInBrowser": "Abrir en el navegador",
+    "saved": "Guardado en tu biblioteca",
+    "saveFailed": "No se pudo guardar esta página",
+    "downloadingPdf": "Descargando el PDF del artículo…",
+    "readingTime": "{{minutes}} min de lectura",
+    "errors": {
+      "invalidUrl": "Esto no parece una dirección web",
+      "network": "No se pudo acceder a la página",
+      "tooLarge": "El archivo es demasiado grande para abrirlo",
+      "unsupported": "Este tipo de contenido no se puede abrir",
+      "empty": "No se encontró ningún artículo legible en esta página",
+      "http": "El sitio respondió con un error ({{status}})"
+    }
+  },
+  "errors": {
+    "reopenFailed": "No se pudo volver a abrir el documento",
+    "loadFailed": "No se pudo cargar este archivo"
+  }
+}

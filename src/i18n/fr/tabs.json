@@ -1,0 +1,88 @@
+{
+  "openFile": "Ouvrir un fichier",
+  "newTab": "Nouvel onglet",
+  "detach": "Ouvrir dans une nouvelle fenêtre",
+  "close": "Fermer",
+  "ariaLabels": {
+    "detach": "Ouvrir dans une nouvelle fenêtre",
+    "close": "Fermer",
+    "strip": "Livres ouverts",
+    "newTab": "Nouvel onglet (Ctrl+T)"
+  },
+  "menu": {
+    "split": "Ouvrir en vue partagée",
+    "unsplit": "Retirer de la vue partagée",
+    "newWindow": "Déplacer vers une nouvelle fenêtre",
+    "close": "Fermer l’onglet",
+    "closeOthers": "Fermer les autres onglets"
+  },
+  "toolbar": {
+    "back": "Précédent (Alt+←)",
+    "forward": "Suivant (Alt+→)",
+    "split": "Vue partagée (Ctrl+\\)",
+    "unsplit": "Quitter la vue partagée (Ctrl+\\)",
+    "focus": "Mode concentration (F11)",
+    "exitFocus": "Quitter le mode concentration (Échap)",
+    "openInBrowser": "Ouvrir dans le navigateur",
+    "saveToLibrary": "Enregistrer dans la bibliothèque"
+  },
+  "omnibox": {
+    "placeholder": "Recherchez dans votre bibliothèque ou collez un lien, un DOI ou un identifiant arXiv",
+    "ariaLabel": "Rechercher ou ouvrir",
+    "hint": "Entrée ouvre ici · Alt+Entrée nouvel onglet · Maj+Entrée vue partagée",
+    "groups": {
+      "tabs": "Onglets ouverts",
+      "books": "Bibliothèque",
+      "recent": "Récents",
+      "links": "Liens",
+      "actions": "Actions"
+    },
+    "switchToTab": "Aller à l’onglet",
+    "openLink": "Ouvrir le lien",
+    "openDoi": "Ouvrir le DOI {{doi}}",
+    "openArxiv": "Ouvrir arXiv {{id}}",
+    "noResults": "Aucun livre ne correspond à « {{query}} »"
+  },
+  "newTabPage": {
+    "title": "Nouvel onglet",
+    "continueReading": "Reprendre la lecture",
+    "recent": "Ouverts récemment",
+    "empty": "Votre bibliothèque est vide. Ouvrez un fichier ou collez un lien pour commencer à lire.",
+    "shortcuts": "Ctrl+L rechercher · Ctrl+T nouvel onglet · Ctrl+\\ partager · F11 concentration"
+  },
+  "drop": {
+    "left": "Ouvrir à gauche",
+    "right": "Ouvrir à droite",
+    "center": "Ouvrir ici",
+    "outside": "Relâchez pour ouvrir dans une nouvelle fenêtre"
+  },
+  "split": {
+    "divider": "Redimensionner la vue partagée",
+    "swap": "Inverser les côtés"
+  },
+  "focus": {
+    "hint": "Appuyez sur Échap pour quitter le mode concentration"
+  },
+  "web": {
+    "loading": "Ouverture de {{url}}…",
+    "failed": "Impossible d’ouvrir cette page",
+    "retry": "Réessayer",
+    "openInBrowser": "Ouvrir dans le navigateur",
+    "saved": "Enregistré dans votre bibliothèque",
+    "saveFailed": "Impossible d’enregistrer cette page",
+    "downloadingPdf": "Téléchargement du PDF de l’article…",
+    "readingTime": "{{minutes}} min de lecture",
+    "errors": {
+      "invalidUrl": "Cela ne ressemble pas à une adresse web",
+      "network": "La page est inaccessible",
+      "tooLarge": "Le fichier est trop volumineux pour être ouvert",
+      "unsupported": "Ce type de contenu ne peut pas être ouvert",
+      "empty": "Aucun article lisible n’a été trouvé sur cette page",
+      "http": "Le site a répondu par une erreur ({{status}})"
+    }
+  },
+  "errors": {
+    "reopenFailed": "Impossible de rouvrir le document",
+    "loadFailed": "Impossible de charger ce fichier"
+  }
+}

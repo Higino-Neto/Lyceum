@@ -1,0 +1,38 @@
+{
+  "send": {
+    "button": "Enviar a mis dispositivos",
+    "short": "Dispositivos",
+    "sending": "Enviando {{current}} de {{total}}: {{name}}",
+    "sent_one": "Libro enviado. Aparecerá en tus otros dispositivos con Lyceum abierto.",
+    "sent_other": "{{count}} libros enviados. Aparecerán en tus otros dispositivos con Lyceum abierto.",
+    "unsupportedFormat": "{{name}} no se envió: los teléfonos solo abren EPUB y PDF. Conviértelo primero a EPUB.",
+    "failed": "No se pudo enviar {{name}}: {{error}}"
+  },
+  "receive": {
+    "received": "Recibido de tu {{device}}: {{name}}",
+    "alreadyInLibrary": "Ya está en tu biblioteca: {{name}}",
+    "failed": "No se pudo recibir {{name}}: {{error}}"
+  },
+  "devices": {
+    "desktop": "computadora",
+    "mobile": "teléfono"
+  },
+  "vocabulary": {
+    "title": "Sincronización entre dispositivos",
+    "description": "Tu vocabulario, traducciones y notas se combinan en todos los dispositivos conectados a esta cuenta. En cada palabra prevalece el cambio más reciente.",
+    "syncNow": "Sincronizar ahora",
+    "syncing": "Sincronizando...",
+    "lastSync": "Última sincronización: {{time}}",
+    "never": "Aún sin sincronizar",
+    "done": "Vocabulario sincronizado",
+    "signInRequired": "Inicia sesión para sincronizar el vocabulario y enviar libros entre dispositivos."
+  },
+  "errors": {
+    "NOT_SIGNED_IN": "Inicia sesión para usar la sincronización entre dispositivos.",
+    "NOT_CONFIGURED": "La sincronización en la nube no está disponible en esta versión.",
+    "SETUP_REQUIRED": "El almacenamiento en la nube aún no está configurado en el servidor.",
+    "FILE_NOT_FOUND": "no se encontró el archivo",
+    "FILE_TOO_LARGE": "el archivo supera los 500 MB",
+    "generic": "Error de sincronización: {{error}}"
+  }
+}

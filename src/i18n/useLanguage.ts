@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { setLanguage } from "./setLanguage";
+
 import {
+  DEFAULT_LANGUAGE,
   SUPPORTED_LANGUAGES,
   getIntlLocale,
   isSupportedLanguage,
@@ -30,7 +33,7 @@ export function useLanguage(): UseLanguageResult {
     ? i18n.language
     : i18n.resolvedLanguage && isSupportedLanguage(i18n.resolvedLanguage)
       ? i18n.resolvedLanguage
-      : ("pt-BR" as SupportedLanguageCode);
+      : (DEFAULT_LANGUAGE as SupportedLanguageCode);
 
   const options = useMemo<LanguageOption[]>(
     () =>
@@ -46,7 +49,7 @@ export function useLanguage(): UseLanguageResult {
   const changeLanguage = useCallback(
     async (code: string) => {
       if (!isSupportedLanguage(code) || code === i18n.language) return;
-      await i18n.changeLanguage(code);
+      await setLanguage(code);
     },
     [i18n],
   );

@@ -178,6 +178,7 @@
     "unavailable": "Updates are unavailable in this environment",
     "alreadyLatest": "You are already on the latest version",
     "installedAppOnly": "Automatic updates only work in the installed app",
+    "storeManaged": "This copy of Lyceum is updated through {{store}}.",
     "checkFailed": "Could not look for updates",
     "downloadFailed": "Could not download the update",
     "nothingToInstall": "No update ready to install",

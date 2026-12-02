@@ -1,0 +1,61 @@
+{
+  "nickname": {
+    "sectionTitle": "Dein Spitzname",
+    "description": "Teile diesen Spitznamen mit den Personen, die du als Freunde hinzufügen möchtest.",
+    "label": "Spitzname",
+    "placeholder": "dein_spitzname",
+    "copy": "Kopieren",
+    "save": "Spitznamen speichern",
+    "updated": "Spitzname aktualisiert",
+    "copied": "Spitzname kopiert",
+    "copyFailed": "Spitzname konnte nicht kopiert werden",
+    "required": "Gib einen Spitznamen ein"
+  },
+
+  "add": {
+    "sectionTitle": "Freund hinzufügen",
+    "description": "Suche nach dem genauen Spitznamen, den die andere Person mit dir geteilt hat.",
+    "placeholder": "spitzname_des_freundes",
+    "search": "Suchen",
+    "tooShort": "Gib mindestens 3 Zeichen ein",
+    "notFound": "Kein Nutzer mit diesem Spitznamen gefunden",
+    "self": "Das bist du",
+    "viewProfile": "Profil ansehen",
+    "requestSent": "Anfrage gesendet",
+    "send": "Senden"
+  },
+
+  "requests": {
+    "incomingTitle": "Erhaltene Anfragen ({{count}})",
+    "incomingEmpty": "Keine Anfragen erhalten.",
+    "outgoingTitle": "Gesendete Anfragen",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "cancel": "Abbrechen",
+    "accepted": "Anfrage angenommen",
+    "declined": "Anfrage abgelehnt",
+    "cancelled": "Anfrage zurückgezogen"
+  },
+
+  "list": {
+    "title": "Freunde ({{count}})",
+    "description": "Nur angenommene Freunde erscheinen in der Rangliste und in Vergleichen.",
+    "emptyTitle": "Noch keine Freunde hinzugefügt",
+    "emptyDescription": "Teile deinen Spitznamen oder suche nach dem Spitznamen einer anderen Person.",
+    "totalLabel": "gesamt",
+    "remove": "Freund entfernen",
+    "removed": "Freund entfernt",
+    "alreadyFriends": "Ihr seid bereits befreundet"
+  },
+
+  "profile": {
+    "close": "Profil schließen",
+    "friendsSince": "Befreundet seit {{date}}",
+    "stats": {
+      "total": "Gesamt",
+      "today": "Heute",
+      "week": "Woche",
+      "month": "Monat"
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "status": {
+    "wantToRead": "À lire",
+    "reading": "En cours",
+    "paused": "En pause",
+    "read": "Terminé",
+    "notABook": "Pas un livre",
+    "unknown": "Inconnu"
+  },
+  "bookSearch": {
+    "placeholder": "Rechercher ou saisir un livre...",
+    "searching": "Recherche...",
+    "empty": "Aucun livre trouvé. Vous pouvez saisir le titre manuellement.",
+    "apiUnavailable": "L’API est momentanément indisponible. Vous pouvez saisir le titre manuellement.",
+    "local": "Local",
+    "external": "Externe"
+  },
+  "errors": {
+    "searchFailed": "Échec de la recherche de livres",
+    "createBookFailed": "Impossible de créer ou de mettre à jour le livre « {{title}} » : {{reason}}",
+    "createEntryFailed": "Impossible d’enregistrer la lecture « {{title}} » : {{reason}}",
+    "unknown": "Erreur inconnue"
+  },
+  "add": {
+    "columns": {
+      "work": "Livre",
+      "pagesShort": "Pages",
+      "time": "Durée",
+      "category": "Catégorie",
+      "date": "Date"
+    },
+    "pagesPlaceholder": "0",
+    "timePlaceholder": "min",
+    "selectCategory": "Sélectionner",
+    "actions": {
+      "duplicateRow": "Dupliquer la ligne",
+      "removeRow": "Retirer la ligne",
+      "addAnother": "Ajouter une autre lecture"
+    },
+    "toasts": {
+      "formIncomplete": "Remplissez au moins une lecture complète",
+      "registered_one": "{{count}} lecture enregistrée !",
+      "registered_other": "{{count}} lectures enregistrées !",
+      "registerFailed": "Impossible d’enregistrer les lectures : {{reason}}"
+    },
+    "submit_one": "Enregistrer {{count}} lecture",
+    "submit_other": "Enregistrer {{count}} lectures"
+  },
+  "empty": {
+    "openFile": "Ouvrez un PDF ou un EPUB pour commencer à lire."
+  },
+  "unnamedBook": "Livre sans titre",
+  "viewer": {
+    "openFailed": "Impossible d’ouvrir le fichier",
+    "loadFailed": "Impossible de charger le fichier",
+    "epub": {
+      "openFailed": "Impossible d’ouvrir le fichier EPUB",
+      "loadFailed": "Impossible de charger le fichier EPUB"
+    }
+  },
+  "session": {
+    "title": "Session de lecture",
+    "timer": "Minuteur",
+    "bookName": "Nom du livre",
+    "bookNamePlaceholder": "ex. Le Seigneur des anneaux",
+    "category": "Catégorie",
+    "selectCategory": "Sélectionner",
+    "showAll": "Tout afficher",
+    "hideAll": "Tout masquer",
+    "showSeconds": "Afficher les secondes",
+    "hideSeconds": "Masquer les secondes",
+    "duration": "Durée",
+    "customDuration": "Personnalisée (min)",
+    "start": "Démarrer",
+    "resume": "Reprendre",
+    "pause": "Pause",
+    "newSession": "Nouvelle session",
+    "closeTitle": "Fermer",
+    "closeAriaLabel": "Fermer le panneau de la session de lecture",
+    "states": {
+      "ready": "prête",
+      "running": "en cours",
+      "paused": "en pause",
+      "finished": "terminée"
+    },
+    "categories": {
+      "fiction": "Fiction",
+      "math": "Mathématiques",
+      "science": "Sciences naturelles",
+      "philosophy": "Philosophie/Histoire",
+      "computer_science": "Informatique/Documentation",
+      "languages": "Apprentissage des langues",
+      "other": "Autre"
+    },
+    "completed": {
+      "title": "Session terminée",
+      "closeTitle": "Fermer",
+      "closeAriaLabel": "Fermer le résumé de la session terminée",
+      "focusMinutes": "{{count}} min de concentration",
+      "ofTheBook": "du livre",
+      "page": "Page {{page}}",
+      "pageOfTotal": "Page {{page}} / {{total}}",
+      "pagesThisSession_one": "+{{count}} page pendant cette session",
+      "pagesThisSession_other": "+{{count}} pages pendant cette session",
+      "remainingWithPages": "Reste {{percent}} % ({{pages}} pages)",
+      "estimatedFinish": "Fin estimée : {{time}}",
+      "sections": {
+        "sessionData": "Données de la session",
+        "speed": "Vitesse et performance",
+        "projection": "Projection"
+      },
+      "stats": {
+        "pagesRead": "Pages lues",
+        "time": "Durée",
+        "sessionInBook": "Session dans le livre",
+        "accumulated": "Cumulé",
+        "pagesPerMinute": "Pages / min",
+        "totalWords": "Mots au total",
+        "wordsPerPage": "Mots / page",
+        "timePerPageSec": "Temps / page (s)",
+        "timePerPageMin": "Temps / page (min)",
+        "remainingPercent": "% restant",
+        "remainingPages": "Pages restantes",
+        "estimatedTime": "Temps estimé"
+      },
+      "rhythm": {
+        "title": "Rythme de lecture",
+        "wpm": "{{count}} mots/min",
+        "levels": {
+          "light": {
+            "label": "Léger",
+            "description": "Lecture réflexive"
+          },
+          "moderate": {
+            "label": "Modéré",
+            "description": "Rythme sain"
+          },
+          "intense": {
+            "label": "Intense",
+            "description": "Grande concentration"
+          },
+          "fast": {
+            "label": "Accéléré",
+            "description": "Lecture rapide"
+          }
+        }
+      },
+      "continueTitle": "Continuer à lire (votre progression sera enregistrée)",
+      "continue": "Poursuivre la session",
+      "finish": "Terminer la session",
+      "categories": {
+        "math": "Mathématiques",
+        "science": "Sciences",
+        "history": "Histoire",
+        "fiction": "Fiction",
+        "philosophy": "Philosophie",
+        "technology": "Technologie",
+        "biography": "Biographie",
+        "self_help": "Développement personnel"
+      }
+    }
+  },
+  "tabs": {
+    "reopenFailed": "Impossible de rouvrir cet onglet."
+  }
+}

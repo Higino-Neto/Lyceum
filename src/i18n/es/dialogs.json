@@ -1,0 +1,54 @@
+{
+  "confirm": {
+    "confirm": "Confirmar",
+    "cancel": "Cancelar"
+  },
+  "editReading": {
+    "title": "Editar lectura",
+    "fields": {
+      "source": "Libro / fuente",
+      "pages": "Páginas",
+      "time": "Tiempo (min)",
+      "category": "Categoría",
+      "date": "Fecha"
+    },
+    "selectPlaceholder": "Seleccionar...",
+    "errors": {
+      "updateFailed": "No se pudo actualizar"
+    },
+    "actions": {
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando..."
+    }
+  },
+  "importBook": {
+    "title": "Añadir libro",
+    "description": "Elige una opción para importar los archivos a la biblioteca:",
+    "targetFolderLabel": "Carpeta de destino:",
+    "targetFolderRoot": "Raíz de la biblioteca",
+    "actions": {
+      "copy": "Copiar",
+      "move": "Mover"
+    }
+  },
+  "setThumbnail": {
+    "title": "Definir portada del libro",
+    "selectedImage": "Imagen seleccionada:",
+    "loading": "Cargando...",
+    "previewAlt": "Vista previa de la portada",
+    "dropzone": "Suelta una imagen aquí o haz clic para elegir",
+    "actions": {
+      "clear": "Quitar portada",
+      "cancel": "Cancelar",
+      "apply": "Aplicar"
+    },
+    "modePrompt": "Elige cómo aplicar la imagen:",
+    "modes": {
+      "replace": "Reemplazar",
+      "replaceHint": "La primera página pasa a ser la imagen",
+      "prepend": "Anteponer",
+      "prependHint": "Página nueva antes de la primera"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "nickname": {
+    "sectionTitle": "Tu apodo",
+    "description": "Comparte este apodo con las personas que quieras añadir como amigos.",
+    "label": "Apodo",
+    "placeholder": "tu_apodo",
+    "copy": "Copiar",
+    "save": "Guardar apodo",
+    "updated": "Apodo actualizado",
+    "copied": "Apodo copiado",
+    "copyFailed": "No se pudo copiar el apodo",
+    "required": "Escribe un apodo"
+  },
+
+  "add": {
+    "sectionTitle": "Añadir un amigo",
+    "description": "Busca el apodo exacto que la otra persona compartió contigo.",
+    "placeholder": "apodo_del_amigo",
+    "search": "Buscar",
+    "tooShort": "Escribe al menos 3 caracteres",
+    "notFound": "No se encontró ningún usuario con ese apodo",
+    "self": "Eres tú",
+    "viewProfile": "Ver perfil",
+    "requestSent": "Solicitud enviada",
+    "send": "Enviar"
+  },
+
+  "requests": {
+    "incomingTitle": "Solicitudes recibidas ({{count}})",
+    "incomingEmpty": "No hay solicitudes recibidas.",
+    "outgoingTitle": "Solicitudes enviadas",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "cancel": "Cancelar",
+    "accepted": "Solicitud aceptada",
+    "declined": "Solicitud rechazada",
+    "cancelled": "Solicitud cancelada"
+  },
+
+  "list": {
+    "title": "Amigos ({{count}})",
+    "description": "Solo los amigos aceptados aparecen en la clasificación y en las comparaciones.",
+    "emptyTitle": "Aún no has añadido amigos",
+    "emptyDescription": "Comparte tu apodo o busca el apodo de otra persona.",
+    "totalLabel": "total",
+    "remove": "Eliminar amigo",
+    "removed": "Amigo eliminado",
+    "alreadyFriends": "Ya son amigos"
+  },
+
+  "profile": {
+    "close": "Cerrar perfil",
+    "friendsSince": "Amigos desde {{date}}",
+    "stats": {
+      "total": "Total",
+      "today": "Hoy",
+      "week": "Semana",
+      "month": "Mes"
+    }
+  }
+}

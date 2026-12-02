@@ -1,0 +1,609 @@
+{
+  "states": {
+    "unknown": "Inconnu",
+    "learning": "En cours",
+    "known": "Connu",
+    "ignored": "Ignoré"
+  },
+  "actions": {
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "retry": "Réessayer",
+    "save": "Enregistrer"
+  },
+  "toolbar": {
+    "contents": "Sommaire",
+    "previousChapter": "Chapitre précédent",
+    "nextChapter": "Chapitre suivant",
+    "mode": "Mode de lecture",
+    "traditional": "Lire",
+    "learning": "Apprendre",
+    "highlights": "Mise en évidence du vocabulaire",
+    "settings": "Réglages du lecteur",
+    "inspector": "Panneau de contexte",
+    "progress": "Apprentissage et progression"
+  },
+  "settings": {
+    "fontSize": "Taille de police",
+    "lineHeight": "Interligne",
+    "width": "Largeur du contenu",
+    "theme": "Thème",
+    "themes": {
+      "app": "Application",
+      "sepia": "Sépia"
+    },
+    "highlightKnown": "Marquer les mots connus",
+    "documentLanguage": "Langue du document",
+    "nativeLanguage": "Traduire en",
+    "onlineTranslation": "Traduction en ligne",
+    "onlineTranslationHint": "Envoie le texte sélectionné au service de traduction MyMemory. Les dictionnaires hors ligne sont toujours essayés en premier.",
+    "autoLearnOnClick": "Cliquer sur un mot inconnu le marque comme En cours",
+    "autoLearnOnClickHint": "Les mots En cours vont directement dans vos révisions. Ctrl+clic sur un mot le marque comme Connu."
+  },
+  "loading": {
+    "preparing": "Préparation de l’édition pour l’apprentissage des langues…",
+    "import": "Import du livre dans un paquet .lyceum…",
+    "analyze": "Analyse des phrases, des mots et des expressions…",
+    "ready": "Ouverture…",
+    "firstTimeHint": "« {{name}} » n’est traité qu’une fois ; les ouvertures suivantes réutilisent l’analyse."
+  },
+  "errors": {
+    "openTitle": "Ce livre n’a pas pu être ouvert pour l’apprentissage des langues.",
+    "NO_TEXTUAL_CONTENT": "Le livre ne contient pas de texte extractible (par exemple, un PDF numérisé ou une BD).",
+    "UNSUPPORTED_FORMAT": "Ce format n’est pas encore pris en charge. Utilisez EPUB, TXT, HTML, PDF avec texte ou .lyceum.",
+    "FILE_NOT_FOUND": "Le fichier du livre est introuvable.",
+    "saveFailed": "Impossible d’enregistrer vos données d’apprentissage.",
+    "INVALID_FILE": "Le fichier est endommagé ou n’est pas un EPUB valide.",
+    "storageFull": "Le stockage de l’appareil est plein : libérez de l’espace (ou retirez un dictionnaire inutilisé) pour que Lyceum puisse enregistrer votre vocabulaire."
+  },
+  "banners": {
+    "languageOverride": "Lecture en « {{language}} » (le livre indique « {{metadata}} »). Modifiez-le dans les réglages du lecteur.",
+    "limitedAnalysis": "Seule la segmentation est disponible pour cette langue : les mots sont regroupés par forme exacte."
+  },
+  "menu": {
+    "copy": "Copier le mot",
+    "details": "Ouvrir dans le panneau latéral"
+  },
+  "inspector": {
+    "title": "Contexte",
+    "knowledge": "Connaissance",
+    "lemma": "de",
+    "estimated": "estimé",
+    "estimatedHint": "La forme de base a été déduite par des règles et d’autres formes de ce livre, pas d’un dictionnaire.",
+    "posUnknown": "Mot",
+    "properNounHint": "Cela ressemble à un nom propre. Vous pouvez le marquer comme ignoré.",
+    "onlyThisForm": "Appliquer seulement à « {{form}} »",
+    "analyzeSentence": "Analyser la phrase",
+    "translation": "Traduction",
+    "expressions": "Expressions",
+    "grammar": "Grammaire",
+    "inferredFromDocument": "déduit de ce livre",
+    "frequency": "Dans ce livre",
+    "previousOccurrence": "Occurrence précédente",
+    "nextOccurrence": "Occurrence suivante",
+    "examples": "Autres phrases",
+    "usage": "Usage",
+    "occurrencesCount": "Occurrences ({{count}})",
+    "sentence": "Phrase",
+    "phrase": "Sélection",
+    "learningHint": "Marquez-le En cours pour le réviser plus tard.",
+    "inReviewHint": "Dans vos révisions tant qu’il est En cours.",
+    "countLemma": "« {{lemma}} » sous toutes ses formes, tout le livre",
+    "countBook": "Dans tout le livre",
+    "countForm": "Exactement « {{form}} »",
+    "countChapter": "Dans ce chapitre",
+    "formsInBook": "Formes de « {{lemma}} » dans ce livre",
+    "browse": "Parcourir les occurrences",
+    "browseLemma": "chaque « {{lemma}} »",
+    "browseForm": "seulement « {{form}} »"
+  },
+  "translation": {
+    "loading": "Traduction…",
+    "unavailable": "Aucune source de traduction disponible. Téléchargez un dictionnaire hors ligne dans les Paramètres ou activez la traduction en ligne dans les réglages du lecteur.",
+    "failed": "Aucune traduction trouvée.",
+    "reveal": "Cliquez pour afficher",
+    "yours": "Votre traduction",
+    "addYours": "Ajouter votre traduction",
+    "placeholder": "Sens dans votre langue",
+    "reference": "Glose de référence",
+    "progressive": "Masquer",
+    "progressiveHint": "Garder les traductions floues jusqu’à ce que vous cliquiez dessus",
+    "literal": "Mot à mot",
+    "literalHint": "Utilise les traductions que vous avez enregistrées. Cliquez sur un mot pour l’examiner.",
+    "translateParagraph": "Traduire tout le paragraphe",
+    "paragraph": "Paragraphe",
+    "downloadDictionary": "Télécharger le dictionnaire {{name}}",
+    "downloadingDictionary": "Téléchargement du dictionnaire… {{progress}} %",
+    "dictionaryReady": "Dictionnaire installé",
+    "noDictionaryForPair": "Aucun dictionnaire hors ligne n’existe pour cette paire de langues.",
+    "dictionaryFailed": "Échec du téléchargement du dictionnaire"
+  },
+  "providers": {
+    "offline-dictionary": "Dictionnaire hors ligne",
+    "online-mymemory": "MyMemory (en ligne)"
+  },
+  "audio": {
+    "pronounce": "Prononcer",
+    "playSentence": "Lire la phrase",
+    "play": "Lire à voix haute à partir d’ici",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "repeat": "Répéter la phrase",
+    "previousSentence": "Phrase précédente",
+    "nextSentence": "Phrase suivante",
+    "speed": "Vitesse",
+    "noVoice": "Aucune voix",
+    "noVoiceHint": "Votre système n’a pas de voix de synthèse pour cette langue. Installez-en une dans le système d’exploitation pour activer l’audio."
+  },
+  "grammar": {
+    "title": "Structure",
+    "highlight": "Afficher dans le texte",
+    "unavailable": "L’analyse structurelle n’est pas encore disponible pour cette langue.",
+    "disclaimer": "Analyse fondée sur des règles. Les fonctions marquées d’un ? sont incertaines.",
+    "possibleHint": "Possible, pas certain",
+    "clauses": {
+      "main": "Proposition principale",
+      "subordinate": "Proposition subordonnée",
+      "relative": "Proposition relative",
+      "infinitive": "Proposition infinitive"
+    },
+    "roles": {
+      "subject": "Sujet",
+      "finite-verb": "Verbe conjugué",
+      "verb-complement": "Complément verbal",
+      "separable-particle": "Particule séparable",
+      "direct-object": "Complément d’objet direct",
+      "indirect-object": "Complément d’objet indirect",
+      "prepositional-phrase": "Groupe prépositionnel",
+      "subordinator": "Conjonction"
+    }
+  },
+  "grammarNotes": {
+    "verbSecond": {
+      "title": "Verbe en deuxième position",
+      "body": "Dans les propositions principales allemandes, le verbe conjugué occupe la deuxième position ; la première peut accueillir le sujet, un adverbe ou un complément."
+    },
+    "verbFinal": {
+      "title": "Verbe en fin de proposition après « {{subordinator}} »",
+      "body": "Les conjonctions de subordination renvoient le verbe conjugué à la fin de leur proposition."
+    },
+    "relativeClause": {
+      "title": "Proposition relative",
+      "body": "Le pronom relatif prend le genre et le nombre du nom auquel il renvoie, et son cas selon sa fonction dans la relative. Le verbe va à la fin."
+    },
+    "passive": {
+      "title": "Voix passive (werden + participe)",
+      "body": "« werden » avec un participe passé forme le passif : l’accent est mis sur l’action, pas sur celui qui l’accomplit."
+    },
+    "perfect": {
+      "title": "Parfait avec « {{auxiliary}} »",
+      "body": "L’auxiliaire est conjugué en deuxième position et le participe clôt la proposition (parenthèse verbale). Les verbes de mouvement ou de changement d’état utilisent « sein »."
+    },
+    "future": {
+      "title": "Futur avec « werden »",
+      "body": "« werden » suivi d’un infinitif en fin de proposition exprime le futur ou une supposition."
+    },
+    "modal": {
+      "title": "Verbe de modalité « {{modal}} »",
+      "body": "Les verbes de modalité se conjuguent en deuxième position et renvoient le verbe principal, à l’infinitif, en fin de proposition."
+    },
+    "twoWayPreposition": {
+      "title": "Préposition mixte « {{preposition}} »",
+      "body": "Accusatif pour un mouvement vers une destination (où ça ?), datif pour un lieu (où ?)."
+    },
+    "prepositionCase": {
+      "title": "« {{preposition}} » régit le {{case}}",
+      "body": "Cette préposition régit toujours le même cas, qui détermine la terminaison de l’article."
+    },
+    "adjectiveDeclension": {
+      "title": "Déclinaison de l’adjectif : {{declension}} ({{ending}})",
+      "body": "Après l’article défini, les adjectifs prennent les terminaisons faibles ; après les mots du type ein, les terminaisons mixtes ; sans article, les terminaisons fortes qui marquent le cas."
+    },
+    "case_nom": {
+      "title": "Nominatif (« {{article}} »)",
+      "body": "Le nominatif marque le sujet : qui ou quoi fait l’action."
+    },
+    "case_acc": {
+      "title": "Accusatif (« {{article}} »)",
+      "body": "L’accusatif marque généralement le complément d’objet direct et suit des prépositions comme für, durch, ohne."
+    },
+    "case_dat": {
+      "title": "Datif (« {{article}} »)",
+      "body": "Le datif marque généralement le complément d’objet indirect (à qui ?) et suit des prépositions comme mit, nach, bei, von."
+    },
+    "case_gen": {
+      "title": "Génitif (« {{article}} »)",
+      "body": "Le génitif exprime la possession ou suit des prépositions comme wegen et während."
+    },
+    "caseAmbiguous": {
+      "title": "« {{article}} » pourrait être {{cases}}",
+      "body": "Sans connaître avec certitude le genre et le nombre du nom, l’article seul ne détermine pas le cas."
+    },
+    "konjunktiv2": {
+      "title": "Konjunktiv II : « {{form}} »",
+      "body": "Employé pour les situations irréelles ou hypothétiques, les souhaits et les demandes polies."
+    },
+    "konjunktiv1": {
+      "title": "Konjunktiv I : « {{form}} »",
+      "body": "Surtout employé au discours indirect, typique de la presse et des écrits formels."
+    },
+    "modalParticle": {
+      "title": "Particule modale possible : « {{particle}} »",
+      "body": "Les particules modales ajoutent une nuance (surprise, insistance, atténuation) plutôt qu’un sens lexical. Leur traduction dépend du contexte."
+    },
+    "verbAfterClause": {
+      "title": "Verbe juste après la subordonnée",
+      "body": "La subordonnée placée en tête occupe la première position de la phrase ; le verbe conjugué de la principale vient donc juste après, toujours en deuxième position dans l’ensemble."
+    }
+  },
+  "expressionKinds": {
+    "idiom": "Expression idiomatique",
+    "phrasal": "Verbe à particule",
+    "reflexive": "Verbe pronominal",
+    "separable": "Verbe à particule séparable",
+    "collocation": "Collocation",
+    "fixed": "Expression figée"
+  },
+  "expressionNotes": {
+    "separable": "Un verbe à particule séparable : dans les propositions principales, le préfixe va en fin de proposition, tandis que le radical conjugué reste en deuxième position.",
+    "reflexive": "S’emploie avec un pronom réfléchi qui s’accorde avec le sujet (mich, dich, sich, uns, euch).",
+    "prepositionalObject": "Le complément est introduit par une préposition fixe, qui détermine son cas."
+  },
+  "pos": {
+    "NOUN": "Nom",
+    "PROPN": "Nom propre",
+    "VERB": "Verbe",
+    "AUX": "Verbe auxiliaire / de modalité",
+    "ADJ": "Adjectif",
+    "ADV": "Adverbe",
+    "DET": "Article / déterminant",
+    "PRON": "Pronom",
+    "ADP": "Préposition",
+    "SCONJ": "Conjonction de subordination",
+    "CCONJ": "Conjonction de coordination",
+    "PTKVZ": "Particule verbale séparable"
+  },
+  "features": {
+    "gender": "Genre",
+    "number": "Nombre",
+    "case": "Cas",
+    "readings": "Lectures possibles",
+    "tense": "Temps",
+    "mood": "Mode",
+    "person": "Personne",
+    "form": "Forme",
+    "declension": "Déclinaison",
+    "ending": "Terminaison",
+    "determiner": "Type",
+    "governs": "Régit",
+    "contraction": "Contraction",
+    "separable": "Préfixe séparable",
+    "separableOf": "Particule de",
+    "compound": "Composé",
+    "degree": "Degré",
+    "usage": "Usage",
+    "relative": "Pronom relatif",
+    "modalParticle": "Particule modale",
+    "reflexive": "Réfléchi"
+  },
+  "values": {
+    "nom": "nominatif",
+    "acc": "accusatif",
+    "dat": "datif",
+    "gen": "génitif",
+    "m": "masculin",
+    "f": "féminin",
+    "n": "neutre",
+    "pl": "pluriel",
+    "sg": "singulier",
+    "inflected": "fléchi",
+    "pres": "présent",
+    "pret": "prétérit",
+    "past": "passé",
+    "subj1": "Konjunktiv I",
+    "subj2": "Konjunktiv II",
+    "subjunctive-i": "Konjunktiv I",
+    "subjunctive-ii": "Konjunktiv II",
+    "finite": "conjugué",
+    "infinitive": "infinitif",
+    "participle": "participe",
+    "zu-infinitive": "infinitif avec zu",
+    "gerund": "gérondif",
+    "weak": "faible",
+    "strong": "forte",
+    "mixed": "mixte",
+    "definite": "article défini",
+    "indefinite": "article indéfini",
+    "negative": "négation",
+    "possessive": "possessif",
+    "demonstrative": "démonstratif",
+    "passive": "passif",
+    "comparative": "comparatif",
+    "superlative": "superlatif",
+    "likely": "probable",
+    "possible": "possible",
+    "yes": "oui",
+    "1sg": "1re singulier",
+    "2sg": "2e singulier",
+    "3sg": "3e singulier",
+    "1pl": "1re pluriel",
+    "2pl": "2e pluriel",
+    "3pl": "3e pluriel",
+    "1": "1re",
+    "2": "2e",
+    "3": "3e"
+  },
+  "panel": {
+    "title": "Apprentissage",
+    "tabs": {
+      "progress": "Progression",
+      "chapters": "Chapitres",
+      "review": "Révision",
+      "notes": "Notes",
+      "words": "Mots"
+    },
+    "resize": "Redimensionner le panneau"
+  },
+  "progress": {
+    "coverage": "Couverture du vocabulaire",
+    "occurrenceCoverage": "Texte courant que vous connaissez",
+    "uniqueCoverage": "Mots distincts que vous connaissez",
+    "coverageHint": "La couverture du texte courant pondère chaque mot selon sa fréquence ; la couverture des mots distincts compte chaque mot une seule fois. Les mots ignorés sont exclus.",
+    "entries": "Mots",
+    "occurrences": "Occurrences",
+    "total": "Total",
+    "recommendation": "Prochains mots à apprendre",
+    "recommendationText": "Apprendre ces {{count}} mots ferait passer la couverture de ce chapitre de {{from}} à {{to}}.",
+    "difficult": "Mots inconnus les plus utiles",
+    "noDifficult": "Plus aucun mot inconnu. Bravo !",
+    "difficultHint": "Classés selon la fréquence, les phrases qu’ils sont seuls à bloquer (+), vos recherches et vos erreurs de révision.",
+    "difficultReason": "{{frequency}} occurrences · bloque {{unlocks}} phrases · cherché {{lookups}}×"
+  },
+  "chapters": {
+    "unknownShare": "Inconnus : {{value}}",
+    "hardest": "Le plus difficile"
+  },
+  "review": {
+    "due": "mots à réviser",
+    "start": "Commencer la révision",
+    "positionKept": "Votre position de lecture est conservée pendant la révision.",
+    "retention": {
+      "new": "Nouveaux",
+      "learning": "En cours",
+      "young": "Récents",
+      "mature": "Acquis"
+    },
+    "noTranslation": "Aucune traduction enregistrée",
+    "remaining": "{{count}} restants",
+    "exercises": {
+      "recognition": "Reconnaissance",
+      "recall": "Rappel actif",
+      "cloze": "Complétez la phrase",
+      "listening": "Écoute",
+      "production": "Écrivez une phrase"
+    },
+    "productionPrompt": "Écrivez votre propre phrase avec ce mot, puis évaluez-vous.",
+    "writeSentence": "Votre phrase…",
+    "typeAnswer": "Tapez le mot",
+    "check": "Vérifier",
+    "showAnswer": "Afficher la réponse",
+    "verdicts": {
+      "correct": "Correct",
+      "accent": "Presque : vérifiez les accents",
+      "typo": "Presque : une lettre de travers",
+      "wrong": "Pas tout à fait"
+    },
+    "grades": {
+      "again": "À revoir",
+      "hard": "Difficile",
+      "good": "Bien",
+      "easy": "Facile"
+    },
+    "finished": "Révision terminée",
+    "summary": "{{correct}} réponses correctes sur {{total}}",
+    "stop": "Arrêter la révision",
+    "emptyQueue": "Aucun mot En cours pour l’instant. Les mots que vous marquez En cours apparaissent ici pour être révisés."
+  },
+  "annotations": {
+    "add": "Ajouter une note",
+    "addParagraph": "Note sur le paragraphe",
+    "empty": "Aucune note pour l’instant. Faites un clic droit sur un mot ou sélectionnez une phrase pour en ajouter une.",
+    "all": "Toutes",
+    "notePlaceholder": "Votre note (facultatif)",
+    "categoryPlaceholder": "Catégorie (ex. grammaire, passage difficile)",
+    "targets": {
+      "token": "Mot",
+      "expression": "Expression",
+      "sentence": "Phrase",
+      "block": "Paragraphe"
+    },
+    "categories": {
+      "expression": "Expression intéressante",
+      "grammar": "Grammaire",
+      "difficult": "Passage difficile",
+      "interesting": "Intéressant"
+    }
+  },
+  "words": {
+    "title": "Mots",
+    "seeAll": "Voir tous les mots →",
+    "search": "Rechercher un mot ou une traduction",
+    "sortLabel": "Trier par",
+    "all": "Tous",
+    "hideNames": "Masquer les noms",
+    "empty": "Aucun mot ne correspond à ces filtres.",
+    "emptyAll": "Rien n’est encore enregistré pour cette langue. Cliquez sur des mots pendant la lecture ou utilisez les boutons ici.",
+    "openInText": "Afficher dans le texte",
+    "notInBook": "Absent de ce livre",
+    "bulkLabel_one": "Passer le {{count}} mot affiché à :",
+    "bulkLabel_other": "Passer les {{count}} mots affichés à :",
+    "bulkConfirm_one": "Marquer {{count}} mot comme {{state}} ?",
+    "bulkConfirm_other": "Marquer {{count}} mots comme {{state}} ?",
+    "bulkApply": "Confirmer",
+    "scopes": {
+      "chapter": "Ce chapitre",
+      "book": "Ce livre",
+      "all": "Tous mes mots"
+    },
+    "sort": {
+      "relevance": "Pertinence",
+      "frequency": "Fréquence",
+      "alphabetical": "A–Z",
+      "recent": "Modifiés récemment"
+    }
+  },
+  "recovery": {
+    "title_one": "{{count}} mot enregistré est classé sous « {{from}} »",
+    "title_other": "{{count}} mots enregistrés sont classés sous « {{from}} »",
+    "merge": "Les déplacer vers « {{to}} »",
+    "dismiss": "Pas maintenant",
+    "signedOut": "{{language}}, déconnecté",
+    "merged_one": "{{count}} mot récupéré",
+    "merged_other": "{{count}} mots récupérés",
+    "body": "{{overlap}} d’entre eux apparaissent dans ce livre, lu en « {{to}} ». Ils ont probablement été enregistrés alors qu’un livre avait la mauvaise langue."
+  },
+  "backup": {
+    "auto": "Enregistré instantanément · copies de sauvegarde quotidiennes",
+    "export": "Exporter",
+    "import": "Importer",
+    "folder": "Sauvegardes",
+    "exported": "Vocabulaire exporté",
+    "imported_one": "{{count}} mot importé",
+    "imported_other": "{{count}} mots importés",
+    "failed": "Échec de l’opération de sauvegarde"
+  },
+  "save": {
+    "saving": "Enregistrement…",
+    "saved": "Toutes les modifications sont enregistrées",
+    "error": "Non enregistré : vérifiez l’erreur et réessayez",
+    "notSaved": "Non enregistré"
+  },
+  "dictionary": {
+    "title": "Dictionnaire",
+    "translations": "Traductions",
+    "senses": "Sens",
+    "pronunciation": "Prononciation",
+    "play": "Écouter la prononciation",
+    "formOf": "forme de",
+    "forms": "Flexions",
+    "etymology": "Étymologie",
+    "hyphenation": "Césure",
+    "englishOnly": "Pas de traduction directe dans cette langue : définitions en anglais.",
+    "notFound": "Mot introuvable dans le dictionnaire Wiktionnaire.",
+    "noPack": "Installez le dictionnaire Wiktionnaire pour cette langue pour voir les sens, synonymes, prononciation et étymologie.",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins",
+    "attribution": "Source : Wiktionnaire (CC BY-SA)",
+    "sense": "sens",
+    "relations": {
+      "synonyms": "Synonymes",
+      "antonyms": "Antonymes",
+      "hypernyms": "Hyperonymes",
+      "hyponyms": "Hyponymes",
+      "coordinate_terms": "Termes coordonnés",
+      "related": "Apparentés",
+      "derived": "Dérivés",
+      "meronyms": "Méronymes",
+      "holonyms": "Holonymes",
+      "troponyms": "Troponymes"
+    },
+    "pos": {
+      "noun": "Nom",
+      "verb": "Verbe",
+      "adj": "Adjectif",
+      "adv": "Adverbe",
+      "name": "Nom propre",
+      "pron": "Pronom",
+      "prep": "Préposition",
+      "postp": "Postposition",
+      "conj": "Conjonction",
+      "det": "Déterminant",
+      "article": "Article",
+      "num": "Numéral",
+      "intj": "Interjection",
+      "particle": "Particule",
+      "phrase": "Locution",
+      "prep_phrase": "Locution prépositionnelle",
+      "adv_phrase": "Locution adverbiale",
+      "proverb": "Proverbe",
+      "prefix": "Préfixe",
+      "suffix": "Suffixe",
+      "contraction": "Contraction",
+      "abbrev": "Abréviation",
+      "character": "Caractère",
+      "symbol": "Symbole"
+    },
+    "tags": {
+      "masculine": "masculin",
+      "feminine": "féminin",
+      "neuter": "neutre",
+      "singular": "singulier",
+      "plural": "pluriel",
+      "first-person": "1re personne",
+      "second-person": "2e personne",
+      "third-person": "3e personne",
+      "present": "présent",
+      "past": "passé",
+      "future": "futur",
+      "imperfect": "imparfait",
+      "perfect": "parfait",
+      "pluperfect": "plus-que-parfait",
+      "historic": "passé simple",
+      "indicative": "indicatif",
+      "subjunctive": "subjonctif",
+      "conditional": "conditionnel",
+      "imperative": "impératif",
+      "infinitive": "infinitif",
+      "participle": "participe",
+      "gerund": "gérondif",
+      "comparative": "comparatif",
+      "superlative": "superlatif",
+      "transitive": "transitif",
+      "intransitive": "intransitif",
+      "reflexive": "réfléchi",
+      "pronominal": "pronominal",
+      "auxiliary": "auxiliaire",
+      "figuratively": "figuré",
+      "informal": "familier",
+      "formal": "soutenu",
+      "colloquial": "familier",
+      "slang": "argot",
+      "vulgar": "vulgaire",
+      "literary": "littéraire",
+      "archaic": "archaïque",
+      "obsolete": "obsolète",
+      "dated": "vieilli",
+      "rare": "rare",
+      "uncountable": "indénombrable",
+      "countable": "dénombrable",
+      "nominative": "nominatif",
+      "accusative": "accusatif",
+      "dative": "datif",
+      "genitive": "génitif",
+      "strong": "fort",
+      "weak": "faible",
+      "mixed": "mixte",
+      "definite": "défini",
+      "indefinite": "indéfini",
+      "alternative": "variante",
+      "diminutive": "diminutif",
+      "augmentative": "augmentatif",
+      "Brazil": "Brésil",
+      "Portugal": "Portugal",
+      "France": "France",
+      "Canada": "Canada",
+      "UK": "Royaume-Uni",
+      "US": "États-Unis",
+      "Spain": "Espagne",
+      "Latin-America": "Amérique latine",
+      "Mexico": "Mexique",
+      "Germany": "Allemagne",
+      "Austria": "Autriche",
+      "Switzerland": "Suisse"
+    }
+  }
+}

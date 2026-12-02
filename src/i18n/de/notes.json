@@ -1,0 +1,147 @@
+{
+  "untitled": "Ohne Titel",
+  "color": {
+    "label": "Farbe",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "blue": "Blau",
+    "pink": "Rosa",
+    "purple": "Lila"
+  },
+  "selection": {
+    "toolbar": "Aktionen für den markierten Text",
+    "highlight": "Markieren",
+    "note": "Notiz",
+    "attach": "Hinzufügen zu",
+    "attachTo": "Diese Passage zu „{{title}}“ hinzufügen (A)",
+    "copy": "Kopieren"
+  },
+  "quick": {
+    "newTitle": "Neue Notiz",
+    "editTitle": "Notiz",
+    "placeholder": "Schreibe etwas zu dieser Passage…",
+    "editPlaceholder": "Schreiben…",
+    "hint": "Enter speichert · Umschalt+Enter neue Zeile · Strg+Enter öffnet im Notizbuch",
+    "attach": "Zu einer vorhandenen Notiz hinzufügen",
+    "attachSearch": "Notizen durchsuchen…",
+    "attachEmpty": "Keine Notiz mit Text gefunden.",
+    "openInNotebook": "Notizbuch"
+  },
+  "anchor": {
+    "page": "S. {{page}}"
+  },
+  "card": {
+    "reveal": "Im Text zeigen",
+    "morePassages_one": "+{{count}} Passage",
+    "morePassages_other": "+{{count}} Passagen",
+    "links_one": "{{count}} Verknüpfung",
+    "links_other": "{{count}} Verknüpfungen",
+    "ctrlClick": "Klicken zum Öffnen · Strg+Klick zeigt sie auch im Text"
+  },
+  "editor": {
+    "back": "Zurück zur Liste",
+    "edited": "bearbeitet {{when}}",
+    "created": "Erstellt {{when}}",
+    "titlePlaceholder": "Titel (optional)",
+    "bodyPlaceholder": "Schreibe deine Idee… tippe [[, um eine andere Notiz zu verknüpfen",
+    "tagPlaceholder": "Schlagwort hinzufügen…",
+    "removeTag": "Schlagwort {{tag}} entfernen",
+    "passages_one": "{{count}} Passage",
+    "passages_other": "{{count}} Passagen",
+    "passagesTitle": "Passagen",
+    "noPassages": "Diese Notiz verweist noch auf keine Passage. Markiere Text im Reader und wähle „Hinzufügen zu“, um ihn hier zu zitieren.",
+    "attachHint": "Markiere weiteren Text im Reader und drücke A, um ihn dieser Notiz hinzuzufügen.",
+    "removePassage": "Passage entfernen",
+    "links_one": "{{count}} Verknüpfung",
+    "links_other": "{{count}} Verknüpfungen",
+    "addLink": "Notiz verknüpfen",
+    "linkSearch": "Notiz zum Verknüpfen suchen…",
+    "unlink": "Verknüpfung entfernen"
+  },
+  "notebook": {
+    "title": "Notizbuch",
+    "open": "Notizbuch öffnen",
+    "close": "Notizbuch schließen",
+    "allNotes": "Alle Notizen",
+    "looseNotes": "Lose Notizen",
+    "follow": "Folgt: {{title}}",
+    "followingHint": "Folgt dem Reader daneben",
+    "count_one": "{{count}} Notiz",
+    "count_other": "{{count}} Notizen",
+    "passageCount_one": "{{count}} Passage",
+    "passageCount_other": "{{count}} Passagen",
+    "viewLabel": "Ansicht",
+    "viewList": "Notizen",
+    "viewGraph": "Graph",
+    "export": "Als Markdown exportieren",
+    "newNote": "Neue Notiz",
+    "scopeLabel": "Welche Notizen",
+    "search": "Notizen durchsuchen…",
+    "clearSearch": "Suche löschen",
+    "filterColor": "Nur {{color}}",
+    "kindLabel": "Art",
+    "kindAll": "Alles",
+    "kindWritten": "Mit Text",
+    "kindHighlights": "Nur Markierungen",
+    "orderLabel": "Reihenfolge",
+    "orderText": "Lesereihenfolge",
+    "orderRecent": "Zuletzt bearbeitet",
+    "listLabel": "Notizen",
+    "pickNote": "Wähle eine Notiz zum Lesen oder Weiterschreiben.",
+    "noMatches": "Keine Notiz passt zu diesen Filtern.",
+    "emptyTitle": "Noch keine Notizen",
+    "emptyBody": "Markiere Text in einem beliebigen Reader, um ihn hervorzuheben oder etwas dazu zu schreiben. Alles, was du notierst, landet hier.",
+    "emptyFollowing": "Markiere Text im Reader neben diesem Notizbuch:",
+    "keyHighlight": "Auswahl markieren",
+    "keyNote": "eine Notiz dazu schreiben",
+    "keyAttach": "zur hier geöffneten Notiz hinzufügen",
+    "keyToggle": "Notizbuch ein- oder ausblenden",
+    "sources": "Quellen",
+    "recent": "Zuletzt bearbeitet",
+    "totals": "{{notes}} Notizen · {{links}} Verknüpfungen",
+    "searchShort": "Suchen",
+    "filters": "Filter und Reihenfolge",
+    "clearFilters": "Filter löschen",
+    "more": "Mehr",
+    "resize": "Ziehen zum Ändern der Größe · Doppelklick zum Zurücksetzen"
+  },
+  "map": {
+    "label": "Wo die Notizen im Text stehen"
+  },
+  "graph": {
+    "label": "Graph der Notizen und ihrer Verknüpfungen",
+    "search": "Notiz finden…",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Alles einpassen",
+    "focusSelected": "Auf die ausgewählte Notiz zentrieren",
+    "highlights": "Markierungen",
+    "sources": "Nach Quelle gruppieren",
+    "hint": "{{notes}} Notizen · {{links}} Verknüpfungen · Umschalt+Klick verknüpft die ausgewählte Notiz",
+    "linked": "Verknüpfte Notizen",
+    "emptyTitle": "Noch nichts darzustellen",
+    "emptyBody": "Notizen mit Text erscheinen hier. Verknüpfe sie mit [[Titel]] oder Umschalt+Klick, um zu sehen, wie Ideen aus deiner Lektüre zusammenhängen."
+  },
+  "actions": {
+    "undo": "Rückgängig",
+    "delete": "Notiz löschen"
+  },
+  "toasts": {
+    "deleted": "Notiz gelöscht",
+    "attached": "Zu „{{title}}“ hinzugefügt",
+    "exported": "Notizen exportiert",
+    "passageRemoved": "Passage entfernt"
+  },
+  "errors": {
+    "save": "Die Notiz konnte nicht gespeichert werden",
+    "delete": "Die Notiz konnte nicht gelöscht werden",
+    "export": "Die Notizen konnten nicht exportiert werden"
+  },
+  "export": {
+    "highlights": "Markierungen"
+  },
+  "library": {
+    "openWithNotes_one": "{{count}} Notiz · mit dem Notizbuch öffnen",
+    "openWithNotes_other": "{{count}} Notizen · mit dem Notizbuch öffnen"
+  }
+}

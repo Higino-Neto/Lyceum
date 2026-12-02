@@ -1,0 +1,147 @@
+{
+  "untitled": "Sans titre",
+  "color": {
+    "label": "Couleur",
+    "yellow": "Jaune",
+    "green": "Vert",
+    "blue": "Bleu",
+    "pink": "Rose",
+    "purple": "Violet"
+  },
+  "selection": {
+    "toolbar": "Actions sur le texte sélectionné",
+    "highlight": "Surligner",
+    "note": "Note",
+    "attach": "Ajouter à",
+    "attachTo": "Ajouter ce passage à « {{title}} » (A)",
+    "copy": "Copier"
+  },
+  "quick": {
+    "newTitle": "Nouvelle note",
+    "editTitle": "Note",
+    "placeholder": "Écrivez à propos de ce passage…",
+    "editPlaceholder": "Écrivez…",
+    "hint": "Entrée enregistre · Maj+Entrée nouvelle ligne · Ctrl+Entrée ouvre dans le carnet",
+    "attach": "Ajouter à une note existante",
+    "attachSearch": "Rechercher des notes…",
+    "attachEmpty": "Aucune note avec du texte.",
+    "openInNotebook": "Carnet"
+  },
+  "anchor": {
+    "page": "p. {{page}}"
+  },
+  "card": {
+    "reveal": "Afficher dans le texte",
+    "morePassages_one": "+{{count}} passage",
+    "morePassages_other": "+{{count}} passages",
+    "links_one": "{{count}} lien",
+    "links_other": "{{count}} liens",
+    "ctrlClick": "Cliquez pour ouvrir · Ctrl+clic l’affiche aussi dans le texte"
+  },
+  "editor": {
+    "back": "Retour à la liste",
+    "edited": "modifiée {{when}}",
+    "created": "Créée {{when}}",
+    "titlePlaceholder": "Titre (facultatif)",
+    "bodyPlaceholder": "Écrivez votre idée… tapez [[ pour lier une autre note",
+    "tagPlaceholder": "Ajouter une étiquette…",
+    "removeTag": "Retirer l’étiquette {{tag}}",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "passagesTitle": "Passages",
+    "noPassages": "Cette note ne renvoie encore à aucun passage. Sélectionnez du texte dans le lecteur et choisissez « Ajouter à » pour le citer ici.",
+    "attachHint": "Sélectionnez d’autres extraits dans le lecteur et appuyez sur A pour les ajouter à cette note.",
+    "removePassage": "Retirer le passage",
+    "links_one": "{{count}} lien",
+    "links_other": "{{count}} liens",
+    "addLink": "Lier une note",
+    "linkSearch": "Rechercher une note à lier…",
+    "unlink": "Retirer le lien"
+  },
+  "notebook": {
+    "title": "Carnet",
+    "open": "Ouvrir le carnet",
+    "close": "Fermer le carnet",
+    "allNotes": "Toutes les notes",
+    "looseNotes": "Notes libres",
+    "follow": "Suivi : {{title}}",
+    "followingHint": "Suit le lecteur à côté",
+    "count_one": "{{count}} note",
+    "count_other": "{{count}} notes",
+    "passageCount_one": "{{count}} passage",
+    "passageCount_other": "{{count}} passages",
+    "viewLabel": "Vue",
+    "viewList": "Notes",
+    "viewGraph": "Graphe",
+    "export": "Exporter en Markdown",
+    "newNote": "Nouvelle note",
+    "scopeLabel": "Quelles notes",
+    "search": "Rechercher des notes…",
+    "clearSearch": "Effacer la recherche",
+    "filterColor": "Seulement {{color}}",
+    "kindLabel": "Type",
+    "kindAll": "Tout",
+    "kindWritten": "Avec du texte",
+    "kindHighlights": "Surlignages uniquement",
+    "orderLabel": "Ordre",
+    "orderText": "Ordre de lecture",
+    "orderRecent": "Modifiées récemment",
+    "listLabel": "Notes",
+    "pickNote": "Choisissez une note à lire ou à poursuivre.",
+    "noMatches": "Aucune note ne correspond à ces filtres.",
+    "emptyTitle": "Aucune note pour l’instant",
+    "emptyBody": "Sélectionnez du texte dans n’importe quel lecteur pour le surligner ou écrire à son sujet. Tout ce que vous notez se retrouve ici.",
+    "emptyFollowing": "Sélectionnez du texte dans le lecteur à côté de ce carnet :",
+    "keyHighlight": "surligner la sélection",
+    "keyNote": "écrire une note à son sujet",
+    "keyAttach": "l’ajouter à la note ouverte ici",
+    "keyToggle": "afficher ou masquer le carnet",
+    "sources": "Sources",
+    "recent": "Modifiées récemment",
+    "totals": "{{notes}} notes · {{links}} liens",
+    "searchShort": "Rechercher",
+    "filters": "Filtres et ordre",
+    "clearFilters": "Effacer les filtres",
+    "more": "Plus",
+    "resize": "Faites glisser pour redimensionner · double-clic pour réinitialiser"
+  },
+  "map": {
+    "label": "Emplacement des notes dans le texte"
+  },
+  "graph": {
+    "label": "Graphe des notes et de leurs liens",
+    "search": "Trouver une note…",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "fit": "Tout afficher",
+    "focusSelected": "Centrer sur la note sélectionnée",
+    "highlights": "Surlignages",
+    "sources": "Regrouper par source",
+    "hint": "{{notes}} notes · {{links}} liens · Maj+clic lie la note sélectionnée",
+    "linked": "Notes liées",
+    "emptyTitle": "Rien à afficher pour l’instant",
+    "emptyBody": "Les notes avec du texte apparaissent ici. Liez-les avec [[Titre]] ou Maj+clic pour voir comment les idées se relient d’une lecture à l’autre."
+  },
+  "actions": {
+    "undo": "Annuler",
+    "delete": "Supprimer la note"
+  },
+  "toasts": {
+    "deleted": "Note supprimée",
+    "attached": "Ajouté à « {{title}} »",
+    "exported": "Notes exportées",
+    "passageRemoved": "Passage retiré"
+  },
+  "errors": {
+    "save": "Impossible d’enregistrer la note",
+    "delete": "Impossible de supprimer la note",
+    "export": "Impossible d’exporter les notes"
+  },
+  "export": {
+    "highlights": "Surlignages"
+  },
+  "library": {
+    "openWithNotes_one": "{{count}} note · ouvrir avec le carnet",
+    "openWithNotes_other": "{{count}} notes · ouvrir avec le carnet"
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "actions": {
+    "dailyReadings": "Lectures du jour",
+    "copyToday": "Copier les lectures d’aujourd’hui",
+    "copyYesterday": "Copier les lectures d’hier",
+    "editReading": "Modifier la lecture",
+    "removeReading": "Retirer la lecture",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante"
+  },
+  "toasts": {
+    "noReadingsToday": "Aucune lecture enregistrée aujourd’hui",
+    "noReadingsYesterday": "Aucune lecture enregistrée hier",
+    "copied": "Lectures copiées !",
+    "copyFailed": "Impossible de copier",
+    "readingRemoved": "Lecture retirée !",
+    "readingUpdated": "Lecture mise à jour !",
+    "readingRegistered": "Lecture enregistrée !",
+    "registerFailed": "Erreur lors de l’enregistrement de la lecture",
+    "missingCategory": "Définissez une catégorie pour ce livre dans /readings",
+    "missingPages": "Indiquez les pages lues",
+    "missingReadingTime": "Indiquez la durée de lecture",
+    "bookRemoved": "Livre retiré de la lecture rapide"
+  },
+  "table": {
+    "work": "Titre",
+    "pages": "Pages",
+    "time": "Durée",
+    "date": "Date",
+    "deleteTitle": "Supprimer la lecture",
+    "deleteMessage": "Voulez-vous vraiment supprimer « {{book}} » ?",
+    "deleteConfirm": "Supprimer"
+  },
+  "heatmap": {
+    "noData": "Aucune donnée",
+    "error": "Erreur : {{message}}"
+  },
+  "charts": {
+    "daily": "Quotidien (courbe)",
+    "weekday": "Jour de la semaine",
+    "weekly": "Hebdomadaire",
+    "category": "Catégories",
+    "categoryBar": "Barres",
+    "categoryTreemap": "Proportion",
+    "area": "Cumulé",
+    "noData": "Aucune donnée disponible",
+    "tooltipEntry": "{{name}} : {{value}} pages",
+    "currentUser": "Vous"
+  },
+  "ranking": {
+    "filterByCategory": "Filtrer par catégorie",
+    "allCategories": "Toutes",
+    "addFriendsTitle": "Ajoutez des amis pour vous mesurer à eux",
+    "addFriendsDescription": "Le classement n’affiche désormais que vous et vos amis.",
+    "addFriend": "Ajouter un ami",
+    "you": "Vous",
+    "viewProfile": "Voir le profil",
+    "avatar": "Avatar",
+    "removeFromCharts": "Retirer des graphiques",
+    "addToCharts": "Ajouter aux graphiques",
+    "selectionLimit": "Limite atteinte (2 max.)",
+    "periods": {
+      "today": "Aujourd’hui",
+      "thisWeek": "Semaine",
+      "thisMonth": "Mois",
+      "allTime": "Depuis toujours"
+    },
+    "periodLabels": {
+      "today": "Aujourd’hui",
+      "thisWeek": "Cette semaine",
+      "thisMonth": "Ce mois-ci",
+      "allTime": "Depuis toujours"
+    }
+  },
+  "streak": {
+    "goalLabel": "Objectif quotidien",
+    "goalValue": "{{count}} p./jour",
+    "pagesPerDay": "Pages par jour",
+    "saveGoal": "Enregistrer l’objectif",
+    "goalHit": "🔥 Objectif atteint !",
+    "tie": "égalité",
+    "you": "Vous",
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages"
+  },
+  "quickReading": {
+    "addRegisteredBook": "Ajouter un livre de la bibliothèque",
+    "closeBookPicker": "Fermer le sélecteur de livres",
+    "searchRegisteredBook": "Rechercher un livre de la bibliothèque",
+    "searchPlaceholder": "Rechercher un livre de la bibliothèque...",
+    "loadingBooks": "Chargement des livres...",
+    "noRegisteredBooks": "Aucun livre trouvé dans la bibliothèque",
+    "empty": "Aucun livre en lecture rapide",
+    "actions": "Actions",
+    "actionsFor": "Actions pour {{book}}",
+    "removeFromList": "Retirer de la liste",
+    "removeBook": "Retirer {{book}} de la lecture rapide",
+    "addBook": "Ajouter {{book}} à la lecture rapide",
+    "totalPages": "{{count}} p. au total",
+    "todayPages": "(+{{count}} p.)",
+    "pagesLabel": "Pages de {{book}}",
+    "minutesLabel": "Minutes de {{book}}",
+    "dateLabel": "Date de {{book}}",
+    "pagesPlaceholder": "p.",
+    "minutesPlaceholder": "min",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "register": "Enregistrer la lecture",
+    "noCategory": "Sans catégorie"
+  },
+  "overview": {
+    "continueReading": "Reprendre la lecture",
+    "openBook": "Ouvrir {{book}}",
+    "pageOf": "p. {{page}} sur {{total}}"
+  },
+  "register": {
+    "title": "Enregistrer la lecture",
+    "today": "Aujourd’hui :",
+    "pagesOfGoal": "{{pages}} / {{goal}} pages",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "remaining_one": "Encore {{count}} page pour l’objectif",
+    "remaining_other": "Encore {{count}} pages pour l’objectif",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "streak_one": "Série de {{count}} jour",
+    "streak_other": "Série de {{count}} jours",
+    "recent": "Récentes :",
+    "fillRow": "Remplir une ligne avec {{book}}"
+  }
+}

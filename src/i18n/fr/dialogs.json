@@ -1,0 +1,54 @@
+{
+  "confirm": {
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
+  },
+  "editReading": {
+    "title": "Modifier la lecture",
+    "fields": {
+      "source": "Livre / source",
+      "pages": "Pages",
+      "time": "Durée (min)",
+      "category": "Catégorie",
+      "date": "Date"
+    },
+    "selectPlaceholder": "Sélectionner...",
+    "errors": {
+      "updateFailed": "Échec de la mise à jour"
+    },
+    "actions": {
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saving": "Enregistrement..."
+    }
+  },
+  "importBook": {
+    "title": "Ajouter un livre",
+    "description": "Choisissez comment importer les fichiers dans la bibliothèque :",
+    "targetFolderLabel": "Dossier de destination :",
+    "targetFolderRoot": "Racine de la bibliothèque",
+    "actions": {
+      "copy": "Copier",
+      "move": "Déplacer"
+    }
+  },
+  "setThumbnail": {
+    "title": "Définir la couverture",
+    "selectedImage": "Image sélectionnée :",
+    "loading": "Chargement...",
+    "previewAlt": "Aperçu de la couverture",
+    "dropzone": "Déposez une image ici ou cliquez pour en choisir une",
+    "actions": {
+      "clear": "Retirer la couverture",
+      "cancel": "Annuler",
+      "apply": "Appliquer"
+    },
+    "modePrompt": "Choisissez comment appliquer l’image :",
+    "modes": {
+      "replace": "Remplacer",
+      "replaceHint": "La première page devient l’image",
+      "prepend": "Ajouter au début",
+      "prependHint": "Nouvelle page avant la première"
+    }
+  }
+}

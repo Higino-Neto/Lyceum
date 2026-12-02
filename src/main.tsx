@@ -6,7 +6,7 @@ import "./index.css";
 import { HashRouter, BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppSettingsProvider, useAppSettings } from "./contexts/AppSettingsContext.tsx";
-import "./i18n/index.ts";
+import { i18nReady } from "./i18n/index.ts";
 import ErrorBoundary, { installGlobalErrorReporting } from "./components/ErrorBoundary.tsx";
 import { markPerf } from "./lib/perfMarks";
 
@@ -36,7 +36,9 @@ function FirstRenderMark() {
   return null;
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// Wait for the UI language chunk (a few ms, it is a local file) so the first
+// paint is already in the user's language.
+void i18nReady.then(() => ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary variant="app">
       <QueryClientProvider client={queryClient}>
@@ -47,7 +49,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       </QueryClientProvider>
     </ErrorBoundary>
   </React.StrictMode>,
-);
+));
 
 // // Use contextBridge
 // window.ipcRenderer.on("main-process-message", (_event, message) => {

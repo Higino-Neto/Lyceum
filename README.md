@@ -270,7 +270,7 @@ Your reading becomes charts, streaks and a calendar that make your progress easy
 </p>
 
 - **Light or dark theme** and six accent colors, plus interface zoom and reduced effects.
-- **English and Portuguese.**
+- **In your language:** English, Portuguese, Spanish, French and German.
 - **Keyboard friendly:** every shortcut can be changed.
 - **Automatic weekly backups,** or one whenever you want.
 

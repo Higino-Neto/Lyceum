@@ -1,0 +1,166 @@
+{
+  "status": {
+    "wantToRead": "Zu lesen",
+    "reading": "Am Lesen",
+    "paused": "Pausiert",
+    "read": "Gelesen",
+    "notABook": "Kein Buch",
+    "unknown": "Unbekannt"
+  },
+  "bookSearch": {
+    "placeholder": "Buch suchen oder eingeben...",
+    "searching": "Suche läuft...",
+    "empty": "Keine Bücher gefunden. Du kannst den Titel von Hand eingeben.",
+    "apiUnavailable": "Die API ist vorübergehend nicht erreichbar. Du kannst den Titel von Hand eingeben.",
+    "local": "Lokal",
+    "external": "Extern"
+  },
+  "errors": {
+    "searchFailed": "Buchsuche fehlgeschlagen",
+    "createBookFailed": "Buch „{{title}}“ konnte nicht angelegt oder aktualisiert werden: {{reason}}",
+    "createEntryFailed": "Lesesitzung „{{title}}“ konnte nicht erfasst werden: {{reason}}",
+    "unknown": "Unbekannter Fehler"
+  },
+  "add": {
+    "columns": {
+      "work": "Buch",
+      "pagesShort": "Seiten",
+      "time": "Zeit",
+      "category": "Kategorie",
+      "date": "Datum"
+    },
+    "pagesPlaceholder": "0",
+    "timePlaceholder": "Min.",
+    "selectCategory": "Auswählen",
+    "actions": {
+      "duplicateRow": "Zeile duplizieren",
+      "removeRow": "Zeile entfernen",
+      "addAnother": "Weitere Lesesitzung hinzufügen"
+    },
+    "toasts": {
+      "formIncomplete": "Fülle mindestens eine Lesesitzung vollständig aus",
+      "registered_one": "{{count}} Lesesitzung erfolgreich erfasst!",
+      "registered_other": "{{count}} Lesesitzungen erfolgreich erfasst!",
+      "registerFailed": "Lesesitzungen konnten nicht erfasst werden: {{reason}}"
+    },
+    "submit_one": "{{count}} Lesesitzung erfassen",
+    "submit_other": "{{count}} Lesesitzungen erfassen"
+  },
+  "empty": {
+    "openFile": "Öffne ein PDF oder EPUB, um mit dem Lesen zu beginnen."
+  },
+  "unnamedBook": "Buch ohne Titel",
+  "viewer": {
+    "openFailed": "Die Datei konnte nicht geöffnet werden",
+    "loadFailed": "Die Datei konnte nicht geladen werden",
+    "epub": {
+      "openFailed": "Die EPUB-Datei konnte nicht geöffnet werden",
+      "loadFailed": "Die EPUB-Datei konnte nicht geladen werden"
+    }
+  },
+  "session": {
+    "title": "Lesesitzung",
+    "timer": "Timer",
+    "bookName": "Buchtitel",
+    "bookNamePlaceholder": "z. B. Der Herr der Ringe",
+    "category": "Kategorie",
+    "selectCategory": "Auswählen",
+    "showAll": "Alle anzeigen",
+    "hideAll": "Alle ausblenden",
+    "showSeconds": "Sekunden anzeigen",
+    "hideSeconds": "Sekunden ausblenden",
+    "duration": "Dauer",
+    "customDuration": "Eigene (Min.)",
+    "start": "Starten",
+    "resume": "Fortsetzen",
+    "pause": "Pausieren",
+    "newSession": "Neue Sitzung",
+    "closeTitle": "Schließen",
+    "closeAriaLabel": "Bereich der Lesesitzung schließen",
+    "states": {
+      "ready": "bereit",
+      "running": "läuft",
+      "paused": "pausiert",
+      "finished": "beendet"
+    },
+    "categories": {
+      "fiction": "Belletristik",
+      "math": "Mathematik",
+      "science": "Naturwissenschaften",
+      "philosophy": "Philosophie/Geschichte",
+      "computer_science": "Informatik/Dokumentation",
+      "languages": "Sprachenlernen",
+      "other": "Sonstiges"
+    },
+    "completed": {
+      "title": "Sitzung abgeschlossen",
+      "closeTitle": "Schließen",
+      "closeAriaLabel": "Zusammenfassung der abgeschlossenen Sitzung schließen",
+      "focusMinutes": "{{count}} Min. Fokus",
+      "ofTheBook": "des Buchs",
+      "page": "Seite {{page}}",
+      "pageOfTotal": "Seite {{page}} / {{total}}",
+      "pagesThisSession_one": "+{{count}} Seite in dieser Sitzung",
+      "pagesThisSession_other": "+{{count}} Seiten in dieser Sitzung",
+      "remainingWithPages": "Noch {{percent}} % ({{pages}} Seiten)",
+      "estimatedFinish": "Voraussichtlich fertig: {{time}}",
+      "sections": {
+        "sessionData": "Sitzungsdaten",
+        "speed": "Tempo und Leistung",
+        "projection": "Prognose"
+      },
+      "stats": {
+        "pagesRead": "Gelesene Seiten",
+        "time": "Zeit",
+        "sessionInBook": "Sitzung im Buch",
+        "accumulated": "Kumuliert",
+        "pagesPerMinute": "Seiten / Min.",
+        "totalWords": "Wörter gesamt",
+        "wordsPerPage": "Wörter / Seite",
+        "timePerPageSec": "Zeit / Seite (s)",
+        "timePerPageMin": "Zeit / Seite (Min.)",
+        "remainingPercent": "% verbleibend",
+        "remainingPages": "Verbleibende Seiten",
+        "estimatedTime": "Geschätzte Zeit"
+      },
+      "rhythm": {
+        "title": "Lesetempo",
+        "wpm": "{{count}} Wörter/Min.",
+        "levels": {
+          "light": {
+            "label": "Ruhig",
+            "description": "Nachdenkliches Lesen"
+          },
+          "moderate": {
+            "label": "Moderat",
+            "description": "Gesundes Tempo"
+          },
+          "intense": {
+            "label": "Intensiv",
+            "description": "Hohe Konzentration"
+          },
+          "fast": {
+            "label": "Beschleunigt",
+            "description": "Schnelles Lesen"
+          }
+        }
+      },
+      "continueTitle": "Weiterlesen (dein Fortschritt wird gespeichert)",
+      "continue": "Sitzung fortsetzen",
+      "finish": "Sitzung beenden",
+      "categories": {
+        "math": "Mathematik",
+        "science": "Wissenschaft",
+        "history": "Geschichte",
+        "fiction": "Belletristik",
+        "philosophy": "Philosophie",
+        "technology": "Technik",
+        "biography": "Biografie",
+        "self_help": "Ratgeber"
+      }
+    }
+  },
+  "tabs": {
+    "reopenFailed": "Dieser Tab konnte nicht erneut geöffnet werden."
+  }
+}
