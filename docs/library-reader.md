@@ -6,11 +6,23 @@ The Library page manages local PDF and EPUB documents.
 
 Main files:
 
-- `src/pages/Library/Library.tsx`
-- `src/pages/Library/useBooks.ts`
-- `src/pages/Library/components/FolderTree.tsx`
-- `src/pages/Library/components/BookGrid/`
-- `electron/main.ts`
+- `src/pages/Library/Library.tsx`: composes the page; holds view/filter state
+  and wires hooks to components. Keep logic out of it: add a hook or component.
+- `src/pages/Library/hooks/`:
+  - `useLibraryLayout`: sidebar/detail/preview widths, drawer breakpoints, resize.
+  - `useLibrarySelection`: multi-selection of concrete files (Ctrl/Shift ranges).
+  - `useBookActions`: move, merge, separate, remove, status, thumbnails, and
+    keeping the detail panel in step.
+  - `useBookOpening`: opening books in the reader, preview or learning edition.
+  - `useBookDrag`: dragging books onto folders/books and out as real files.
+  - `useLibraryClipboard`: Ctrl+C/X/V on the selection.
+  - `useLibraryOverview`: folder counts, "continue reading", `refreshLibraryState`.
+- `src/pages/Library/components/`: `LibraryToolbar` (header), `SelectionToolbar`,
+  `LibrarySidebar`, `LibraryDetailPane`, `RecentBooksSection`, `BookGrid/`,
+  `FolderTree.tsx`, and `dialogs/` (create/rename/delete folder, bulk delete,
+  merge, sync to library; all built on `src/components/ui/Dialog.tsx`).
+- `src/pages/Library/useBooks.ts`: paged book query.
+- `electron/handlers/books.handler.ts`, `electron/handlers/library.handler.ts`.
 
 ## Synced and Unsynced Documents
 
@@ -49,7 +61,7 @@ renamed by grouping, and folder names have no special meaning (the old `_Name`
 merge folders and `__Name` collection folders are ordinary folders now).
 
 - The card shows one chip per file. Clicking a chip selects only that file.
-- Selection always holds concrete files (`selectedFileMap` in `Library.tsx`):
+- Selection always holds concrete files (`useLibrarySelection`):
   clicking a card selects all of its files, and every bulk action, Ctrl+C/X/V
   and drag reads the same file list, so no action treats grouped books
   differently.
@@ -59,7 +71,7 @@ merge folders and `__Name` collection folders are ordinary folders now).
   "Separate" action (`book:remove-from-group`). "Ungroup all formats" clears
   the whole group (`book:unmerge`). A group left with one file is dissolved.
 - Converting a library book attaches the output to the source book
-  (`attachConversionOutput` in `electron/main.ts`).
+  (`attachConversionOutput` in `electron/services/conversion-service.ts`).
 - Reading status and score are shared by the group (`updateReadingStatus`).
 
 Main files: `src/pages/Library/components/BookGrid/FormatChips.tsx`,

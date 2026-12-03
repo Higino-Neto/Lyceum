@@ -27,7 +27,7 @@ Objetivo da release: remover o `/register`, levar o form para o dashboard (em ci
    - Remover `register` de `src/navigation/routes.ts` (`NavigationRouteId` e `NAVIGATION_ROUTES`).
    - Remover o item em `src/components/Sidebar.tsx:104`.
    - **Atalhos**: os padrões são posicionais (`getDefaultHotkeyBindings`), então Biblioteca passa de 2 para 1 etc. Conferir onde os bindings customizados ficam salvos e descartar a chave `register` órfã. Mencionar a mudança nas notas da release.
-4. **Apagar** `AddReadingPage.tsx` e as chaves i18n `reading:add.myBooks.*` e `navigation:routes.register`, nos dois idiomas. `BooksSection` e `StatisticsPanel` **ficam**, porque a Biblioteca ainda usa os dois (`src/pages/Library/Library.tsx`).
+4. **Apagar** `AddReadingPage.tsx` e as chaves i18n `reading:add.myBooks.*` e `navigation:routes.register`, nos dois idiomas. `BooksSection` e `StatisticsPanel` foram removidos depois (código morto) na refatoração da Biblioteca de dezembro de 2026.
 5. **Sobreposição com o `quickReading`** (`ReadingStatsCard.tsx`, a lista rápida por livro): integrar ao card de registro como chips "lendo agora" que preenchem uma linha com 1 clique. Assim não ficam dois jeitos diferentes de registrar.
 
 ## Parte B: Estrutura em abas

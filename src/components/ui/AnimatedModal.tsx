@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 interface AnimatedModalProps {
@@ -8,9 +8,33 @@ interface AnimatedModalProps {
   backdropClassName?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
+  /**
+   * Dismisses the dialog: called on a backdrop click and on Escape. Leave it
+   * out while the dialog must stay open (for example during a busy action).
+   */
   onBackdropClick?: () => void;
 }
 
+const FOCUSABLE = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+  "[contenteditable='true']",
+].join(",");
+
+function focusableIn(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE))
+    .filter((element) => !element.closest("[inert]") && element.getClientRects().length > 0);
+}
+
+/**
+ * Modal dialog shell: backdrop, enter/exit motion, and the keyboard behavior a
+ * dialog needs: focus moves in when it opens, Tab stays inside, Escape closes
+ * it, and focus returns to what was focused before.
+ */
 export default function AnimatedModal({
   open,
   children,
@@ -23,6 +47,48 @@ export default function AnimatedModal({
   const osReducedMotion = useReducedMotion();
   const reduceMotion = osReducedMotion ||
     (typeof document !== "undefined" && document.documentElement.dataset.reducedEffects === "true");
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    // Children with autoFocus have already taken focus; otherwise start on the
+    // first control so keyboard users land inside the dialog.
+    if (dialog && !dialog.contains(document.activeElement)) {
+      (focusableIn(dialog)[0] ?? dialog).focus({ preventScroll: true });
+    }
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) return;
+    if (event.key === "Escape" && onBackdropClick) {
+      // Handled here so page-level Escape shortcuts do not also run.
+      event.preventDefault();
+      event.stopPropagation();
+      onBackdropClick();
+      return;
+    }
+    if (event.key !== "Tab" || !dialogRef.current) return;
+    const focusable = focusableIn(dialogRef.current);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) {
+      event.preventDefault();
+      return;
+    }
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialogRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   return (
     <AnimatePresence initial={false}>
@@ -38,11 +104,14 @@ export default function AnimatedModal({
           }}
         >
           <motion.div
-            className={className}
+            ref={dialogRef}
+            className={`${className} outline-none`}
             role="dialog"
             aria-modal="true"
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
+            tabIndex={-1}
+            onKeyDown={handleKeyDown}
             initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.975 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.985 }}

@@ -53,18 +53,29 @@ const ConversionDialog = lazy(() =>
  * Warms page chunks once the first screen is up: the reader first (the heart
  * of the app, often opened right away), then the library and dashboard.
  */
-function prefetchMainPages() {
+function prefetchMainPages(): () => void {
   // Economy mode: no speculative work; pages load when opened.
-  if (isEconomyMode()) return;
+  if (isEconomyMode()) return () => undefined;
+  let canceled = false;
   const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
-  const whenIdle = (run: () => void, timeout: number) => (idle ? idle(run, { timeout }) : window.setTimeout(run, 0));
-  window.setTimeout(() => whenIdle(() => {
+  const whenIdle = (run: () => void, timeout: number) => {
+    if (canceled) return;
+    if (idle) idle(run, { timeout });
+    else window.setTimeout(run, 0);
+  };
+  const firstTimer = window.setTimeout(() => whenIdle(() => {
+    if (canceled) return;
     void loadReadingPage().catch(() => undefined);
     window.setTimeout(() => whenIdle(() => {
+      if (canceled) return;
       void loadLibrary().catch(() => undefined);
       void loadDashboard().catch(() => undefined);
     }, 5000), 2000);
   }, 1500), 300);
+  return () => {
+    canceled = true;
+    window.clearTimeout(firstTimer);
+  };
 }
 
 const RouteFallback = () => <div className="h-full w-full bg-background" />;
@@ -107,9 +118,7 @@ function AppShell() {
   if (settingsOpen && !settingsMounted) setSettingsMounted(true);
   if (conversionOpen && !conversionMounted) setConversionMounted(true);
 
-  useEffect(() => {
-    prefetchMainPages();
-  }, []);
+  useEffect(() => prefetchMainPages(), []);
   const [settingsInitialTab, setSettingsInitialTab] = useState<
     SettingsTabId | undefined
   >();
