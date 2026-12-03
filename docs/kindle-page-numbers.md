@@ -11,7 +11,7 @@ O Lyceum gera "Página X de Y" no Kindle com um arquivo **APNX** (Amazon Page Nu
    - `estimate`: nada acima existe. Usa cerca de 1.800 caracteres visíveis por página.
 2. **AZW3** (`mobi/azw3Writer.ts`): grava o byte offset de cada âncora no fluxo de texto KF8 descomprimido (`pageOffsets`).
 3. **APNX** (`kindle/apnxWriter.ts`): o exportador grava `<livro>.apnx` ao lado do `.azw3`. Os campos ASIN e `acr` precisam bater com o EXTH 113 e com o nome do PDB do livro.
-4. **Envio USB** (`electron/main.ts`): copia o APNX para `<livro>.sdr/`, usando o nome final do livro no aparelho.
+4. **Envio USB** (`electron/services/kindle-send.ts`): copia o APNX para `<livro>.sdr/`, usando o nome final do livro no aparelho.
 5. AZW3/MOBI já prontos, que são copiados sem conversão, recebem um APNX estimado gerado no worker (`build-apnx`, `kindle/mobiPages.ts`).
 
 ## Limites conhecidos

@@ -30,7 +30,14 @@ SQLite, filesystem, thumbnails, file watcher, backups
 
 Key files:
 
-- `electron/main.ts`
+- `electron/main.ts`: entry only (process switches, single instance, startup order)
+- `electron/app/`: process wiring: `register-ipc.ts` (handlers registered at
+  load), `register-data-handlers.ts` (handlers that need SQLite, registered once
+  it is open), `main-window.ts` (the library window and dialogs anchored to it),
+  `windows.ts`, `protocols.ts`, `deep-links.ts`, `launch-files.ts`, `startup.ts`
+- `electron/handlers/*.handler.ts`: one `register…Handlers(ipcMain)` per area
+- `electron/services/`: behavior with no IPC knowledge (`usb-devices.ts`,
+  `kindle-send.ts`, `conversion-service.ts`, `library-watcher.ts`, `thumbnails.ts`…)
 - `electron/preload.ts`
 - `electron/local-database.ts`
 - `electron/infrastructure/sqlite-schema.ts`

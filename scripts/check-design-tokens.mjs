@@ -176,18 +176,18 @@ function checkPrePaintFallbacks(html, tokens, errors) {
 
 function checkElectron(electronSource, errors) {
   if (!electronSource.includes("DARK_TOKENS.background")) {
-    errors.push("electron/main.ts must use DARK_TOKENS.background.");
+    errors.push("electron/app/windows.ts must use DARK_TOKENS.background.");
   }
   if (!electronSource.includes("LIGHT_TOKENS.background")) {
-    errors.push("electron/main.ts must use LIGHT_TOKENS.background.");
+    errors.push("electron/app/windows.ts must use LIGHT_TOKENS.background.");
   }
   if (/backgroundColor:\s*["']#09090b["']/.test(electronSource)) {
     errors.push(
-      "electron/main.ts must not hardcode the dark background; use the token source.",
+      "electron/app/windows.ts must not hardcode the dark background; use the token source.",
     );
   }
   if (!/ready-to-show/.test(electronSource)) {
-    errors.push("electron/main.ts must wait for ready-to-show before showing the window.");
+    errors.push("electron/app/windows.ts must wait for ready-to-show before showing the window.");
   }
 }
 
@@ -314,7 +314,7 @@ export async function checkDesignTokens() {
   const tokens = await loadTokenModule();
   const css = read("src/index.css");
   const html = read("index.html");
-  const electronSource = read("electron/main.ts");
+  const electronSource = read("electron/app/windows.ts");
 
   checkTokens(tokens, errors);
   checkTailwindMapping(css, tokens.SEMANTIC_TOKEN_NAMES, errors);

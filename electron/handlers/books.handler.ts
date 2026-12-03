@@ -43,12 +43,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { copyWindowsFilesToClipboard } from "../services/windows-file-clipboard";
 import { buildLinuxFileClipboardPayload } from "../services/linux-file-clipboard";
+import { sendToMainWindow } from "../app/main-window";
 
-let win: Electron.BrowserWindow | null = null;
-
-export function setWindow(w: Electron.BrowserWindow | null) {
-  win = w;
-}
 
 function resolveDraggedDocuments(fileHashes: string[]) {
   return Array.from(new Set(fileHashes))
@@ -146,7 +142,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       syncMergedBookThumbnail(doc.bookId, mutationHash, mutation.thumbnailPath);
     }
     if (mutation.numPages) updateDocumentNumPages(mutationHash, mutation.numPages);
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     if (mutation.fileResult.success || mutation.thumbnailPath) {
       return {
         success: true,
@@ -185,13 +181,13 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
         updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
         updateThumbnailPath(nextHash, thumbnailPath);
         syncMergedBookThumbnail(doc.bookId, nextHash, thumbnailPath);
-        win?.webContents.send("library:updated");
+        sendToMainWindow("library:updated");
         return { success: true, fileHash: nextHash, thumbnailPath, warnings: fileResult.warnings };
       }
 
       updateThumbnailPath(fileHash, thumbnailPath);
       syncMergedBookThumbnail(doc.bookId, fileHash, thumbnailPath);
-      win?.webContents.send("library:updated");
+      sendToMainWindow("library:updated");
       return {
         success: true,
         fileHash,
@@ -366,7 +362,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       if (metadata.pageCount && Number.isFinite(metadata.pageCount)) {
         updateDocumentNumPages(nextHash, metadata.pageCount);
       }
-      win?.webContents.send("library:updated");
+      sendToMainWindow("library:updated");
       return { success: true, fileHash: nextHash, warnings, writtenToFile: fileResult.success };
     } catch (error) {
       documentMetadata.updateMetadata(fileHash, mergedMetadata);
@@ -374,7 +370,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       if (metadata.pageCount && Number.isFinite(metadata.pageCount)) {
         updateDocumentNumPages(fileHash, metadata.pageCount);
       }
-      win?.webContents.send("library:updated");
+      sendToMainWindow("library:updated");
       return {
         success: true,
         fileHash,
@@ -498,7 +494,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     const previousBookId = doc.bookId;
     updateDocumentBookId(fileHash, null);
     dissolveDegenerateLogicalGroup(previousBookId);
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     return { success: true };
   });
 
@@ -523,7 +519,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     const bookId = existingBookId || `local-${randomUUID()}`;
     const result = mergeDocuments(docs.map((doc) => doc.fileHash), bookId);
     if (result.success) {
-      win?.webContents.send("library:updated");
+      sendToMainWindow("library:updated");
     }
     return result;
   });
@@ -546,7 +542,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     if (documents.length === 0) {
       return { success: false, documents: [], error: "Mesclagem nao encontrada" };
     }
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     return { success: true, documents };
   });
 
@@ -591,7 +587,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     if (result?.fileBuffer && result.fileHash && !result.filePath) {
       cachePdfBuffer(result.fileHash, result.fileBuffer);
     }
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     return result;
   });
 
@@ -628,7 +624,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
         await writeThumbnailFile(imagePath, thumbnailPath);
         updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
         updateThumbnailPath(nextHash, thumbnailPath);
-        win?.webContents.send("library:updated");
+        sendToMainWindow("library:updated");
         return { success: true, fileHash: nextHash, thumbnailPath, warnings: fileResult.warnings };
       }
 

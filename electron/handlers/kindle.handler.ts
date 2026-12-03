@@ -1,0 +1,103 @@
+import electron, { type IpcMain } from "electron";
+import { toKindleSendError, type KindleEmailSaveInput } from "../services/kindle-email";
+import { focusMainWindow, sendToMainWindow } from "../app/main-window";
+import { AMAZON_PERSONAL_DOCUMENTS_URL } from "../../src/features/kindle/kindleSendPlan";
+import {
+  type KindleEmailSendOptions,
+  type KindleSendBookInput,
+  type KindleSendOptions,
+  type KindleSendProgress,
+  cancelKindleSend,
+  listKindleSendDevices,
+  normalizeKindleSendOptions,
+  sendBooksByEmail,
+  sendBooksToKindle,
+  sendOneBookToKindle,
+} from "../services/kindle-send";
+import { runTrackedConversion } from "../services/conversion-service";
+import { getKindleEmailService } from "../app/google-services";
+
+export function registerKindleHandlers(ipcMain: IpcMain): void {
+  ipcMain.handle("kindle:list-devices", async () => {
+    return listKindleSendDevices();
+  });
+
+  ipcMain.handle("kindle:send-books", async (_, options: KindleSendOptions) => {
+    return sendBooksToKindle(normalizeKindleSendOptions(options));
+  });
+
+  /**
+   * Sends one book from the conversion queue: progress goes to the same
+   * "conversion:progress" channel (by jobId) and "conversion:cancel" stops it.
+   */
+  ipcMain.handle("kindle:send-book", async (_, input: KindleSendOptions & { book: KindleSendBookInput; jobId?: string }) => {
+    const options = normalizeKindleSendOptions({ ...input, books: input?.book ? [input.book] : [] });
+    const book = options.books[0];
+    if (!book) return { success: false, error: "unknown", errorCode: "unknown" };
+    const devices = await listKindleSendDevices();
+    const device = options.deviceId ? devices.find((candidate) => candidate.id === options.deviceId) : devices[0];
+    if (!device) return { success: false, error: "no-device", errorCode: "no-device" };
+    const onProgress: KindleSendProgress | undefined = input.jobId
+      ? (progress, stage) => sendToMainWindow("conversion:progress", { jobId: input.jobId, progress, message: `kindle-stage:${stage}` })
+      : undefined;
+    return runTrackedConversion(input.jobId, async (signal) => {
+      const result = await sendOneBookToKindle(book, device, options, onProgress, signal);
+      sendToMainWindow("usb:devices-updated");
+      return { ...result, deviceName: device.name };
+    });
+  });
+
+  ipcMain.handle("kindle-email:connect-google", async () => {
+    try {
+      return { success: true, config: await getKindleEmailService().connectGoogle() };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : "Falha no login com Google" };
+    } finally {
+      // Bring Lyceum back to the front after the browser round-trip.
+      focusMainWindow();
+    }
+  });
+
+  ipcMain.handle("kindle-email:cancel-google", () => {
+    getKindleEmailService().cancelGoogleSignIn();
+    return true;
+  });
+
+  ipcMain.handle("kindle-email:disconnect-google", async () => {
+    return getKindleEmailService().disconnectGoogle();
+  });
+
+  ipcMain.handle("kindle-email:get-config", () => getKindleEmailService().getPublicConfig());
+
+  ipcMain.handle("kindle-email:save-config", (_, input: KindleEmailSaveInput) => {
+    try {
+      return { success: true, config: getKindleEmailService().save(input || {}) };
+    } catch (error) {
+      const failure = toKindleSendError(error);
+      return { success: false, error: failure.detail || failure.code, errorCode: failure.code };
+    }
+  });
+
+  ipcMain.handle("kindle-email:verify", async () => {
+    try {
+      await getKindleEmailService().verify();
+      return { success: true };
+    } catch (error) {
+      const failure = toKindleSendError(error);
+      return { success: false, error: failure.detail || failure.code, errorCode: failure.code, errorParams: failure.params };
+    }
+  });
+
+  ipcMain.handle("kindle-email:send-books", (_, options: KindleEmailSendOptions) =>
+    sendBooksByEmail(getKindleEmailService(), options));
+
+  ipcMain.handle("kindle:open-amazon-settings", async () => {
+    await electron.shell.openExternal(AMAZON_PERSONAL_DOCUMENTS_URL);
+    return true;
+  });
+
+  ipcMain.handle("kindle:cancel-send", () => {
+    cancelKindleSend();
+    return true;
+  });
+}

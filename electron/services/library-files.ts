@@ -1,0 +1,95 @@
+/** Library files the main process opens, imports or writes: reader registration, CBZ checks, lookups by content hash. */
+import { registerPdfSource } from "./pdfSourceRegistry";
+import { registerEpubSource } from "./epubStreamSource";
+import path from "node:path";
+import { getDocumentByHash } from "../local-database";
+import { validateCbzFile as validateCbzFileMainThread } from "./document-processing";
+import { openReadableFile as openReadableDocument } from "./document-service";
+import { hashFile, inspectBookFile } from "../workers/processingClient";
+import crypto from "crypto";
+import fs from "fs";
+import { LIBRARY_PATH, getUniqueFilePath } from "./file-service";
+
+async function inspectOnWorker(filePath: string, fileType: "pdf" | "epub" | "cbz") {
+  try {
+    return await inspectBookFile({ filePath, fileType, includeMetadata: true });
+  } catch (error) {
+    console.warn(`[Main] Worker inspection failed for ${path.basename(filePath)}; using fallback:`, error);
+    return null;
+  }
+}
+
+export async function validateCbzFile(filePath: string) {
+  const inspected = await inspectOnWorker(filePath, "cbz");
+  if (inspected) return { pageCount: inspected.numPages || 1 };
+  return validateCbzFileMainThread(filePath);
+}
+
+export async function openReadableFile(filePath: string, options?: { readBuffer?: boolean }) {
+  const document = await openReadableDocument(filePath, options);
+  if (document?.fileType === "pdf") registerPdfSource(document.fileHash, document.readerPath);
+  if (document?.fileType === "epub") registerEpubSource(document.fileHash, document.readerPath);
+  return document;
+}
+
+function listReaderBookFiles(dir: string): string[] {
+  const results: string[] = [];
+  if (!fs.existsSync(dir)) return results;
+
+  const list = fs.readdirSync(dir, { withFileTypes: true });
+
+  for (const file of list) {
+    const fullPath = path.join(dir, file.name);
+
+    if (file.isDirectory()) {
+      results.push(...listReaderBookFiles(fullPath));
+    } else if (file.isFile()) {
+      const fileName = file.name.toLowerCase();
+      if ((fileName.endsWith(".pdf") || fileName.endsWith(".epub") || fileName.endsWith(".cbz")) && !fileName.includes(".tmp")) {
+        results.push(fullPath);
+      }
+    }
+  }
+
+  return results;
+}
+
+export async function findFileByHash(fileHash: string, searchPaths: string[]): Promise<string | null> {
+  for (const searchPath of searchPaths) {
+    if (!fs.existsSync(searchPath)) continue;
+    
+    const files = listReaderBookFiles(searchPath);
+    for (const filePath of files) {
+      try {
+        const { fileHash: hash } = await hashFile(filePath);
+        if (hash === fileHash) {
+          return filePath;
+        }
+      } catch {
+        continue;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Writes received bytes into the library folder (deduplicated by content
+ * hash); the library watcher then imports the file like any other.
+ */
+export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array, allowedExtensions: Set<string>) {
+  const fileName = Array.from(path.basename(rawFileName), (char) => (char.charCodeAt(0) < 32 || '<>:"|?*'.includes(char) ? "_" : char))
+    .join("")
+    .trim() || "book";
+  if (!allowedExtensions.has(path.extname(fileName).toLowerCase())) {
+    return { success: false as const, error: "UNSUPPORTED_FORMAT" };
+  }
+  const fileHash = crypto.createHash("sha256").update(bytes).digest("hex");
+  const existing = getDocumentByHash(fileHash);
+  if (existing) return { success: true as const, duplicate: true, title: existing.title };
+  const libraryPath = LIBRARY_PATH();
+  fs.mkdirSync(libraryPath, { recursive: true });
+  const destination = getUniqueFilePath(libraryPath, fileName);
+  await fs.promises.writeFile(destination, bytes);
+  return { success: true as const, duplicate: false, fileName: path.basename(destination) };
+}

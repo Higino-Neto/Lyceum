@@ -58,7 +58,10 @@ Node.js	v20+ required
 |   |-- App/                    # Xcode project, assets, splash
 |
 |-- electron/                   # Electron main process code
-|   |-- main.ts                 # Main entry point (~1900 lines, IPC handlers, USB/Kindle, file ops)
+|   |-- main.ts                 # Entry point: switches, single instance, startup order
+|   |-- app/                    # Process wiring: IPC registration, windows, protocols, deep links
+|   |-- handlers/               # IPC handlers, one file per area
+|   |-- services/               # Main-process behavior (USB, Kindle, conversion, watcher...)
 |   |-- preload.ts              # Context bridge (exposes `window.api` to renderer)
 |   |-- local-database.ts       # SQLite initialization and CRUD
 |   |-- backup.ts               # Supabase backup logic
@@ -287,7 +290,7 @@ Electron	electron 30
 The project has significant platform-specific code across three target platforms:
 Desktop -- Windows:
 - /home/higino-neto/dev/lyceum/electron/services/windows-file-clipboard.ts: PowerShell-based file clipboard using System.Windows.Forms.Clipboard.SetFileDropList
-- MTP device detection via PowerShell COM automation (Shell.Application Namespace 17) in electron/main.ts -- over 500 lines of PowerShell scripts for Kindle/MTP device discovery and file transfer
+- MTP device detection via PowerShell COM automation (Shell.Application Namespace 17) in electron/services/usb-devices.ts and electron/services/kindle-send.ts (discovery and file transfer)
 - NSIS installers for Windows 10/11 x64 and ARM64, plus Electron 22 Legacy x64
 - Windows drive letter scanning for USB devices (A:\ through Z:\)
 - afterPack hook prunes Windows-specific unused files (better-sqlite3 deps/src, sharp src/install)
@@ -311,7 +314,7 @@ Mobile -- iOS:
 - Explicitly excluded from the release workflow (noted in FEATURES.md: "remove iOS deployment from GitHub releases for now")
 Multi-platform shared concerns:
 - Locale pruning: Only pt-BR and en-US are shipped in desktop builds
-- The app uses process.platform checks extensively in electron/main.ts for branching USB scanning, clipboard operations, and file system behavior
+- The app uses process.platform checks in electron/services (USB scanning, clipboard operations, file system behavior)
 - E-reader detection adapts to all three desktop OSes (Windows drive letters, macOS /Volumes, Linux media/run/media/mnt/gvfs paths)
 8. Key Files and Their Locations
 File	Path	Role
@@ -321,7 +324,7 @@ Desktop Vite config	/home/higino-neto/dev/lyceum/vite.config.ts	Main build pipel
 Mobile Vite config	/home/higino-neto/dev/lyceum/vite.mobile.config.ts	Mobile web bundle build
 Capacitor config	/home/higino-neto/dev/lyceum/capacitor.config.ts	Mobile native bridge config
 Electron Builder config	/home/higino-neto/dev/lyceum/electron-builder.json5	Packaging targets for all platforms
-Electron main	/home/higino-neto/dev/lyceum/electron/main.ts	Main process entry (1900+ lines, IPC handlers, USB/Kindle)
+Electron main	/home/higino-neto/dev/lyceum/electron/main.ts	Main process entry (startup order; features live in electron/app, handlers, services)
 Electron preload	/home/higino-neto/dev/lyceum/electron/preload.ts	Context bridge exposing window.api (687 lines)
 Desktop entry	/home/higino-neto/dev/lyceum/src/main.tsx	React renderer entry point
 App shell	/home/higino-neto/dev/lyceum/src/App.tsx	Main UI layout, routing, settings (822 lines)

@@ -1,0 +1,97 @@
+import electron, { type IpcMain } from "electron";
+import { runPdfToolInWorker } from "../workers/processingClient";
+import { registerPdfToolsHandlers } from "../handlers/pdf-tools.handler";
+import { scanLibrary as queueLibraryScan } from "../services/library-service";
+import { registerUpdateHandlers } from "../services/update-service";
+import { registerWindowHandlers } from "../handlers/windows.handler";
+import { registerWebHandlers } from "../handlers/web.handler";
+import { registerFileDialogHandlers } from "../handlers/file-dialogs.handler";
+import { registerGoogleDriveHandlers } from "../handlers/google-drive.handler";
+import {
+  focusMainWindow,
+  sendToMainWindow,
+  showOpenDialogSafe,
+  showSaveDialogForMainWindow,
+} from "./main-window";
+import {
+  WEB_ARTICLE_EXTENSIONS,
+  renderWebPage,
+  storeWebPaper,
+  webReaderSession,
+} from "../services/web-reader-host";
+import { openReadableFile, saveBytesToLibrary } from "../services/library-files";
+import { getGoogleDriveService } from "./google-services";
+import { createAppWindow, loadRendererRoute } from "./windows";
+import { registerDeepLinkHandlers } from "./deep-links";
+import { registerConversionHandlers } from "../handlers/conversion.handler";
+import { registerDocumentHandlers } from "../handlers/documents.handler";
+import { registerKindleHandlers } from "../handlers/kindle.handler";
+import { registerUsbHandlers } from "../handlers/usb.handler";
+
+const { BrowserWindow } = electron;
+
+/**
+ * IPC handlers registered at load time, before app ready. Handlers that need
+ * the database are registered in register-data-handlers.ts once it is open.
+ */
+export function registerIpcHandlers(ipcMain: IpcMain): void {
+  registerDocumentHandlers(ipcMain);
+  registerUsbHandlers(ipcMain);
+  registerKindleHandlers(ipcMain);
+  registerConversionHandlers(ipcMain);
+  registerDeepLinkHandlers(ipcMain);
+
+  registerWebHandlers(ipcMain, {
+    fetch: (url, init) => webReaderSession().fetch(url, init),
+    openPdf: storeWebPaper,
+    renderPage: renderWebPage,
+    saveToLibrary: (fileName, bytes) => saveBytesToLibrary(fileName, bytes, WEB_ARTICLE_EXTENSIONS),
+    openExternal: (url) => electron.shell.openExternal(url),
+  });
+
+  registerGoogleDriveHandlers(ipcMain, {
+    service: getGoogleDriveService,
+    sendProgress: (payload) => sendToMainWindow("drive:progress", payload),
+    onLibraryChanged: () => {
+      void queueLibraryScan().catch(() => undefined);
+    },
+    focusWindow: focusMainWindow,
+  });
+
+  registerFileDialogHandlers(ipcMain, {
+    showOpenDialog: showOpenDialogSafe,
+    openReadableFile,
+  });
+
+  registerPdfToolsHandlers(ipcMain, {
+    showOpenDialog: showOpenDialogSafe,
+    showSaveDialog: (options) => showSaveDialogForMainWindow(options),
+    runPdfTool: (request, onProgress) => runPdfToolInWorker(request, { onProgress }),
+    sendProgress: (payload) => sendToMainWindow("tools:progress", payload),
+    showInFolder: (filePath) => electron.shell.showItemInFolder(filePath),
+  });
+
+  registerWindowHandlers(ipcMain, {
+    resolveWindow: (event) => BrowserWindow.fromWebContents(event.sender),
+    openReadingWindow: (data) => {
+      const newWindow = createAppWindow({
+        title: `${data.fileName} - Lyceum`,
+        minWidth: 480,
+        minHeight: 360,
+      });
+
+      loadRendererRoute(newWindow, "/reader-window", {
+        mode: "detached",
+        fileHash: data.fileHash,
+        fileType: data.fileType,
+        fileName: data.fileName,
+        filePath: data.filePath,
+        pdfRenderer: data.pdfRenderer,
+        source: data.source,
+        libraryDocumentId: data.libraryDocumentId,
+      });
+    },
+  });
+
+  registerUpdateHandlers(ipcMain);
+}

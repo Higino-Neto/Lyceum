@@ -41,7 +41,7 @@ Rules for new code:
 | `src/theme/boot.ts` | Applies the stored appearance before React mounts. |
 | `src/index.css` | Maps semantic tokens to Tailwind v4 utilities through `@theme inline` and hosts the temporary legacy remap. |
 | `index.html` | Pre-paint theme class/background resolution and script ordering. |
-| `electron/main.ts` | Native window background derived from the same token source; window becomes visible on `ready-to-show`. |
+| `electron/app/windows.ts` | Native window background derived from the same token source; window becomes visible on `ready-to-show`. |
 
 The token catalog is defined once in TypeScript. The CSS layer maps names to
 runtime variables; it does not define a second set of color values.
@@ -232,7 +232,7 @@ FOUC (flash of unstyled or wrong-theme content) is handled at three levels:
    checked against `DARK_TOKENS.background` / `LIGHT_TOKENS.background`.
 2. **Boot module**: `src/theme/boot.ts` applies the full token set before the
    React entry point.
-3. **Electron window**: `electron/main.ts` derives its `backgroundColor` from the
+3. **Electron window**: `electron/app/windows.ts` derives its `backgroundColor` from the
    token source, follows `nativeTheme` updates, creates windows hidden, and shows
    them on `ready-to-show`.
 

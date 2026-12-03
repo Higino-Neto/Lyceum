@@ -71,7 +71,10 @@ npm run lint
 
 ## Adding a Library Operation
 
-1. Add or reuse an IPC handler in `electron/main.ts`.
+1. Add or reuse an IPC handler in the area's `electron/handlers/*.handler.ts`
+   (a new area gets its own handler file, registered from
+   `electron/app/register-ipc.ts`, or `register-data-handlers.ts` when it needs
+   the database). Put the behavior in `electron/services/`, not in the handler.
 2. Expose the handler in `electron/preload.ts`.
 3. Add TypeScript declarations in `electron/electron-env.d.ts`.
 4. Call it from the relevant React page or hook.

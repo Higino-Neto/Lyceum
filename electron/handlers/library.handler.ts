@@ -68,15 +68,15 @@ import {
 } from "../services/folder-service";
 import fs from "node:fs";
 import path from "node:path";
+import { sendToMainWindow } from "../app/main-window";
 
-let win: BrowserWindow | null = null;
 let refreshFileWatchers: (() => void) | null = null;
 
 /** Delay before the folder watcher walks the library (kept off the first screen). */
 const LIBRARY_WATCH_START_DELAY_MS = 8_000;
 
+/** Points library events at the main window (or stops them when it closes). */
 export function setWindow(w: BrowserWindow | null) {
-  win = w;
   setLibraryChangeEmitter(w ? () => w.webContents.send("library:updated") : null);
   setNotificationEmitter(w ? (n) => w.webContents.send("library:notification", n) : null);
   setFolderChangeEmitter(w ? (payload) => w.webContents.send("folder:changed", payload) : null);
@@ -94,7 +94,7 @@ export function setFileWatcherRefresh(callback: (() => void) | null) {
 function emitLibraryUpdated(result: { success?: boolean }) {
   if (result.success) {
     notifyFolderChanged();
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
   }
 }
 
@@ -125,7 +125,7 @@ export function registerLibraryHandlers() {
   ipcMain.handle("library:resync", async () => {
     const result = await resyncLibrary();
     notifyFolderChanged();
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     return result;
   });
 
@@ -205,7 +205,7 @@ export function registerLibraryHandlers() {
         if (newThumbnail) updateThumbnailPath(fileHash, newThumbnail);
       }
 
-      win?.webContents.send("library:updated");
+      sendToMainWindow("library:updated");
       return { success: true, newPath: targetPath };
     } catch (error) {
       return { success: false, error: String(error) };
@@ -324,7 +324,7 @@ export function registerLibraryHandlers() {
   ipcMain.handle("library:add-watch-folder", (_, folderPath: string, label?: string) => {
     const record = addManagedWatchFolder(folderPath, label);
     notifyFolderChanged();
-    win?.webContents.send("library:updated");
+    sendToMainWindow("library:updated");
     return record;
   });
 
