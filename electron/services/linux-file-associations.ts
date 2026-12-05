@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { isStoreDistribution } from "./distribution-channel";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -138,6 +139,11 @@ async function repairPackagedDesktopEntry(userApplicationsDir: string): Promise<
  */
 export async function registerLinuxRecommendedApp(): Promise<void> {
   if (process.platform !== "linux" || !app.isPackaged) {
+    return;
+  }
+  // Flatpak/Snap declare MIME types in their own desktop entry and the
+  // sandbox cannot write to ~/.local/share/applications anyway.
+  if (isStoreDistribution()) {
     return;
   }
 

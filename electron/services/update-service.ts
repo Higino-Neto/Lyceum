@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { desktopUpdateChannel, resolveDesktopRelease, type GithubRelease } from "./desktop-release-resolver";
 import { detectLinuxPackageKind, installLinuxPackage, LinuxInstallError } from "./linux-package-installer";
+import { detectDistributionChannel, isStoreDistribution, type DistributionChannel } from "./distribution-channel";
 
 const { app } = electron;
 const GITHUB_OWNER = "Higino-Neto";
@@ -21,8 +22,21 @@ function isLegacyBuild() {
   }
 }
 
+const distributionChannel: DistributionChannel = detectDistributionChannel();
+
 function updatesEnabled() {
-  return app.isPackaged && !isLegacyBuild();
+  // Store builds are updated by the store; self-updating is forbidden there.
+  return app.isPackaged && !isLegacyBuild() && !isStoreDistribution(distributionChannel);
+}
+
+function disabledReason(): string {
+  if (isLegacyBuild()) {
+    return "Atualizacoes automaticas estao desativadas no build Legacy para evitar pacotes incompativeis.";
+  }
+  if (isStoreDistribution(distributionChannel)) {
+    return "Atualizacoes deste Lyceum sao feitas pela loja de aplicativos.";
+  }
+  return "Atualizacoes automaticas ficam disponiveis apenas no aplicativo instalado.";
 }
 
 async function configureDesktopReleaseFeed() {
@@ -78,7 +92,7 @@ export interface LyceumUpdateProgress {
 export interface LyceumUpdateState {
   status: LyceumUpdateStatus;
   currentVersion: string;
-  source: "github";
+  source: DistributionChannel;
   canCheck: boolean;
   canInstall: boolean;
   updateAvailable: boolean;
@@ -97,15 +111,11 @@ let initialized = false;
 let state: LyceumUpdateState = {
   status: updatesEnabled() ? "idle" : "disabled",
   currentVersion: app.getVersion(),
-  source: "github",
+  source: distributionChannel,
   canCheck: updatesEnabled(),
   canInstall: false,
   updateAvailable: false,
-  error: isLegacyBuild()
-    ? "Atualizacoes automaticas estao desativadas no build Legacy para evitar pacotes incompativeis."
-    : app.isPackaged
-      ? undefined
-      : "Atualizacoes automaticas ficam disponiveis apenas no aplicativo instalado.",
+  error: updatesEnabled() ? undefined : disabledReason(),
 };
 
 function normalizeReleaseNotes(notes: unknown): string | null {
@@ -264,9 +274,7 @@ export async function checkForAppUpdates() {
   if (!updatesEnabled()) {
     patchState({
       status: "disabled",
-      error: isLegacyBuild()
-        ? "Atualizacoes automaticas estao desativadas no build Legacy para evitar pacotes incompativeis."
-        : "Atualizacoes automaticas ficam disponiveis apenas no aplicativo instalado.",
+      error: disabledReason(),
     });
     return state;
   }
@@ -291,9 +299,7 @@ export async function downloadAppUpdate() {
   if (!updatesEnabled()) {
     patchState({
       status: "disabled",
-      error: isLegacyBuild()
-        ? "Atualizacoes automaticas estao desativadas no build Legacy para evitar pacotes incompativeis."
-        : "Atualizacoes automaticas ficam disponiveis apenas no aplicativo instalado.",
+      error: disabledReason(),
     });
     return state;
   }
@@ -312,6 +318,10 @@ export async function downloadAppUpdate() {
 
 export function installDownloadedUpdate() {
   initializeUpdateService();
+
+  if (!updatesEnabled()) {
+    return { success: false, error: disabledReason(), state };
+  }
 
   if (state.status !== "downloaded") {
     return {

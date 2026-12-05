@@ -1,0 +1,65 @@
+# LOCAL TEST manifest: repackages the official .deb from the GitHub release
+# to check sandbox permissions, desktop integration and the store-mode
+# updater switch (the app sees FLATPAK_ID). Flathub itself only accepts
+# open-source apps built from source, so the submission manifest must build
+# with npm offline sources instead (see packaging/README.md).
+# Keep the url/sha256 in sync with scripts/release/update-store-manifests.mjs.
+id: io.github.Higino_Neto.Lyceum
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: lyceum
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Ebook libraries live in arbitrary folders the user picks
+  - --filesystem=home
+  # Kindle/Kobo over USB mass storage
+  - --filesystem=/run/media
+  - --filesystem=/media
+  # Newer Kindles over MTP, mounted through gvfs with `gio`
+  - --filesystem=xdg-run/gvfs
+  - --filesystem=xdg-run/gvfsd
+  - --talk-name=org.gtk.vfs.*
+  # Electron safeStorage keeps the sync session in the system keyring
+  - --talk-name=org.freedesktop.secrets
+  - --env=ELECTRON_TRASH=gio
+
+modules:
+  - name: lyceum
+    buildsystem: simple
+    sources:
+      - type: file
+        url: https://github.com/Higino-Neto/Lyceum/releases/download/v1.19.1/Lyceum-1.19.1-Linux-x86_64.deb
+        sha256: 83c2007178705d1b06411d2f16691cc0bad11754ae9dab0f2f7dfdeb6e580d39
+        dest-filename: lyceum.deb
+        only-arches: [x86_64]
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/Higino-Neto/Lyceum/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name | test("Linux-x86_64\\.deb$")) | .browser_download_url
+      - type: file
+        path: lyceum.sh
+      - type: file
+        path: io.github.Higino_Neto.Lyceum.desktop
+      - type: file
+        path: io.github.Higino_Neto.Lyceum.metainfo.xml
+    build-commands:
+      - bsdtar -Oxf lyceum.deb 'data.tar*' | bsdtar -xf -
+      - cp -a opt/Lyceum /app/lyceum
+      # zypak provides the sandbox inside Flatpak; the SUID helper is unused.
+      - rm -f /app/lyceum/chrome-sandbox
+      - install -Dm755 lyceum.sh /app/bin/lyceum
+      - install -Dm644 io.github.Higino_Neto.Lyceum.desktop -t /app/share/applications
+      - install -Dm644 io.github.Higino_Neto.Lyceum.metainfo.xml -t /app/share/metainfo
+      # electron-builder ships one 512px icon under hicolor/0x0
+      - install -Dm644 usr/share/icons/hicolor/0x0/apps/lyceum.png /app/share/icons/hicolor/512x512/apps/io.github.Higino_Neto.Lyceum.png

@@ -132,6 +132,18 @@
       }
     }
   },
+  // Microsoft Store build (CI job "store-msstore"). identityName, publisher and
+  // publisherDisplayName come from Partner Center and are passed on the CLI.
+  // The Store signs the package; Electron sets process.windowsStore and the
+  // app turns its own updater off.
+  "appx": {
+    "applicationId": "Lyceum",
+    "displayName": "Lyceum",
+    "backgroundColor": "transparent",
+    "languages": ["pt-BR", "en-US"],
+    "showNameOnTiles": true,
+    "artifactName": "${productName}-${version}-Windows-${arch}-Store.${ext}"
+  },
   "deb": {
     "afterInstall": "scripts/linux-after-install.sh",
     "afterRemove": "scripts/linux-after-remove.sh"

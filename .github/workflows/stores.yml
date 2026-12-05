@@ -1,0 +1,104 @@
+name: Stores
+
+# Builds the store packages after a GitHub release is published.
+#  - Snap Store: repackages the release .deb and, when the
+#    SNAPCRAFT_STORE_CREDENTIALS secret exists, uploads it to the stable channel.
+#  - Microsoft Store: builds MSIX/appx packages from the tag when the
+#    MSSTORE_* repository variables exist. Upload them in Partner Center.
+#  - Flathub is updated by Flathub's own bot (x-checker-data in the manifest).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag (vX.Y.Z)"
+        required: true
+        type: string
+      snap_channel:
+        description: "Snap Store channel to release to"
+        required: false
+        default: stable
+        type: choice
+        options: [stable, candidate, beta, edge]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lyceum-stores-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: 22
+  RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  snap:
+    name: Snap Store
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      # Packaging files come from the default branch so fixes to them apply
+      # to an already published release too.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Point snapcraft.yaml at the release .deb
+        run: node scripts/release/update-store-manifests.mjs "$RELEASE_TAG"
+      - uses: snapcore/action-build@v1
+        id: build
+        with:
+          path: packaging/snap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-snap
+          retention-days: 7
+          path: ${{ steps.build.outputs.snap }}
+      - name: Upload to the Snap Store
+        if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        uses: snapcore/action-publish@v1
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: ${{ inputs.snap_channel || 'stable' }}
+
+  msstore:
+    name: Microsoft Store (MSIX)
+    if: vars.MSSTORE_IDENTITY_NAME != ''
+    runs-on: windows-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+      VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_SECRET }}
+      MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+      MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+      MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package MSIX for x64 and ARM64
+        shell: pwsh
+        run: |
+          npx electron-builder --config electron-builder.json5 --win appx --x64 --arm64 --publish never `
+            "-c.appx.identityName=$env:MSSTORE_IDENTITY_NAME" `
+            "-c.appx.publisher=$env:MSSTORE_PUBLISHER" `
+            "-c.appx.publisherDisplayName=$env:MSSTORE_PUBLISHER_DISPLAY_NAME" `
+            "-c.directories.output=release/msstore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-msstore
+          if-no-files-found: error
+          retention-days: 30
+          path: release/msstore/*.appx

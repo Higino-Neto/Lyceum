@@ -1,0 +1,77 @@
+# Snap Store package. Like the Flathub manifest it repackages the official
+# .deb from the GitHub release; the app sees $SNAP and turns its own updater
+# off. version/source/source-checksum are rewritten by
+# scripts/release/update-store-manifests.mjs and the "Stores" workflow.
+name: lyceum
+base: core24
+version: '1.19.1'
+title: Lyceum
+summary: Read, organize and annotate ebooks
+description: |
+  Lyceum is a free home for every book you read. It organizes your ebooks,
+  opens almost any format, keeps your notes and helps you learn languages
+  while you read. Everything works offline.
+
+  - Keep your library tidy: covers, authors and series are found for you
+  - Read PDF, EPUB, MOBI, AZW3, FB2 and comics in tabs, or two books side by side
+  - Highlight in one click and see how ideas connect across books
+  - Tap any word for its translation and meaning while you read
+  - Convert books and send them to your Kindle by USB or e-mail
+  - Optional account to sync your reading across computers and your phone
+license: AGPL-3.0-or-later
+website: https://higino-neto.github.io/Lyceum/
+source-code: https://github.com/Higino-Neto/Lyceum
+issues: https://github.com/Higino-Neto/Lyceum/issues
+contact: https://github.com/Higino-Neto/Lyceum/issues
+icon: local/lyceum.png
+grade: stable
+confinement: strict
+# Electron starts noticeably faster from an lzo squashfs than from xz.
+compression: lzo
+
+platforms:
+  amd64:
+
+apps:
+  lyceum:
+    extensions: [gnome]
+    # Strict confinement already sandboxes the app and blocks the SUID helper.
+    command: lyceum/lyceum --no-sandbox
+    desktop: share/applications/lyceum.desktop
+    environment:
+      # Electron keeps its single-instance lock in TMPDIR.
+      TMPDIR: $XDG_RUNTIME_DIR
+    plugs:
+      - home
+      - removable-media          # Kindle/Kobo over USB
+      - network
+      - browser-support
+      - audio-playback
+      - opengl
+      - password-manager-service # Electron safeStorage (sync session)
+
+parts:
+  lyceum:
+    plugin: dump
+    source: https://github.com/Higino-Neto/Lyceum/releases/download/v1.19.1/Lyceum-1.19.1-Linux-x86_64.deb
+    source-type: deb
+    source-checksum: sha256/83c2007178705d1b06411d2f16691cc0bad11754ae9dab0f2f7dfdeb6e580d39
+    organize:
+      opt/Lyceum: lyceum/
+    prime:
+      - lyceum
+      - usr/lib
+    stage-packages:
+      - libnss3
+      - libnspr4
+      - libxss1
+      - libsecret-1-0
+      - libasound2t64
+
+  desktop:
+    plugin: dump
+    source: local
+    organize:
+      lyceum.desktop: share/applications/lyceum.desktop
+    prime:
+      - share/applications/lyceum.desktop

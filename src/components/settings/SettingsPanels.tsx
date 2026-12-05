@@ -73,7 +73,7 @@ type DesktopUpdateStatus =
 interface DesktopUpdateState {
   status: DesktopUpdateStatus;
   currentVersion: string;
-  source: "github";
+  source: "github" | "flathub" | "snap" | "microsoft-store";
   canCheck: boolean;
   canInstall: boolean;
   updateAvailable: boolean;
@@ -248,6 +248,12 @@ function formatUpdateDate(value: string | undefined, locale: string) {
     timeStyle: "short",
   });
 }
+
+const STORE_NAMES: Record<Exclude<DesktopUpdateState["source"], "github">, string> = {
+  flathub: "Flathub",
+  snap: "Snap Store",
+  "microsoft-store": "Microsoft Store",
+};
 
 const UPDATE_STATUS_LABEL_KEYS: Record<
   DesktopUpdateStatus,
@@ -1084,6 +1090,7 @@ export function UpdatesSettingsPanel() {
     updateState.status === "installing" ||
     updateState.status === "installed";
   const canDownload = updateState.status === "available" && !isRequesting;
+  const storeName = updateState.source !== "github" ? STORE_NAMES[updateState.source] : null;
 
   return (
     <div>
@@ -1107,7 +1114,9 @@ export function UpdatesSettingsPanel() {
                   </button>
                 </p>
                 <p className="mt-1 text-sm leading-6 text-foreground-subtle">
-                  {t(UPDATE_STATUS_LABEL_KEYS[updateState.status])}
+                  {storeName
+                    ? t("settings:updates.storeManaged", { store: storeName })
+                    : t(UPDATE_STATUS_LABEL_KEYS[updateState.status])}
                 </p>
                 {updateState.updateInfo?.version && updateState.updateInfo.version !== updateState.currentVersion ? (
                   <p className="mt-2 text-sm text-primary">
@@ -1134,6 +1143,7 @@ export function UpdatesSettingsPanel() {
               </div>
 
               <div className="flex shrink-0 flex-wrap gap-2">
+                {storeName ? null : (
                 <button
                   type="button"
                   onClick={checkForUpdates}
@@ -1143,6 +1153,7 @@ export function UpdatesSettingsPanel() {
                   <RefreshCw size={14} className={isChecking ? "animate-spin" : ""} />
                   {t("settings:updates.check")}
                 </button>
+                )}
                 {canDownload ? (
                   <button
                     type="button"

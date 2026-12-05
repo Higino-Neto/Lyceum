@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Flathub, GNOME Software and KDE Discover.
+     Add a <release> entry for every version shipped to the stores
+     (scripts/release/update-store-manifests.mjs does it). -->
+<component type="desktop-application">
+  <id>io.github.Higino_Neto.Lyceum</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+
+  <name>Lyceum</name>
+  <summary>Read, organize and annotate ebooks</summary>
+  <summary xml:lang="pt_BR">Leia, organize e anote seus ebooks</summary>
+
+  <developer id="io.github.higino_neto">
+    <name>Higino Neto</name>
+  </developer>
+
+  <description>
+    <p>
+      Lyceum is a free home for every book you read. It organizes your ebooks,
+      opens almost any format, keeps your notes and helps you learn languages
+      while you read. Everything works offline.
+    </p>
+    <ul>
+      <li>Keep your library tidy: covers, authors and series are found for you, in real folders</li>
+      <li>Read PDF, EPUB, MOBI, AZW3, FB2 and comics in tabs, or two books side by side</li>
+      <li>Highlight in one click and see how ideas connect across books</li>
+      <li>Tap any word for its translation and meaning, and build your vocabulary as you read</li>
+      <li>Convert books and send them to your Kindle by USB or e-mail</li>
+      <li>Optional account to sync your reading across computers and your phone</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.Higino_Neto.Lyceum.desktop</launchable>
+
+  <url type="homepage">https://higino-neto.github.io/Lyceum/</url>
+  <url type="bugtracker">https://github.com/Higino-Neto/Lyceum/issues</url>
+  <url type="vcs-browser">https://github.com/Higino-Neto/Lyceum</url>
+  <url type="contribute">https://github.com/Higino-Neto/Lyceum/blob/main/CONTRIBUTING.md</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#bbf7d0</color>
+    <color type="primary" scheme_preference="dark">#14532d</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/library.png</image>
+      <caption>Your library, with covers, authors and series</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/reader-split.png</image>
+      <caption>Read two books side by side</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/language-learning.png</image>
+      <caption>Learn languages while you read</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/notes.png</image>
+      <caption>Notes that connect ideas across books</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/kindle.png</image>
+      <caption>Send books to your Kindle</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Higino-Neto/Lyceum/main/packaging/screenshots/themes.png</image>
+      <caption>Light and dark themes</caption>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Education</category>
+    <category>Office</category>
+    <category>Viewer</category>
+  </categories>
+
+  <keywords>
+    <keyword>ebook</keyword>
+    <keyword>epub</keyword>
+    <keyword>pdf</keyword>
+    <keyword>mobi</keyword>
+    <keyword>kindle</keyword>
+    <keyword>reader</keyword>
+    <keyword>library</keyword>
+    <keyword>language learning</keyword>
+    <keyword>notes</keyword>
+  </keywords>
+
+  <provides>
+    <binary>lyceum</binary>
+    <mediatype>application/pdf</mediatype>
+    <mediatype>application/epub+zip</mediatype>
+    <mediatype>application/x-mobipocket-ebook</mediatype>
+    <mediatype>application/vnd.amazon.ebook</mediatype>
+    <mediatype>application/x-fictionbook+xml</mediatype>
+    <mediatype>application/vnd.comicbook+zip</mediatype>
+    <mediatype>application/vnd.comicbook-rar</mediatype>
+  </provides>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+
+  <releases>
+    <release version="1.19.1" date="2026-11-30">
+      <description>
+        <p>Linux .deb and .rpm updates install without freezing the app.</p>
+      </description>
+    </release>
+    <release version="1.19.0" date="2026-11-30">
+      <description>
+        <p>Faster startup and reading, lighter on modest computers.</p>
+      </description>
+    </release>
+  </releases>
+</component>
