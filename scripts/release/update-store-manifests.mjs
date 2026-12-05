@@ -13,7 +13,7 @@ import { assertStableVersion, readProductVersion, rootDir } from "./release-conf
 const OWNER = "Higino-Neto";
 const REPO = "Lyceum";
 const METAINFO = path.join(rootDir, "packaging/linux/io.github.Higino_Neto.Lyceum.metainfo.xml");
-const FLATPAK = path.join(rootDir, "packaging/flatpak/io.github.Higino_Neto.Lyceum.yml");
+const FLATPAK = path.join(rootDir, "packaging/flatpak/io.github.Higino_Neto.Lyceum.deb.yml");
 const SNAP = path.join(rootDir, "packaging/snap/snapcraft.yaml");
 
 function parseArgs(argv) {
