@@ -16,17 +16,20 @@ export interface PdfToolsHandlerDependencies {
   runPdfTool(request: PdfToolRequest, onProgress?: (progress: number, message?: string) => void): Promise<PdfToolResponse>;
   sendProgress(payload: { jobId: string; progress: number; message?: string }): void;
   showInFolder(filePath: string): void;
+  /** Converts a Word document to a cached PDF the Builder can use like any other. */
+  prepareBuilderSource(filePath: string, onProgress?: (progress: number, message?: string) => void): Promise<{ pdfPath: string; pageCount: number }>;
 }
 
-const BOOK_EXTENSIONS = ["pdf", "epub", "cbz", "azw3", "kfx", "txt", "html", "htm", "mobi"];
+const BOOK_EXTENSIONS = ["pdf", "epub", "cbz", "azw3", "kfx", "txt", "html", "htm", "mobi", "docx"];
 
 const FILTERS: Record<ToolFileKind, Electron.FileFilter[]> = {
   images: [{ name: "Imagens", extensions: PDF_TOOL_IMAGE_EXTENSIONS }],
   pdf: [{ name: "PDF", extensions: ["pdf"] }],
   books: [{ name: "Livros", extensions: BOOK_EXTENSIONS }],
   builder: [
-    { name: "PDF e imagens", extensions: ["pdf", ...PDF_TOOL_IMAGE_EXTENSIONS] },
+    { name: "PDF, Word e imagens", extensions: ["pdf", "docx", ...PDF_TOOL_IMAGE_EXTENSIONS] },
     { name: "PDF", extensions: ["pdf"] },
+    { name: "Word", extensions: ["docx"] },
     { name: "Imagens", extensions: PDF_TOOL_IMAGE_EXTENSIONS },
   ],
 };
@@ -111,6 +114,20 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
       return response.operation === "info" ? { success: true, ...response.info } : { success: false, error: "Resposta invalida" };
     } catch (error) {
       return { success: false, error: errorMessage(error, "Nao foi possivel abrir o PDF") };
+    }
+  });
+
+  ipcMain.handle("tools:prepare-builder-source", async (_, filePath: string, jobId?: string) => {
+    if (typeof filePath !== "string" || !filePath.toLowerCase().endsWith(".docx") || !fs.existsSync(filePath)) {
+      return { success: false, error: "Documento nao encontrado" };
+    }
+    try {
+      const prepared = await dependencies.prepareBuilderSource(filePath, jobId
+        ? (progress, message) => dependencies.sendProgress({ jobId, progress, message })
+        : undefined);
+      return { success: true, ...prepared };
+    } catch (error) {
+      return { success: false, error: errorMessage(error, "Nao foi possivel converter o documento") };
     }
   });
 

@@ -14,6 +14,17 @@ export const ALL_BOOK_EXTENSIONS = new Set([
   ".kfx", ".prc", ".txt", ".docx", ".html", ".cbz", ".cbr", ".fb2", ".lyceum",
 ]);
 
+/**
+ * A book file by its name: a known extension, and not the owner/lock file
+ * Microsoft Office writes beside an open document ("~$Relatorio.docx"), which
+ * is a tiny binary stub, not a document.
+ */
+export function isBookFileName(fileName: string): boolean {
+  const name = path.basename(fileName);
+  if (name.startsWith("~$")) return false;
+  return ALL_BOOK_EXTENSIONS.has(path.extname(name).toLowerCase());
+}
+
 export function ensureLibraryFolder(): string {
   const libraryPath = LIBRARY_PATH();
   if (!fs.existsSync(libraryPath)) {
@@ -179,17 +190,13 @@ export function getAllPdfFiles(dir: string): string[] {
 
 export function getAllBookFiles(dir: string): string[] {
   const results: string[] = [];
-  const bookExtensions = new Set([
-    ".pdf", ".epub", ".mobi", ".azw", ".azw3", ".azw4",
-    ".kfx", ".prc", ".txt", ".docx", ".html", ".cbz", ".cbr", ".fb2", ".lyceum",
-  ]);
   const list = fs.readdirSync(dir);
   for (const item of list) {
     const fullPath = path.join(dir, item);
     const stat = fs.statSync(fullPath);
     if (stat.isDirectory()) {
       results.push(...getAllBookFiles(fullPath));
-    } else if (bookExtensions.has(path.extname(item).toLowerCase())) {
+    } else if (isBookFileName(item)) {
       results.push(fullPath);
     }
   }

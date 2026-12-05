@@ -25,7 +25,8 @@ export type WorkerTaskKind =
   | "inspect-kindle-book"
   | "pdf-tool"
   | "output-preview-export"
-  | "prepare-learning-document";
+  | "prepare-learning-document"
+  | "prepare-docx-print";
 
 export interface WorkerRequest<T = unknown> {
   requestId: string;
@@ -163,6 +164,7 @@ export interface WorkerTaskPayloads {
   "pdf-tool": PdfToolRequest;
   "output-preview-export": Omit<OutputPreviewExportInput, "renderImageAsset">;
   "prepare-learning-document": Omit<PrepareLearningInput, "onProgress">;
+  "prepare-docx-print": { sourcePath: string; htmlPath: string };
 }
 
 export interface WorkerTaskResults {
@@ -184,4 +186,5 @@ export interface WorkerTaskResults {
   "pdf-tool": PdfToolResponse;
   "output-preview-export": OutputPreviewExportResult;
   "prepare-learning-document": PrepareLearningResult;
+  "prepare-docx-print": import("../../src/lib/lyceum/importers/docxImporter").DocxPrintPreparation;
 }

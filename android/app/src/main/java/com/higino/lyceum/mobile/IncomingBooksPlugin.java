@@ -68,7 +68,9 @@ public class IncomingBooksPlugin extends Plugin {
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-            "application/pdf", "application/epub+zip", "text/plain", "application/octet-stream"
+            "application/pdf", "application/epub+zip", "text/plain",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/octet-stream"
         });
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(call, intent, "filesPicked");

@@ -10,6 +10,7 @@ import { getStoredBookPatch, writeMobileBookFile } from "./bookFileStorage";
 import { acknowledgeNativeBook, getPendingNativeBooks, listenForIncomingBooks, loadNativeBook, pickNativeBooks, supportsNativeDocumentPicker, supportsNativeIncomingBooks, type NativeImportFile } from "./incomingBooksBridge";
 import type { MobileBook, MobileTab } from "./types";
 import type { useMobileLibrary } from "./useMobileLibrary";
+import { docxFileToEpub, isDocxFile } from "./docxToEpub";
 import type { useMobileReaderState } from "./useMobileReaderState";
 interface ImportJob {
   id: string;
@@ -56,13 +57,19 @@ export function useMobileImport({ stateRef, repositoryReady, setState, setReader
       }]);
 
       try {
-        const file = await candidate.loadFile(controller.signal, (loaded, total) => {
-          const progress = total > 0 ? Math.round((loaded / total) * 58) : 12;
+        const loaded = await candidate.loadFile(controller.signal, (loadedBytes, total) => {
+          const progress = total > 0 ? Math.round((loadedBytes / total) * 58) : 12;
           updateImportJob(jobId, { progress: Math.min(58, progress), status: "reading", message: translate("mobile:imports.readingFile") });
         });
         if (controller.signal.aborted) throw new DOMException(translate("mobile:errors.importCancelled"), "AbortError");
+        // Word documents become an EPUB here; the hash stays the document's own, so re-importing it is a duplicate.
+        const contentHash = await hashMobileFile(loaded);
+        let file = loaded;
+        if (isDocxFile(loaded)) {
+          updateImportJob(jobId, { progress: 60, status: "processing", message: translate("mobile:imports.convertingWord") });
+          file = await docxFileToEpub(loaded);
+        }
         if (!inferFileType(file)) throw new Error(`Formato nao suportado: ${file.name}`);
-        const contentHash = await hashMobileFile(file);
         const duplicate = [...existing, ...imported].find(book => book.contentHash === contentHash) || findDuplicateBook([...existing, ...imported].filter(book => !book.contentHash), file);
         let duplicateAction: string | null = null;
         if (duplicate) {
@@ -146,7 +153,7 @@ export function useMobileImport({ stateRef, repositoryReady, setState, setReader
 
   /** A book sent from another device (device sync); duplicates are skipped silently. */
   const importReceivedFile = async (file: File): Promise<"imported" | "duplicate" | "failed"> => {
-    if (!inferFileType(file)) return "failed";
+    if (!inferFileType(file) && !isDocxFile(file)) return "failed";
     const contentHash = await hashMobileFile(file);
     if (stateRef.current.books.some((book) => book.contentHash === contentHash)) return "duplicate";
     const count = await importCandidates([{

@@ -339,6 +339,9 @@ const api = {
   getToolPdfInfo: (filePath: string) =>
     invoke<{ success: boolean; pageCount?: number; title?: string; fileSize?: number; error?: string }>("tools:pdf-info", filePath),
 
+  prepareToolBuilderSource: (filePath: string, jobId?: string) =>
+    invoke<{ success: boolean; pdfPath?: string; pageCount?: number; error?: string }>("tools:prepare-builder-source", filePath, jobId),
+
   getToolPdfThumbnails: (filePath: string, pages: number[]) =>
     invoke<{ success: boolean; thumbnails: PdfToolThumbnail[]; error?: string }>("tools:pdf-thumbnails", filePath, pages),
 

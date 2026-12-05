@@ -98,7 +98,8 @@
       "marginHorizontal": "Horizontal margin (left and right)",
       "marginVertical": "Vertical margin (top and bottom)",
       "marginUneven": "The sides have different margins. Moving a slider makes both sides equal; adjust each side in the advanced settings.",
-      "adjust": "Fine-tune layout"
+      "adjust": "Fine-tune layout",
+      "docxKeepsLayout": "The PDF keeps the Word document's own layout: page size, margins, columns, headers and footers. Page options don't apply."
     },
     "epub": {
       "layout": "Layout",
@@ -333,7 +334,7 @@
     "addFromLibrary": "From library",
     "dropHere": "Drop PDFs or images to add their pages",
     "emptyTitle": "Start by adding PDFs or images",
-    "emptyHint": "Drag files from your file manager here. Each PDF brings all of its pages and each image becomes a page. Then arrange and export.",
+    "emptyHint": "Drag files from your file manager here. Each PDF or Word document brings all of its pages and each image becomes a page. Then arrange and export.",
     "emptyFooter": "Add files to get started.",
     "summary_one": "{{count}} page from {{files}} file(s)",
     "summary_other": "{{count}} pages from {{files}} file(s)",
@@ -375,8 +376,8 @@
     "deleted": "Deleted",
     "pageShort": "P. {{page}}",
     "pageLabel": "Position {{position}}: file {{letter}}, page {{page}}",
-    "pickerTitle": "Add PDF from library",
-    "pickerDescription": "Only library PDFs are listed here.",
+    "pickerTitle": "Add from library",
+    "pickerDescription": "Library PDFs and Word documents are listed here.",
     "exercises": {
       "title": "Find exercises",
       "titleSuffix": "Exercises",
@@ -442,7 +443,10 @@
       "removedToast_one": "Removed {{count}} page",
       "removedToast_other": "Removed {{count}} pages",
       "onlyExercisesHint": "Applies to every PDF you add (library, files or drag-and-drop): the book is analysed and only its exercise pages are added."
-    }
+    },
+    "converting": "Converting {{name}} with its Word layout…",
+    "convertFailed": "Could not convert {{name}}: {{message}}",
+    "fromWord": "Word"
   },
   "kindle": {
     "banner": "Send to {{device}}",

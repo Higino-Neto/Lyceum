@@ -50,6 +50,8 @@ interface SourceFile {
   kind: "pdf" | "image";
   size: number;
   pageCount: number;
+  /** A Word document printed to a temporary PDF (`path`) with its own layout. */
+  fromWord?: boolean;
 }
 
 interface BuilderPage {
@@ -61,7 +63,9 @@ interface BuilderPage {
 }
 
 const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "avif"];
-const ACCEPTED = ["pdf", ...IMAGE_EXTENSIONS];
+/** Word documents enter as a PDF printed with their own layout. */
+const CONVERTED_TO_PDF = ["docx"];
+const ACCEPTED = ["pdf", ...CONVERTED_TO_PDF, ...IMAGE_EXTENSIONS];
 const THUMB_WIDTHS: Record<ThumbSize, number> = { small: 110, medium: 150, large: 210 };
 const HISTORY_LIMIT = 50;
 
@@ -237,7 +241,7 @@ export default function PdfBuilderPage() {
     staleTime: 20_000,
   });
   const libraryPdfs = useMemo(
-    () => (booksQuery.data ?? []).filter((book) => (book.fileType || "").toLowerCase() === "pdf" && !book.fileHash.includes(":")),
+    () => (booksQuery.data ?? []).filter((book) => ["pdf", ...CONVERTED_TO_PDF].includes((book.fileType || "").toLowerCase()) && !book.fileHash.includes(":")),
     [booksQuery.data],
   );
 
@@ -283,9 +287,22 @@ export default function PdfBuilderPage() {
     const newPages: BuilderPage[] = [];
     try {
       for (const file of usable) {
-        const kind = file.extension === "pdf" ? "pdf" : "image";
+        let sourcePath = file.path;
         let pageCount = 1;
-        if (kind === "pdf") {
+        const fromWord = CONVERTED_TO_PDF.includes(file.extension);
+        if (fromWord) {
+          const toastId = toast.loading(t("conversion:builder.converting", { name: file.name }));
+          const prepared = await window.api.prepareToolBuilderSource(file.path);
+          toast.dismiss(toastId);
+          if (!prepared.success || !prepared.pdfPath || !prepared.pageCount) {
+            toast.error(t("conversion:builder.convertFailed", { name: file.name, message: prepared.error || "" }));
+            continue;
+          }
+          sourcePath = prepared.pdfPath;
+          pageCount = prepared.pageCount;
+        }
+        const kind = file.extension === "pdf" || fromWord ? "pdf" : "image";
+        if (kind === "pdf" && !fromWord) {
           const info = await window.api.getToolPdfInfo(file.path);
           if (!info.success || !info.pageCount) {
             toast.error(t("conversion:builder.unreadable", { name: file.name, message: info.error || "" }));
@@ -296,11 +313,12 @@ export default function PdfBuilderPage() {
         const source: SourceFile = {
           id: createToolFileId("source"),
           letter: sourceLetter(letterCounter.current++),
-          path: file.path,
+          path: sourcePath,
           name: file.name,
           kind,
           size: file.size,
           pageCount,
+          fromWord,
         };
         newSources.push(source);
         if (findExercises && kind === "pdf") {
@@ -640,6 +658,7 @@ export default function PdfBuilderPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs text-foreground" title={source.path}>{source.name}</p>
                       <p className="text-[11px] text-foreground-subtle">
+                        {source.fromWord ? `${t("conversion:builder.fromWord")} · ` : ""}
                         {source.kind === "pdf" ? t("conversion:tools.common.pages", { count: source.pageCount }) : t("conversion:builder.image")} · {formatFileSize(source.size)}
                       </p>
                     </div>
@@ -761,13 +780,16 @@ export default function PdfBuilderPage() {
         )}
         onSelectMany={(books) => {
           setPickerOpen(false);
-          void addFiles(books.map((book) => ({
-            id: createToolFileId("file"),
-            path: book.filePath,
-            name: `${getTitleWithoutExtension(book.title, book.fileType)}.pdf`,
-            size: book.fileSize || 0,
-            extension: "pdf",
-          })), onlyExercises);
+          void addFiles(books.map((book) => {
+            const extension = (book.fileType || "pdf").toLowerCase();
+            return {
+              id: createToolFileId("file"),
+              path: book.filePath,
+              name: `${getTitleWithoutExtension(book.title, book.fileType)}.${extension}`,
+              size: book.fileSize || 0,
+              extension,
+            };
+          }), onlyExercises);
         }}
       />
 

@@ -214,7 +214,8 @@
     "skipped": "Übersprungen: {{name}}",
     "bookImported_one": "Buch importiert",
     "bookImported_other": "{{count}} Bücher importiert",
-    "defaultBookTitle": "Importiertes Buch"
+    "defaultBookTitle": "Importiertes Buch",
+    "convertingWord": "Word-Dokument wird umgewandelt"
   },
   "folders": {
     "nameTaken": "Ein Ordner mit diesem Namen existiert bereits",

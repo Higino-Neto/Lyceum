@@ -214,7 +214,8 @@
     "skipped": "Passé : {{name}}",
     "bookImported_one": "Livre importé",
     "bookImported_other": "{{count}} livres importés",
-    "defaultBookTitle": "Livre importé"
+    "defaultBookTitle": "Livre importé",
+    "convertingWord": "Conversion du document Word"
   },
   "folders": {
     "nameTaken": "Un dossier porte déjà ce nom",

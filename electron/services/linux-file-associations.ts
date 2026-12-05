@@ -24,6 +24,7 @@ const LYCEUM_MIME_TYPES = [
   "application/x-cbz",
   "application/vnd.comicbook-rar",
   "application/x-cbr",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 const SYSTEM_DESKTOP_FILE = path.join("/usr/share/applications", "lyceum.desktop");
 
@@ -31,7 +32,7 @@ const DESKTOP_FILE_ID = "com.higino.lyceum.desktop";
 const DESKTOP_FILE_NAME = "lyceum.desktop";
 const ICON_INSTALL_NAME = "lyceum-app-icon.png";
 const STATE_FILE = "linux-mime-registration.json";
-const MIME_REVISION = 2;
+const MIME_REVISION = 3;
 
 type RegistrationState = {
   registeredFor?: string;

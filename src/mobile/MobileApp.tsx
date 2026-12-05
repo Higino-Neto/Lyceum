@@ -720,7 +720,7 @@ function MobileApp() {
         ref={fileInputRef}
         className="hidden"
         type="file"
-        accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain"
+        accept=".pdf,.epub,.txt,.docx,application/pdf,application/epub+zip,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         multiple
         onChange={(event) => importFiles(event.target.files)}
       />

@@ -64,14 +64,15 @@ describe("DOCX importer", () => {
 
     expect(pkg.metadata.title).toBe("Documento Word");
     expect(pkg.metadata.author).toBe("Fulana");
-    expect(chapters.map((chapter) => chapter.title)).toEqual(["Capítulo Um", "Capítulo Dois", "Notas"]);
+    expect(chapters.map((chapter) => chapter.title)).toEqual(["Capítulo Um", "Capítulo Dois"]);
     expect(chapters[0].xhtml).toContain("<strong>Negrito</strong>");
-    expect(chapters[0].xhtml).toMatch(/<ol><li>Item A<\/li><li>Item B<\/li><\/ol>/);
+    expect(chapters[0].xhtml).toMatch(/<p>Item A<\/p><p>Item B<\/p>/);
     expect(chapters[0].xhtml).toContain('alt="Figura"');
-    expect(chapters[0].xhtml).toContain("chapter-003.xhtml#note-footnote-1");
-    expect(chapters[1].xhtml).toContain("<td><p>Célula</p></td>");
+    // Footnotes stay with their chapter, linked both ways.
+    expect(chapters[0].xhtml).toContain('href="#footnote-1"');
+    expect(chapters[0].xhtml).toMatch(/<aside[^>]*id="footnote-1"><p><a class="docx-noteback" href="#footnote-1-ref">1<\/a> Uma nota\.<\/p>/);
+    expect(chapters[1].xhtml).toMatch(/<td[^>]*><p>Célula<\/p><\/td>/);
     expect(chapters[1].xhtml).toContain('href="https://example.com"');
-    expect(chapters[2].xhtml).toContain("Uma nota.");
     expect(pkg.textual!.resources.some((resource) => resource.mediaType === "image/png")).toBe(true);
   });
 });

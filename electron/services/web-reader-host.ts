@@ -6,6 +6,7 @@ import electron from "electron";
 import path from "node:path";
 import crypto from "crypto";
 import fs from "fs";
+import { disposeWindow } from "./offscreen-window";
 import { openReadableFile } from "./library-files";
 
 const { app, BrowserWindow } = electron;
@@ -64,6 +65,6 @@ export async function renderWebPage(url: string): Promise<{ html: string; url: s
     const html = await renderer.webContents.executeJavaScript("document.documentElement.outerHTML", true) as string;
     return { html, url: renderer.webContents.getURL() || url };
   } finally {
-    renderer.destroy();
+    await disposeWindow(renderer);
   }
 }

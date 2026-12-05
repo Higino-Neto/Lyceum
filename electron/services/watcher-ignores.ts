@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Stats } from "node:fs";
-import { ALL_BOOK_EXTENSIONS } from "./file-service";
+import { isBookFileName } from "./file-service";
 
 /**
  * OS file explorer artifacts written when the managed folder is opened outside
@@ -26,7 +26,7 @@ export function isIgnoredWatchPath(filePath: string, stats?: Stats): boolean {
   if (name.startsWith(".")) return true;
   if (IGNORED_NAMES.has(name.toLowerCase())) return true;
   if (TEMPORARY_FILE.test(name)) return true;
-  if (stats?.isFile()) return !ALL_BOOK_EXTENSIONS.has(path.extname(name).toLowerCase());
+  if (stats?.isFile()) return !isBookFileName(name);
   return false;
 }
 

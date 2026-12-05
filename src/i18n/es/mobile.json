@@ -214,7 +214,8 @@
     "skipped": "Omitido: {{name}}",
     "bookImported_one": "Libro importado",
     "bookImported_other": "{{count}} libros importados",
-    "defaultBookTitle": "Libro importado"
+    "defaultBookTitle": "Libro importado",
+    "convertingWord": "Convirtiendo documento de Word"
   },
   "folders": {
     "nameTaken": "Ya existe una carpeta con este nombre",

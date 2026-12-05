@@ -55,4 +55,4 @@ export function isKindleImagePreset(value: unknown): value is KindleImagePresetI
 }
 
 /** Source formats whose content can carry raster images that the optimizer touches. */
-export const IMAGE_BEARING_SOURCE_FORMATS = new Set(["cbz", "pdf", "epub"]);
+export const IMAGE_BEARING_SOURCE_FORMATS = new Set(["cbz", "pdf", "epub", "docx"]);

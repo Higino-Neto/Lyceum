@@ -36,7 +36,7 @@ export type ReaderStrategy =
   | { kind: "unsupported"; code: ReaderErrorCode };
 
 /** Bump when the importers change enough that cached EPUBs should be rebuilt. */
-const READER_CACHE_VERSION = 1;
+const READER_CACHE_VERSION = 2;
 const MAX_CACHE_ENTRIES = 40;
 
 const CONVERTIBLE_EXTENSIONS: Record<string, BookFormat> = {

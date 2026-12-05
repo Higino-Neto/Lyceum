@@ -104,7 +104,8 @@
       "application/vnd.comicbook+zip",
       "application/x-cbz",
       "application/vnd.comicbook-rar",
-      "application/x-cbr"
+      "application/x-cbr",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     ],
     "desktop": {
       "Name": "Lyceum",

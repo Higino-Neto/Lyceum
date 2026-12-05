@@ -32,6 +32,23 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.21.0",
+    date: "2026-12-05",
+    title: {
+      en: "Word documents (.docx)",
+      "pt-BR": "Documentos do Word (.docx)",
+      es: "Documentos de Word (.docx)",
+      fr: "Documents Word (.docx)",
+      de: "Word-Dokumente (.docx)",
+    },
+    items: [
+      { kind: "new", text: { en: "Word documents now appear in the library with their cover, title, author and page count, and open in the reader and the learning reader. Their details can be edited like any book's.", "pt-BR": "Documentos do Word agora aparecem na biblioteca com capa, título, autor e número de páginas, e abrem no leitor e no leitor de idiomas. Os dados podem ser editados como os de qualquer livro.", es: "Los documentos de Word ahora aparecen en la biblioteca con portada, título, autor y número de páginas, y se abren en el lector y en el lector de idiomas. Sus datos se pueden editar como los de cualquier libro.", fr: "Les documents Word apparaissent désormais dans la bibliothèque avec leur couverture, leur titre, leur auteur et leur nombre de pages, et s'ouvrent dans la liseuse et la liseuse d'apprentissage. Leurs informations se modifient comme celles de n'importe quel livre.", de: "Word-Dokumente erscheinen jetzt in der Bibliothek mit Cover, Titel, Autor und Seitenzahl und öffnen sich im Reader und im Lernreader. Ihre Angaben lassen sich wie bei jedem Buch bearbeiten." } },
+      { kind: "new", text: { en: "Convert Word documents to PDF keeping their own layout: page size, margins, columns, sections, headers and footers, footnotes, tables and images. Conversion to EPUB and the other formats works too. Everything happens inside Lyceum, without Microsoft Word or LibreOffice.", "pt-BR": "Converta documentos do Word para PDF mantendo o layout original: tamanho da página, margens, colunas, seções, cabeçalhos e rodapés, notas de rodapé, tabelas e imagens. A conversão para EPUB e os outros formatos também funciona. Tudo acontece dentro do Lyceum, sem Microsoft Word nem LibreOffice.", es: "Convierte documentos de Word a PDF manteniendo su diseño: tamaño de página, márgenes, columnas, secciones, encabezados y pies de página, notas al pie, tablas e imágenes. La conversión a EPUB y a los demás formatos también funciona. Todo ocurre dentro de Lyceum, sin Microsoft Word ni LibreOffice.", fr: "Convertissez des documents Word en PDF en gardant leur mise en page : format, marges, colonnes, sections, en-têtes et pieds de page, notes, tableaux et images. La conversion en EPUB et dans les autres formats fonctionne aussi. Tout se passe dans Lyceum, sans Microsoft Word ni LibreOffice.", de: "Wandle Word-Dokumente in PDF um und behalte dabei ihr Layout: Seitenformat, Ränder, Spalten, Abschnitte, Kopf- und Fußzeilen, Fußnoten, Tabellen und Bilder. Die Umwandlung in EPUB und die anderen Formate funktioniert ebenfalls. Alles geschieht in Lyceum, ohne Microsoft Word oder LibreOffice." } },
+      { kind: "new", text: { en: "The PDF Builder accepts Word documents: they are turned into PDF pages you can pick, reorder and merge with other files.", "pt-BR": "O PDF Builder aceita documentos do Word: eles viram páginas de PDF que você pode escolher, reordenar e juntar com outros arquivos.", es: "El PDF Builder acepta documentos de Word: se convierten en páginas PDF que puedes elegir, reordenar y combinar con otros archivos.", fr: "Le PDF Builder accepte les documents Word : ils deviennent des pages PDF que vous pouvez choisir, réordonner et fusionner avec d'autres fichiers.", de: "Der PDF Builder nimmt Word-Dokumente an: Sie werden zu PDF-Seiten, die du auswählen, neu ordnen und mit anderen Dateien zusammenführen kannst." } },
+      { kind: "new", text: { en: "On Android, import Word documents or open them from other apps: they become an e-book you can read and study.", "pt-BR": "No Android, importe documentos do Word ou abra-os de outros apps: eles viram um e-book que você pode ler e estudar.", es: "En Android, importa documentos de Word o ábrelos desde otras apps: se convierten en un libro electrónico que puedes leer y estudiar.", fr: "Sur Android, importez des documents Word ou ouvrez-les depuis d'autres applications : ils deviennent un livre numérique à lire et à étudier.", de: "Unter Android kannst du Word-Dokumente importieren oder aus anderen Apps öffnen: Sie werden zu einem E-Book zum Lesen und Lernen." } },
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-12-02",
     title: {

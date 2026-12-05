@@ -98,7 +98,8 @@
       "marginHorizontal": "Margem horizontal (esquerda e direita)",
       "marginVertical": "Margem vertical (superior e inferior)",
       "marginUneven": "Os lados têm margens diferentes. Mover um controle iguala os dois lados; ajuste cada lado nas configurações avançadas.",
-      "adjust": "Ajustar layout"
+      "adjust": "Ajustar layout",
+      "docxKeepsLayout": "O PDF mantém o layout do próprio documento do Word: tamanho de página, margens, colunas, cabeçalhos e rodapés. As opções de página não se aplicam."
     },
     "epub": {
       "layout": "Layout",
@@ -333,7 +334,7 @@
     "addFromLibrary": "Da biblioteca",
     "dropHere": "Solte PDFs ou imagens para adicionar as páginas",
     "emptyTitle": "Comece adicionando PDFs ou imagens",
-    "emptyHint": "Arraste arquivos do seu gerenciador para cá. Cada PDF entra com todas as páginas e cada imagem vira uma página. Depois é só organizar e exportar.",
+    "emptyHint": "Arraste arquivos do seu gerenciador para cá. Cada PDF ou documento do Word entra com todas as páginas e cada imagem vira uma página. Depois é só organizar e exportar.",
     "emptyFooter": "Adicione arquivos para começar.",
     "summary_one": "{{count}} página de {{files}} arquivo(s)",
     "summary_other": "{{count}} páginas de {{files}} arquivo(s)",
@@ -375,8 +376,8 @@
     "deleted": "Excluída",
     "pageShort": "Pág. {{page}}",
     "pageLabel": "Posição {{position}}: arquivo {{letter}}, página {{page}}",
-    "pickerTitle": "Adicionar PDF da biblioteca",
-    "pickerDescription": "Somente PDFs da biblioteca aparecem aqui.",
+    "pickerTitle": "Adicionar da biblioteca",
+    "pickerDescription": "PDFs e documentos do Word da biblioteca aparecem aqui.",
     "exercises": {
       "title": "Encontrar exercícios",
       "titleSuffix": "Exercícios",
@@ -442,7 +443,10 @@
       "removedToast_one": "{{count}} página removida",
       "removedToast_other": "{{count}} páginas removidas",
       "onlyExercisesHint": "Vale para todo PDF adicionado (biblioteca, arquivos ou arrastar e soltar): o livro é analisado e só as páginas de exercícios entram."
-    }
+    },
+    "converting": "Convertendo {{name}} com o layout do Word…",
+    "convertFailed": "Não foi possível converter {{name}}: {{message}}",
+    "fromWord": "Word"
   },
   "kindle": {
     "banner": "Enviar para {{device}}",

@@ -98,7 +98,8 @@
       "marginHorizontal": "Marge horizontale (gauche et droite)",
       "marginVertical": "Marge verticale (haut et bas)",
       "marginUneven": "Les côtés ont des marges différentes. Déplacer un curseur égalise les deux côtés ; réglez chaque côté dans les paramètres avancés.",
-      "adjust": "Affiner la mise en page"
+      "adjust": "Affiner la mise en page",
+      "docxKeepsLayout": "Le PDF conserve la mise en page du document Word : format de page, marges, colonnes, en-têtes et pieds de page. Les options de page ne s’appliquent pas."
     },
     "epub": {
       "layout": "Mise en page",
@@ -333,7 +334,7 @@
     "addFromLibrary": "Depuis la bibliothèque",
     "dropHere": "Déposez des PDF ou des images pour ajouter leurs pages",
     "emptyTitle": "Commencez par ajouter des PDF ou des images",
-    "emptyHint": "Faites glisser des fichiers ici depuis votre gestionnaire de fichiers. Chaque PDF apporte toutes ses pages et chaque image devient une page. Ensuite, organisez et exportez.",
+    "emptyHint": "Glissez des fichiers depuis votre gestionnaire de fichiers. Chaque PDF ou document Word arrive avec toutes ses pages et chaque image devient une page. Il ne reste qu’à organiser et exporter.",
     "emptyFooter": "Ajoutez des fichiers pour commencer.",
     "summary_one": "{{count}} page issue de {{files}} fichier(s)",
     "summary_other": "{{count}} pages issues de {{files}} fichier(s)",
@@ -375,8 +376,8 @@
     "deleted": "Supprimée",
     "pageShort": "P. {{page}}",
     "pageLabel": "Position {{position}} : fichier {{letter}}, page {{page}}",
-    "pickerTitle": "Ajouter un PDF de la bibliothèque",
-    "pickerDescription": "Seuls les PDF de la bibliothèque sont listés ici.",
+    "pickerTitle": "Ajouter depuis la bibliothèque",
+    "pickerDescription": "Les PDF et documents Word de la bibliothèque apparaissent ici.",
     "exercises": {
       "title": "Trouver des exercices",
       "titleSuffix": "Exercices",
@@ -442,7 +443,10 @@
       "removedToast_one": "{{count}} page retirée",
       "removedToast_other": "{{count}} pages retirées",
       "onlyExercisesHint": "S’applique à chaque PDF ajouté (bibliothèque, fichiers ou glisser-déposer) : le livre est analysé et seules ses pages d’exercices sont ajoutées."
-    }
+    },
+    "converting": "Conversion de {{name}} avec sa mise en page Word…",
+    "convertFailed": "Impossible de convertir {{name}} : {{message}}",
+    "fromWord": "Word"
   },
   "kindle": {
     "banner": "Envoyer vers {{device}}",

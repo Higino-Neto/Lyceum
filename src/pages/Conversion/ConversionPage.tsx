@@ -178,6 +178,11 @@ function FormatOptions({
     );
   }
 
+  if (format === "pdf" && sourceFormat === "docx") {
+    // Word documents are printed with their own page setup (see docx-pdf.ts).
+    return <p className="text-[11px] leading-snug text-foreground-subtle">{t("conversion:options.pdf.docxKeepsLayout")}</p>;
+  }
+
   if (format === "pdf") {
     const activePreset = matchPdfLayoutPreset(options);
     return (

@@ -24,6 +24,7 @@ import { OutputPreviewService, type OutputPreviewRequest } from "./output-previe
 import { generateThumbnail } from "./thumbnails";
 
 import { copyWindowsMtpBookToTemp } from "./usb-devices";
+import { disposeWindow } from "./offscreen-window";
 import { THUMBNAILS_DIR, isPathWithin } from "./file-service";
 
 const { app, BrowserWindow } = electron;
@@ -154,7 +155,7 @@ async function printHtmlToPdf(htmlPath: string, outputPath: string, options: Lyc
     throw error;
   } finally {
     signal?.removeEventListener("abort", abortPrinter);
-    if (!printer.isDestroyed()) printer.destroy();
+    await disposeWindow(printer);
   }
 }
 
@@ -226,8 +227,52 @@ export async function convertTextualToPdfWithChromium(
   }
 }
 
-function shouldUseChromiumPdf(sourceFormat: BookFormat, targetFormat: BookFormat) {
-  return targetFormat === "pdf" && (["epub", "html", "txt"] as BookFormat[]).includes(sourceFormat);
+/** Formats whose PDF is paginated by Chromium from the book's HTML. */
+const CHROMIUM_PDF_SOURCES: BookFormat[] = ["epub", "html", "txt", "mobi", "azw", "azw3", "prc", "fb2"];
+
+export function shouldUseChromiumPdf(sourceFormat: BookFormat, targetFormat: BookFormat) {
+  return targetFormat === "pdf" && CHROMIUM_PDF_SOURCES.includes(sourceFormat);
+}
+
+/** Word documents keep their own page layout in PDF (see docx-pdf.ts). */
+export function shouldUseDocxPdf(sourceFormat: BookFormat, targetFormat: BookFormat) {
+  return targetFormat === "pdf" && sourceFormat === "docx";
+}
+
+/**
+ * Word → PDF with the document's own layout, returning the same result shape
+ * as the other conversions.
+ */
+export async function convertDocxToPdfConversion(
+  payload: Parameters<typeof convertViaLyceumInWorker>[0],
+  signal?: AbortSignal,
+  onProgress?: (progress: number, message?: string) => void,
+) {
+  const { convertDocxToPdf } = await import("./docx-pdf");
+  const { pageCount, preparation } = await convertDocxToPdf(payload.sourcePath, payload.outputPath, {
+    signal,
+    onProgress: (progress, message) => onProgress?.(progress * 0.92, message),
+  });
+  throwIfConversionAborted(signal);
+  onProgress?.(0.94, "Validando PDF gerado");
+  const hashed = await hashFile(payload.outputPath);
+  const thumbnailPath = payload.thumbnailsDir
+    ? await generateThumbnail(payload.outputPath, hashed.fileHash, false, "pdf")
+    : null;
+  const stats = { ...preparation.stats, pageCount, renderer: "chromium", fidelityMode: "word-layout" };
+  return {
+    outputPath: payload.outputPath,
+    ...hashed,
+    thumbnailPath: thumbnailPath || undefined,
+    numPages: pageCount,
+    packageRoot: undefined as string | undefined,
+    report: { ...stats, warnings: preparation.warnings },
+    exportReport: {
+      outputFormat: "pdf" as const,
+      warnings: preparation.warnings,
+      stats,
+    },
+  };
 }
 
 /**
@@ -298,9 +343,11 @@ export async function runGenericDocumentConversion(
       thumbnailsDir: THUMBNAILS_DIR(),
       conversionOptions: requestOptions.conversionOptions,
     };
-    const converted = shouldUseChromiumPdf(sourceFormat, targetFormat)
-      ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
-      : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
+    const converted = shouldUseDocxPdf(sourceFormat, targetFormat)
+      ? await convertDocxToPdfConversion(conversionPayload, signal, onProgress)
+      : shouldUseChromiumPdf(sourceFormat, targetFormat)
+        ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
+        : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
     throwIfConversionAborted(signal);
 
     const outputHash = converted.fileHash;
@@ -403,9 +450,11 @@ export async function runGenericFileConversion(
       thumbnailsDir: THUMBNAILS_DIR(),
       conversionOptions: requestOptions.conversionOptions,
     };
-    const converted = shouldUseChromiumPdf(sourceFormat, targetFormat)
-      ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
-      : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
+    const converted = shouldUseDocxPdf(sourceFormat, targetFormat)
+      ? await convertDocxToPdfConversion(conversionPayload, signal, onProgress)
+      : shouldUseChromiumPdf(sourceFormat, targetFormat)
+        ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
+        : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
     throwIfConversionAborted(signal);
 
     const outputHash = converted.fileHash;

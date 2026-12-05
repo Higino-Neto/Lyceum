@@ -96,6 +96,7 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
     extractBookMetadata,
     generateThumbnail,
     getCbzPageCount,
+    getDocxPageCount,
     getEpubChapterCount,
     getPdfPageCount,
     validateCbzFile,
@@ -111,7 +112,9 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
       ? getEpubChapterCount(payload.filePath, "[Worker]")
       : payload.fileType === "cbz"
         ? getCbzPageCount(payload.filePath, "[Worker]")
-        : Promise.resolve(undefined);
+        : payload.fileType === "docx"
+          ? getDocxPageCount(payload.filePath)
+          : Promise.resolve(undefined);
   const thumbnailPromise = payload.includeThumbnail && payload.thumbnailsDir
     ? generateThumbnail(payload.filePath, base.fileHash, {
         thumbnailsDir: payload.thumbnailsDir,
@@ -413,6 +416,11 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
       const input = payload as WorkerTaskPayloads["prepare-learning-document"];
       const { prepareLearningDocument } = await import("../../src/lib/lyceum/linguistic/prepare");
       return await prepareLearningDocument({ ...input, onProgress }) as WorkerTaskResults[K];
+    }
+    case "prepare-docx-print": {
+      const input = payload as WorkerTaskPayloads["prepare-docx-print"];
+      const { prepareDocxPrintFile } = await import("../../src/lib/lyceum/importers/docxImporter");
+      return await prepareDocxPrintFile(input.sourcePath, input.htmlPath, onProgress) as WorkerTaskResults[K];
     }
     case "pdf-tool": return await runPdfTool(payload as WorkerTaskPayloads["pdf-tool"], onProgress) as WorkerTaskResults[K];
     default: throw new Error(`Unknown worker task: ${String(kind)}`);

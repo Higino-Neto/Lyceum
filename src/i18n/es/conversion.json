@@ -98,7 +98,8 @@
       "marginHorizontal": "Margen horizontal (izquierda y derecha)",
       "marginVertical": "Margen vertical (arriba y abajo)",
       "marginUneven": "Los lados tienen márgenes distintos. Mover un control iguala ambos lados; ajusta cada lado en la configuración avanzada.",
-      "adjust": "Ajustar el diseño"
+      "adjust": "Ajustar el diseño",
+      "docxKeepsLayout": "El PDF conserva el diseño del propio documento de Word: tamaño de página, márgenes, columnas, encabezados y pies de página. Las opciones de página no se aplican."
     },
     "epub": {
       "layout": "Diseño",
@@ -333,7 +334,7 @@
     "addFromLibrary": "Desde la biblioteca",
     "dropHere": "Suelta PDF o imágenes para añadir sus páginas",
     "emptyTitle": "Empieza añadiendo PDF o imágenes",
-    "emptyHint": "Arrastra archivos aquí desde tu gestor de archivos. Cada PDF aporta todas sus páginas y cada imagen se convierte en una página. Luego organiza y exporta.",
+    "emptyHint": "Arrastra archivos desde tu gestor de archivos. Cada PDF o documento de Word entra con todas sus páginas y cada imagen se convierte en una página. Después solo organiza y exporta.",
     "emptyFooter": "Añade archivos para empezar.",
     "summary_one": "{{count}} página de {{files}} archivo(s)",
     "summary_other": "{{count}} páginas de {{files}} archivo(s)",
@@ -375,8 +376,8 @@
     "deleted": "Eliminada",
     "pageShort": "P. {{page}}",
     "pageLabel": "Posición {{position}}: archivo {{letter}}, página {{page}}",
-    "pickerTitle": "Añadir PDF de la biblioteca",
-    "pickerDescription": "Aquí solo aparecen los PDF de la biblioteca.",
+    "pickerTitle": "Añadir desde la biblioteca",
+    "pickerDescription": "Aquí aparecen los PDF y documentos de Word de la biblioteca.",
     "exercises": {
       "title": "Buscar ejercicios",
       "titleSuffix": "Ejercicios",
@@ -442,7 +443,10 @@
       "removedToast_one": "Se quitó {{count}} página",
       "removedToast_other": "Se quitaron {{count}} páginas",
       "onlyExercisesHint": "Se aplica a cada PDF que añadas (biblioteca, archivos o arrastrar y soltar): el libro se analiza y solo se añaden sus páginas de ejercicios."
-    }
+    },
+    "converting": "Convirtiendo {{name}} con el diseño de Word…",
+    "convertFailed": "No se pudo convertir {{name}}: {{message}}",
+    "fromWord": "Word"
   },
   "kindle": {
     "banner": "Enviar a {{device}}",

@@ -1,6 +1,7 @@
 import type { BookWithThumbnail } from "../types/LibraryTypes";
 import { DEFAULT_CUSTOM_IMAGE_SETTINGS } from "../lib/lyceum/images/imagePresets";
 import { translate } from "../i18n";
+import { CONVERTIBLE_INPUT_FORMATS } from "../lib/lyceum/conversion/inputFormats";
 import type { ConversionOptions, ConversionOutputFormat, ConversionProfile } from "./ConversionQueueContext";
 
 // Pure conversion defaults and format rules, kept apart from the provider so
@@ -46,7 +47,7 @@ export function getOptionsForProfile(profile: ConversionProfile): ConversionOpti
   return base;
 }
 
-const supportedInputs = new Set(["epub", "pdf", "txt", "html", "cbz"]);
+const supportedInputs = new Set<string>(CONVERTIBLE_INPUT_FORMATS);
 
 export function isSupportedConversionInput(format: string): boolean {
   return supportedInputs.has(format);

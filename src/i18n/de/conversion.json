@@ -98,7 +98,8 @@
       "marginHorizontal": "Horizontaler Rand (links und rechts)",
       "marginVertical": "Vertikaler Rand (oben und unten)",
       "marginUneven": "Die Seiten haben unterschiedliche Ränder. Ein Schieberegler gleicht beide Seiten an; passe jede Seite in den erweiterten Einstellungen an.",
-      "adjust": "Layout feinjustieren"
+      "adjust": "Layout feinjustieren",
+      "docxKeepsLayout": "Das PDF behält das Layout des Word-Dokuments bei: Seitenformat, Ränder, Spalten, Kopf- und Fußzeilen. Die Seitenoptionen gelten nicht."
     },
     "epub": {
       "layout": "Layout",
@@ -333,7 +334,7 @@
     "addFromLibrary": "Aus der Bibliothek",
     "dropHere": "PDFs oder Bilder hier ablegen, um ihre Seiten hinzuzufügen",
     "emptyTitle": "Füge zuerst PDFs oder Bilder hinzu",
-    "emptyHint": "Ziehe Dateien aus deinem Dateimanager hierher. Jedes PDF bringt alle seine Seiten mit, jedes Bild wird zu einer Seite. Danach anordnen und exportieren.",
+    "emptyHint": "Ziehe Dateien aus deinem Dateimanager hierher. Jedes PDF oder Word-Dokument bringt alle Seiten mit, jedes Bild wird eine Seite. Danach nur noch ordnen und exportieren.",
     "emptyFooter": "Füge Dateien hinzu, um zu beginnen.",
     "summary_one": "{{count}} Seite aus {{files}} Datei(en)",
     "summary_other": "{{count}} Seiten aus {{files}} Datei(en)",
@@ -375,8 +376,8 @@
     "deleted": "Gelöscht",
     "pageShort": "S. {{page}}",
     "pageLabel": "Position {{position}}: Datei {{letter}}, Seite {{page}}",
-    "pickerTitle": "PDF aus der Bibliothek hinzufügen",
-    "pickerDescription": "Hier werden nur PDFs aus der Bibliothek aufgeführt.",
+    "pickerTitle": "Aus der Bibliothek hinzufügen",
+    "pickerDescription": "Hier erscheinen PDFs und Word-Dokumente aus der Bibliothek.",
     "exercises": {
       "title": "Übungen finden",
       "titleSuffix": "Übungen",
@@ -442,7 +443,10 @@
       "removedToast_one": "{{count}} Seite entfernt",
       "removedToast_other": "{{count}} Seiten entfernt",
       "onlyExercisesHint": "Gilt für jedes hinzugefügte PDF (Bibliothek, Dateien oder Drag & Drop): Das Buch wird analysiert und nur seine Übungsseiten werden hinzugefügt."
-    }
+    },
+    "converting": "{{name}} wird mit seinem Word-Layout umgewandelt…",
+    "convertFailed": "{{name}} konnte nicht umgewandelt werden: {{message}}",
+    "fromWord": "Word"
   },
   "kindle": {
     "banner": "An {{device}} senden",

@@ -22,6 +22,11 @@ describe("watch ignore filter", () => {
     expect(isIgnoredWatchPath("/dl/book.pdf")).toBe(false);
   });
 
+  it("ignores the lock files Microsoft Office writes beside open documents", () => {
+    expect(isIgnoredWatchPath("/docs/~$latorio.docx", file)).toBe(true);
+    expect(isIgnoredWatchPath("/docs/Relatorio.docx", file)).toBe(false);
+  });
+
   it("never ignores a watched root, even a hidden one", () => {
     const ignored = watchIgnoreFor(["/home/u/.books"]);
     expect(ignored("/home/u/.books", dir)).toBe(false);

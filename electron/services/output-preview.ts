@@ -7,6 +7,7 @@ import type { BrowserWindow as BrowserWindowType, Session } from "electron";
 import { PDFDocument } from "pdf-lib";
 import type { BookFormat, LyceumConversionOptions } from "../../src/lib/lyceum";
 import type { OutputPreviewExportInput, OutputPreviewExportResult } from "./output-preview-export";
+import { disposeWindow } from "./offscreen-window";
 import type { OutputPreviewRequest, OutputPreviewResult } from "./output-preview-types";
 
 export type { OutputPreviewRequest, OutputPreviewResult } from "./output-preview-types";
@@ -276,7 +277,7 @@ export class OutputPreviewService {
         pageCount: fixedLayout ? 1 : pageCount,
       };
     } finally {
-      if (!window.isDestroyed()) window.destroy();
+      await disposeWindow(window);
     }
   }
 

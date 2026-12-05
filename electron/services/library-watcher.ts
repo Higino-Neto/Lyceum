@@ -34,8 +34,11 @@ async function processFile(filePath: string): Promise<void> {
     const isCbz = lowerPath.endsWith(".cbz");
     const isAzw3 = lowerPath.endsWith(".azw3");
     const isKfx = lowerPath.endsWith(".kfx");
-    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx) return;
-    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : "pdf";
+    const isDocx = lowerPath.endsWith(".docx");
+    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx && !isDocx) return;
+    // Office writes a lock file ("~$name.docx") beside every open document.
+    if (path.basename(filePath).startsWith("~$")) return;
+    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : isDocx ? "docx" : "pdf";
 
     // First check if document exists by path (handles file modifications that change hash)
     const existingByPath = getDocumentByPath(filePath);

@@ -26,7 +26,7 @@ import {
 import {
   LIBRARY_PATH,
   THUMBNAILS_DIR,
-  ALL_BOOK_EXTENSIONS,
+  isBookFileName,
   getAllBookFiles as getAllBookFilesUtil,
   inferBookFileTypeFromPath,
 } from "./file-service";
@@ -237,10 +237,6 @@ function safeReadDir(dirPath: string): fs.Dirent[] {
 
 function isVisibleDirectory(item: fs.Dirent): boolean {
   return item.isDirectory() && !item.name.startsWith(".");
-}
-
-function isBookFileName(fileName: string): boolean {
-  return ALL_BOOK_EXTENSIONS.has(path.extname(fileName).toLowerCase());
 }
 
 function getRootMtime(rootPath: string): number {
@@ -471,8 +467,9 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
     const isCbz = lowerPath.endsWith(".cbz");
     const isAzw3 = lowerPath.endsWith(".azw3");
     const isKfx = lowerPath.endsWith(".kfx");
-    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx) return undefined;
-    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : "pdf";
+    const isDocx = lowerPath.endsWith(".docx");
+    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx && !isDocx) return undefined;
+    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : isDocx ? "docx" : "pdf";
     const thumbnailsDir = THUMBNAILS_DIR();
     const shouldGenerateThumbnail = options.generateThumbnail !== false;
     const existingByPath = getDocumentByPath(filePath);
@@ -548,8 +545,7 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
       updateDocumentSyncStatus(fileHash, isSynced, category);
       emitLibraryChanged?.();
     } else {
-      const ext = isCbz ? ".cbz" : isEpub ? ".epub" : ".pdf";
-      const title = path.basename(filePath, ext);
+      const title = path.basename(filePath, path.extname(filePath));
       addDocument(title, filePath, fileHash, thumbnailPath || undefined, numPages || 1, fileType);
       const newDoc = getDocumentByHash(fileHash);
       if (newDoc) {
@@ -1007,7 +1003,7 @@ async function getAllBookFilesAsync(dir: string): Promise<string[]> {
       results.push(...await getAllBookFilesAsync(fullPath));
       return;
     }
-    if (ALL_BOOK_EXTENSIONS.has(path.extname(item.name).toLowerCase())) {
+    if (isBookFileName(item.name)) {
       results.push(fullPath);
     }
   }));

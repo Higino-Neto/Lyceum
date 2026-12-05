@@ -69,6 +69,10 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     runPdfTool: (request, onProgress) => runPdfToolInWorker(request, { onProgress }),
     sendProgress: (payload) => sendToMainWindow("tools:progress", payload),
     showInFolder: (filePath) => electron.shell.showItemInFolder(filePath),
+    prepareBuilderSource: async (filePath, onProgress) => {
+      const { prepareBuilderSource } = await import("../services/builder-sources");
+      return prepareBuilderSource(filePath, onProgress);
+    },
   });
 
   registerWindowHandlers(ipcMain, {

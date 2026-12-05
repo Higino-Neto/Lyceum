@@ -7,6 +7,7 @@ import {
   extractBookMetadata,
   generateThumbnail,
   getCbzPageCount,
+  getDocxPageCount,
   getEpubChapterCount,
   getPdfPageCount,
   type BookFileType,
@@ -395,7 +396,7 @@ export async function openAndProcess(input: OpenFileInput): Promise<InspectBookR
     const base = includeBuffer ? await readAndHash(input.filePath) : await hashFile(input.filePath);
     const [metadata, numPages, thumbnailPath] = await Promise.all([
       extractBookMetadata(input.filePath, input.fileType),
-      input.fileType === "pdf" ? getPdfPageCount(input.filePath) : input.fileType === "epub" ? getEpubChapterCount(input.filePath) : input.fileType === "cbz" ? getCbzPageCount(input.filePath) : undefined,
+      input.fileType === "pdf" ? getPdfPageCount(input.filePath) : input.fileType === "epub" ? getEpubChapterCount(input.filePath) : input.fileType === "cbz" ? getCbzPageCount(input.filePath) : input.fileType === "docx" ? getDocxPageCount(input.filePath) : undefined,
       generateThumbnail(input.filePath, base.fileHash, { thumbnailsDir: input.thumbnailsDir, force: input.force, fileType: input.fileType }),
     ]);
     return { ...base, metadata: metadata || undefined, numPages, thumbnailPath: thumbnailPath || undefined };
@@ -477,4 +478,11 @@ export async function prepareLearningDocumentInWorker(
   options?: RunOptions,
 ) {
   return runProcessingTask("prepare-learning-document", payload, { timeoutMs: 10 * 60 * 1000, ...options });
+}
+
+export async function prepareDocxPrintInWorker(
+  payload: WorkerTaskPayloads["prepare-docx-print"],
+  options?: RunOptions,
+) {
+  return runProcessingTask("prepare-docx-print", payload, { timeoutMs: CONVERSION_TIMEOUT_MS, ...options });
 }

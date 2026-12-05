@@ -513,7 +513,42 @@ export async function writeBookMetadataToFile(
   if (type === "azw3") return updateAzw3Metadata(filePath, metadata);
   if (type === "cbz") return updateCbzMetadata(filePath, metadata);
   if (type === "kfx") return runKfxBridge(filePath, metadata);
+  if (type === "docx") return updateDocxMetadata(filePath, metadata);
   return { success: false, warnings: [], error: `Edicao de metadados nao suportada para ${type.toUpperCase()}.` };
+}
+
+/** Word keeps title, author, etc. in docProps/core.xml inside the zip. */
+async function updateDocxMetadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
+  const [{ writeDocxCoreMetadata }, { nodeXmlParser, nodeXmlSerializer }] = await Promise.all([
+    import("../../src/lib/lyceum/docx"),
+    import("../../src/lib/lyceum/importers/docxImporter"),
+  ]);
+  const updated = await writeDocxCoreMetadata(await fs.promises.readFile(filePath), nodeXmlParser(), nodeXmlSerializer(), {
+    title: metadataValue(metadata, "title"),
+    author: metadataValue(metadata, "author"),
+    description: metadataValue(metadata, "description"),
+    subject: metadataValue(metadata, "subject"),
+    language: metadataValue(metadata, "language"),
+  });
+  await atomicWrite(filePath, updated);
+  return { success: true, warnings: [] };
+}
+
+async function docxFieldsFromFile(filePath: string): Promise<EditableBookMetadata> {
+  const [{ readDocxMetadata }, { nodeXmlParser }] = await Promise.all([
+    import("../../src/lib/lyceum/docx"),
+    import("../../src/lib/lyceum/importers/docxImporter"),
+  ]);
+  const metadata = await readDocxMetadata(await fs.promises.readFile(filePath), nodeXmlParser());
+  return {
+    title: metadata.title,
+    author: metadata.author,
+    description: metadata.description,
+    subject: metadata.keywords?.length ? metadata.keywords.join(", ") : metadata.subject,
+    language: metadata.language,
+    publishDate: metadata.created?.slice(0, 10),
+    publisher: metadata.company,
+  };
 }
 
 function epubFieldsFromFile(filePath: string): EditableBookMetadata {
@@ -559,6 +594,7 @@ export async function readBookMetadataFromFile(
     if (type === "epub") return compactMetadata(epubFieldsFromFile(filePath));
     if (type === "cbz") return compactMetadata(cbzFieldsFromFile(filePath));
     if (type === "azw3") return compactMetadata(readAzw3Metadata(filePath));
+    if (type === "docx") return compactMetadata(await docxFieldsFromFile(filePath));
   } catch (error) {
     console.warn(`[BookFileMetadata] Could not read embedded metadata from ${path.basename(filePath)}:`, error);
   }
