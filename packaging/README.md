@@ -6,7 +6,7 @@ free stores. Store builds turn the built-in updater off
 
 | Store | Files | Build | Status |
 |---|---|---|---|
-| Flathub | `flatpak/`, `linux/` | Flathub's own builders | Local test manifest works; Flathub needs a source build |
+| Flathub | `flatpak/`, `linux/` | Flathub's own builders (from source) | Source-build manifest ready; user opens the submission PR |
 | Snap Store | `snap/` | `.github/workflows/stores.yml` | Ready, needs the `lyceum` name and credentials |
 | Microsoft Store | `electron-builder.json5` (`appx`), `build/appx/` | `.github/workflows/stores.yml` | Ready, needs the Partner Center identity |
 
@@ -59,26 +59,42 @@ USB mass-storage Kindles and Send to Kindle by e-mail work.
 App ID: `io.github.Higino_Neto.Lyceum` (Flathub maps the GitHub user
 `Higino-Neto` to `Higino_Neto`; ownership is verified through GitHub).
 
-Local test (repackaged .deb):
+Files:
+
+- `flatpak/io.github.Higino_Neto.Lyceum.yml` — the Flathub manifest. Builds
+  from the git tag, offline: `npm ci`, `npm run build`, `electron-builder --linux dir`.
+- `flatpak/generated-sources.json` — every npm package (the root and `vendor/pdfjs-*` lockfiles) plus the Electron zip and
+  headers. Regenerate it whenever `package-lock.json` changes (every
+  lockfile entry needs `resolved` + `integrity`, or the package is skipped):
+
+  ```sh
+  pip install "git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node"
+  flatpak-node-generator npm package-lock.json -r --electron-node-headers \
+    --node-sdk-extension node22 -o packaging/flatpak/generated-sources.json
+  ```
+- `flatpak/io.github.Higino_Neto.Lyceum.deb.yml` — quick local test that
+  repackages the release .deb (not for Flathub).
+
+Local test of the Flathub manifest (builds the current commit):
 
 ```sh
 flatpak install --user flathub org.flatpak.Builder
-cd packaging/flatpak
-flatpak run org.flatpak.Builder --user --install --install-deps-from=flathub --force-clean ~/.cache/lyceum-flatpak/build io.github.Higino_Neto.Lyceum.yml
-flatpak run io.github.Higino_Neto.Lyceum
-flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest io.github.Higino_Neto.Lyceum.yml
+packaging/flatpak/test-local.sh --run
 ```
 
 Before submitting:
 
-- Flathub requires open-source apps to be built entirely from source, with every
-  npm dependency listed as an offline source (flatpak-node-generator). The
-  repackaged-.deb manifest here is for local testing only.
+- Replace `@SUPABASE_URL@` and `@SUPABASE_ANON_KEY@` in the manifest copy you
+  submit (they are public values that ship in every build), and set `tag:` to
+  the release plus `commit:` to its hash.
 - Flathub's generative-AI policy: AI-assisted packaging must be disclosed in the
   submission, and the submission PR must be opened by a person, not an AI tool.
 - Submission: fork https://github.com/flathub/flathub (uncheck "copy the master
-  branch only"), branch from `new-pr`, add the manifest, `flathub.json`, the
-  .desktop, metainfo and `lyceum.sh` at the top level (real files, not symlinks),
-  and open the PR against `new-pr` titled "Add io.github.Higino_Neto.Lyceum".
-  Explain each permission in the PR (`home` and `/run/media` for ebook folders and
-  Kindles, gvfs for MTP Kindles, `org.freedesktop.secrets` for safeStorage).
+  branch only"), branch from `new-pr`, add the manifest, `generated-sources.json`
+  and `flathub.json` at the top level, and open the PR against `new-pr` titled
+  "Add io.github.Higino_Neto.Lyceum". Explain each permission in the PR (`home`
+  and `/run/media` for ebook folders and Kindles, gvfs for MTP Kindles,
+  `org.freedesktop.secrets` for safeStorage).
+- After acceptance, Flathub creates `flathub/io.github.Higino_Neto.Lyceum`; each
+  release then needs a PR there bumping `tag`/`commit` (and
+  `generated-sources.json` when the lockfile changed).

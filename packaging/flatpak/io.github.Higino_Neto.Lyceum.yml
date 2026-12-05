@@ -1,7 +1,7 @@
 # Flathub manifest: builds Lyceum from source, offline.
-#  - generated-sources.json lists every npm package, the Electron zip and the
+#  - generated-sources.json lists every npm package (root and vendor/pdfjs-*), the Electron zip and the
 #    Electron headers; regenerate it whenever package-lock.json changes:
-#      flatpak-node-generator npm package-lock.json --electron-node-headers \
+#      flatpak-node-generator npm package-lock.json -r --electron-node-headers \
 #        --node-sdk-extension node22 -o packaging/flatpak/generated-sources.json
 #  - The lyceum source (tag + commit) is bumped on every release.
 id: io.github.Higino_Neto.Lyceum
