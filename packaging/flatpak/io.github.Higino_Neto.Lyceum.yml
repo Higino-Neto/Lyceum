@@ -58,14 +58,17 @@ modules:
           tag-pattern: ^v([\d.]+)$
       - generated-sources.json
     build-commands:
-      # @electron/rebuild looks for the Electron headers in ~/.electron-gyp
-      - ln -s "$XDG_CACHE_HOME/node-gyp" "$HOME/.electron-gyp"
       - npm ci --offline
       - npm run build
+      # better-sqlite3 is the only module compiled against Electron (sharp and
+      # @napi-rs/canvas use N-API builds from npm). Build it here with the
+      # offline Electron headers; electron-builder's own rebuild would fetch them.
       - |
-        npx electron-builder --linux dir --publish never \
-          -c.electronDist=node_modules/electron/dist \
-          -c.electronVersion="$(node -p 'require("electron/package.json").version')"
+        electron_version=$(node -p 'require("electron/package.json").version')
+        npm rebuild better-sqlite3 --build-from-source --runtime=electron \
+          --target="$electron_version" --nodedir="$XDG_CACHE_HOME/node-gyp/$electron_version"
+        npx electron-builder --linux dir --publish never -c.npmRebuild=false \
+          -c.electronDist=node_modules/electron/dist -c.electronVersion="$electron_version"
       - cp -a release/*/linux-unpacked /app/lyceum
       # zypak provides the sandbox inside Flatpak; the SUID helper is unused.
       - rm -f /app/lyceum/chrome-sandbox
