@@ -91,7 +91,7 @@
     "react-i18next": "^17.0.15",
     "sharp": "^0.35.6",
     "sigma": "^3.0.3",
-    "tar": "^7.5.22",
+    "tar": "^8.1.2",
     "wink-lemmatizer": "^3.0.4",
     "xz-decompress": "^0.2.3"
   },
