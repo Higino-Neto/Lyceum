@@ -28,6 +28,8 @@ body {
   --lyceum-primary-muted: rgb(74 222 128 / 0.18);
   --lyceum-primary-border: rgb(74 222 128 / 0.42);
   --lyceum-selection: rgb(74 222 128 / 0.3);
+  --lyceum-selection-radius: 3px;
+  --lyceum-selection-fade: 120ms;
   --lyceum-focus-ring: #4ade80;
   --lyceum-overlay: rgb(24 24 27 / 0.95);
   --lyceum-shadow: rgb(0 0 0 / 0.4);
@@ -157,12 +159,39 @@ body {
   forced-color-adjust: none;
 }
 
+/* Selection boxes: positioned in % of the text layer by
+   features/selection/index.mjs, so zoom (CSS --scale-factor) moves them with
+   the glyphs. Only outer corners are rounded (inline border-radius); adjacent
+   lines meet without overlap, so the translucent fill never doubles up.
+   Visual tokens mirror src/features/selection/tokens.ts. */
+.textLayer .lyceumSelectionLayer {
+  contain: strict;
+}
+
 .textLayer .lyceumSelectionRect {
   position: absolute;
   min-width: 1px;
   background: var(--lyceum-selection-color);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--lyceum-primary-border);
+  border-radius: var(--lyceum-selection-radius, 3px);
+  pointer-events: none;
+}
+
+/* Soft, compositor-only fade for newly appearing line boxes (a box that only
+   grows is updated in place and does not re-animate). Off with the reader
+   setting, reduced effects, or the OS reduced-motion preference. */
+:root:not([data-lyceum-selection-motion="off"]) .textLayer .lyceumSelectionRect {
+  animation: lyceumSelectionIn var(--lyceum-selection-fade, 120ms) ease-out;
+}
+
+@keyframes lyceumSelectionIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textLayer .lyceumSelectionRect {
+    animation: none !important;
+  }
 }
 
 .lyceumSelectionToolbar {

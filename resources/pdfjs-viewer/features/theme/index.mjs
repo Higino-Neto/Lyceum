@@ -16,6 +16,9 @@ export function installThemeFeature({ bus }) {
     }
     root.dataset.lyceumTheme = data.theme;
     root.style.colorScheme = data.theme;
+    if (typeof data.selectionMotion === "boolean") {
+      root.dataset.lyceumSelectionMotion = data.selectionMotion ? "on" : "off";
+    }
   });
 
   // Reader focus mode: hide the toolbar (see lyceum-pdfjs.css).
