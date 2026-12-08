@@ -6,6 +6,7 @@ import { setMainWindow } from "./main-window";
 import { DARK_TOKENS, LIGHT_TOKENS } from "../../src/theme/tokens";
 import { devServerUrl, preloadEntry, rendererDist } from "./runtime-paths";
 import { logPerf } from "./startup";
+import { readingShortcutFor, zoomActionFor } from "./reader-input";
 
 const { BrowserWindow, nativeTheme } = electron;
 
@@ -39,6 +40,9 @@ export function createAppWindow(
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      // Live web pages in reader tabs. Every <webview> is hardened in
+      // web-live-host.ts (will-attach-webview) before it can load anything.
+      webviewTag: true,
     },
     autoHideMenuBar: true,
     ...options,
@@ -56,83 +60,27 @@ export function createAppWindow(
     appWindow.webContents.setZoomFactor(1.0);
   });
   appWindow.webContents.on("before-input-event", (event, input) => {
-    if (input.type === "keyDown" && (input.control || input.meta) && !input.alt) {
-      const key = input.key.toLowerCase();
-
-      if (key === "=" || key === "+") {
-        event.preventDefault();
-        const current = appWindow.webContents.getZoomFactor();
-        appWindow.webContents.setZoomFactor(Math.min(3.0, current + 0.1));
-        appWindow.webContents.send("zoom-factor-changed", appWindow.webContents.getZoomFactor());
-        return;
-      }
-
-      if (key === "-") {
-        event.preventDefault();
-        const current = appWindow.webContents.getZoomFactor();
-        appWindow.webContents.setZoomFactor(Math.max(0.3, current - 0.1));
-        appWindow.webContents.send("zoom-factor-changed", appWindow.webContents.getZoomFactor());
-        return;
-      }
-
-      if (key === "0" && !input.shift) {
-        event.preventDefault();
-        appWindow.webContents.setZoomFactor(1.0);
-        appWindow.webContents.send("zoom-factor-changed", 1.0);
-        return;
-      }
+    const zoom = zoomActionFor(input);
+    if (zoom?.kind === "zoom") {
+      event.preventDefault();
+      const contents = appWindow.webContents;
+      const current = contents.getZoomFactor();
+      const next = zoom.action === "in" ? Math.min(3.0, current + 0.1) : zoom.action === "out" ? Math.max(0.3, current - 0.1) : 1.0;
+      contents.setZoomFactor(next);
+      contents.send("zoom-factor-changed", contents.getZoomFactor());
+      return;
     }
 
     if (!isReadingRouteUrl(appWindow.webContents.getURL())) {
       return;
     }
 
-    if (input.type !== "keyDown") {
+    const shortcut = readingShortcutFor(input, appWindow.isFullScreen());
+    if (shortcut?.kind !== "shortcut") {
       return;
     }
-
-    const key = input.key.toLowerCase();
-    const plain = !input.control && !input.meta && !input.alt;
-
-    // Focus mode keys must work even while a reader iframe has focus.
-    if (plain && (key === "f11" || (key === "escape" && appWindow.isFullScreen()))) {
-      event.preventDefault();
-      appWindow.webContents.send("reading-shortcut", { key, shift: input.shift });
-      return;
-    }
-
-    // Browser-style tab history: Alt+Left / Alt+Right.
-    if (input.alt && !input.control && !input.meta && (key === "arrowleft" || key === "arrowright")) {
-      event.preventDefault();
-      appWindow.webContents.send("reading-shortcut", { key, alt: true });
-      return;
-    }
-
-    if ((!input.control && !input.meta) || input.alt) {
-      return;
-    }
-
-    const isTabShortcut =
-      key === "w" ||
-      key === "t" ||
-      key === "l" ||
-      key === "o" ||
-      key === "\\" ||
-      key === "tab" ||
-      key === "pageup" ||
-      key === "pagedown" ||
-      (key === "n" && input.shift) ||
-      /^[1-9]$/.test(key);
-
-    if (!isTabShortcut) {
-      return;
-    }
-
     event.preventDefault();
-    appWindow.webContents.send("reading-shortcut", {
-      key,
-      shift: input.shift,
-    });
+    appWindow.webContents.send("reading-shortcut", shortcut.payload);
   });
   appWindow.on("enter-full-screen", () => appWindow.webContents.send("window:fullscreen-changed", true));
   appWindow.on("leave-full-screen", () => appWindow.webContents.send("window:fullscreen-changed", false));

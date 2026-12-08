@@ -14,6 +14,7 @@ import { setFileWatcherRefresh, setWindow as setLibraryWindow } from "./handlers
 import { scanLibrary as queueLibraryScan } from "./services/library-service";
 import { checkForAppUpdates, initializeUpdateService, setUpdateWindow } from "./services/update-service";
 import { installContentSecurityPolicy } from "./app/security-policy";
+import { installWebLiveHost } from "./services/web-live-host";
 import { installProcessErrorLogging } from "./handlers/diagnostics.handler";
 import { createAppLogger } from "./services/app-logger";
 import type { LearningBackupService } from "./services/language-learning-backup";
@@ -85,6 +86,10 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
   : rendererDist();
 
 if (VITE_DEV_SERVER_URL) {
+  // Dev-only: a throwaway profile for manual tests, so they never touch the
+  // real library, vocabulary or tabs. Usage: LYCEUM_DEV_USER_DATA=/tmp/x npm run dev
+  const devUserData = process.env.LYCEUM_DEV_USER_DATA;
+  if (devUserData && path.isAbsolute(devUserData)) app.setPath("userData", devUserData);
   app.commandLine.appendSwitch(
     "disk-cache-dir",
     path.join(os.tmpdir(), `lyceum-electron-dev-cache-${process.pid}`),
@@ -208,6 +213,8 @@ app.whenReady().then(async () => {
     electron.session.defaultSession,
     Boolean(process.env.VITE_DEV_SERVER_URL),
   );
+
+  installWebLiveHost({ devServerUrl: process.env.VITE_DEV_SERVER_URL ?? null });
 
   const database = runStartupStage("SQLite initialization", () => initDatabase());
   logPerf("db-ready");

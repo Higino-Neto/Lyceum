@@ -5,6 +5,8 @@ import { scanLibrary as queueLibraryScan } from "../services/library-service";
 import { registerUpdateHandlers } from "../services/update-service";
 import { registerWindowHandlers } from "../handlers/windows.handler";
 import { registerWebHandlers } from "../handlers/web.handler";
+import { registerWebLiveHandlers } from "../handlers/web-live.handler";
+import { runWebLiveCommand } from "../services/web-live-host";
 import { registerFileDialogHandlers } from "../handlers/file-dialogs.handler";
 import { registerGoogleDriveHandlers } from "../handlers/google-drive.handler";
 import {
@@ -42,12 +44,15 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
   registerDeepLinkHandlers(ipcMain);
 
   registerWebHandlers(ipcMain, {
-    fetch: (url, init) => webReaderSession().fetch(url, init),
+    // Session cookies included: a sign-in done in a live page unlocks paywalled PDFs.
+    fetch: (url, init) => webReaderSession().fetch(url, { ...init, credentials: "include" }),
     openPdf: storeWebPaper,
     renderPage: renderWebPage,
     saveToLibrary: (fileName, bytes) => saveBytesToLibrary(fileName, bytes, WEB_ARTICLE_EXTENSIONS),
     openExternal: (url) => electron.shell.openExternal(url),
   });
+
+  registerWebLiveHandlers(ipcMain, { runCommand: runWebLiveCommand });
 
   registerGoogleDriveHandlers(ipcMain, {
     service: getGoogleDriveService,

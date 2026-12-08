@@ -38,6 +38,7 @@ type KindleSendProgressPayload = { fileHash: string; progress: number; stage: Ki
 import type { BookCategory } from "../src/core/library/category";
 import type { LanguageSummary, LibrarySummary } from "../src/types/StatsTypes";
 import type { WebResolveResult, WebSaveResult } from "./handlers/web.handler";
+import type { WebLiveCommand, WebLiveHostEvent } from "../src/features/reader-tabs/web/liveHostEvents";
 import type {
   FormKnowledgeRecord,
   KnowledgeRecord,
@@ -475,6 +476,15 @@ const api = {
   webFetchImage: (url: string) => invoke<string | null>("web:fetch-image", url),
 
   webOpenExternal: (url: string) => invoke<boolean>("web:open-external", url),
+
+  /** Live web pages (<webview>): commands to the page this window embeds. */
+  webLiveCommand: (guestId: number, command: WebLiveCommand) => invoke<boolean>("web-live:command", guestId, command),
+
+  onWebLiveEvent: (callback: (guestId: number, event: WebLiveHostEvent) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, guestId: number, event: WebLiveHostEvent) => callback(guestId, event);
+    ipcRenderer.on("web-live:event", listener);
+    return () => { ipcRenderer.removeListener("web-live:event", listener); };
+  },
 
   toggleFavorite: (fileHash: string) =>
     ipcRenderer.invoke("book:toggle-favorite", fileHash),
