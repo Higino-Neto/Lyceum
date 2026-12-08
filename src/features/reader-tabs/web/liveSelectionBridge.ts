@@ -11,9 +11,8 @@
  * the page cannot read (it lives in the isolated world), so the page cannot
  * forge messages. Nothing here gives the page access to `window.api` or IPC.
  *
- * Self-contained on purpose: selection visuals are being unified across
- * readers elsewhere, so the only selection styling for live pages is
- * `LIVE_SELECTION_CSS` below.
+ * Selection colours for live pages come from features/selection (injected
+ * by useLivePage), like every other reader.
  */
 
 /** Isolated world used for the bridge (0 is the page, 999 Electron's preload world). */
@@ -34,7 +33,6 @@ export const LIVE_LIMITS = {
  * Lyceum page theme (never on untouched pages). Kept in one constant so it
  * can follow the shared selection style once that lands.
  */
-export const LIVE_SELECTION_CSS = `::selection { background: rgba(217, 164, 65, 0.35) !important; color: inherit !important; }`;
 
 export interface LiveRect {
   x: number;

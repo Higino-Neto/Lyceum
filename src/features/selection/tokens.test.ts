@@ -41,3 +41,11 @@ describe("selection tokens", () => {
     expect(root.getAttribute(SELECTION_MOTION_ATTRIBUTE)).toBe("on");
   });
 });
+
+describe("buildSelectionCss important", () => {
+  it("overrides the document's own selection rules when asked", () => {
+    const css = buildSelectionCss({ surface: "light", important: true });
+    expect(css).toMatch(/::selection \{ background-color: [^;]+ !important; color: inherit !important; \}/);
+    expect(buildSelectionCss({ surface: "light" })).not.toContain("!important");
+  });
+});

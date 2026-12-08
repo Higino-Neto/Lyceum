@@ -676,7 +676,7 @@ function measure(text: string, run: TextRun): number {
     else if (/[mwMW@]/.test(character)) units += 0.85;
     else if (/[A-Z0-9]/.test(character)) units += 0.64;
     else if (/\s/.test(character)) units += 0.28;
-    else if (/[　-鿿＀-￯]/.test(character)) units += 1;
+    else if (/[\u3000-\u9FFF\uFF00-\uFFEF]/.test(character)) units += 1;
     else units += 0.5;
   }
   return units * run.sizePt * (run.bold ? 1.06 : 1);

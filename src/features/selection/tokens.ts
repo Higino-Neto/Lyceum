@@ -41,6 +41,8 @@ export interface SelectionCssOptions {
   scope?: string;
   /** False when the user turned the selection animation off. */
   motion?: boolean;
+  /** Override the document's own ::selection rules (live web pages). */
+  important?: boolean;
 }
 
 /**
@@ -48,13 +50,15 @@ export interface SelectionCssOptions {
  * `::selection` colours plus the shared tokens as custom properties (for any
  * overlay drawn inside that document). Safe to inject repeatedly.
  */
-export function buildSelectionCss({ surface, accentColor, scope = "", motion = true }: SelectionCssOptions): string {
+export function buildSelectionCss({ surface, accentColor, scope = "", motion = true, important = false }: SelectionCssOptions): string {
   const color = resolveSelectionColor(surface, accentColor);
   const root = scope || ":root";
   const prefix = scope ? `${scope} ` : "";
   return [
     `${root} { --lyceum-selection-bg: ${color}; --lyceum-selection-radius: ${SELECTION_RADIUS_PX}px; --lyceum-selection-fade: ${motion ? SELECTION_FADE_MS : 0}ms; }`,
-    `${prefix}::selection { background-color: ${color}; }`,
+    important
+      ? `${prefix}::selection { background-color: ${color} !important; color: inherit !important; }`
+      : `${prefix}::selection { background-color: ${color}; }`,
   ].join("\n");
 }
 

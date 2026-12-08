@@ -1,5 +1,3 @@
-import { LIVE_SELECTION_CSS } from "./liveSelectionBridge";
-
 /**
  * Optional tint for live pages. Off by default: injected CSS can break sites,
  * so the choice is remembered per site (origin) and only when the reader
@@ -13,21 +11,26 @@ const MAX_SITES = 200;
 
 const MEDIA = "img, video, picture, canvas, iframe, embed, object, svg image, [style*='background-image']";
 
-export function liveThemeCss(theme: LiveTheme): string | null {
+/**
+ * CSS injected into a live page. `selectionCss` (the app's shared selection
+ * look, see features/selection) is always applied so selection matches the
+ * other readers; the tint only when the reader chose one.
+ */
+export function liveThemeCss(theme: LiveTheme, selectionCss: string): string {
   if (theme === "dark") {
     return [
       "html { filter: invert(0.92) hue-rotate(180deg) !important; background: #fff !important; }",
       `${MEDIA} { filter: invert(1) hue-rotate(180deg) !important; }`,
-      LIVE_SELECTION_CSS,
+      selectionCss,
     ].join("\n");
   }
   if (theme === "sepia") {
     return [
       "html { filter: sepia(0.45) brightness(0.97) contrast(0.95) !important; background: #fff !important; }",
-      LIVE_SELECTION_CSS,
+      selectionCss,
     ].join("\n");
   }
-  return null;
+  return selectionCss;
 }
 
 function originOf(url: string): string | null {

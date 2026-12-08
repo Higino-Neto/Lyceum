@@ -9,6 +9,7 @@ import {
   saveLiveProgress,
   saveLiveZoom,
 } from "../../../../../features/reader-tabs/web/liveProgress";
+import { buildSelectionCss, currentAccentColor } from "../../../../../features/selection";
 import { liveThemeCss, loadLiveTheme, saveLiveTheme, type LiveTheme } from "../../../../../features/reader-tabs/web/liveTheme";
 import { updateLivePage } from "../../../../../features/reader-tabs/web/webTabStore";
 import type { LiveWebviewElement } from "./liveSupport";
@@ -80,8 +81,10 @@ export function useLivePage(options: UseLivePageOptions) {
       cssKeyRef.current = null;
       await view.removeInsertedCSS(key).catch(() => undefined);
     }
-    const css = liveThemeCss(themeRef.current);
-    if (css) cssKeyRef.current = await view.insertCSS(css).catch(() => null);
+    const theme = themeRef.current;
+    const selectionCss = buildSelectionCss({ surface: theme === "sepia" ? "sepia" : "light", accentColor: currentAccentColor(), important: true });
+    const css = liveThemeCss(theme, selectionCss);
+    cssKeyRef.current = await view.insertCSS(css).catch(() => null);
   }, [webviewRef]);
 
   const syncHistory = useCallback(() => {

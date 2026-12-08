@@ -139,7 +139,7 @@ export class OpcPackage {
     let document: Document | null = null;
     if (source !== null) {
       // A BOM or leading whitespace before the XML declaration breaks strict parsers.
-      document = this.parseXml(source.replace(/^﻿/, "").trimStart());
+      document = this.parseXml(source.replace(/^\uFEFF/, "").trimStart());
     }
     this.xmlCache.set(key, document);
     return document;
