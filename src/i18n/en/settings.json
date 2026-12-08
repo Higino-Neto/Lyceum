@@ -272,6 +272,12 @@
       "description": "Removes background blur (backdrop-blur), large shadows and transition animations. Screens keep working normally.",
       "toggleLabel": "Toggle reduced effects"
     },
+    "selectionAnimation": {
+      "title": "Selection animation",
+      "description": "A soft fade-in when you select text in PDFs. The highlight itself always follows the text exactly.",
+      "toggleLabel": "Toggle selection animation",
+      "reducedHint": "Paused while reduced effects or economy mode is on."
+    },
     "mode": {
       "title": "Performance mode",
       "options": {

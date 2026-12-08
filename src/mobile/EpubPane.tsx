@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "r
 import MobileSheet from "./MobileSheet";
 import { ReadingModeSwitch } from "./ReadingModeSwitch";
 import { BACK_EVENT } from "./useBackNavigation";
+import { buildSelectionCss, currentAccentColor } from "../features/selection/tokens";
 
 interface EpubPaneProps {
   bookId?: string;
@@ -126,9 +127,7 @@ function buildOverrideCss(settings: ReaderSettings) {
       color: ${colors.accent} !important;
     }
 
-    ::selection {
-      background: ${settings.theme === "dark" ? "rgba(74, 222, 128, 0.35)" : settings.theme === "sepia" ? "rgba(217, 119, 6, 0.25)" : "rgba(4, 120, 87, 0.28)"};
-    }
+    ${buildSelectionCss({ surface: settings.theme === "paper" ? "light" : settings.theme, accentColor: currentAccentColor() })}
   `;
 }
 

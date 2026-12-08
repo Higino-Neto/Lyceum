@@ -63,6 +63,9 @@ function isPdfViewerTheme(value) {
   if (!isRecord(value.colors)) {
     return false;
   }
+  if (value.selectionMotion !== void 0 && typeof value.selectionMotion !== "boolean") {
+    return false;
+  }
   return Object.entries(value.colors).every(
     ([name, color]) => THEME_COLOR_NAME.test(name) && typeof color === "string"
   );
@@ -365,6 +368,236 @@ function bookSections(outline, total) {
   if (!starts.length || starts[0]?.page !== 1) starts.unshift({ page: 1, title: starts.length ? "In\xEDcio" : "Livro" });
   return starts.map((item, index) => ({ title: item.title, page: item.page, end: (starts[index + 1]?.page ?? total + 1) - 1 }));
 }
+
+// src/core/selection/geometry.ts
+var DEFAULTS = {
+  gapFactor: 0.9,
+  seamFactor: 0.6,
+  lineOverlap: 0.5,
+  coreHeightRatio: 0.75,
+  radius: 3
+};
+var MIN_SIZE = 0.5;
+function verticalOverlap(a, b) {
+  return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+}
+function horizontalOverlap(a, b) {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left);
+}
+function isUsable(rect) {
+  return Number.isFinite(rect.left) && Number.isFinite(rect.top) && Number.isFinite(rect.right) && Number.isFinite(rect.bottom) && rect.right - rect.left >= MIN_SIZE && rect.bottom - rect.top >= MIN_SIZE;
+}
+function clipRect(rect, clip) {
+  if (!clip) return rect;
+  return {
+    left: Math.max(clip.left, rect.left),
+    top: Math.max(clip.top, rect.top),
+    right: Math.min(clip.right, rect.right),
+    bottom: Math.min(clip.bottom, rect.bottom),
+    whitespace: rect.whitespace
+  };
+}
+function groupSelectionLines(rects, lineOverlap = DEFAULTS.lineOverlap) {
+  const sorted = [...rects].sort((a, b) => a.top - b.top || a.left - b.left);
+  const lines = [];
+  for (const rect of sorted) {
+    const height = rect.bottom - rect.top;
+    let best = null;
+    let bestShare = 0;
+    for (let index = lines.length - 1; index >= 0 && index >= lines.length - 4; index -= 1) {
+      const line = lines[index];
+      const share = verticalOverlap(line, rect) / Math.max(MIN_SIZE, Math.min(height, line.bottom - line.top));
+      if (share > bestShare) {
+        bestShare = share;
+        best = line;
+      }
+    }
+    if (best && bestShare >= lineOverlap) {
+      best.rects.push(rect);
+      best.top = Math.min(best.top, rect.top);
+      best.bottom = Math.max(best.bottom, rect.bottom);
+    } else {
+      lines.push({ top: rect.top, bottom: rect.bottom, rects: [rect] });
+    }
+  }
+  return lines;
+}
+function boxesForLine(line, gapFactor, coreHeightRatio) {
+  const tallest = Math.max(...line.rects.map((rect) => rect.bottom - rect.top));
+  const core = line.rects.filter((rect) => rect.bottom - rect.top >= tallest * coreHeightRatio);
+  const top = Math.min(...core.map((rect) => rect.top));
+  const bottom = Math.max(...core.map((rect) => rect.bottom));
+  const lineHeight = bottom - top;
+  const maxGap = Math.max(2, lineHeight * gapFactor);
+  const intervals = [...line.rects].sort((a, b) => a.left - b.left);
+  const boxes = [];
+  let current = null;
+  const flush = () => {
+    if (current && current.inkRight - current.inkLeft >= MIN_SIZE) {
+      boxes.push({
+        left: current.inkLeft,
+        right: current.inkRight,
+        top,
+        bottom,
+        lineHeight,
+        snappedTop: false,
+        snappedBottom: false
+      });
+    }
+    current = null;
+  };
+  for (const rect of intervals) {
+    if (current && rect.left > current.reach + maxGap) flush();
+    if (!current) {
+      current = { reach: rect.right, inkLeft: Infinity, inkRight: -Infinity };
+    } else {
+      current.reach = Math.max(current.reach, rect.right);
+    }
+    if (!rect.whitespace) {
+      current.inkLeft = Math.min(current.inkLeft, rect.left);
+      current.inkRight = Math.max(current.inkRight, rect.right);
+    }
+  }
+  flush();
+  return boxes;
+}
+function resolveOverlaps(boxes) {
+  for (let i = 0; i < boxes.length; i += 1) {
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      const a = boxes[i];
+      const b = boxes[j];
+      if (horizontalOverlap(a, b) <= MIN_SIZE) continue;
+      const overlap = verticalOverlap(a, b);
+      if (overlap <= 0) continue;
+      const [upper, lower] = a.top <= b.top ? [a, b] : [b, a];
+      const ratio = Math.min(upper.lineHeight, lower.lineHeight) / Math.max(upper.lineHeight, lower.lineHeight);
+      if (ratio >= 0.7 && lower.bottom > upper.bottom && lower.top > upper.top) {
+        const middle = (Math.max(upper.top, lower.top) + Math.min(upper.bottom, lower.bottom)) / 2;
+        upper.bottom = middle;
+        lower.top = middle;
+        upper.snappedBottom = true;
+        lower.snappedTop = true;
+        continue;
+      }
+      const small = upper.lineHeight < lower.lineHeight ? upper : lower;
+      const large = small === upper ? lower : upper;
+      if (small.top >= large.top && small.bottom <= large.bottom) {
+        if (small.left >= large.left && small.right <= large.right) {
+          small.bottom = small.top;
+        } else if (small.left < large.left) {
+          small.right = Math.min(small.right, large.left);
+        } else {
+          small.left = Math.max(small.left, large.right);
+        }
+      } else if (small.top < large.top) {
+        small.bottom = Math.min(small.bottom, large.top);
+      } else {
+        small.top = Math.max(small.top, large.bottom);
+      }
+    }
+  }
+}
+function closeSeams(boxes, seamFactor) {
+  const byTop = [...boxes].sort((a, b) => a.top - b.top);
+  for (let i = 0; i < byTop.length; i += 1) {
+    const upper = byTop[i];
+    let next = null;
+    let nextGap = Infinity;
+    for (let j = i + 1; j < byTop.length; j += 1) {
+      const lower = byTop[j];
+      if (horizontalOverlap(upper, lower) <= MIN_SIZE) continue;
+      const gap = lower.top - upper.bottom;
+      if (gap >= -MIN_SIZE && gap < nextGap) {
+        next = lower;
+        nextGap = gap;
+      }
+    }
+    if (!next || nextGap <= 0) continue;
+    const ratio = Math.min(upper.lineHeight, next.lineHeight) / Math.max(upper.lineHeight, next.lineHeight);
+    if (ratio < 0.7 || nextGap > seamFactor * Math.min(upper.lineHeight, next.lineHeight)) continue;
+    if (upper.snappedBottom || next.snappedTop) continue;
+    const middle = upper.bottom + nextGap / 2;
+    upper.bottom = middle;
+    next.top = middle;
+    upper.snappedBottom = true;
+    next.snappedTop = true;
+  }
+}
+function coversCorner(boxes, self, side, edge, radius) {
+  const y = edge === "top" ? self.top : self.bottom;
+  return boxes.some((other) => {
+    if (other === self) return false;
+    if (Math.abs((edge === "top" ? other.bottom : other.top) - y) > MIN_SIZE) return false;
+    return side === "left" ? other.left <= self.left + radius && other.right > self.left : other.right >= self.right - radius && other.left < self.right;
+  });
+}
+function buildSelectionBoxes(rects, options = {}) {
+  const gapFactor = options.gapFactor ?? DEFAULTS.gapFactor;
+  const seamFactor = options.seamFactor ?? DEFAULTS.seamFactor;
+  const coreHeightRatio = options.coreHeightRatio ?? DEFAULTS.coreHeightRatio;
+  const radius = options.radius ?? DEFAULTS.radius;
+  const usable = rects.map((rect) => clipRect(rect, options.clip)).filter(isUsable);
+  if (usable.length === 0) return [];
+  const lines = groupSelectionLines(usable, options.lineOverlap ?? DEFAULTS.lineOverlap);
+  const boxes = lines.flatMap((line) => boxesForLine(line, gapFactor, coreHeightRatio));
+  resolveOverlaps(boxes);
+  closeSeams(boxes, seamFactor);
+  const kept = boxes.filter((box) => box.right - box.left >= MIN_SIZE && box.bottom - box.top >= MIN_SIZE);
+  kept.sort((a, b) => a.top - b.top || a.left - b.left);
+  return kept.map((box) => ({
+    left: box.left,
+    top: box.top,
+    width: box.right - box.left,
+    height: box.bottom - box.top,
+    corners: {
+      tl: !(box.snappedTop && coversCorner(kept, box, "left", "top", radius)),
+      tr: !(box.snappedTop && coversCorner(kept, box, "right", "top", radius)),
+      br: !(box.snappedBottom && coversCorner(kept, box, "right", "bottom", radius)),
+      bl: !(box.snappedBottom && coversCorner(kept, box, "left", "bottom", radius))
+    }
+  }));
+}
+function withVerticalBand(rect, band) {
+  if (!band || band.bottom - band.top < MIN_SIZE) return rect;
+  return { ...rect, top: band.top, bottom: band.bottom };
+}
+
+// src/core/selection/text.ts
+var SENTENCE_END = /* @__PURE__ */ new Set([".", "!", "?", "\u2026", "\u3002", "\uFF01", "\uFF1F"]);
+var CLOSERS = /* @__PURE__ */ new Set(['"', "'", "\u201D", "\u2019", "\xBB", ")", "]"]);
+var SPACE = /\s/;
+function isSentenceBreak(text, index, lineStarts) {
+  let cursor = index + 1;
+  while (cursor < text.length && CLOSERS.has(text[cursor]) && !lineStarts?.has(cursor)) cursor += 1;
+  if (cursor >= text.length) return true;
+  const atLineStart = lineStarts?.has(cursor) ?? false;
+  if (!atLineStart && !SPACE.test(text[cursor])) return false;
+  const next = atLineStart ? text[cursor] : text.slice(cursor).trimStart()[0];
+  if (text[index] === "." && next && next !== next.toUpperCase()) return false;
+  return true;
+}
+function findSentenceBounds(text, index, lineStarts) {
+  if (!text.trim()) return null;
+  const at = Math.max(0, Math.min(text.length - 1, index));
+  let start = 0;
+  for (let cursor = at - 1; cursor >= 0; cursor -= 1) {
+    if (SENTENCE_END.has(text[cursor]) && isSentenceBreak(text, cursor, lineStarts)) {
+      start = cursor + 1;
+      break;
+    }
+  }
+  let end = text.length;
+  for (let cursor = at; cursor < text.length; cursor += 1) {
+    if (SENTENCE_END.has(text[cursor]) && isSentenceBreak(text, cursor, lineStarts)) {
+      end = cursor + 1;
+      while (end < text.length && CLOSERS.has(text[end])) end += 1;
+      break;
+    }
+  }
+  while (start < end && SPACE.test(text[start])) start += 1;
+  while (end > start && SPACE.test(text[end - 1])) end -= 1;
+  return end > start ? { start, end } : null;
+}
 export {
   CMD_FLASH_NOTE,
   CMD_GET_OUTLINE,
@@ -395,12 +628,15 @@ export {
   PDF_BRIDGE_VERSION,
   PDF_VIEWER_ORIGIN,
   bookSections,
+  buildSelectionBoxes,
   buildTextLayerModel,
   clusterIntoLines,
   createNavigationGuard,
   edgePage,
+  findSentenceBounds,
   findWordBounds,
   formatPageRanges,
+  groupSelectionLines,
   isBookLandmark,
   isNavigateState,
   isOutlineNode,
@@ -422,5 +658,6 @@ export {
   mergeSelectionRects,
   pageRuns,
   projectRectsToPage,
-  rifflePages
+  rifflePages,
+  withVerticalBand
 };

@@ -1573,7 +1573,7 @@ function ZoomSettingsSection() {
 }
 
 function MotionSettingsSection() {
-  const { settings, setReducedEffects, setPerformanceMode, economyMode, hardware } = useAppSettings();
+  const { settings, setReducedEffects, setSelectionAnimation, setPerformanceMode, economyMode, effectiveReducedEffects, hardware } = useAppSettings();
   const { t } = useTranslation();
 
   return (
@@ -1636,6 +1636,33 @@ function MotionSettingsSection() {
             <span
               className={`h-4 w-4 rounded-full bg-primary-foreground transition-transform ${
                 settings.reducedEffects ? "translate-x-4" : "translate-x-0"
+              }`}
+            />
+          </button>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-foreground">
+              {t("settings:performance.selectionAnimation.title")}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-foreground-subtle">
+              {effectiveReducedEffects && settings.selectionAnimation
+                ? t("settings:performance.selectionAnimation.reducedHint")
+                : t("settings:performance.selectionAnimation.description")}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label={t("settings:performance.selectionAnimation.toggleLabel")}
+            onClick={() => setSelectionAnimation(!settings.selectionAnimation)}
+            className={`flex h-5 w-9 flex-shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              settings.selectionAnimation ? "bg-primary" : "bg-border-strong"
+            }`}
+            aria-pressed={settings.selectionAnimation}
+          >
+            <span
+              className={`h-4 w-4 rounded-full bg-primary-foreground transition-transform ${
+                settings.selectionAnimation ? "translate-x-4" : "translate-x-0"
               }`}
             />
           </button>

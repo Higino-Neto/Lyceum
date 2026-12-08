@@ -9,7 +9,9 @@
   color: var(--foreground);
   font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
   font-size: 19px;
-  line-height: 1.7;
+  /* 19px x 1.7 rounded to whole pixels: native selection paints one box per
+     line, and fractional line heights leave hairline gaps between them. */
+  line-height: 32px;
   overflow-wrap: anywhere;
 }
 
@@ -76,6 +78,7 @@
   margin-top: 8px;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
+  line-height: 20px;
   color: var(--foreground-subtle);
   text-align: center;
 }
@@ -93,6 +96,7 @@
 }
 
 .lx-web-article pre {
+  line-height: 24px;
   overflow-x: auto;
   padding: 12px 14px;
   background: var(--surface-muted);
@@ -111,6 +115,7 @@
   border-collapse: collapse;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
+  line-height: 22px;
 }
 
 .lx-web-article th,

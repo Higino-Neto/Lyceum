@@ -29,7 +29,8 @@
   padding: 48px 32px 30vh;
   font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
   font-size: var(--lx-font-size);
-  line-height: var(--lx-line-height);
+  /* Rounded to whole pixels by ReadingSurface (see --lx-line-height-px). */
+  line-height: var(--lx-line-height-px, var(--lx-line-height));
   overflow-wrap: break-word;
   hyphens: auto;
 }
@@ -62,7 +63,9 @@
 
 /* Words: plain text by default; interactive in both modes. */
 .lx-w { border-radius: 2px; cursor: pointer; transition: background-color 120ms ease, box-shadow 120ms ease; }
-.lx-w:hover { box-shadow: 0 1px 0 0 color-mix(in srgb, var(--lx-fg) 45%, transparent); }
+/* No hover underline while the button is held: dragging a selection across
+   words must not flash an underline (and its transition) under each one. */
+:where(.lx-content:not(:active)) .lx-w:hover { box-shadow: 0 1px 0 0 color-mix(in srgb, var(--lx-fg) 45%, transparent); }
 
 .lx-surface[data-mode="learning"][data-highlights="on"] .lx-w.s-u {
   background: color-mix(in srgb, var(--lx-unknown) 13%, transparent);

@@ -272,6 +272,12 @@
       "description": "Quita el desenfoque de fondo (backdrop-blur), las sombras grandes y las animaciones de transición. Las pantallas siguen funcionando con normalidad.",
       "toggleLabel": "Activar o desactivar efectos reducidos"
     },
+    "selectionAnimation": {
+      "title": "Animación de la selección",
+      "description": "Un suave fundido al seleccionar texto en los PDF. El resaltado siempre sigue el texto con exactitud.",
+      "toggleLabel": "Activar o desactivar la animación de la selección",
+      "reducedHint": "En pausa mientras los efectos reducidos o el modo económico estén activos."
+    },
     "mode": {
       "title": "Modo de rendimiento",
       "options": {

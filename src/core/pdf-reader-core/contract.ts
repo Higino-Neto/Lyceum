@@ -126,6 +126,8 @@ export const CMD_SET_THEME = "lyceum-pdfjs:cmd-set-theme";
 export interface PdfViewerTheme {
   theme: "light" | "dark";
   colors: Record<string, string>;
+  /** Soft fade-in of the selection highlight (off: user setting or reduced effects). */
+  selectionMotion?: boolean;
 }
 const THEME_COLOR_NAME = /^[a-z][a-z0-9-]*$/;
 export function isPdfViewerTheme(value: unknown): value is PdfViewerTheme {
@@ -133,6 +135,9 @@ export function isPdfViewerTheme(value: unknown): value is PdfViewerTheme {
     return false;
   }
   if (!isRecord(value.colors)) {
+    return false;
+  }
+  if (value.selectionMotion !== undefined && typeof value.selectionMotion !== "boolean") {
     return false;
   }
   return Object.entries(value.colors).every(

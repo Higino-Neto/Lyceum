@@ -19,6 +19,7 @@ import { highlightFill } from "../../../../features/notes/noteColors";
 import type { RevealRequest } from "../../../../features/notes/notebookSession";
 import { sourceFromLocation } from "../../../../features/notes/sources";
 import { SelectionNoteBar } from "../../../../features/notes/ui/SelectionNoteBar";
+import { READING_SELECTION_CLASS } from "../../../../features/selection";
 import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
 import { applyNoteMarks, flashNoteMark, rangeOffsets } from "../../../../features/notes/ui/webHighlights";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
@@ -300,7 +301,7 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
 
   return (
     <div
-      className="h-full overflow-y-auto bg-surface"
+      className={`h-full overflow-y-auto bg-surface ${READING_SELECTION_CLASS}`}
       onClick={handleClick}
       onAuxClick={handleClick}
       onMouseUp={handleMouseUp}

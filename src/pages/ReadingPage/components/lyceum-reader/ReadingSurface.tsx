@@ -4,6 +4,7 @@ import type { OccurrenceIndex } from "../../../../core/language-learning";
 import type { LearningReaderSettings } from "../../../../features/language-learning/settings";
 import { applyStateClasses, buildChapterSegments, estimateSegmentHeight, renderBlocksHtml, type ChapterSegment } from "./renderChapter";
 import { markPerf } from "../../../../lib/perfMarks";
+import { READING_SELECTION_CLASS } from "../../../../features/selection";
 
 export interface ScrollTarget {
   ordinal?: number;
@@ -57,6 +58,22 @@ interface ReadingSurfaceProps {
 
 const DOUBLE_TAP_MS = 260;
 const SELECTION_SETTLE_MS = 450;
+
+/**
+ * Ordinals of the words a selection touches. Only the subtree that contains
+ * the range is scanned (not the whole mounted chapter), so a short selection
+ * in a big chapter costs a handful of nodes.
+ */
+function wordOrdinalsInRange(content: HTMLElement, range: Range): number[] {
+  const common = range.commonAncestorContainer;
+  const element = common instanceof Element ? common : common.parentElement;
+  const scope = element && content.contains(element) ? element : content;
+  const word = scope.closest<HTMLElement>(".lx-w");
+  if (word) return [Number(word.dataset.o)];
+  return Array.from(scope.querySelectorAll<HTMLElement>(".lx-w"))
+    .filter((candidate) => range.intersectsNode(candidate))
+    .map((candidate) => Number(candidate.dataset.o));
+}
 
 /** Escapes a value for use inside a double-quoted attribute selector. */
 function attr(value: string) {
@@ -360,9 +377,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
         if (!selection || selection.isCollapsed || !content || selection.rangeCount === 0) return;
         const range = selection.getRangeAt(0);
         if (!content.contains(range.commonAncestorContainer)) return;
-        const words = Array.from(content.querySelectorAll<HTMLElement>(".lx-w"))
-          .filter((element) => range.intersectsNode(element))
-          .map((element) => Number(element.dataset.o));
+        const words = wordOrdinalsInRange(content, range);
         if (words.length < 2) return;
         const rect = range.getBoundingClientRect();
         callbacks.current.onRangeSelect(Math.min(...words), Math.max(...words), rect.left + rect.width / 2, rect.bottom);
@@ -438,9 +453,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
     if (!selection || selection.isCollapsed || !contentRef.current) return;
     const range = selection.getRangeAt(0);
     if (!contentRef.current.contains(range.commonAncestorContainer)) return;
-    const words = Array.from(contentRef.current.querySelectorAll<HTMLElement>(".lx-w"))
-      .filter((element) => range.intersectsNode(element))
-      .map((element) => Number(element.dataset.o));
+    const words = wordOrdinalsInRange(contentRef.current, range);
     if (words.length < 2) return;
     props.onRangeSelect(Math.min(...words), Math.max(...words), event.clientX, event.clientY);
   };
@@ -448,7 +461,8 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
   return (
     <div
       ref={scrollRef}
-      className="lx-surface relative h-full overflow-y-auto"
+      className={`lx-surface ${READING_SELECTION_CLASS} relative h-full overflow-y-auto`}
+      data-paper={settings.theme === "sepia" ? "sepia" : undefined}
       data-mode={settings.learningMode ? "learning" : "traditional"}
       data-highlights={settings.showHighlights ? "on" : "off"}
       data-known={settings.highlightKnown ? "on" : "off"}
@@ -457,6 +471,9 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
       style={{
         ["--lx-font-size" as string]: `${settings.fontSize}px`,
         ["--lx-line-height" as string]: String(settings.lineHeight),
+        // Whole-pixel line boxes: native selection paints one box per line,
+        // and fractional line heights leave hairline gaps between them.
+        ["--lx-line-height-px" as string]: `${Math.round(settings.fontSize * settings.lineHeight)}px`,
         ["--lx-width" as string]: `${settings.contentWidth}px`,
         ...(props.touch ? { ["--lx-margin-x" as string]: `${settings.horizontalMargin}px` } : {}),
         ...(props.topInset ? { ["--lx-inset-top" as string]: props.topInset } : {}),

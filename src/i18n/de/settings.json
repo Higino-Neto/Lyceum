@@ -272,6 +272,12 @@
       "description": "Entfernt Hintergrundunschärfe (backdrop-blur), große Schatten und Übergangsanimationen. Alle Ansichten funktionieren weiterhin normal.",
       "toggleLabel": "Reduzierte Effekte ein- oder ausschalten"
     },
+    "selectionAnimation": {
+      "title": "Auswahl-Animation",
+      "description": "Ein sanftes Einblenden, wenn du in PDFs Text markierst. Die Markierung folgt dem Text immer genau.",
+      "toggleLabel": "Auswahl-Animation ein- oder ausschalten",
+      "reducedHint": "Pausiert, solange reduzierte Effekte oder der Sparmodus aktiv sind."
+    },
     "mode": {
       "title": "Leistungsmodus",
       "options": {

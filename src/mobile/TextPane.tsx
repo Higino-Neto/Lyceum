@@ -6,6 +6,7 @@ import { FONT_LABELS, FONT_MAP, THEME_COLORS, THEME_LABELS, loadSettings, persis
 import { useTranslation } from "../i18n";
 import { MobileSelect } from "./MobileControls";
 import { GraduationCap } from "lucide-react";
+import { READING_SELECTION_CLASS, currentAccentColor, resolveSelectionColor } from "../features/selection";
 
 export default function TextPane({ bookId, dataUrl, initialProgress, initialOffset, onProgress, onLearn }: {
   bookId: string; dataUrl: string; initialProgress: number; initialOffset?: number; onProgress: (percent: number, offset: number) => void;
@@ -90,7 +91,7 @@ export default function TextPane({ bookId, dataUrl, initialProgress, initialOffs
       <button className={cls} disabled={!hits.length} onClick={() => { const next = (hit + 1) % hits.length; setHit(next); history.jump({ format: "txt", offset: hits[next] }); }}>{hits.length ? t("mobile:textPane.searchProgress", { hit: hit + 1, total: hits.length }) : t("mobile:textPane.noResults")}</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    <div ref={viewport} className="h-[65dvh] overflow-auto p-5" style={{ background: THEME_COLORS[settings.theme].background, color: THEME_COLORS[settings.theme].foreground }} onMouseUp={selected} onTouchEnd={selected} onScroll={() => {
+    <div ref={viewport} className={`h-[65dvh] overflow-auto p-5 ${READING_SELECTION_CLASS}`} style={{ background: THEME_COLORS[settings.theme].background, color: THEME_COLORS[settings.theme].foreground, ["--lyceum-selection-bg" as string]: resolveSelectionColor(settings.theme === "paper" ? "light" : settings.theme, currentAccentColor()) }} onMouseUp={selected} onTouchEnd={selected} onScroll={() => {
       const view = viewport.current; if (!view) return;
       const top = view.getBoundingClientRect().top + 12;
       const visible = [...(text.current?.querySelectorAll<HTMLElement>("[data-offset]") || [])].find(el => el.getBoundingClientRect().bottom >= top);
