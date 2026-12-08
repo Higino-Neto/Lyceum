@@ -1,0 +1,115 @@
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { AppWindow, BookOpen, ExternalLink, Minus, Palette, Plus, RotateCw, Save, X } from "lucide-react";
+import { LIVE_ZOOM } from "../../../../../features/reader-tabs/web/liveProgress";
+import { LIVE_THEMES } from "../../../../../features/reader-tabs/web/liveTheme";
+import { getCachedArticle } from "../../../../../features/reader-tabs/web/webArticle";
+import type { WebViewMode } from "../../../../../features/reader-tabs/web/webMode";
+import { useTranslation } from "../../../../../i18n";
+import type { DocumentTab } from "../../../../../types/DocumentTab";
+import { ToolbarButton } from "../BrowserToolbar";
+import { useWebTabEntry } from "./liveSupport";
+
+function ModeSwitch({ mode, onChange }: { mode: WebViewMode | null; onChange: (mode: WebViewMode) => void }) {
+  const { t } = useTranslation();
+  const options: Array<{ value: WebViewMode; label: string; hint: string; icon: React.ReactNode }> = [
+    { value: "reader", label: t("tabs:web.modes.reader"), hint: t("tabs:web.modes.readerHint"), icon: <BookOpen size={14} /> },
+    { value: "live", label: t("tabs:web.modes.live"), hint: t("tabs:web.modes.liveHint"), icon: <AppWindow size={14} /> },
+  ];
+  return (
+    <div role="radiogroup" aria-label={t("tabs:web.modes.label")} className="flex h-8 flex-shrink-0 items-center rounded-md bg-surface-muted p-0.5">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={mode === option.value}
+          title={option.hint}
+          disabled={mode === null}
+          onClick={() => onChange(option.value)}
+          className={[
+            "flex h-7 items-center gap-1.5 rounded-[5px] px-2 text-xs transition-colors disabled:opacity-50",
+            mode === option.value ? "bg-surface text-foreground shadow-sm" : "text-foreground-muted hover:text-foreground",
+          ].join(" ")}
+        >
+          {option.icon}
+          <span className="hidden lg:inline">{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Actions of a web tab in the browser toolbar: mode, page controls, save, open outside. */
+export function WebTabToolbar({ tab }: { tab: DocumentTab }) {
+  const { t } = useTranslation();
+  const entry = useWebTabEntry(tab.id);
+  const [saving, setSaving] = useState(false);
+  const url = tab.url ?? "";
+  const live = entry?.mode === "live" ? entry.live : null;
+
+  const save = async () => {
+    const article = getCachedArticle(url);
+    if (!article || !window.api?.webSaveArticle) return;
+    setSaving(true);
+    try {
+      const result = await window.api.webSaveArticle({ title: article.title, byline: article.byline, url: article.url, contentHtml: article.contentHtml });
+      if (result.success) toast.success(t("tabs:web.saved"));
+      else toast.error(t("tabs:web.saveFailed"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const nextTheme = live ? LIVE_THEMES[(LIVE_THEMES.indexOf(live.theme) + 1) % LIVE_THEMES.length]! : "none";
+
+  return (
+    <>
+      {entry?.liveAvailable && <ModeSwitch mode={entry.mode} onChange={entry.setMode} />}
+
+      {live && (
+        <>
+          <ToolbarButton
+            label={live.loading ? t("tabs:web.live.stop") : t("tabs:web.live.reload")}
+            onClick={() => (live.loading ? live.controls.stop() : live.controls.reload())}
+          >
+            {live.loading ? <X size={16} /> : <RotateCw size={15} />}
+          </ToolbarButton>
+          <div className="flex flex-shrink-0 items-center">
+            <ToolbarButton label={t("tabs:web.live.zoomOut")} disabled={live.zoom <= LIVE_ZOOM.min} onClick={() => live.controls.setZoom(live.zoom - LIVE_ZOOM.step)}>
+              <Minus size={14} />
+            </ToolbarButton>
+            <button
+              type="button"
+              title={t("tabs:web.live.zoomReset")}
+              aria-label={t("tabs:web.live.zoomReset")}
+              onClick={() => live.controls.setZoom(LIVE_ZOOM.default)}
+              className="h-8 min-w-[3rem] rounded-md px-1 text-xs tabular-nums text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+            >
+              {Math.round(live.zoom * 100)}%
+            </button>
+            <ToolbarButton label={t("tabs:web.live.zoomIn")} disabled={live.zoom >= LIVE_ZOOM.max} onClick={() => live.controls.setZoom(live.zoom + LIVE_ZOOM.step)}>
+              <Plus size={14} />
+            </ToolbarButton>
+          </div>
+          <ToolbarButton
+            label={`${t("tabs:web.live.theme")}: ${t(`tabs:web.live.themes.${live.theme}`)} — ${t("tabs:web.live.themeHint")}`}
+            active={live.theme !== "none"}
+            onClick={() => live.controls.setTheme(nextTheme)}
+          >
+            <Palette size={15} />
+          </ToolbarButton>
+        </>
+      )}
+
+      {entry?.mode === "reader" && (
+        <ToolbarButton label={t("tabs:toolbar.saveToLibrary")} disabled={saving} onClick={() => void save()}>
+          <Save size={16} />
+        </ToolbarButton>
+      )}
+      <ToolbarButton label={t("tabs:toolbar.openInBrowser")} onClick={() => void window.api?.webOpenExternal(url)}>
+        <ExternalLink size={16} />
+      </ToolbarButton>
+    </>
+  );
+}

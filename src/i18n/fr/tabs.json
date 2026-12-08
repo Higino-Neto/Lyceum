@@ -79,6 +79,49 @@
       "unsupported": "Ce type de contenu ne peut pas être ouvert",
       "empty": "Aucun article lisible n’a été trouvé sur cette page",
       "http": "Le site a répondu par une erreur ({{status}})"
+    },
+    "modes": {
+      "label": "Affichage",
+      "reader": "Lecture",
+      "live": "Page",
+      "readerHint": "Mode lecture : l’article seul, sobre et lisible",
+      "liveHint": "La vraie page, avec ses scripts et ses parties interactives"
+    },
+    "live": {
+      "showPage": "Afficher la page",
+      "reload": "Recharger",
+      "stop": "Arrêter le chargement",
+      "zoomIn": "Zoom avant (Ctrl+=)",
+      "zoomOut": "Zoom arrière (Ctrl+-)",
+      "zoomReset": "Réinitialiser le zoom (Ctrl+0)",
+      "theme": "Couleurs de la page",
+      "themes": {
+        "none": "Couleurs d’origine",
+        "dark": "Sombre",
+        "sepia": "Sépia"
+      },
+      "themeHint": "Change les couleurs de ce site ; certaines pages peuvent mal s’afficher",
+      "loadFailed": "Impossible de charger cette page",
+      "crashed": "La page a cessé de fonctionner",
+      "downloadBlocked": "Les téléchargements ne s’ouvrent pas dans Lyceum : {{fileName}}",
+      "downloadFailed": "Impossible de télécharger le PDF",
+      "pdfOpened": "PDF ouvert dans un nouvel onglet",
+      "lookUp": "Rechercher",
+      "copy": "Copier",
+      "openLinkNewTab": "Ouvrir le lien dans un nouvel onglet",
+      "copyLink": "Copier l’adresse du lien",
+      "unavailable": "Les pages en direct ne sont disponibles que dans l’application de bureau",
+      "lookup": {
+        "title": "Rechercher",
+        "language": "Langue de la page",
+        "dictionary": "Dictionnaire",
+        "translation": "Traduction",
+        "sentence": "En contexte",
+        "saved": "Ajouté à votre vocabulaire",
+        "saveFailed": "Impossible d’enregistrer le mot — réessayez",
+        "phrase": "Expression",
+        "close": "Fermer"
+      }
     }
   },
   "errors": {

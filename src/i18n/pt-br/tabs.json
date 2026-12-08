@@ -79,6 +79,49 @@
       "unsupported": "Este tipo de conteúdo não pode ser aberto",
       "empty": "Nenhum artigo legível foi encontrado nesta página",
       "http": "O site respondeu com um erro ({{status}})"
+    },
+    "modes": {
+      "label": "Visualização",
+      "reader": "Leitura",
+      "live": "Página",
+      "readerHint": "Modo leitura: só o artigo, limpo e tranquilo",
+      "liveHint": "A página real, com scripts e partes interativas"
+    },
+    "live": {
+      "showPage": "Mostrar a página",
+      "reload": "Recarregar",
+      "stop": "Parar de carregar",
+      "zoomIn": "Aumentar zoom (Ctrl+=)",
+      "zoomOut": "Diminuir zoom (Ctrl+-)",
+      "zoomReset": "Restaurar zoom (Ctrl+0)",
+      "theme": "Cores da página",
+      "themes": {
+        "none": "Cores originais",
+        "dark": "Escuro",
+        "sepia": "Sépia"
+      },
+      "themeHint": "Recolore este site; algumas páginas podem ficar estranhas",
+      "loadFailed": "Não foi possível carregar esta página",
+      "crashed": "A página parou de funcionar",
+      "downloadBlocked": "Downloads não são abertos no Lyceum: {{fileName}}",
+      "downloadFailed": "Não foi possível baixar o PDF",
+      "pdfOpened": "PDF aberto em uma nova aba",
+      "lookUp": "Consultar",
+      "copy": "Copiar",
+      "openLinkNewTab": "Abrir link em nova aba",
+      "copyLink": "Copiar endereço do link",
+      "unavailable": "Páginas ao vivo só estão disponíveis no aplicativo para computador",
+      "lookup": {
+        "title": "Consultar",
+        "language": "Idioma da página",
+        "dictionary": "Dicionário",
+        "translation": "Tradução",
+        "sentence": "No contexto",
+        "saved": "Salvo no seu vocabulário",
+        "saveFailed": "Não foi possível salvar a palavra — tente de novo",
+        "phrase": "Expressão",
+        "close": "Fechar"
+      }
     }
   },
   "errors": {

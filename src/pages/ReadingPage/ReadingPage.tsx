@@ -12,8 +12,6 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import toast from "react-hot-toast";
-import { ExternalLink, Save } from "lucide-react";
 import useReadingSession from "./hooks/useReadingSession";
 import { useReaderFocusMode } from "./hooks/useReaderFocusMode";
 import { useReaderShortcuts } from "./hooks/useReaderShortcuts";
@@ -22,13 +20,14 @@ import ReadingSessionCompletedModal from "./components/ReadingSessionCompletedMo
 import type { PdfRenderer } from "./components/pdf-reader/pdfRenderer";
 import { TabProvider, useTabContext } from "../../contexts/TabContext";
 import TabStrip, { TabDragPreview } from "./components/browser/TabStrip";
-import BrowserToolbar, { ToolbarButton } from "./components/browser/BrowserToolbar";
+import BrowserToolbar from "./components/browser/BrowserToolbar";
+import { WebTabToolbar } from "./components/browser/live/WebTabToolbar";
+import { navigateLiveHistory } from "./components/browser/live/liveSupport";
 import ReaderStage from "./components/browser/ReaderStage";
 import type { OmniboxHandle } from "./components/browser/Omnibox";
 import type { PaneSession } from "./components/browser/ReaderPane";
 import { resolveDropTarget, type DropTarget, type Point } from "../../features/reader-tabs/model/dropZones";
 import { bookLocation, NOTES_LOCATION } from "../../features/reader-tabs/model/locations";
-import { getCachedArticle } from "../../features/reader-tabs/web/webArticle";
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
 import { useNotebookControls } from "../../features/notes/useNotebookControls";
@@ -62,41 +61,6 @@ function inferFileType(fileName?: string, fileType?: FileType): FileType {
   const extension = fileName?.toLowerCase().split(".").pop();
   if (extension === "lyceum") return "lyceum";
   return extension === "epub" ? "epub" : "pdf";
-}
-
-/** Toolbar actions of an article tab: save it to the library or open it outside. */
-function WebTabActions({ url }: { url: string }) {
-  const { t } = useTranslation();
-  const [saving, setSaving] = useState(false);
-
-  const save = async () => {
-    const article = getCachedArticle(url);
-    if (!article || !window.api?.webSaveArticle) return;
-    setSaving(true);
-    try {
-      const result = await window.api.webSaveArticle({
-        title: article.title,
-        byline: article.byline,
-        url: article.url,
-        contentHtml: article.contentHtml,
-      });
-      if (result.success) toast.success(t("tabs:web.saved"));
-      else toast.error(t("tabs:web.saveFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <ToolbarButton label={t("tabs:toolbar.saveToLibrary")} disabled={saving} onClick={() => void save()}>
-        <Save size={16} />
-      </ToolbarButton>
-      <ToolbarButton label={t("tabs:toolbar.openInBrowser")} onClick={() => void window.api?.webOpenExternal(url)}>
-        <ExternalLink size={16} />
-      </ToolbarButton>
-    </>
-  );
 }
 
 interface ReadingWorkspaceProps {
@@ -250,8 +214,8 @@ export function ReadingWorkspace({
       const target = key === "9" ? tabs[tabs.length - 1] : tabs[Number.parseInt(key, 10) - 1];
       if (target) setActiveTab(target.id);
     },
-    back: () => activeTabId && goBack(activeTabId),
-    forward: () => activeTabId && goForward(activeTabId),
+    back: () => activeTabId && !navigateLiveHistory(activeTabId, "back") && goBack(activeTabId),
+    forward: () => activeTabId && !navigateLiveHistory(activeTabId, "forward") && goForward(activeTabId),
     toggleFocus: toggleFocusMode,
     toggleNotebook: () => {
       if (scope !== "preview") toggleNotebook();
@@ -362,7 +326,7 @@ export function ReadingWorkspace({
                   canFocus={canFocus}
                   onToggleFocus={toggleFocusMode}
                   onOpenFile={() => void handleOpenFile()}
-                  trailing={activeTab?.kind === "web" && activeTab.url ? <WebTabActions url={activeTab.url} /> : null}
+                  trailing={activeTab?.kind === "web" && activeTab.url ? <WebTabToolbar tab={activeTab} /> : null}
                 />
                 <div className="h-px bg-border" />
               </motion.header>

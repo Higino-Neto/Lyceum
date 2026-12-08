@@ -4,6 +4,7 @@ import { useNotebookControls } from "../../../../features/notes/useNotebookContr
 import { useTabContext } from "../../../../contexts/TabContext";
 import { useTranslation } from "../../../../i18n";
 import Omnibox, { type OmniboxHandle } from "./Omnibox";
+import { navigateLiveHistory, useWebTabEntry } from "./live/liveSupport";
 
 interface BrowserToolbarProps {
   focusMode: boolean;
@@ -44,13 +45,18 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   const { scope, activeTab, activeSplit, tabs, goBack, goForward, toggleSplit } = useTabContext();
   const { notebookVisible, toggleNotebook } = useNotebookControls();
   const canSplit = Boolean(activeTab) && (tabs.length > 1 || activeTab?.kind !== "newtab");
+  // A live page's own history comes first, then the tab's.
+  const webEntry = useWebTabEntry(activeTab?.kind === "web" ? activeTab.id : null);
+  const live = webEntry?.mode === "live" ? webEntry.live : null;
+  const canGoBack = Boolean(live?.canGoBack || activeTab?.back.length);
+  const canGoForward = Boolean(live?.canGoForward || activeTab?.forward.length);
 
   return (
     <div className="flex h-11 items-center gap-1 bg-surface px-2">
-      <ToolbarButton label={t("tabs:toolbar.back")} disabled={!activeTab?.back.length} onClick={() => activeTab && goBack(activeTab.id)}>
+      <ToolbarButton label={t("tabs:toolbar.back")} disabled={!canGoBack} onClick={() => activeTab && !navigateLiveHistory(activeTab.id, "back") && goBack(activeTab.id)}>
         <ArrowLeft size={16} />
       </ToolbarButton>
-      <ToolbarButton label={t("tabs:toolbar.forward")} disabled={!activeTab?.forward.length} onClick={() => activeTab && goForward(activeTab.id)}>
+      <ToolbarButton label={t("tabs:toolbar.forward")} disabled={!canGoForward} onClick={() => activeTab && !navigateLiveHistory(activeTab.id, "forward") && goForward(activeTab.id)}>
         <ArrowRight size={16} />
       </ToolbarButton>
 

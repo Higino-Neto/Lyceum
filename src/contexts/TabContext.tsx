@@ -27,6 +27,7 @@ import {
   evictBuffers,
   findSplit,
   findTabByLocation,
+  followWebNavigation as followWebNavigationInState,
   getVisibleTabIds,
   goBack as goBackInState,
   goForward as goForwardInState,
@@ -165,6 +166,8 @@ interface TabContextValue {
   updateTabBuffer: (tabId: string, buffer: ArrayBuffer) => void;
   /** Renames a tab (e.g. once a web page title is known). */
   updateTabTitle: (tabId: string, fileName: string) => void;
+  /** A live web page navigated by itself: show its new URL/title without a tab-history entry. */
+  followWebNavigation: (tabId: string, url: string, title?: string) => void;
   getTabById: (tabId: string) => DocumentTab | undefined;
   openPdfFile: () => Promise<OpenFileResult | undefined>;
   openEpubFile: () => Promise<OpenFileResult | undefined>;
@@ -507,6 +510,10 @@ export function TabProvider({
     commit((current) => replaceTab(current, tabId, (tab) => (tab.fileName === fileName ? tab : { ...tab, fileName })));
   }, [commit]);
 
+  const followWebNavigation = useCallback((tabId: string, url: string, title?: string) => {
+    commit((current) => followWebNavigationInState(current, tabId, url, title));
+  }, [commit]);
+
   const getTabById = useCallback(
     (tabId: string) => stateRef.current.tabs.find((tab) => tab.id === tabId),
     []
@@ -602,12 +609,13 @@ export function TabProvider({
     detachTab,
     updateTabBuffer,
     updateTabTitle,
+    followWebNavigation,
     getTabById,
     openPdfFile,
     openEpubFile,
     openReadableFile,
   }), [
-    activeSplit, activeTab, activeTabId, addTab, closeOtherTabs, detachTab, dropTab, getTabById, goBack, goForward,
+    activeSplit, activeTab, activeTabId, addTab, closeOtherTabs, detachTab, dropTab, followWebNavigation, getTabById, goBack, goForward,
     openEpubFile, openLocation, openNewTab, openPdfFile, openReadableFile, removeTab, reorderTabs, scope,
     setActiveTab, setSplitRatio, splitTab, splits, swapSplit, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle,
     visibleTabIds,

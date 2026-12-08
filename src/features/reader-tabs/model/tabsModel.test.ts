@@ -12,6 +12,7 @@ import {
   goBack,
   goForward,
   findTabByLocation,
+  followWebNavigation,
   insertTab,
   isSameLocation,
   navigateTab,
@@ -22,7 +23,7 @@ import {
   type TabsState,
 } from "./tabsModel";
 import { parseStoredTabs, serializeTabs } from "./tabsStorage";
-import { NOTES_LOCATION } from "./locations";
+import { NOTES_LOCATION, webLocation } from "./locations";
 
 function book(hash: string, fileType: TabLocation["fileType"] = "pdf"): TabLocation {
   return { kind: "book", fileHash: hash, fileName: `${hash}.${fileType}`, fileType, source: "local", filePath: `/b/${hash}` };
@@ -228,5 +229,17 @@ describe("swapping split sides", () => {
     const back = swapSplitSides(swapped, a.id).splits[0]!;
     expect(back).toMatchObject({ leftId: a.id, rightId: c.id });
     expect(back.ratio).toBeCloseTo(0.3);
+  });
+
+  it("follows navigations inside a live page without a history entry", () => {
+    const web = createTab(webLocation("https://d2l.ai/index.html", "D2L"), { id: "w" });
+    const state = insertTab(stateWith("a"), web);
+    const next = followWebNavigation(state, "w", "https://d2l.ai/chapter_preliminaries/index.html", "Preliminaries");
+    const tab = next.tabs.find((candidate) => candidate.id === "w")!;
+    expect(tab).toMatchObject({ url: "https://d2l.ai/chapter_preliminaries/index.html", fileName: "Preliminaries", back: [], forward: [] });
+    expect(tab.fileHash).toBe("web:https://d2l.ai/chapter_preliminaries/index.html");
+    expect(followWebNavigation(next, "w", "https://d2l.ai/chapter_preliminaries/index.html")).toBe(next);
+    // Book tabs are never touched.
+    expect(followWebNavigation(next, "a", "https://evil.example/")).toBe(next);
   });
 });

@@ -7,7 +7,7 @@ import EpubViewer from "../epub-reader/Viewer";
 import LyceumLearningViewer from "../lyceum-reader/Viewer";
 import PdfViewer from "../pdf-reader/Viewer";
 import NewTabPage from "./NewTabPage";
-import WebArticleView from "./WebArticleView";
+import WebTabView from "./live/WebTabView";
 
 const NotebookView = lazy(() => import("../../../../features/notes/ui/notebook/NotebookView"));
 
@@ -25,7 +25,7 @@ interface ReaderPaneProps {
   onOpenFile: () => void;
 }
 
-/** Renders whatever one tab shows: a book viewer, the new tab page or an article. */
+/** Renders whatever one tab shows: a book viewer, the new tab page or a web page. */
 function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
   const { t } = useTranslation();
 
@@ -34,7 +34,7 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
   }
 
   if (tab.kind === "web") {
-    return <WebArticleView key={tab.url} tab={tab} />;
+    return <WebTabView key={tab.id} tab={tab} session={session} />;
   }
 
   if (tab.kind === "notes") {

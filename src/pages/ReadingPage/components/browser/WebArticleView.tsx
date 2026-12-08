@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { ExternalLink, Globe, Loader2, RotateCw } from "lucide-react";
+import { AppWindow, ExternalLink, Globe, Loader2, RotateCw } from "lucide-react";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { bookLocation, webLocation } from "../../../../features/reader-tabs/model/locations";
 import {
@@ -69,8 +69,16 @@ async function loadArticle(url: string): Promise<{ article: WebArticle } | { pdf
   return { article };
 }
 
+interface WebArticleViewProps {
+  tab: DocumentTab;
+  /** Article already extracted while choosing the tab's mode (skips a second fetch). */
+  initialArticle?: WebArticle | null;
+  /** Offered when the page has no readable article: switch to the live page. */
+  onShowLive?: () => void;
+}
+
 /** Reading view of a web tab: a clean article, or a hand-off to the PDF reader. */
-export default function WebArticleView({ tab }: { tab: DocumentTab }) {
+export default function WebArticleView({ tab, initialArticle = null, onShowLive }: WebArticleViewProps) {
   const { t, i18n } = useTranslation();
   const { openLocation, updateTabTitle } = useTabContext();
   const url = tab.url ?? "";
@@ -89,6 +97,7 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
     if (!body || !flashNoteMark(body, request.anchor.noteId)) pendingRevealRef.current = request.anchor.noteId;
   });
   const articleHtml = state.status === "ready" ? state.article.contentHtml : null;
+  const initialArticleRef = useRef(initialArticle);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,7 +109,9 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
     setState({ status: "loading", message: "page" });
 
     void (async () => {
-      const result = await loadArticle(url);
+      const prefetched = initialArticleRef.current;
+      initialArticleRef.current = null;
+      const result = prefetched ? { article: prefetched } : await loadArticle(url);
       if (cancelled) return;
       if ("pdf" in result) {
         setState({ status: "loading", message: "pdf" });
@@ -248,6 +259,16 @@ export default function WebArticleView({ tab }: { tab: DocumentTab }) {
             <RotateCw size={14} />
             {t("tabs:web.retry")}
           </button>
+          {onShowLive && (
+            <button
+              type="button"
+              onClick={onShowLive}
+              className="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-surface-muted"
+            >
+              <AppWindow size={14} />
+              {t("tabs:web.live.showPage")}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void window.api?.webOpenExternal(url)}

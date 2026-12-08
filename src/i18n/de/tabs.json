@@ -79,6 +79,49 @@
       "unsupported": "Diese Art von Inhalt kann nicht geöffnet werden",
       "empty": "Auf dieser Seite wurde kein lesbarer Artikel gefunden",
       "http": "Die Website hat mit einem Fehler geantwortet ({{status}})"
+    },
+    "modes": {
+      "label": "Ansicht",
+      "reader": "Lesen",
+      "live": "Seite",
+      "readerHint": "Leseansicht: nur der Artikel, ruhig und aufgeräumt",
+      "liveHint": "Die echte Seite mit ihren Skripten und interaktiven Teilen"
+    },
+    "live": {
+      "showPage": "Seite anzeigen",
+      "reload": "Neu laden",
+      "stop": "Laden stoppen",
+      "zoomIn": "Vergrößern (Strg+=)",
+      "zoomOut": "Verkleinern (Strg+-)",
+      "zoomReset": "Zoom zurücksetzen (Strg+0)",
+      "theme": "Seitenfarben",
+      "themes": {
+        "none": "Originalfarben",
+        "dark": "Dunkel",
+        "sepia": "Sepia"
+      },
+      "themeHint": "Färbt diese Website um; manche Seiten sehen dann falsch aus",
+      "loadFailed": "Diese Seite konnte nicht geladen werden",
+      "crashed": "Die Seite funktioniert nicht mehr",
+      "downloadBlocked": "Downloads werden in Lyceum nicht geöffnet: {{fileName}}",
+      "downloadFailed": "Das PDF konnte nicht heruntergeladen werden",
+      "pdfOpened": "PDF in einem neuen Tab geöffnet",
+      "lookUp": "Nachschlagen",
+      "copy": "Kopieren",
+      "openLinkNewTab": "Link in neuem Tab öffnen",
+      "copyLink": "Linkadresse kopieren",
+      "unavailable": "Live-Seiten gibt es nur in der Desktop-App",
+      "lookup": {
+        "title": "Nachschlagen",
+        "language": "Sprache der Seite",
+        "dictionary": "Wörterbuch",
+        "translation": "Übersetzung",
+        "sentence": "Im Kontext",
+        "saved": "In deinem Wortschatz gespeichert",
+        "saveFailed": "Das Wort konnte nicht gespeichert werden – bitte erneut versuchen",
+        "phrase": "Ausdruck",
+        "close": "Schließen"
+      }
     }
   },
   "errors": {

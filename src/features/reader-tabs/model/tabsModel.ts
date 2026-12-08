@@ -1,4 +1,5 @@
 import type { DocumentTab, SplitPair, TabLocation } from "../../../types/DocumentTab";
+import { webLocationKey } from "../../../core/reader/webLinks";
 
 /**
  * Pure state transitions for the reading "browser". The React context owns
@@ -397,4 +398,18 @@ export function evictBuffers(state: TabsState, limit: number): TabsState {
     return tab;
   });
   return changed ? { ...state, tabs } : state;
+}
+
+/**
+ * Follows a navigation that happened inside a live web page: the tab now
+ * shows `url` (and `title`), without a tab-history entry — the page keeps its
+ * own back/forward list. No-op for other kinds of tabs.
+ */
+export function followWebNavigation(state: TabsState, tabId: string, url: string, title?: string): TabsState {
+  return replaceTab(state, tabId, (tab) => {
+    if (tab.kind !== "web") return tab;
+    const fileName = title?.trim() || (tab.url === url ? tab.fileName : url);
+    if (tab.url === url && tab.fileName === fileName) return tab;
+    return { ...tab, url, fileHash: webLocationKey(url), fileName };
+  });
 }

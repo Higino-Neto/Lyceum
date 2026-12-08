@@ -8,6 +8,7 @@ import { useTranslation } from "../../../../i18n";
 import type { DocumentTab, SplitPair } from "../../../../types/DocumentTab";
 import TabContextMenu from "./TabContextMenu";
 import { tabIcon, tabTitle } from "./tabVisuals";
+import { useTabFaviconUrl } from "./live/useTabFavicon";
 import "./tabStrip.css";
 
 interface TabStripProps {
@@ -208,8 +209,12 @@ function SortableTab({ tab, pair, isActive, isVisible, showSeparator, onActivate
 }
 
 function TabGlyph({ tab, active }: { tab: DocumentTab; active: boolean }) {
+  const favicon = useTabFaviconUrl(tab.id);
   if (tab.isLoading) {
     return <Loader2 size={15} className="flex-shrink-0 animate-spin text-foreground-subtle" />;
+  }
+  if (tab.kind === "web" && favicon) {
+    return <img src={favicon} alt="" aria-hidden className="h-[15px] w-[15px] flex-shrink-0 rounded-[2px] object-contain" />;
   }
   const Icon = tabIcon(tab);
   return <Icon size={15} className={`flex-shrink-0 ${active ? "text-primary" : "text-foreground-subtle"}`} />;

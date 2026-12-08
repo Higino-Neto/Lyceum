@@ -79,6 +79,49 @@
       "unsupported": "This kind of content cannot be opened",
       "empty": "No readable article was found on this page",
       "http": "The site answered with an error ({{status}})"
+    },
+    "modes": {
+      "label": "View",
+      "reader": "Reading",
+      "live": "Page",
+      "readerHint": "Reading view: the article only, calm and clean",
+      "liveHint": "The real page, with its scripts and interactive parts"
+    },
+    "live": {
+      "showPage": "Show the page",
+      "reload": "Reload",
+      "stop": "Stop loading",
+      "zoomIn": "Zoom in (Ctrl+=)",
+      "zoomOut": "Zoom out (Ctrl+-)",
+      "zoomReset": "Reset zoom (Ctrl+0)",
+      "theme": "Page colors",
+      "themes": {
+        "none": "Original colors",
+        "dark": "Dark",
+        "sepia": "Sepia"
+      },
+      "themeHint": "Recolors this site; some pages may look wrong",
+      "loadFailed": "This page could not be loaded",
+      "crashed": "The page stopped working",
+      "downloadBlocked": "Downloads are not opened in Lyceum: {{fileName}}",
+      "downloadFailed": "The PDF could not be downloaded",
+      "pdfOpened": "PDF opened in a new tab",
+      "lookUp": "Look up",
+      "copy": "Copy",
+      "openLinkNewTab": "Open link in new tab",
+      "copyLink": "Copy link address",
+      "unavailable": "Live pages are only available in the desktop app",
+      "lookup": {
+        "title": "Look up",
+        "language": "Page language",
+        "dictionary": "Dictionary",
+        "translation": "Translation",
+        "sentence": "In context",
+        "saved": "Saved to your vocabulary",
+        "saveFailed": "Could not save the word — try again",
+        "phrase": "Phrase",
+        "close": "Close"
+      }
     }
   },
   "errors": {

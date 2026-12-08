@@ -2,9 +2,14 @@ import { useEffect, useRef } from "react";
 
 const POLL_MS = 150;
 
+/** Reader iframes (PDF.js, EPUB) and live web pages (<webview>) own focus outside this document. */
+function isFrameLike(element: Element | null): boolean {
+  return element instanceof HTMLIFrameElement || element?.tagName === "WEBVIEW";
+}
+
 function paneOfFocusedFrame(): string | null {
   const element = document.activeElement;
-  if (!(element instanceof HTMLIFrameElement)) return null;
+  if (!element || !isFrameLike(element)) return null;
   return element.closest("[data-reader-pane]")?.getAttribute("data-reader-pane") ?? null;
 }
 
@@ -43,7 +48,7 @@ export function usePaneFocusTracking(splitVisible: boolean, activeTabId: string 
       window.requestAnimationFrame(sync);
       if (splitVisible && timer === null) {
         timer = window.setInterval(() => {
-          if (!(document.activeElement instanceof HTMLIFrameElement)) {
+          if (!isFrameLike(document.activeElement)) {
             stopPolling();
             return;
           }
@@ -55,7 +60,7 @@ export function usePaneFocusTracking(splitVisible: boolean, activeTabId: string 
     window.addEventListener("blur", onBlur);
     window.addEventListener("focus", stopPolling);
     // Focus may already be inside a pane when the split opens.
-    if (splitVisible && document.activeElement instanceof HTMLIFrameElement) onBlur();
+    if (splitVisible && isFrameLike(document.activeElement)) onBlur();
     return () => {
       stopPolling();
       window.removeEventListener("blur", onBlur);

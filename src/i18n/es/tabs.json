@@ -79,6 +79,49 @@
       "unsupported": "Este tipo de contenido no se puede abrir",
       "empty": "No se encontró ningún artículo legible en esta página",
       "http": "El sitio respondió con un error ({{status}})"
+    },
+    "modes": {
+      "label": "Vista",
+      "reader": "Lectura",
+      "live": "Página",
+      "readerHint": "Modo lectura: solo el artículo, limpio y tranquilo",
+      "liveHint": "La página real, con sus scripts y partes interactivas"
+    },
+    "live": {
+      "showPage": "Mostrar la página",
+      "reload": "Recargar",
+      "stop": "Detener la carga",
+      "zoomIn": "Acercar (Ctrl+=)",
+      "zoomOut": "Alejar (Ctrl+-)",
+      "zoomReset": "Restablecer zoom (Ctrl+0)",
+      "theme": "Colores de la página",
+      "themes": {
+        "none": "Colores originales",
+        "dark": "Oscuro",
+        "sepia": "Sepia"
+      },
+      "themeHint": "Cambia los colores de este sitio; algunas páginas pueden verse mal",
+      "loadFailed": "No se pudo cargar esta página",
+      "crashed": "La página dejó de funcionar",
+      "downloadBlocked": "Las descargas no se abren en Lyceum: {{fileName}}",
+      "downloadFailed": "No se pudo descargar el PDF",
+      "pdfOpened": "PDF abierto en una pestaña nueva",
+      "lookUp": "Consultar",
+      "copy": "Copiar",
+      "openLinkNewTab": "Abrir enlace en una pestaña nueva",
+      "copyLink": "Copiar dirección del enlace",
+      "unavailable": "Las páginas en vivo solo están disponibles en la aplicación de escritorio",
+      "lookup": {
+        "title": "Consultar",
+        "language": "Idioma de la página",
+        "dictionary": "Diccionario",
+        "translation": "Traducción",
+        "sentence": "En contexto",
+        "saved": "Guardado en tu vocabulario",
+        "saveFailed": "No se pudo guardar la palabra; inténtalo de nuevo",
+        "phrase": "Expresión",
+        "close": "Cerrar"
+      }
     }
   },
   "errors": {
