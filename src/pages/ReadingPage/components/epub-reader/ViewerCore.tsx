@@ -13,6 +13,7 @@ import useReadingStatePersistence from "../../hooks/useReadingStatePersistence";
 import type { NavItem } from "./types";
 import { useTranslation } from "../../../../i18n";
 import { markPerf } from "../../../../lib/perfMarks";
+import { buildSelectionCss, currentAccentColor } from "../../../../features/selection/tokens";
 
 interface ViewerCoreProps {
   /** The whole file, when the launch carried it; otherwise the book is streamed. */
@@ -697,6 +698,8 @@ const persistReadingLocation = useCallback(
       img, svg, video, audio, picture {
         background: transparent !important;
       }
+
+      ${buildSelectionCss({ surface: settingsRef.current.theme, accentColor: currentAccentColor() })}
     `;
 
     let wordStyle = doc.getElementById(
@@ -718,7 +721,9 @@ const persistReadingLocation = useCallback(
         transition: background-color 120ms ease, box-shadow 120ms ease;
       }
 
-      .word:hover {
+      /* Not while the button is held: a drag selection must not flash a
+         hover background (and its transition) under every word it crosses. */
+      :where(body:not(:active)) .word:hover {
         background: rgba(59, 130, 246, 0.08) !important;
       }
 
@@ -843,10 +848,17 @@ const persistReadingLocation = useCallback(
     if (!wordElement || !doc) {
       return;
     }
+    // Double/triple click selects a word/sentence natively, and a drag that
+    // ends on the word it started on selects part of it: keep the selection
+    // and do not act on the word a second time.
+    const selection = doc.getSelection();
+    if (event.detail > 1 || (selection && !selection.isCollapsed && selection.toString().trim())) {
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
-    doc.getSelection()?.removeAllRanges();
+    selection?.removeAllRanges();
 
     const normalizedWord = wordElement.dataset.word || "";
     const displayWord = wordElement.dataset.displayWord || wordElement.textContent || "";

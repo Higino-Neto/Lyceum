@@ -1,0 +1,19 @@
+/* Shared text-selection look for readers rendered in the app document
+   (learning reader, web reading mode, mobile text). Native ::selection is
+   used on purpose: the browser paints it per glyph run and per line box, so it
+   is always aligned with the text and costs nothing while reading. Values
+   mirror src/features/selection/tokens.ts (the EPUB iframes and the PDF
+   overlay get the same tokens injected). */
+
+.lyceum-reading-selection {
+  --lyceum-selection-bg: var(--selection);
+}
+
+.lyceum-reading-selection[data-paper="sepia"] {
+  --lyceum-selection-bg: rgb(217 119 6 / 0.26);
+}
+
+.lyceum-reading-selection::selection,
+.lyceum-reading-selection ::selection {
+  background-color: var(--lyceum-selection-bg);
+}

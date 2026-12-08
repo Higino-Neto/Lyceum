@@ -272,6 +272,12 @@
       "description": "Supprime le flou d’arrière-plan (backdrop-blur), les grandes ombres et les animations de transition. Les écrans continuent de fonctionner normalement.",
       "toggleLabel": "Activer ou désactiver les effets réduits"
     },
+    "selectionAnimation": {
+      "title": "Animation de la sélection",
+      "description": "Un léger fondu quand vous sélectionnez du texte dans les PDF. Le surlignage suit toujours exactement le texte.",
+      "toggleLabel": "Activer ou désactiver l’animation de la sélection",
+      "reducedHint": "En pause tant que les effets réduits ou le mode économie sont activés."
+    },
     "mode": {
       "title": "Mode de performance",
       "options": {

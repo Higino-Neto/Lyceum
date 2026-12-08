@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { NAVIGATION_ROUTES, type NavigationRouteId } from "../navigation/routes";
+import { applySelectionMotion } from "../features/selection/tokens";
 import {
   ACCENT_COLORS,
   DEFAULT_ACCENT_COLOR,
@@ -46,6 +47,8 @@ export interface AppSettings {
   unifiedLibraryView: boolean;
   betaConversionEnabled: boolean;
   reducedEffects: boolean;
+  /** Soft fade-in of the text selection highlight in the readers. */
+  selectionAnimation: boolean;
   performanceMode: PerformanceMode;
   hotkeysEnabled: boolean;
   hotkeysCustomized: boolean;
@@ -75,6 +78,9 @@ interface AppSettingsContextValue {
   setUnifiedLibraryView: (value: boolean) => void;
   setBetaConversionEnabled: (value: boolean) => void;
   setReducedEffects: (value: boolean) => void;
+  setSelectionAnimation: (value: boolean) => void;
+  /** Selection animation in effect (setting on and effects not reduced). */
+  effectiveSelectionAnimation: boolean;
   setHotkeysEnabled: (value: boolean) => void;
   setHotkeyBinding: (routeId: NavigationRouteId, key: string) => void;
   resetHotkeyBindings: () => void;
@@ -94,6 +100,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   unifiedLibraryView: false,
   betaConversionEnabled: true,
   reducedEffects: false,
+  selectionAnimation: true,
   performanceMode: "auto",
   hotkeysEnabled: true,
   hotkeysCustomized: false,
@@ -154,6 +161,7 @@ function loadSettings(): AppSettings {
       betaConversionEnabled:
         parsed.betaConversionEnabled ?? DEFAULT_SETTINGS.betaConversionEnabled,
       reducedEffects: parsed.reducedEffects ?? DEFAULT_SETTINGS.reducedEffects,
+      selectionAnimation: typeof parsed.selectionAnimation === "boolean" ? parsed.selectionAnimation : DEFAULT_SETTINGS.selectionAnimation,
       performanceMode: isPerformanceMode(parsed.performanceMode) ? parsed.performanceMode : DEFAULT_SETTINGS.performanceMode,
       hotkeysEnabled: parsed.hotkeysEnabled ?? DEFAULT_SETTINGS.hotkeysEnabled,
       hotkeysCustomized: parsed.hotkeysCustomized ?? DEFAULT_SETTINGS.hotkeysCustomized,
@@ -236,12 +244,18 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       : "false";
   }, [effectiveReducedEffects]);
 
+  const effectiveSelectionAnimation = settings.selectionAnimation && !effectiveReducedEffects;
+  useEffect(() => {
+    applySelectionMotion(document.documentElement, effectiveSelectionAnimation);
+  }, [effectiveSelectionAnimation]);
+
   const value = useMemo<AppSettingsContextValue>(
     () => ({
       settings,
       effectiveTheme,
       economyMode,
       effectiveReducedEffects,
+      effectiveSelectionAnimation,
       hardware,
       setTheme: (theme) =>
         setSettings((current) => ({
@@ -288,6 +302,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           ...current,
           reducedEffects: value,
         })),
+      setSelectionAnimation: (value) =>
+        setSettings((current) => ({ ...current, selectionAnimation: value })),
       setPerformanceMode: (mode) =>
         setSettings((current) => ({ ...current, performanceMode: mode })),
       setHotkeysEnabled: (value) =>
@@ -320,7 +336,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       setContinueReadingEnabled: (value) =>
         setSettings((current) => ({ ...current, continueReadingEnabled: value })),
     }),
-    [economyMode, effectiveReducedEffects, effectiveTheme, hardware, settings],
+    [economyMode, effectiveReducedEffects, effectiveSelectionAnimation, effectiveTheme, hardware, settings],
   );
 
   return (

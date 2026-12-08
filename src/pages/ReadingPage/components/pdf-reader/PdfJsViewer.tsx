@@ -90,7 +90,7 @@ export default function PdfJsViewer({
   chromeless = false,
 }: PdfJsViewerProps) {
   const { t } = useTranslation();
-  const { effectiveTheme, settings } = useAppSettings();
+  const { effectiveTheme, effectiveSelectionAnimation, settings } = useAppSettings();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const lastStateRef = useRef<PdfViewState | null>(null);
   const devRestoreStateRef = useRef<PdfViewState | null>(null);
@@ -123,8 +123,9 @@ export default function PdfJsViewer({
       colors: Object.fromEntries(
         SEMANTIC_TOKEN_NAMES.map((name) => [name, tokens[name]]),
       ),
+      selectionMotion: effectiveSelectionAnimation,
     };
-  }, [effectiveTheme, settings.accentColor]);
+  }, [effectiveSelectionAnimation, effectiveTheme, settings.accentColor]);
 
   const bookEdgeStrings = useMemo(() => ({
     edgeAriaLabel: t("pdf:bookEdge.edgeAriaLabel"),
