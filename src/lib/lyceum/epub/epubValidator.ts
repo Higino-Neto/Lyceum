@@ -1,9 +1,8 @@
 import JSZip from "jszip";
-import { JSDOM } from "jsdom";
 import { decodeTextBytes, parseContainerXml } from "./containerParser";
 import { parseOpfDocument } from "./opfParser";
 import { dirname, normalizeZipPath, resolveZipPath, splitHref } from "./resourceGraph";
-import { validateXhtmlDocument } from "./htmlSanitizer";
+import { parseValidXhtml } from "./htmlSanitizer";
 import { extractCssReferences } from "./cssSanitizer";
 
 export interface EpubValidationResult {
@@ -72,7 +71,7 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
     if (!opfEntry) throw new Error(`OPF ausente: ${container.opfPath}`);
     const opf = parseOpfDocument(decodeTextBytes(await opfEntry.async("uint8array")));
     const opfDirectory = dirname(container.opfPath);
-    const xhtmlDocuments = new Map<string, Document>();
+    const idsByDocument = new Map<string, Set<string>>();
     const pendingReferences: Array<{ from: string; href: string }> = [];
     manifestItemCount = opf.manifest.size;
     spineItemCount = opf.spine.length;
@@ -101,13 +100,15 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
 
       xhtmlCount += 1;
       const xhtml = decodeTextBytes(await entry.async("uint8array"));
-      const validation = validateXhtmlDocument(xhtml, entryPath);
-      if (!validation.valid) {
-        errors.push(validation.error);
+      const { document, error } = parseValidXhtml(xhtml, entryPath);
+      if (!document) {
+        errors.push(error);
         continue;
       }
-      const document = new JSDOM(xhtml, { contentType: "application/xhtml+xml" }).window.document;
-      xhtmlDocuments.set(entryPath.toLowerCase(), document);
+      const ids = new Set<string>();
+      const withId = document.querySelectorAll("[id]");
+      for (let index = 0; index < withId.length; index += 1) ids.add(withId[index]!.getAttribute("id") || "");
+      idsByDocument.set(entryPath.toLowerCase(), ids);
       for (const id of duplicateIds(document)) errors.push(`ID duplicado em ${entryPath}: #${id}`);
       for (const href of referencedHrefs(document)) {
         if (isExternalReference(href)) continue;
@@ -123,11 +124,11 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
       const fragment = suffix.startsWith("#") ? suffix.slice(1).split("?", 1)[0] : "";
       if (!fragment) continue;
       const targetPath = pathname ? resolveZipPath(dirname(reference.from), pathname) : reference.from;
-      const targetDocument = xhtmlDocuments.get(targetPath.toLowerCase());
-      if (!targetDocument) continue;
+      const targetIds = idsByDocument.get(targetPath.toLowerCase());
+      if (!targetIds) continue;
       let decodedFragment = fragment;
       try { decodedFragment = decodeURIComponent(fragment); } catch { /* Validate the literal fragment. */ }
-      if (!targetDocument.getElementById(decodedFragment)) errors.push(`Anchor quebrado em ${reference.from}: ${reference.href}`);
+      if (!targetIds.has(decodedFragment)) errors.push(`Anchor quebrado em ${reference.from}: ${reference.href}`);
     }
 
     if (spineItemCount === 0) warnings.push("EPUB sem itens no spine.");

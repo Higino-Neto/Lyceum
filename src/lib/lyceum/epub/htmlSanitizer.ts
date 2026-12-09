@@ -1,4 +1,4 @@
-import { JSDOM } from "jsdom";
+import { domWindow, parseHtmlDocument, parseXmlDocument, serializeXml } from "../dom/sharedDom";
 import {
   extractBodyHtml,
   isPlaceholderTitle,
@@ -61,14 +61,12 @@ function ensureDocument(rawHtml: string, title: string) {
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
 const XML_PREDEFINED_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos"]);
 const namedEntityCache = new Map<string, string | null>();
-let entityDecoder: JSDOM | undefined;
 
 /** Code point text of an HTML named entity, from the HTML parser's own table. */
 function decodeNamedEntity(name: string): string | null {
   const cached = namedEntityCache.get(name);
   if (cached !== undefined) return cached;
-  entityDecoder ??= new JSDOM("");
-  const element = entityDecoder.window.document.createElement("div");
+  const element = domWindow().document.createElement("div");
   element.innerHTML = `&${name};`;
   const text = element.textContent ?? "";
   const decoded = text && text !== `&${name};` ? text : null;
@@ -99,20 +97,20 @@ export type ParseMode = "xml" | "html";
  * the HTML parser, after writing self-closed non-void tags as open/close
  * pairs so even recovered files keep their structure.
  */
-export function parseContentDocument(markup: string): { dom: JSDOM; mode: ParseMode; xmlError?: string } {
+export function parseContentDocument(markup: string): { document: Document; mode: ParseMode; xmlError?: string } {
   const looksLikeXhtml = /<html\b[^>]*\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/i.test(markup) || /^\s*(?:\uFEFF)?<\?xml\b/.test(markup);
   let xmlError: string | undefined;
   if (looksLikeXhtml) {
     try {
-      const dom = new JSDOM(stripXmlDisallowedCharacters(numericEntitiesForXml(markup.replace(/^\uFEFF/, ""))), { contentType: "application/xhtml+xml" });
-      const root = dom.window.document.documentElement;
-      if (root && root.localName === "html" && root.namespaceURI === XHTML_NS) return { dom, mode: "xml" };
+      const document = parseXmlDocument(stripXmlDisallowedCharacters(numericEntitiesForXml(markup.replace(/^\uFEFF/, ""))));
+      const root = document.documentElement;
+      if (root && root.localName === "html" && root.namespaceURI === XHTML_NS) return { document, mode: "xml" };
       xmlError = "root element is not XHTML <html>";
     } catch (error) {
       xmlError = error instanceof Error ? error.message.split("\n")[0] : String(error);
     }
   }
-  return { dom: new JSDOM(expandSelfClosingTags(markup), { contentType: "text/html" }), mode: "html", xmlError };
+  return { document: parseHtmlDocument(expandSelfClosingTags(markup)), mode: "html", xmlError };
 }
 
 function ensureXhtmlNamespaces(document: Document, rawHtml: string, mode: ParseMode) {
@@ -183,24 +181,27 @@ function normalizeTitle(document: Document, title: string, replaceExisting: bool
 
 export { stripXmlDisallowedCharacters };
 
-function serializeXhtml(dom: JSDOM) {
-  const serializer = new dom.window.XMLSerializer();
-  const serialized = stripXmlDisallowedCharacters(serializer.serializeToString(dom.window.document.documentElement));
+function serializeXhtml(document: Document) {
+  const serialized = stripXmlDisallowedCharacters(serializeXml(document.documentElement));
   return `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n${serialized}`;
 }
 
-export function validateXhtmlDocument(xhtml: string, label = "Documento XHTML") {
+/** Parses a content document strictly; the document, or why it is invalid. */
+export function parseValidXhtml(xhtml: string, label = "Documento XHTML"): { document: Document; error?: undefined } | { document?: undefined; error: string } {
   try {
-    const parsed = new JSDOM(xhtml, { contentType: "application/xhtml+xml" });
-    const root = parsed.window.document.documentElement;
-    if (!root || root.localName.toLowerCase() !== "html") {
-      return { valid: false as const, error: `${label}: elemento raiz <html> ausente.` };
-    }
-    return { valid: true as const };
+    const document = parseXmlDocument(xhtml);
+    const root = document.documentElement;
+    if (!root || root.localName.toLowerCase() !== "html") return { error: `${label}: elemento raiz <html> ausente.` };
+    return { document };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    return { valid: false as const, error: `${label}: XML invalido (${detail}).` };
+    return { error: `${label}: XML invalido (${detail}).` };
   }
+}
+
+export function validateXhtmlDocument(xhtml: string, label = "Documento XHTML") {
+  const parsed = parseValidXhtml(xhtml, label);
+  return parsed.document ? { valid: true as const } : { valid: false as const, error: parsed.error };
 }
 
 export function assertValidXhtmlDocument(xhtml: string, label?: string) {
@@ -241,8 +242,7 @@ export interface SanitizedHtmlDocumentDetails extends SanitizedHtmlDocument {
 
 export function sanitizeHtmlDocumentDetailed(rawHtml: string, title: string, options: SanitizeOptions = {}): SanitizedHtmlDocumentDetails {
   const prepared = ensureDocument(rawHtml, title);
-  const { dom, mode, xmlError } = parseContentDocument(prepared);
-  const document = dom.window.document;
+  const { document, mode, xmlError } = parseContentDocument(prepared);
   const head = childElement(document.documentElement, "head");
   const htmlTitle = stripHtml(childElement(head, "title")?.textContent || "") || undefined;
   const headingTitle = stripHtml(firstHeadingElement(bodyElement(document))?.textContent || "") || undefined;
@@ -250,7 +250,7 @@ export function sanitizeHtmlDocumentDetailed(rawHtml: string, title: string, opt
   removeActiveContent(document);
   ensureXhtmlNamespaces(document, rawHtml, mode);
   normalizeTitle(document, finalTitle, isPlaceholderTitle(htmlTitle));
-  const xhtml = serializeXhtml(dom);
+  const xhtml = serializeXhtml(document);
   // The XML path serialises a DOM that came from a well-formed document; only
   // the recovered HTML path needs the round-trip check.
   if (mode === "html") assertValidXhtmlDocument(xhtml, finalTitle);
