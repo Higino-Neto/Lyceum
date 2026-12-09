@@ -13,6 +13,7 @@ import { inferBookFormatFromPath } from "./formats";
 
 export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
+import { packageHasCover, withDefaultCover } from "../images/defaultCover";
 import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
@@ -151,6 +152,20 @@ export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promis
   imported.report.stats.validatedReferences = packageValidation.stats.checkedReferenceCount;
   imported.report.stats.packageValidated = true;
   let exportPackage = preparePackageForExport(pkg, options.conversionOptions);
+  if (
+    ["epub", "azw3", "kfx"].includes(options.targetFormat)
+    && options.conversionOptions?.generateCover !== false
+    && options.conversionOptions?.preserveCover !== false
+    && pkg.manifest.primaryContentKind === "textual"
+    && !packageHasCover(exportPackage)
+  ) {
+    try {
+      exportPackage = await withDefaultCover(exportPackage);
+      imported.report.stats.generatedCover = true;
+    } catch (error) {
+      imported.report.warnings.push(`Could not draw a default cover: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   if (imageSettings) {
     const optimized = await optimizePackageImages(exportPackage, imageSettings, (progress, message) => {
       options.onProgress?.(importShare + progress * (1 - importShare), message);

@@ -21,6 +21,8 @@ export type LyceumContentKind = "textual" | "pdf" | "comic" | "audio";
 
 export interface LyceumConversionOptions {
   preserveCover?: boolean;
+  /** EPUB/AZW3/KFX: draw a title and author cover when the book has none. */
+  generateCover?: boolean;
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */

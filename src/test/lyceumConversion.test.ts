@@ -553,6 +553,8 @@ describe("lyceum conversion core", () => {
       targetFormat: "azw3",
       packageRoot,
       outputPath,
+      // This checks the layout of a book without resources.
+      conversionOptions: { generateCover: false },
     });
     const validation = validateAzw3File(outputPath);
     const azw3Buffer = fs.readFileSync(outputPath);

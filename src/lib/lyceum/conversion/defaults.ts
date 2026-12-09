@@ -12,6 +12,7 @@ export type ConversionDefaults = Required<Omit<LyceumConversionOptions, Optional
 
 export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   preserveCover: true,
+  generateCover: true,
   preserveMetadata: true,
   generateIndex: true,
   imagePreset: "original",
