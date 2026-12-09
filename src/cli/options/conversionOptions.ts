@@ -38,7 +38,7 @@ const GROUP_IMAGES = "Image options";
 const GROUP_PDF = "PDF output options";
 const GROUP_EPUB = "EPUB/fixed-layout options (PDF input)";
 const GROUP_KINDLE = "Kindle output options";
-const GROUP_TEXT = "TXT and HTML output options";
+const GROUP_TEXT = "TXT and HTML options";
 const GROUP_PAGES = "Page number options";
 
 function defaultText(key: ConversionOptionKey): string | undefined {
@@ -139,7 +139,15 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
   }),
   txtChapterHeadings: flag("txtChapterHeadings", { output: ["txt"] }, {
     name: "txt-chapter-headings", type: "boolean", negatable: true, group: GROUP_TEXT, description: "Keep chapter headings in plain text output.",
-  }, { pending: "plain text output always keeps the headings present in the text" }),
+  }),
+  txtParagraphs: flag("txtParagraphs", { input: ["txt"] }, {
+    name: "txt-paragraphs", type: "enum", choices: ["auto", "block", "single", "print", "unformatted", "off"], group: GROUP_TEXT, defaultText: "auto",
+    description: "Paragraph layout of TXT input: block (blank lines), single (one per line), print (indented), unformatted (hard-wrapped), off (keep line breaks); auto decides from the text.",
+  }),
+  txtFormatting: flag("txtFormatting", { input: ["txt"] }, {
+    name: "txt-formatting", type: "enum", choices: ["auto", "plain", "markdown", "textile"], group: GROUP_TEXT, defaultText: "auto",
+    description: "Markup of TXT input; auto detects Markdown and Textile.",
+  }),
   txtLineEnding: flag("txtLineEnding", { output: ["txt"] }, {
     name: "txt-line-ending", type: "enum", choices: ["lf", "crlf"], group: GROUP_TEXT, description: "Line endings of plain text output.",
   }),

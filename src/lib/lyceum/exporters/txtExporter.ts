@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { ExportInput, ExportResult, LyceumExporter } from "../schema/types";
 import { htmlToPlainText } from "../textual";
+import { countWords } from "../epub/htmlSanitizer";
 
 export class TxtExporter implements LyceumExporter {
   outputFormat = "txt" as const;
@@ -21,11 +22,12 @@ export class TxtExporter implements LyceumExporter {
     // Block structure from the chapters (paragraph per line, blank line
     // between blocks; the package fulltext is collapsed for search). A TXT
     // source keeps its original text as the fulltext, so TXT -> TXT is exact.
-    const fromTxt = input.package.manifest.sourceFormat === "txt" && input.package.textual.fulltext;
+    const headings = input.conversionOptions?.txtChapterHeadings !== false;
+    const fromTxt = headings && input.package.manifest.sourceFormat === "txt" && input.package.textual.fulltext;
     const normalized = (fromTxt
       ? input.package.textual.fulltext
       : input.package.textual.chapters
-        .map((chapter) => htmlToPlainText(chapter.xhtml) || chapter.title || "")
+        .map((chapter) => htmlToPlainText(chapter.xhtml, { headings }) || (headings ? chapter.title : "") || "")
         .filter(Boolean)
         .join("\n\n\n"))
       .replace(/\r\n?/g, "\n");
@@ -42,7 +44,7 @@ export class TxtExporter implements LyceumExporter {
         warnings: [],
         stats: {
           wordCount: normalized.split(/\s+/).filter(Boolean).length,
-          textWords: normalized.split(/\s+/).filter(Boolean).length,
+          textWords: countWords(normalized),
         },
       },
     };

@@ -30,6 +30,6 @@ describe("TXT fidelity", () => {
     expect(pkg.textual?.chapters).toHaveLength(2);
     expect(pkg.textual?.chapters[0].xhtml).toContain("Primeira linha<br />Segunda linha");
     expect(fs.readFileSync(outputPath, "utf8")).toBe(text);
-    expect(result.importReport.stats).toMatchObject({ preservedLineBreaks: true, chapterCount: 2 });
+    expect(result.importReport.stats).toMatchObject({ paragraphType: "block", chapterCount: 2 });
   });
 });

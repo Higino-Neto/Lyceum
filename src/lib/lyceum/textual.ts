@@ -182,8 +182,9 @@ const BLOCK_BOUNDARY = new RegExp(`</?(?:${BLOCK_TAGS})\\b[^>]*>`, "gi");
  * line, a blank line between blocks, <br> as a line break. Head, scripts and
  * styles are dropped.
  */
-export function htmlToPlainText(markup: string) {
-  const body = markup.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? markup.replace(/<head\b[\s\S]*?<\/head>/i, "");
+export function htmlToPlainText(markup: string, options: { headings?: boolean } = {}) {
+  const fullBody = markup.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? markup.replace(/<head\b[\s\S]*?<\/head>/i, "");
+  const body = options.headings === false ? fullBody.replace(/<h([1-6])\b[\s\S]*?<\/h\1\s*>/gi, "") : fullBody;
   const withBreaks = body
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")

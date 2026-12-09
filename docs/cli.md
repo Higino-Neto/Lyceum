@@ -33,7 +33,7 @@ lyceum convert scan.pdf scan.epub --epub-layout fixed-layout --json
 ```
 
 - **Formats** come from the file extensions; override them with `--from` / `--to`. Input: EPUB, PDF, DOCX, HTML, TXT, FB2 (also zipped), CBZ, CBR, MOBI, AZW, AZW3, PRC. Output: EPUB, PDF, AZW3, KFX, HTML, TXT and `.lyceum`. `--list-formats` prints both lists.
-- **Options.** Every engine option has a flag. `lyceum convert --list-options --from epub --to pdf` lists only the options that matter for that direction, with their defaults. Options the engine does not act on yet are marked there; at present that is only `--txt-chapter-headings`.
+- **Options.** Every engine option has a flag. `lyceum convert --list-options --from epub --to pdf` lists only the options that matter for that direction, with their defaults. Options the engine does not act on yet would be marked there; at present there are none. TXT input is analysed automatically (paragraph layout, Markdown or Textile, encoding); `--txt-paragraphs` and `--txt-formatting` override the analysis.
 - **Profiles.** `--profile ereader|light|compatible` are the presets of the conversion dialog.
 - **Recipes.** `--save-recipe FILE` writes the effective options as JSON. `--recipe FILE` loads them back; flags on the command line win over the recipe.
 - **Metadata.** Metadata embedded in the input is carried over. The flags `--title`, `--authors`, `--author-sort`, `--title-sort`, `--comments`, `--publisher`, `--pubdate`, `--language`, `--tags`, `--series`, `--series-index`, `--rating` (0–5), `--isbn`, `--asin`, `--identifier TYPE:VALUE` and `--cover IMAGE` replace single fields, and they are written into the finished file as well.

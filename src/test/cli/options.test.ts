@@ -55,7 +55,7 @@ describe("conversion option mapping", () => {
     const list = renderOptionList("epub", "pdf");
     expect(list).toContain("pdf-include-toc");
     expect(list).not.toContain("--kindle-profile");
-    expect(CONVERSION_FLAG_LIST.filter((entry) => entry.pending).map((entry) => entry.key)).toEqual(["txtChapterHeadings"]);
+    expect(CONVERSION_FLAG_LIST.filter((entry) => entry.pending).map((entry) => entry.key)).toEqual([]);
   });
 });
 

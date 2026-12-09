@@ -35,6 +35,8 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   epubParagraphSpacingEm: 0.9,
   kindleProfile: "kindle-compatible",
   txtChapterHeadings: true,
+  txtParagraphs: "auto",
+  txtFormatting: "auto",
   txtLineEnding: "crlf",
   htmlIncludeToc: true,
 };

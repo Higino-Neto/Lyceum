@@ -46,6 +46,10 @@ export interface LyceumConversionOptions {
   epubParagraphSpacingEm?: number;
   kindleProfile?: "legacy-paperwhite" | "kindle-compatible" | "modern-kindle" | "scribe";
   txtChapterHeadings?: boolean;
+  /** TXT input: paragraph layout ("auto" decides from line statistics). */
+  txtParagraphs?: "auto" | "block" | "single" | "print" | "unformatted" | "off";
+  /** TXT input: markup ("auto" detects Markdown and Textile). */
+  txtFormatting?: "auto" | "plain" | "markdown" | "textile";
   txtLineEnding?: "lf" | "crlf";
   htmlIncludeToc?: boolean;
   /**

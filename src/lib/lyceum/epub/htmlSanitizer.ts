@@ -290,8 +290,14 @@ export function assertValidXhtmlDocument(xhtml: string, label?: string) {
 /** Words of the visible body text (head, scripts and styles excluded). */
 export function countBodyWords(markup: string) {
   const body = markup.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? markup.replace(/<head\b[\s\S]*?<\/head>/i, "");
-  const text = stripHtml(body);
-  return text ? text.split(/\s+/).length : 0;
+  return countWords(stripHtml(body));
+}
+
+/** Words of plain text: tokens with a letter or digit (markup and dashes do not count). */
+export function countWords(text: string) {
+  let count = 0;
+  for (const token of text.split(/\s+/)) if (/[\p{L}\p{N}]/u.test(token)) count += 1;
+  return count;
 }
 
 /** Share of words lost that turns into a loud warning (never silent loss). */
