@@ -20,27 +20,21 @@ export function decodeHtmlBytes(bytes: Uint8Array | ArrayBuffer) {
   return decodeTextBytes(bytes);
 }
 
-function documentTitle(document: Document) {
-  return stripHtml(document.querySelector("title")?.textContent || "") || undefined;
-}
-
-function firstHeading(document: Document) {
-  return stripHtml(document.querySelector("h1,h2,h3,h4,h5,h6")?.textContent || "") || undefined;
-}
-
 function removeActiveContent(document: Document) {
-  for (const element of Array.from(document.querySelectorAll("*"))) {
-    if (ACTIVE_TAGS.has(element.localName.toLowerCase())) {
-      element.remove();
+  const doomed: Element[] = [];
+  const walker = document.createTreeWalker(document.documentElement, 1 /* NodeFilter.SHOW_ELEMENT */);
+  for (let node = walker.currentNode as Element | null; node; node = walker.nextNode() as Element | null) {
+    if (ACTIVE_TAGS.has(node.localName.toLowerCase())) {
+      doomed.push(node);
       continue;
     }
-
-    for (const attribute of Array.from(element.attributes)) {
-      if (/^on/i.test(attribute.name)) {
-        element.removeAttribute(attribute.name);
-      }
+    const attributes = node.attributes;
+    for (let index = attributes.length - 1; index >= 0; index -= 1) {
+      const name = attributes[index]!.name;
+      if (name.length > 2 && (name[0] === "o" || name[0] === "O") && /^on/i.test(name)) node.removeAttribute(name);
     }
   }
+  for (const element of doomed) element.remove();
 }
 
 const HTML_VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
@@ -60,38 +54,130 @@ export function expandSelfClosingTags(markup: string) {
 }
 
 function ensureDocument(rawHtml: string, title: string) {
-  if (/<html\b/i.test(rawHtml)) return expandSelfClosingTags(rawHtml);
+  if (/<html\b/i.test(rawHtml)) return rawHtml;
   return wrapTextAsXhtml(title, [stripHtml(rawHtml) || rawHtml]);
 }
 
-function ensureXhtmlNamespaces(document: Document, rawHtml: string) {
-  const root = document.documentElement;
-  // XMLSerializer emits the HTML element namespace itself. Keeping the parsed
-  // xmlns attribute would serialize a duplicate attribute and invalidate XML.
-  root.removeAttribute("xmlns");
-  if (/\bepub:/i.test(rawHtml) && !root.getAttribute("xmlns:epub")) {
-    root.setAttribute("xmlns:epub", "http://www.idpf.org/2007/ops");
+const XHTML_NS = "http://www.w3.org/1999/xhtml";
+const XML_PREDEFINED_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos"]);
+const namedEntityCache = new Map<string, string | null>();
+let entityDecoder: JSDOM | undefined;
+
+/** Code point text of an HTML named entity, from the HTML parser's own table. */
+function decodeNamedEntity(name: string): string | null {
+  const cached = namedEntityCache.get(name);
+  if (cached !== undefined) return cached;
+  entityDecoder ??= new JSDOM("");
+  const element = entityDecoder.window.document.createElement("div");
+  element.innerHTML = `&${name};`;
+  const text = element.textContent ?? "";
+  const decoded = text && text !== `&${name};` ? text : null;
+  namedEntityCache.set(name, decoded);
+  return decoded;
+}
+
+/**
+ * XHTML files often use HTML named entities (&nbsp;, &eacute;) that only an
+ * external DTD defines; an XML parser rejects them. Rewrite them as numeric
+ * character references so the strict parse can succeed.
+ */
+export function numericEntitiesForXml(markup: string) {
+  return markup.replace(/&([A-Za-z][A-Za-z0-9]*);/g, (match, name: string) => {
+    if (XML_PREDEFINED_ENTITIES.has(name)) return match;
+    const decoded = decodeNamedEntity(name);
+    if (decoded === null) return `&amp;${name};`;
+    return Array.from(decoded, (char) => `&#${char.codePointAt(0)};`).join("");
+  });
+}
+
+export type ParseMode = "xml" | "html";
+
+/**
+ * Parses a content document. XHTML is parsed as XML, so self-closed tags
+ * (`<title/>`, `<a id="x"/>`, `<span/>`) mean what they say. Only when the
+ * strict parse fails (or the file is not XHTML at all) does it fall back to
+ * the HTML parser, after writing self-closed non-void tags as open/close
+ * pairs so even recovered files keep their structure.
+ */
+export function parseContentDocument(markup: string): { dom: JSDOM; mode: ParseMode; xmlError?: string } {
+  const looksLikeXhtml = /<html\b[^>]*\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/i.test(markup) || /^\s*(?:\uFEFF)?<\?xml\b/.test(markup);
+  let xmlError: string | undefined;
+  if (looksLikeXhtml) {
+    try {
+      const dom = new JSDOM(stripXmlDisallowedCharacters(numericEntitiesForXml(markup.replace(/^\uFEFF/, ""))), { contentType: "application/xhtml+xml" });
+      const root = dom.window.document.documentElement;
+      if (root && root.localName === "html" && root.namespaceURI === XHTML_NS) return { dom, mode: "xml" };
+      xmlError = "root element is not XHTML <html>";
+    } catch (error) {
+      xmlError = error instanceof Error ? error.message.split("\n")[0] : String(error);
+    }
   }
-  if (/\bxlink:/i.test(rawHtml) && !root.getAttribute("xmlns:xlink")) {
-    root.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+  return { dom: new JSDOM(expandSelfClosingTags(markup), { contentType: "text/html" }), mode: "html", xmlError };
+}
+
+function ensureXhtmlNamespaces(document: Document, rawHtml: string, mode: ParseMode) {
+  const root = document.documentElement;
+  if (mode === "html") {
+    // XMLSerializer emits the HTML element namespace itself. Keeping the parsed
+    // xmlns attribute would serialize a duplicate attribute and invalidate XML.
+    root.removeAttribute("xmlns");
+  }
+  if (/\bepub:/i.test(rawHtml) && !root.hasAttribute("xmlns:epub")) {
+    root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:epub", "http://www.idpf.org/2007/ops");
+  }
+  if (/\bxlink:/i.test(rawHtml) && !root.hasAttribute("xmlns:xlink")) {
+    root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", "http://www.w3.org/1999/xlink");
   }
 }
 
+function childElement(parent: Element | null | undefined, localName: string): Element | null {
+  for (let child = parent?.firstElementChild ?? null; child; child = child.nextElementSibling) {
+    if (child.localName === localName) return child;
+  }
+  return null;
+}
+
+function headElement(document: Document) {
+  const root = document.documentElement;
+  let head = childElement(root, "head");
+  if (!head) {
+    head = document.createElementNS(XHTML_NS, "head");
+    root.insertBefore(head, root.firstChild);
+  }
+  return head;
+}
+
+function bodyElement(document: Document) {
+  return childElement(document.documentElement, "body");
+}
+
+const NON_CONTENT_ELEMENTS = new Set(["script", "style", "link", "meta"]);
+const HEADING = /^h[1-6]$/;
+
+function firstHeadingElement(root: Element | null): Element | null {
+  return root?.querySelector("h1,h2,h3,h4,h5,h6") ?? null;
+}
+
+/**
+ * Sets the document title and replaces a placeholder first heading. Walks
+ * siblings directly: collecting `body.children` into an array is linear per
+ * call in jsdom and made huge chapters quadratic.
+ */
 function normalizeTitle(document: Document, title: string, replaceExisting: boolean) {
-  const head = document.head;
-  let titleElement = head.querySelector("title");
+  const head = headElement(document);
+  let titleElement = childElement(head, "title");
   if (!titleElement) {
-    titleElement = document.createElement("title");
-    head.prepend(titleElement);
+    titleElement = document.createElementNS(XHTML_NS, "title");
+    head.insertBefore(titleElement, head.firstChild);
   }
   if (replaceExisting || !titleElement.textContent?.trim()) titleElement.textContent = title;
 
-  const firstBodyElement = Array.from(document.body?.children || []).find((element) => (
-    !["script", "style", "link", "meta"].includes(element.localName.toLowerCase())
-  ));
-  const heading = firstBodyElement?.matches("h1,h2,h3,h4,h5,h6")
-    ? firstBodyElement
-    : firstBodyElement?.querySelector("h1,h2,h3,h4,h5,h6");
+  let firstBodyElement: Element | null = bodyElement(document)?.firstElementChild ?? null;
+  while (firstBodyElement && NON_CONTENT_ELEMENTS.has(firstBodyElement.localName.toLowerCase())) {
+    firstBodyElement = firstBodyElement.nextElementSibling;
+  }
+  if (!firstBodyElement) return;
+  const heading = HEADING.test(firstBodyElement.localName.toLowerCase()) ? firstBodyElement : firstHeadingElement(firstBodyElement);
   if (heading && isPlaceholderTitle(stripHtml(heading.textContent || ""))) heading.textContent = title;
 }
 
@@ -122,23 +208,67 @@ export function assertValidXhtmlDocument(xhtml: string, label?: string) {
   if (!validation.valid) throw new Error(validation.error);
 }
 
-export function sanitizeHtmlDocument(rawHtml: string, title: string): SanitizedHtmlDocument {
-  const prepared = ensureDocument(rawHtml, title);
-  const dom = new JSDOM(prepared, { contentType: "text/html" });
-  const document = dom.window.document;
-  const htmlTitle = documentTitle(document);
-  const headingTitle = firstHeading(document);
-  removeActiveContent(document);
-  ensureXhtmlNamespaces(document, rawHtml);
-  normalizeTitle(document, title, isPlaceholderTitle(htmlTitle));
-  const xhtml = serializeXhtml(dom);
-  assertValidXhtmlDocument(xhtml, title);
+/** Words of the visible body text (head, scripts and styles excluded). */
+export function countBodyWords(markup: string) {
+  const body = markup.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? markup.replace(/<head\b[\s\S]*?<\/head>/i, "");
+  const text = stripHtml(body);
+  return text ? text.split(/\s+/).length : 0;
+}
 
+/** Share of words lost that turns into a loud warning (never silent loss). */
+export const WORD_LOSS_WARNING_RATIO = 0.01;
+
+export function wordLossWarning(label: string, inputWords: number, outputWords: number): string | undefined {
+  if (inputWords < 20) return undefined;
+  const lost = inputWords - outputWords;
+  if (lost / inputWords <= WORD_LOSS_WARNING_RATIO) return undefined;
+  return `TEXT LOSS: ${label} kept ${outputWords} of ${inputWords} words (${((lost / inputWords) * 100).toFixed(1)}% lost).`;
+}
+
+export interface SanitizeOptions {
+  /** Picks the final title from the document's own <title> and first heading. */
+  chooseTitle?: (found: { title?: string; headingTitle?: string }) => string;
+}
+
+export interface SanitizedHtmlDocumentDetails extends SanitizedHtmlDocument {
+  mode: ParseMode;
+  /** Why the strict XML parse failed, when the HTML fallback was used. */
+  xmlError?: string;
+  inputWords: number;
+  outputWords: number;
+  finalTitle: string;
+}
+
+export function sanitizeHtmlDocumentDetailed(rawHtml: string, title: string, options: SanitizeOptions = {}): SanitizedHtmlDocumentDetails {
+  const prepared = ensureDocument(rawHtml, title);
+  const { dom, mode, xmlError } = parseContentDocument(prepared);
+  const document = dom.window.document;
+  const head = childElement(document.documentElement, "head");
+  const htmlTitle = stripHtml(childElement(head, "title")?.textContent || "") || undefined;
+  const headingTitle = stripHtml(firstHeadingElement(bodyElement(document))?.textContent || "") || undefined;
+  const finalTitle = options.chooseTitle ? options.chooseTitle({ title: htmlTitle, headingTitle }) : title;
+  removeActiveContent(document);
+  ensureXhtmlNamespaces(document, rawHtml, mode);
+  normalizeTitle(document, finalTitle, isPlaceholderTitle(htmlTitle));
+  const xhtml = serializeXhtml(dom);
+  // The XML path serialises a DOM that came from a well-formed document; only
+  // the recovered HTML path needs the round-trip check.
+  if (mode === "html") assertValidXhtmlDocument(xhtml, finalTitle);
   return {
     xhtml,
     title: htmlTitle,
     headingTitle,
+    mode,
+    xmlError,
+    inputWords: countBodyWords(prepared),
+    outputWords: countBodyWords(xhtml),
+    finalTitle,
   };
+}
+
+export function sanitizeHtmlDocument(rawHtml: string, title: string): SanitizedHtmlDocument {
+  const { xhtml, title: htmlTitle, headingTitle } = sanitizeHtmlDocumentDetailed(rawHtml, title);
+  return { xhtml, title: htmlTitle, headingTitle };
 }
 
 export function hasMeaningfulHtmlContent(xhtml: string) {

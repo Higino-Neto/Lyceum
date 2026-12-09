@@ -13,6 +13,7 @@ import { inferBookFormatFromPath } from "./formats";
 
 export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
+import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
 export interface ConvertViaLyceumOptions {
@@ -174,6 +175,22 @@ export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promis
       : options.metadata,
     conversionOptions: options.conversionOptions,
   });
+
+  // Text invariant: a conversion must never lose words silently. Importers
+  // that can count their source words report `sourceWordCount`; exporters
+  // report the words they wrote as `textWords`.
+  const packageWords = (pkg.textual?.chapters ?? []).reduce((sum, chapter) => sum + countBodyWords(chapter.xhtml), 0);
+  const sourceWords = Number(imported.report.stats.sourceWordCount);
+  if (Number.isFinite(sourceWords) && sourceWords > 0) {
+    const loss = wordLossWarning("import", sourceWords, packageWords);
+    if (loss) imported.report.warnings.unshift(loss);
+  }
+  imported.report.stats.packageWordCount = packageWords;
+  const outputWords = Number(exported.report.stats.textWords);
+  if (Number.isFinite(outputWords) && packageWords > 0) {
+    const loss = wordLossWarning(`${options.targetFormat.toUpperCase()} export`, packageWords, outputWords);
+    if (loss) exported.report.warnings.unshift(loss);
+  }
 
   return {
     packageRoot: imported.package.rootPath,

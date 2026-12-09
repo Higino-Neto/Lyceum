@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import type { ExportInput, ExportResult, LyceumConversionOptions, LyceumExporter, LyceumTextualResource, LyceumTocItem } from "../schema/types";
 import { mergeDefinedBookMetadata } from "../schema/manifest";
 import { escapeXml } from "../textual";
+import { countBodyWords } from "../epub/htmlSanitizer";
 import { textualResourcePath } from "../package/paths";
 
 function normalizeHref(value: string) {
@@ -291,6 +292,7 @@ ${body}
           printReady: true,
           tocItemCount: input.package.textual.toc.length,
           tocIncluded: Boolean(tocHtml),
+          textWords: countBodyWords(body),
           internalLinkMapping: true,
         },
       },

@@ -36,7 +36,7 @@ import {
   splitHref,
   type EpubResourceGraphItem,
 } from "../epub/resourceGraph";
-import { hasMeaningfulHtmlContent, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
+import { hasMeaningfulHtmlContent, sanitizeHtmlDocument, sanitizeHtmlDocumentDetailed, wordLossWarning } from "../epub/htmlSanitizer";
 
 interface ParsedNavigation {
   titlesByPath: Map<string, string>;
@@ -68,6 +68,8 @@ interface ParsedEpub {
   metadata: Partial<LyceumBookMetadata>;
   textual: LyceumTextualContent;
   warnings: string[];
+  /** Words in the source content documents before sanitising (loss check). */
+  sourceWordCount: number;
 }
 
 const XHTML_MEDIA_TYPE = "application/xhtml+xml";
@@ -346,6 +348,7 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
   const chapters: LyceumTextualChapter[] = [];
   const resources: LyceumTextualResource[] = [];
   const chapterZipPaths = new Set<string>();
+  let sourceWordCount = 0;
 
   const addChapter = async (item: EpubResourceGraphItem) => {
     if (!isContentDocument(item) || isNavigationDocument(item)) return;
@@ -358,15 +361,17 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     }
 
     const index = chapters.length + 1;
-    const provisional = sanitizeHtmlDocument(rawChapter, `Capitulo ${index}`);
     const navTitle = navigation.titlesByPath.get(item.zipPath.toLowerCase());
-    const title = chooseChapterTitle({
-      index,
-      htmlTitle: provisional.title,
-      headingTitle: provisional.headingTitle,
-      navTitle,
+    const sanitized = sanitizeHtmlDocumentDetailed(rawChapter, `Capitulo ${index}`, {
+      chooseTitle: (found) => chooseChapterTitle({ index, htmlTitle: found.title, headingTitle: found.headingTitle, navTitle }),
     });
-    const sanitized = sanitizeHtmlDocument(rawChapter, title);
+    const title = sanitized.finalTitle;
+    if (sanitized.mode === "html" && sanitized.xmlError) {
+      warnings.push(`${item.zipPath} is not well-formed XHTML (${sanitized.xmlError}); recovered with the HTML parser.`);
+    }
+    const loss = wordLossWarning(item.zipPath, sanitized.inputWords, sanitized.outputWords);
+    if (loss) warnings.push(loss);
+    sourceWordCount += sanitized.inputWords;
 
     if (!hasMeaningfulHtmlContent(sanitized.xhtml)) {
       warnings.push(`Capitulo sem conteudo exportavel: ${item.zipPath}`);
@@ -458,6 +463,7 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     },
     textual,
     warnings,
+    sourceWordCount,
   };
 }
 
@@ -498,6 +504,7 @@ export class EpubImporter implements LyceumImporter {
           imageCount: parsed.textual.resources?.filter((resource) => resource.mediaType.startsWith("image/")).length || 0,
           stylesheetCount: parsed.textual.resources?.filter((resource) => resource.mediaType === "text/css").length || 0,
           wordCount: parsed.textual.fulltext.split(/\s+/).filter(Boolean).length,
+          sourceWordCount: parsed.sourceWordCount,
         },
       },
     };

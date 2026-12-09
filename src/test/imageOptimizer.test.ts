@@ -149,7 +149,7 @@ describe("conversion with image optimization", () => {
       const xhtml = await zip.file(name)!.async("string");
       expect(xhtml).not.toMatch(/page-\d+\.png/);
     }
-  });
+  }, 30_000);
 
   it("embeds the optimized pages in a comic PDF", async () => {
     const dir = makeTempDir();

@@ -174,6 +174,30 @@ export function stripHtml(value: string) {
     .trim();
 }
 
+const BLOCK_TAGS = "address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul";
+const BLOCK_BOUNDARY = new RegExp(`</?(?:${BLOCK_TAGS})\\b[^>]*>`, "gi");
+
+/**
+ * Plain text of an XHTML document with its block structure: one paragraph per
+ * line, a blank line between blocks, <br> as a line break. Head, scripts and
+ * styles are dropped.
+ */
+export function htmlToPlainText(markup: string) {
+  const body = markup.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? markup.replace(/<head\b[\s\S]*?<\/head>/i, "");
+  const withBreaks = body
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/<br\b[^>]*>/gi, "\uE000")
+    .replace(BLOCK_BOUNDARY, "\uE001")
+    .replace(/<[^>]+>/g, "");
+  return stripXmlDisallowedCharacters(decodeHtmlEntities(withBreaks))
+    .split("\uE001")
+    .map((block) => block.split("\uE000").map((line) => line.replace(/[ \t\u00a0]+/g, " ").trim()).join("\n").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export function isPlaceholderTitle(value?: string) {
   if (!value) return true;
   const clean = value.replace(/\s+/g, " ").trim().toLowerCase();

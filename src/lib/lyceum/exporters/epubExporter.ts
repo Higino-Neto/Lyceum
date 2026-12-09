@@ -16,7 +16,7 @@ import type {
 } from "../schema/types";
 import { escapeXml, isPlaceholderTitle } from "../textual";
 import { textualRelativePath, textualResourcePath } from "../package/paths";
-import { sanitizeHtmlDocument } from "../epub/htmlSanitizer";
+import { countBodyWords, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
 import { validateEpubBuffer } from "../epub/epubValidator";
 import {
   LEGACY_AUTHOR_SORT_META,
@@ -444,6 +444,7 @@ async function createEpubArchive(
       imageCount: resources.filter((resource) => resource.mediaType.startsWith("image/")).length,
       stylesheetCount: resources.filter((resource) => resource.mediaType === "text/css").length + (hasCssResource ? 0 : 1),
       tocItemCount: toc.length,
+      textWords: chapters.reduce((sum, chapter) => sum + countBodyWords(chapter.xhtml), 0),
       validatedXhtmlCount: validation.stats.xhtmlCount,
       brokenReferenceCount: 0,
       fidelityMode: "reflowable-semantic",

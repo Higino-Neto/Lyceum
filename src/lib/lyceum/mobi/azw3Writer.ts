@@ -50,6 +50,8 @@ interface KindlePosition {
 interface Kf8BuildResult {
   textRecords: PdbRecord[];
   textLength: number;
+  /** Words of visible text in the KF8 flow (heads excluded), for the loss check. */
+  textWords: number;
   htmlLength: number;
   totalTextLength: number;
   extraDataFlags: number;
@@ -2124,6 +2126,14 @@ ${spineItems}
   return Uint8Array.from(generated);
 }
 
+function countFlowWords(html: Uint8Array) {
+  const text = new TextDecoder().decode(html)
+    .replace(/<head\b[\s\S]*?<\/head>/gi, " ")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ");
+  const plain = stripHtml(text);
+  return plain ? plain.split(/\s+/).length : 0;
+}
+
 function buildSrcsRecord(sourceEpub: Uint8Array): Uint8Array {
   const header = new Uint8Array(16);
   const view = new DataView(header.buffer);
@@ -2166,6 +2176,7 @@ function buildKf8Section(
   return {
     textRecords,
     textLength: combinedText.length,
+    textWords: countFlowWords(combinedHtml),
     htmlLength,
     totalTextLength: combinedText.length,
     extraDataFlags: includeTbs ? 3 : 1,
@@ -2345,6 +2356,7 @@ function buildAzw3FromKf8(options: Azw3BuildOptions, kf8: Kf8BuildResult, embedS
       textRecordCount,
       recordCount: records.length,
       rawTextBytes: kf8.textLength,
+      textWords: kf8.textWords,
       extraDataFlags: kf8.extraDataFlags,
       compressedTextBytes: kf8.textRecords.reduce((sum, record) => sum + record.data.length, 0),
       textPaddingBytes,
