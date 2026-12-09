@@ -1365,41 +1365,65 @@ function buildFdstRecord(htmlLength: number, totalLength: number): Uint8Array {
   return record;
 }
 
+/**
+ * CNCX strings live in records of at most 64 KiB, and readers address a
+ * string as recordIndex * 0x10000 + offsetInRecord, so a string must never
+ * cross a record boundary.
+ */
+const CNCX_RECORD_LIMIT = 0x10000 - 0x400;
+
 class CncxBuilder {
-  private chunks: Uint8Array[] = [];
+  private records: Uint8Array[][] = [[]];
+  private recordLength = 0;
   private offsets = new Map<string, number>();
-  private totalLength = 0;
 
   add(value: string): number {
     const existing = this.offsets.get(value);
     if (existing !== undefined) return existing;
 
     const bytes = encodeUtf8(value);
-    const prefix = encodeVwiInv(bytes.length);
-    const offset = this.totalLength;
-    const chunk = concatBytes([prefix, bytes]);
-
+    const chunk = concatBytes([encodeVwiInv(bytes.length), bytes]);
+    if (this.recordLength > 0 && this.recordLength + chunk.length > CNCX_RECORD_LIMIT) {
+      this.records.push([]);
+      this.recordLength = 0;
+    }
+    const offset = (this.records.length - 1) * 0x10000 + this.recordLength;
+    this.records[this.records.length - 1]!.push(chunk);
+    this.recordLength += chunk.length;
     this.offsets.set(value, offset);
-    this.chunks.push(chunk);
-    this.totalLength += chunk.length;
-
     return offset;
   }
 
-  recordCount(): number {
-    return this.totalLength === 0 ? 0 : Math.ceil(this.totalLength / TEXT_RECORD_SIZE);
-  }
-
   intoRecords(): Uint8Array[] {
-    const data = concatBytes(this.chunks);
-    if (data.length === 0) return [];
-
-    const records: Uint8Array[] = [];
-    for (let offset = 0; offset < data.length; offset += TEXT_RECORD_SIZE) {
-      records.push(padToFour(data.slice(offset, offset + TEXT_RECORD_SIZE)));
-    }
-    return records;
+    if (this.records.length === 1 && this.recordLength === 0) return [];
+    return this.records.filter((chunks) => chunks.length).map((chunks) => padToFour(concatBytes(chunks)));
   }
+}
+
+/**
+ * Index entries go into data records of at most 64 KiB (the IDXT offsets
+ * are 16-bit); the primary record's geometry lists the last label and the
+ * entry count of each.
+ */
+const INDX_RECORD_LIMIT = 0x10000 - 0x400;
+
+function buildIndxDataRecords(entries: Uint8Array[], labels: Uint8Array[]): { records: Uint8Array[]; geometry: [Uint8Array, number][] } {
+  const records: Uint8Array[] = [];
+  const geometry: [Uint8Array, number][] = [];
+  let start = 0;
+  while (start < entries.length || records.length === 0) {
+    let size = INDX_HEADER_LENGTH + 8;
+    let end = start;
+    while (end < entries.length && (end === start || size + entries[end]!.length + 2 <= INDX_RECORD_LIMIT)) {
+      size += entries[end]!.length + 2;
+      end += 1;
+    }
+    records.push(buildIndxDataRecord(entries.slice(start, end)));
+    if (end > start) geometry.push([labels[end - 1]!, end - start]);
+    if (end === start) break;
+    start = end;
+  }
+  return { records, geometry };
 }
 
 function maskShifts(mask: number): number {
@@ -1581,11 +1605,10 @@ function buildSkeletonIndx(skeletons: SkeletonEntry[]): Uint8Array[] {
     ],
   ));
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = encodeUtf8(skeletons[skeletons.length - 1].label);
-  const primary = buildIndxPrimary(tagx, 1, skeletons.length, 0, [[lastLabel, skeletons.length]]);
+  const { records, geometry } = buildIndxDataRecords(entries, skeletons.map((skeleton) => encodeUtf8(skeleton.label)));
+  const primary = buildIndxPrimary(tagx, records.length, skeletons.length, 0, geometry);
 
-  return [primary, dataRecord];
+  return [primary, ...records];
 }
 
 function buildFragmentIndxWithCncx(fragments: FragmentEntry[]): { indx: Uint8Array[]; cncx: Uint8Array[] } {
@@ -1612,12 +1635,12 @@ function buildFragmentIndxWithCncx(fragments: FragmentEntry[]): { indx: Uint8Arr
     ]);
   });
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = encodeUtf8(String(fragments[fragments.length - 1].insertPos).padStart(10, "0"));
+  const labels = fragments.map((fragment) => encodeUtf8(String(fragment.insertPos).padStart(10, "0")));
+  const { records, geometry } = buildIndxDataRecords(entries, labels);
   const cncxRecords = cncx.intoRecords();
-  const primary = buildIndxPrimary(tagx, 1, fragments.length, cncxRecords.length, [[lastLabel, fragments.length]]);
+  const primary = buildIndxPrimary(tagx, records.length, fragments.length, cncxRecords.length, geometry);
 
-  return { indx: [primary, dataRecord], cncx: cncxRecords };
+  return { indx: [primary, ...records], cncx: cncxRecords };
 }
 
 function resolveTocChapterIndex(itemHref: string, textual: LyceumTextualContent, fallbackIndex: number): number {
@@ -1760,12 +1783,12 @@ function buildNcxIndx(
     entry.posFid,
   ]));
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = resolvedEntries[resolvedEntries.length - 1]?.labelBytes || encodeUtf8("00");
+  const { records, geometry } = buildIndxDataRecords(entries, resolvedEntries.map((entry) => entry.labelBytes));
+  // Same strings in the same order as buildNcxTreeEntries, so the same offsets.
   const cncxRecords = new CncxBuilder();
   for (const entry of resolvedEntries) cncxRecords.add(entry.title);
   const cncxRecordBytes = cncxRecords.intoRecords();
-  const primary = buildIndxPrimary(tagx, 1, entries.length, cncxRecordBytes.length, [[lastLabel, entries.length]]);
+  const primary = buildIndxPrimary(tagx, records.length, entries.length, cncxRecordBytes.length, geometry);
   const tbsEntries = resolvedEntries.map((entry) => ({
     index: entry.index,
     start: entry.start,
@@ -1777,7 +1800,7 @@ function buildNcxIndx(
     lastChild: entry.lastChild,
   }));
 
-  return { indx: [primary, dataRecord], cncx: cncxRecordBytes, tbsEntries };
+  return { indx: [primary, ...records], cncx: cncxRecordBytes, tbsEntries };
 }
 
 function buildDatpRecord(): Uint8Array {

@@ -114,6 +114,34 @@ describe("MOBI/AZW3 reader", () => {
     expect(all).toMatch(/lyceum-chapter:\d+/);
   });
 
+  it("keeps index and CNCX records under 64 KiB for books with thousands of TOC entries", () => {
+    const count = 1500;
+    const title = (index: number) => `Chapter ${index + 1}: a deliberately long chapter title so the label strings fill more than one record`;
+    const chapters = Array.from({ length: count }, (_, index) => ({
+      id: `c${index}`,
+      href: `text/c${index}.xhtml`,
+      title: title(index),
+      mediaType: "application/xhtml+xml",
+      xhtml: chapterXhtml(title(index), `<h1>${title(index)}</h1><p>Body ${index}.</p>`),
+    }));
+    const textual = {
+      chapters,
+      toc: chapters.map((chapter) => ({ id: chapter.id, href: chapter.href, title: chapter.title, level: 1 })),
+      resources: [],
+      fulltext: "",
+    } as unknown as LyceumTextualContent;
+    const azw3 = Buffer.from(buildAzw3({ metadata: { title: "Many", author: "A", language: "en" }, textual }).buffer);
+    const book = readMobiBook(azw3);
+    expect(book.toc).toHaveLength(count);
+    expect(book.toc?.[0]?.title).toBe(title(0));
+    expect(book.toc?.[count - 1]?.title).toBe(title(count - 1));
+    // Every PalmDB record stays within 64 KiB (index and CNCX records included).
+    const records = azw3.readUInt16BE(76);
+    const offsets = Array.from({ length: records }, (_, index) => azw3.readUInt32BE(78 + index * 8));
+    const largest = Math.max(...offsets.map((offset, index) => (offsets[index + 1] ?? azw3.length) - offset));
+    expect(largest).toBeLessThanOrEqual(0x10000);
+  }, 60_000);
+
   it("converts an AZW3 into a readable EPUB", async () => {
     const root = tempDir();
     const sourcePath = path.join(root, "book.azw3");
