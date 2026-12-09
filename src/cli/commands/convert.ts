@@ -40,6 +40,7 @@ const CONVERT_OWN_OPTIONS: OptionSpec[] = [
     description: "Option preset, as in the conversion dialog: ereader (defaults), light (no TOC, reflow) or compatible (fixed layout from PDF).",
   },
   { name: "recipe", type: "string", valueName: "FILE", complete: "file", group: "Input and output", description: "Load options from a JSON recipe (as written by --save-recipe). Flags given on the command line win." },
+  { name: "options-json", type: "string", valueName: "JSON", group: "Input and output", description: "Engine options as a JSON object (the keys --save-recipe writes under \"options\"), for scripts. Applied over --recipe; flags still win." },
   { name: "save-recipe", type: "string", valueName: "FILE", complete: "file", group: "Input and output", description: "Write the effective options of this conversion to a JSON recipe." },
   { name: "cover", type: "string", valueName: "IMAGE", complete: "image", group: "Metadata", description: "Image to use as the cover of the output (EPUB, AZW3/MOBI, FB2)." },
   { name: "work-dir", type: "string", valueName: "DIR", complete: "directory", group: "Debugging", description: "Keep the intermediate .lyceum package and print HTML in DIR." },
@@ -60,21 +61,29 @@ function readRecipe(file: string): ConversionRecipe {
   } catch {
     throw new CliError(`Recipe not found: ${file}`, EXIT.INPUT);
   }
+  return parseRecipe(raw, `Recipe ${file}`);
+}
+
+/**
+ * A recipe from JSON text. `--options-json` passes the bare options object;
+ * a recipe file wraps it as {"options": {...}}.
+ */
+export function parseRecipe(raw: string, label: string, bareOptions = false): ConversionRecipe {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new UsageError(`Recipe ${file} is not valid JSON: ${(error as Error).message}`);
+    throw new UsageError(`${label} is not valid JSON: ${(error as Error).message}`);
   }
-  const recipe = parsed as Partial<ConversionRecipe>;
-  if (!recipe || typeof recipe !== "object" || typeof recipe.options !== "object" || recipe.options === null) {
-    throw new UsageError(`Recipe ${file} must be an object with an "options" object.`);
+  const recipe = (bareOptions ? { options: parsed } : parsed) as Partial<ConversionRecipe>;
+  if (!recipe || typeof recipe !== "object" || typeof recipe.options !== "object" || recipe.options === null || Array.isArray(recipe.options)) {
+    throw new UsageError(`${label} must be ${bareOptions ? "a JSON object of engine options" : `an object with an "options" object`}.`);
   }
   const known = new Set(CONVERSION_FLAG_LIST.map((entry) => entry.key as string));
   const unknown = Object.keys(recipe.options).filter((key) => !known.has(key));
-  if (unknown.length) throw new UsageError(`Recipe ${file} has unknown options: ${unknown.join(", ")}.`);
+  if (unknown.length) throw new UsageError(`${label} has unknown options: ${unknown.join(", ")}.`);
   if (recipe.profile !== undefined && !CONVERSION_PROFILE_IDS.includes(recipe.profile)) {
-    throw new UsageError(`Recipe ${file} has an unknown profile "${String(recipe.profile)}".`);
+    throw new UsageError(`${label} has an unknown profile "${String(recipe.profile)}".`);
   }
   return { lyceumRecipe: Number(recipe.lyceumRecipe) || RECIPE_VERSION, profile: recipe.profile, options: recipe.options };
 }
@@ -217,7 +226,11 @@ async function run(context: CommandContext, args: ParsedArgs): Promise<number> {
 
   const engineModule = await loadEngine();
   const { conversionNeedsPdfRenderer, convertFile, resolveConversionFormats } = engineModule;
-  const recipe = typeof options.recipe === "string" ? readRecipe(options.recipe) : undefined;
+  let recipe = typeof options.recipe === "string" ? readRecipe(options.recipe) : undefined;
+  if (typeof options["options-json"] === "string") {
+    const inline = parseRecipe(options["options-json"], "--options-json", true);
+    recipe = { lyceumRecipe: RECIPE_VERSION, profile: recipe?.profile, options: { ...(recipe?.options ?? {}), ...inline.options } };
+  }
   const resolved = resolveConversionOptions(options, recipe);
   const formats = (() => {
     try {

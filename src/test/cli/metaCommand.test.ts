@@ -212,6 +212,10 @@ describe("lyceum convert", () => {
     expect(JSON.parse(fs.readFileSync(recipe, "utf8")).options.txtLineEnding).toBe("lf");
     expect((await run("convert", source, path.join(dir, "b.txt"), "--recipe", recipe, "-q")).code).toBe(EXIT.OK);
     expect(fs.readFileSync(path.join(dir, "b.txt"), "utf8")).not.toContain("\r\n");
+    const inline = await run("convert", source, path.join(dir, "d.txt"), "--recipe", recipe, "--options-json", `{"txtLineEnding":"crlf","pdfFontSizePt":9}`, "--json");
+    expect(inline.code).toBe(EXIT.OK);
+    expect(JSON.parse(inline.out).options).toMatchObject({ txtLineEnding: "crlf", pdfFontSizePt: 9 });
+    expect((await run("convert", source, path.join(dir, "e.txt"), "--options-json", "[1]")).code).toBe(EXIT.USAGE);
     fs.writeFileSync(recipe, JSON.stringify({ options: { nope: 1 } }));
     expect((await run("convert", source, path.join(dir, "c.txt"), "--recipe", recipe)).code).toBe(EXIT.USAGE);
   }, 60_000);
