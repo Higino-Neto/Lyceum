@@ -1,5 +1,6 @@
 import { pushAll } from "../lyceum/arrays";
 import { buildVocabulary } from "./text";
+import { resolveBookLanguage } from "../lyceum/metadata/bookLanguage";
 import { buildSectionsFromOutline, readPdfOutline, type PdfJsOutlineSource, type PdfOutlineEntry } from "./outline";
 import { PDF_TO_EPUB_CHECKLIST } from "./checklist";
 import { packageEpub, buildChapterFiles } from "./epub";
@@ -94,17 +95,38 @@ function inferTitle(sections: Section[], fallback = "Documento convertido") {
   return firstMeaningful?.title || fallback;
 }
 
+/**
+ * Book language: the caller's choice, then what the PDF declares (catalog
+ * /Lang, XMP dc:language), then the language of the extracted text; "und"
+ * when none of them tells.
+ */
+function bookLanguage(options: ConvertPdfToEpubOptions, declared: string | undefined, textSample: string) {
+  return resolveBookLanguage([options.language, declared], textSample);
+}
+
+function textSampleOf(pages: PageModel[]) {
+  let sample = "";
+  for (const page of pages) {
+    for (const line of page.lines) {
+      sample += ` ${line.text}`;
+      if (sample.length > 60_000) return sample;
+    }
+  }
+  return sample;
+}
+
 function buildMetadata(
   data: ArrayBuffer,
   sections: Section[],
   options: ConvertPdfToEpubOptions,
+  language: string,
 ): EpubMetadata {
   return {
     title: options.title || inferTitle(sections),
     author: options.author,
     publisher: options.publisher,
     description: options.description,
-    language: options.language || "pt-BR",
+    language,
     identifier: options.identifier || createIdentifier(data),
     modified: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
   };
@@ -154,7 +176,7 @@ function fixedLayoutCandidate(page: PageModel): import("./types").ImageCandidate
   };
 }
 
-function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset) {
+function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset, language: string) {
   const title = `Pagina ${page.pageNumber}`;
   const text = page.orderedLines.map((line) => line.text).filter(Boolean).join("\n");
   return {
@@ -163,7 +185,7 @@ function renderFixedLayoutChapter(page: PageModel, asset: import("./types").Epub
     title,
     xhtml: `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="pt-BR">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=${Math.round(page.width)},height=${Math.round(page.height)}" />
@@ -179,7 +201,7 @@ function renderFixedLayoutChapter(page: PageModel, asset: import("./types").Epub
   };
 }
 
-function renderCoverPage(title: string, imageHref: string, markers: string, language = "pt-BR") {
+function renderCoverPage(title: string, imageHref: string, markers: string, language: string) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
@@ -254,6 +276,28 @@ function sortBlocksByPageGeometry(blocks: Block[]) {
   });
 }
 
+interface PdfMetadataSource {
+  getMetadata?(): Promise<{ info?: Record<string, unknown>; metadata?: { get(name: string): unknown } | null }>;
+}
+
+/** The language a PDF declares: XMP dc:language, else the catalog /Lang. */
+async function readDeclaredLanguage(pdf: PdfMetadataSource): Promise<string | undefined> {
+  try {
+    const data = await pdf.getMetadata?.();
+    const xmp = data?.metadata?.get("dc:language");
+    const fromXmp = Array.isArray(xmp) ? xmp.find((value) => typeof value === "string" && value.trim()) : xmp;
+    const candidates = [fromXmp, data?.info?.Language];
+    for (const value of candidates) {
+      if (typeof value === "string" && /^[a-z]{2,3}(?:[-_][a-z0-9]{1,8})*$/i.test(value.trim()) && value.trim().toLowerCase() !== "x-none") {
+        return value.trim().replace(/_/g, "-");
+      }
+    }
+  } catch {
+    // Unreadable metadata: fall back to the text.
+  }
+  return undefined;
+}
+
 export async function parsePdfToPages(
   pdfData: ArrayBuffer,
   options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
@@ -265,7 +309,7 @@ export async function parsePdfToPages(
 export async function parsePdfDocument(
   pdfData: ArrayBuffer,
   options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
-): Promise<{ pages: PageModel[]; outline: PdfOutlineEntry[] }> {
+): Promise<{ pages: PageModel[]; outline: PdfOutlineEntry[]; declaredLanguage?: string }> {
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({
     data: new Uint8Array(pdfData),
@@ -322,7 +366,7 @@ export async function parsePdfDocument(
     (pageNumber) => pages[pageNumber - 1]?.height ?? 0,
   );
 
-  return { pages, outline };
+  return { pages, outline, declaredLanguage: await readDeclaredLanguage(pdf as PdfMetadataSource) };
 }
 
 export function reconstructStructureFromPages(
@@ -389,7 +433,8 @@ export async function convertPdfToEpub(
 ) {
   // PDF.js may transfer and detach the supplied ArrayBuffer. Keep the original
   // available for deterministic identifiers and later integrity reporting.
-  const { pages, outline } = await parsePdfDocument(pdfData.slice(0), options);
+  const { pages, outline, declaredLanguage } = await parsePdfDocument(pdfData.slice(0), options);
+  const language = bookLanguage(options, declaredLanguage, textSampleOf(pages));
   const repairedGlyphs = repairPrivateUseGlyphs(pages);
   options.onProgress?.(0.12, `${pages.length} paginas analisadas`);
   const mode = choosePdfEpubMode(pages, options);
@@ -415,8 +460,8 @@ export async function convertPdfToEpub(
     if (missingPages.length) throw new Error(`Falha ao preservar as paginas PDF: ${missingPages.join(", ")}.`);
     const completePages = renderedPages as Array<{ page: PageModel; asset: import("./types").EpubAsset }>;
     if (completePages[0]) completePages[0].asset.properties = "cover-image";
-    const metadata = buildMetadata(pdfData, [], options);
-    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset));
+    const metadata = buildMetadata(pdfData, [], options, language);
+    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset, metadata.language));
     const epub = await packageEpub({
       metadata,
       chapters,
@@ -494,7 +539,7 @@ export async function convertPdfToEpub(
     ? pages.map((page) => (page.pageNumber === 1 ? { ...page, lines: [], orderedLines: [], tokens: [] } : page))
     : pages;
   const structure = reconstructStructureFromPages(pagesForText, imageBlocks, outline);
-  const metadata = buildMetadata(pdfData, structure.sections, options);
+  const metadata = buildMetadata(pdfData, structure.sections, options, language);
   const pageTracker = new PdfPageMarkerTracker(pages.length);
   let coverChapter: { id: string; href: string; title: string; xhtml: string } | null = null;
   if (coverAsset) {
@@ -508,7 +553,7 @@ export async function convertPdfToEpub(
   }
   const chapters = buildChapterFiles(
     structure.sections,
-    (section, index) => renderSectionToXhtml(section, index, pageTracker, metadata.title),
+    (section, index) => renderSectionToXhtml(section, index, pageTracker, metadata.title, metadata.language),
   ).map((chapter, index) => ({
     ...chapter,
     title: structure.sections[index].title || metadata.title,

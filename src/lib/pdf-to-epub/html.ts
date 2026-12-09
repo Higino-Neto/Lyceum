@@ -243,7 +243,7 @@ function renderBlockContent(block: Block, index: number, tracker?: PdfPageMarker
   }
 }
 
-export function renderSectionToXhtml(section: Section, index: number, tracker?: PdfPageMarkerTracker, documentTitle?: string) {
+export function renderSectionToXhtml(section: Section, index: number, tracker?: PdfPageMarkerTracker, documentTitle?: string, language = "und") {
   tracker?.setChapter(index);
   const body = section.children
     .map((block, blockIndex) => renderBlock(block, index * 10000 + blockIndex, tracker))
@@ -251,7 +251,7 @@ export function renderSectionToXhtml(section: Section, index: number, tracker?: 
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="pt-BR">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeXml(section.title || documentTitle || "")}</title>

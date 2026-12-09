@@ -14,7 +14,7 @@ export class TxtImporter implements LyceumImporter {
   async import(input: ImportInput): Promise<ImportResult> {
     const text = decodeTextBytes(Uint8Array.from(await fs.promises.readFile(input.sourcePath)));
     const fallbackTitle = path.basename(input.sourcePath, path.extname(input.sourcePath));
-    const metadata = mergeBookMetadata(fallbackTitle, input.metadata);
+    const metadata = mergeBookMetadata(fallbackTitle, input.metadata, text);
     const analysis = analyzeText(text.replace(/\r\n?/g, "\n"));
     const formatting = input.conversionOptions?.txtFormatting && input.conversionOptions.txtFormatting !== "auto" ? input.conversionOptions.txtFormatting : analysis.formatting;
     const chapters = splitTextChapters(text, metadata.title, {

@@ -272,7 +272,7 @@ function generateStableIdentifier(seed: string): string {
 }
 
 function normalizeLanguage(language?: string): string {
-  return language || "pt-BR";
+  return language || "und";
 }
 
 function metadataString(value: string | string[] | number | undefined): string | undefined {

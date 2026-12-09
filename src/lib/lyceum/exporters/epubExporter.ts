@@ -155,7 +155,7 @@ ${nonLinear.map((entry) => `      <li><a epub:type="${escapeXml(entry.type)}" hr
     : "";
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(metadata.language || "pt-BR")}">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(metadata.language || "und")}">
 <head>
   <meta charset="utf-8" />
   <title>Sumario</title>
@@ -421,7 +421,7 @@ function renderOpf(args: {
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 ${renderEntries("identifier", normalizedIdentifiers, "identifier")}
 ${renderEntries("title", titles, "title")}
-    <dc:language>${escapeXml(args.metadata.language || "pt-BR")}</dc:language>
+    <dc:language>${escapeXml(args.metadata.language || "und")}</dc:language>
 ${renderEntries("creator", creators, "creator")}
 ${renderEntries("contributor", contributors, "contributor")}
 ${renderEntries("subject", subjects, "subject")}

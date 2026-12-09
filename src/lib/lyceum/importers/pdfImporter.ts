@@ -27,7 +27,7 @@ export class PdfImporter implements LyceumImporter {
       {
         title: input.metadata?.title || fallbackTitle,
         author: input.metadata?.author,
-        language: input.metadata?.language || "pt-BR",
+        language: input.metadata?.language,
         identifier: input.metadata?.identifier,
         publisher: input.metadata?.publisher,
         description: input.metadata?.description,

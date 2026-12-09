@@ -59,7 +59,7 @@ export function listTargetsForSourceFormat(sourceFormat: BookFormat) {
     },
     metadata: {
       title: "Probe",
-      language: "pt-BR",
+      language: "und",
     },
     textual: {
       chapters: [],
@@ -93,7 +93,7 @@ export function preparePackageForExport(pkg: LyceumPackage, options?: LyceumConv
     && options.generateIndex !== false
   )) return pkg;
   const metadata: LyceumBookMetadata = options.preserveMetadata === false
-    ? { title: pkg.metadata.title, language: pkg.metadata.language || "pt-BR" }
+    ? { title: pkg.metadata.title, language: pkg.metadata.language || "und" }
     : { ...pkg.metadata };
   if (options.preserveCover === false) {
     delete metadata.coverResourceId;

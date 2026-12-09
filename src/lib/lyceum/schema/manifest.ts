@@ -6,6 +6,7 @@ import type {
   LyceumManifest,
   LyceumMetadataEntry,
 } from "./types";
+import { resolveBookLanguage, UNDETERMINED_LANGUAGE } from "../metadata/bookLanguage";
 
 export function createPackageId(sourcePath: string, createdAt: string) {
   const baseName = path.basename(sourcePath).replace(/\W+/g, "-").replace(/^-|-$/g, "");
@@ -37,14 +38,19 @@ export function createManifest(args: {
   };
 }
 
+/**
+ * Book metadata with defaults. A missing language comes from the text
+ * sample when one is given (function words, script), else "und".
+ */
 export function mergeBookMetadata(
   fallbackTitle: string,
   metadata: Partial<LyceumBookMetadata> | undefined,
+  textSample?: string,
 ): LyceumBookMetadata {
   return {
     title: metadata?.title?.trim() || fallbackTitle,
     author: metadata?.author || undefined,
-    language: metadata?.language || "pt-BR",
+    language: resolveBookLanguage([metadata?.language], textSample),
     identifier: metadata?.identifier || undefined,
     publisher: metadata?.publisher || undefined,
     description: metadata?.description || undefined,
@@ -91,7 +97,7 @@ export function mergeDefinedBookMetadata(
 
   dropStaleStructuredMetadata(metadata, base, overrides);
   metadata.title = metadata.title?.trim() || base.title;
-  metadata.language = metadata.language || base.language || "pt-BR";
+  metadata.language = metadata.language || base.language || UNDETERMINED_LANGUAGE;
   return metadata;
 }
 

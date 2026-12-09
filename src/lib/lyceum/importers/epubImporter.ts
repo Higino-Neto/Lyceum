@@ -490,7 +490,7 @@ export class EpubImporter implements LyceumImporter {
     const metadata = mergeBookMetadata(fallbackTitle, {
       ...parsed.metadata,
       ...input.metadata,
-    });
+    }, parsed.textual.fulltext);
     const manifest = createManifest({
       sourcePath: input.sourcePath,
       sourceFormat: "epub",

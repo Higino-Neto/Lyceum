@@ -147,9 +147,18 @@ export class HtmlImporter implements LyceumImporter {
     const raw = decodeHtmlBytes(Uint8Array.from(await fs.promises.readFile(input.sourcePath)));
     const warnings: string[] = [];
     const collected = await collectHtmlResources(input.sourcePath, raw, warnings);
-    const inferredTitle = stripHtml(new JSDOM(raw, { contentType: "text/html" }).window.document.title);
+    const parsedDocument = new JSDOM(raw, { contentType: "text/html" }).window.document;
+    const inferredTitle = stripHtml(parsedDocument.title);
     const fallbackTitle = inferredTitle || path.basename(input.sourcePath, path.extname(input.sourcePath));
-    const metadata = mergeBookMetadata(fallbackTitle, input.metadata);
+    // <html lang> declares the language; otherwise the text decides.
+    const declaredLanguage = parsedDocument.documentElement.getAttribute("lang")?.trim()
+      || parsedDocument.documentElement.getAttribute("xml:lang")?.trim()
+      || undefined;
+    const metadata = mergeBookMetadata(
+      fallbackTitle,
+      { ...input.metadata, language: input.metadata?.language || declaredLanguage },
+      parsedDocument.body?.textContent ?? "",
+    );
     const sanitized = sanitizeHtmlDocument(collected.html, metadata.title);
     const chapters: LyceumTextualChapter[] = [{
       id: "chapter-001",

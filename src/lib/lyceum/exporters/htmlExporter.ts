@@ -261,7 +261,7 @@ export class HtmlExporter implements LyceumExporter {
       .map(({ chapter, document, target }) => `<section class="lyceum-chapter" id="${escapeXml(target.sectionId)}" data-lyceum-chapter="${escapeXml(chapter.id)}">\n${document.body}\n</section>`)
       .join("\n");
     const html = `<!doctype html>
-<html lang="${escapeXml(metadata.language || "pt-BR")}">
+<html lang="${escapeXml(metadata.language || "und")}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeXml(metadata.title)}</title>
