@@ -9,6 +9,7 @@ This documentation explains Lyceum from end to end: product behavior, architectu
 - [Semantic Design Tokens](design-tokens.md)
 - [PDF Reader Architecture](pdf-reader-architecture.md)
 - [Data and Sync](data-and-sync.md)
+- [Command Line](cli.md)
 - [Development Guide](development.md)
 - [Release Guide](release.md)
 
@@ -53,6 +54,20 @@ Electron owns the things the browser cannot do safely:
 - Handle app windows, file associations, and updates.
 
 The React renderer owns user interaction and calls Electron through `window.api`, exposed by the preload script.
+
+## Command Line and Headless Core
+
+The conversion and metadata engine under `src/lib/lyceum` runs on plain Node.js; nothing there imports Electron (enforced by `scripts/check-architecture.mjs`). The `lyceum` command line (`src/cli`, guide in [cli.md](cli.md)) and the desktop app share this engine.
+
+- **Entry point.** `src/lib/lyceum/headless/convertFile.ts` is the file-to-file conversion used by the CLI. It routes DOCX to PDF through the Word layout engine, prints reflowable books to PDF through Chromium, and sends every other direction through the `.lyceum` pipeline. It writes metadata overrides into the finished file and renames the output into place atomically.
+- **PDF printing port.** `src/lib/lyceum/render/ports.ts` defines `HtmlToPdfRenderer`, and `printBook.ts` holds the print settings and the DOCX header/footer pass that both callers use. There are three implementations:
+  - `electron/infrastructure/electron-pdf-renderer.ts`: a hidden window in the running app, used by the desktop conversions.
+  - `render/electronSubprocessRenderer.ts`: starts the app's Electron with `--lyceum-print-host=<job.json>` and headless Ozone. `electron/main.ts` hands that switch to `electron/app/print-host.ts` before any desktop start-up (no window, no single-instance lock, offline session).
+  - `render/cdpRenderer.ts`: a system Chrome/Chromium in headless mode, driven over the DevTools pipe.
+- **Engine choice.** `render/selectRenderer.ts` resolves which implementation to use, from explicit paths, the running Electron, a development Electron or a system browser, and reports everything it tried when none is found.
+- **Command definitions.** The CLI declares its commands once (`src/cli/program.ts`). The parser, help, bash/zsh/fish completion and man pages are all generated from those declarations. Every engine option has a flag. The `CONVERSION_FLAGS` table is typed against `LyceumConversionOptions`, so a new engine option without a flag fails the typecheck.
+- **Build and packaging.** `npm run build:cli` (part of `npm run build`) bundles the CLI into `dist-cli/` with Vite (`vite.cli.config.ts`), then generates the man pages and completions. Native and large packages (jsdom, adm-zip, pdfjs-dist, sharp, @napi-rs/canvas) stay external and load from `node_modules`. The CLI never loads better-sqlite3, so it runs on both system Node and Electron-as-Node without an ABI rebuild.
+- **Packaged app.** electron-builder ships `dist-cli` inside `app.asar` and the launcher, man pages and completions under `resources/cli`. The deb/rpm scripts point `/usr/bin/lyceum` at that launcher. The CLI relies on Electron's `RunAsNode` fuse staying enabled.
 
 ## Cloud Responsibilities
 
