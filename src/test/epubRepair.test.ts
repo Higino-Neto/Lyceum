@@ -86,6 +86,7 @@ function brokenEpub(file: string) {
     <item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
     <item id="ghost" href="ghost.xhtml" media-type="application/xhtml+xml"/>
     <item id="gone-img" href="images/gone.jpg" media-type="image/jpeg"/>
+    <item id="mislabelled" href="images/pic.jpg" media-type="image/jpeg"/>
   </manifest>
   <spine toc="ncx"><itemref idref="cover-page" linear="no"/><itemref idref="c1"/><itemref idref="ghost"/><itemref idref="c2"/><itemref idref="nonexistent"/></spine>
 </package>`));
@@ -94,7 +95,9 @@ function brokenEpub(file: string) {
   const words = Array.from({ length: 60 }, (_, index) => `word${index}`).join(" ");
   zip.addFile("OEBPS/c1.xhtml", Buffer.from(page(`<h1 id="start">One</h1><p id="p">${words} <a href="missing.xhtml#nowhere">broken</a> <a href="c2.xhtml#nope">anchor</a></p><p id="p">dup</p><img src="images/gone.jpg" alt=""/><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg>`, `<title>One</title><link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="missing.css"/>`)));
   zip.addFile("OEBPS/cover.xhtml", Buffer.from(page(`<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg></div>`, "<title>Cover</title>")));
-  zip.addFile("OEBPS/c2.xhtml", Buffer.from(page(`<h1>Two</h1><p>${words}</p>`)));
+  zip.addFile("OEBPS/c2.xhtml", Buffer.from(page(`<h1>Two</h1><p>${words}</p><img src="images/pic.jpg" alt="pic"/>`)));
+  // A PNG declared as JPEG.
+  zip.addFile("OEBPS/images/pic.jpg", Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fe0dd8a5b10000000049454e44ae426082", "hex"));
   zip.writeZip(file);
 }
 
@@ -129,6 +132,7 @@ describe("EPUB to EPUB on a damaged book", () => {
     expect(opf).toMatch(/<meta name="myvendor:thing" content="v"/);
     expect(opf).toMatch(/<item id="[^"]+" href="[^"]*c1\.xhtml" media-type="application\/xhtml\+xml" properties="svg"/);
     expect(opf).toMatch(/<spine toc="/);
+    expect(opf).toMatch(/href="[^"]*pic\.jpg" media-type="image\/png"/);
     expect(opf.match(/<dc:date/g)?.length ?? 0).toBeLessThanOrEqual(1);
     // The NCX is regenerated: identifier of the OPF, only existing targets.
     const ncx = zip.getEntries().find((entry) => entry.entryName.endsWith(".ncx"))!.getData().toString("utf8");

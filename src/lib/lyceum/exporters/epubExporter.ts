@@ -28,6 +28,7 @@ import {
   LEGACY_TITLE_SORT_META,
   isLegacyMetaName,
 } from "../metadata/interopKeys";
+import { sniffImage } from "../docx/media";
 
 interface TocNode {
   item: LyceumTocItem;
@@ -542,6 +543,15 @@ async function createEpubArchive(
   for (const chapter of chapters) chapter.properties = contentDocumentProperties(chapter.xhtml, chapter.properties);
   for (const resource of resources) {
     if (resource.mediaType === XHTML_MEDIA_TYPE) resource.properties = contentDocumentProperties(Buffer.from(resource.data).toString("utf8"), resource.properties);
+    // An image declared with the wrong type (a PNG named .jpg) is
+    // declared by what its bytes are.
+    if (resource.mediaType.startsWith("image/") && resource.data) {
+      const sniffed = sniffImage(resource.data);
+      if (sniffed && sniffed.displayable && sniffed.mediaType !== resource.mediaType && sniffed.mediaType !== "image/bmp") {
+        warnings.push(`${resource.href}: declared ${resource.mediaType}, content is ${sniffed.mediaType}; manifest corrected.`);
+        resource.mediaType = sniffed.mediaType;
+      }
+    }
   }
 
   const toc = (conversionOptions?.generateIndex === false ? [] : tocItems(pkg, chapterHrefs))
