@@ -14,8 +14,18 @@ case "$1" in
 esac
 
 if command -v update-alternatives >/dev/null 2>&1; then
+  update-alternatives --remove lyceum /opt/Lyceum/resources/cli/lyceum >/dev/null 2>&1 || true
   update-alternatives --remove lyceum /opt/Lyceum/lyceum >/dev/null 2>&1 || true
 fi
+
+# Command-line man pages and completions linked by linux-after-install.sh.
+for link in /usr/share/man/man1/lyceum.1 /usr/share/man/man1/lyceum-*.1 \
+  /usr/share/bash-completion/completions/lyceum /usr/share/zsh/site-functions/_lyceum \
+  /usr/share/fish/vendor_completions.d/lyceum.fish; do
+  case "$(readlink "$link" 2>/dev/null)" in
+    /opt/Lyceum/*) rm -f "$link" ;;
+  esac
+done
 
 # Remove a dangling link (plain symlink installs, or alternatives already gone).
 if [ -L /usr/bin/lyceum ] && [ ! -e /usr/bin/lyceum ]; then

@@ -1,0 +1,29 @@
+#!/bin/sh
+# /usr/bin/lyceum on deb/rpm installs (installed by scripts/linux-after-install.sh).
+#
+# Command-line subcommands run the bundled CLI on the app's own Electron in
+# Node mode, so no separate Node.js is needed; anything else (no arguments,
+# files, lyceum:// links, Chromium switches) starts the desktop app as before.
+# Keep the subcommand list in sync with src/cli/program.ts (checked by
+# src/test/cli/packaging.test.ts). LYCEUM_CLI=1 forces CLI mode.
+
+self=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+APP_DIR=${LYCEUM_APP_DIR:-$(CDPATH= cd -- "$(dirname -- "$self")/../.." && pwd)}
+APP_BIN="$APP_DIR/lyceum"
+CLI_ENTRY="$APP_DIR/resources/app.asar/dist-cli/lyceum.js"
+
+run_cli() {
+  ELECTRON_RUN_AS_NODE=1 exec "$APP_BIN" "$CLI_ENTRY" "$@"
+}
+
+if [ "${LYCEUM_CLI:-}" = "1" ]; then
+  run_cli "$@"
+fi
+
+case "${1:-}" in
+  convert|meta|completion|manpage|help|--help|-h|--version|-V)
+    run_cli "$@"
+    ;;
+esac
+
+exec "$APP_BIN" "$@"
