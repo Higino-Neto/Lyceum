@@ -7,6 +7,7 @@ import AdmZip from "adm-zip";
 import { PDFDocument } from "pdf-lib";
 import { extractFirstCbzImage, inspectCbzPageCount, parseCbzBuffer } from "../../src/lib/lyceum/importers/cbzImporter";
 import { renderPdfPageToPng } from "./pdf-page-renderer";
+import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../../src/lib/lyceum/kfx/kfxlibBridge";
 
 const require = createRequire(import.meta.url);
 
@@ -490,27 +491,13 @@ async function generateAzw3Thumbnail(
   }
 }
 
-function findKfxlibRoot() {
-  const appRoot = process.env.APP_ROOT;
-  const candidates = [
-    process.env.LYCEUM_KFXLIB_PATH,
-    process.env.LYCEUM_KFX_OUTPUT_PLUGIN,
-    appRoot && !appRoot.includes("app.asar")
-      ? path.join(appRoot, ".tmp", "calibre-kfx-output")
-      : undefined,
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  return candidates.map((candidate) => path.resolve(candidate)).find((candidate) =>
-    fs.existsSync(path.join(candidate, "kfxlib", "yj_book.py")),
-  );
-}
-
 async function generateKfxThumbnail(
   filePath: string,
   fileHash: string,
   thumbnailsDir: string,
   logPrefix: string,
 ): Promise<string | null> {
-  const kfxlibRoot = findKfxlibRoot();
+  const kfxlibRoot = findKfxlibRoot(undefined, [process.env.APP_ROOT]);
   if (!kfxlibRoot) {
     console.error(`${logPrefix} kfxlib not found for KFX thumbnail extraction`);
     return null;
@@ -525,12 +512,7 @@ async function generateKfxThumbnail(
     await fs.promises.writeFile(scriptPath, String.raw`
 import json, sys, types
 payload=json.loads(sys.argv[1])
-calibre=types.ModuleType("calibre")
-constants=types.ModuleType("calibre.constants")
-constants.config_dir=payload["configDir"]
-sys.modules.setdefault("calibre", calibre)
-sys.modules["calibre.constants"]=constants
-sys.path.insert(0, payload["kfxlibRoot"])
+${KFXLIB_PYTHON_PRELUDE}
 from kfxlib import YJ_Book
 book=YJ_Book(payload["inputPath"])
 book.decode_book()

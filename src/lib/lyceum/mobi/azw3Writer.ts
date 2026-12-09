@@ -396,7 +396,7 @@ function stripUnknownPrefixedAttributes(html: string): string {
 }
 
 /**
- * The cover wrapper Gutenberg and calibre emit, <svg><image xlink:href/></svg>,
+ * The cover wrapper Gutenberg and common converters emit, <svg><image xlink:href/></svg>,
  * becomes a plain <img>: KF8 renders it reliably and it fits the screen.
  */
 function unwrapSvgImages(html: string): string {
@@ -1870,7 +1870,7 @@ function buildExth(
   const asin = metadata.asin || stableIdentifier;
 
   // EXTH record types follow the MOBI/KF8 spec as written by kindlegen and
-  // calibre. Wrong types are not harmless: 115 marks a book as a sample, 503
+  // other common KF8 writers. Wrong types are not harmless: 115 marks a book as a sample, 503
   // and 524 must be strings (title, language) or the Kindle cannot open it.
   for (const author of splitAuthors(metadata.author)) pushString(100, author); // creator
   pushString(101, metadata.publisher);
@@ -1984,7 +1984,7 @@ function buildRecordZero(args: {
   view.setUint32(MOBI_HEADER_OFFSET + 104, 0, false);
   view.setUint32(MOBI_HEADER_OFFSET + 108, 0, false);
 
-  view.setUint32(MOBI_HEADER_OFFSET + 112, MOBI_EXTH_FLAGS | 0x10, false); // EXTH present (0x40), KF8 flag 0x10 as kindlegen/calibre.
+  view.setUint32(MOBI_HEADER_OFFSET + 112, MOBI_EXTH_FLAGS | 0x10, false); // EXTH present (0x40), KF8 flag 0x10 as kindlegen writes it.
 
   view.setUint32(MOBI_HEADER_OFFSET + 148, NULL_INDEX, false);
   // DRM: offset NULL, count/size/flags 0 (no DRM).
@@ -2014,7 +2014,7 @@ function buildRecordZero(args: {
   view.setUint32(MOBI_HEADER_OFFSET + 228, args.ncxIndexRecord, false);
   view.setUint32(MOBI_HEADER_OFFSET + 232, args.fragmentIndexRecord, false);
   view.setUint32(MOBI_HEADER_OFFSET + 236, args.skeletonIndexRecord, false);
-  view.setUint32(MOBI_HEADER_OFFSET + 240, NULL_INDEX, false); // DATP index unused (calibre writes NULL)
+  view.setUint32(MOBI_HEADER_OFFSET + 240, NULL_INDEX, false); // DATP index unused (common writers leave it NULL)
   view.setUint32(MOBI_HEADER_OFFSET + 244, NULL_INDEX, false); // guide index
   view.setUint32(MOBI_HEADER_OFFSET + 248, NULL_INDEX, false);
   view.setUint32(MOBI_HEADER_OFFSET + 252, 0, false);

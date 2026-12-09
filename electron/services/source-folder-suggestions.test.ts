@@ -23,15 +23,15 @@ afterEach(() => {
 describe("source folder suggestions", () => {
   it("suggests folders that concentrate books and skips noise", async () => {
     for (let index = 0; index < 6; index += 1) touch(`Documents/Old stuff/Ebooks/book-${index}.epub`);
-    // Calibre-like layout: one book per folder.
-    for (let index = 0; index < 5; index += 1) touch(`Calibre Library/Author ${index}/Title/book.mobi`);
+    // Managed-library layout: one book per folder.
+    for (let index = 0; index < 5; index += 1) touch(`Ebook Library/Author ${index}/Title/book.mobi`);
     touch("Downloads/invoice.pdf");
     for (let index = 0; index < 9; index += 1) touch(`project/node_modules/pkg/doc-${index}.epub`);
     for (let index = 0; index < 9; index += 1) touch(`.hidden/book-${index}.epub`);
 
     const { suggestions } = await suggestSourceFolders({ roots: [home], excludedPaths: [] });
     const paths = suggestions.map((suggestion) => path.relative(home, suggestion.path));
-    expect(paths).toEqual([path.join("Documents", "Old stuff", "Ebooks"), "Calibre Library", "Downloads"]);
+    expect(paths).toEqual([path.join("Documents", "Old stuff", "Ebooks"), "Ebook Library", "Downloads"]);
     expect(suggestions[0].ebookCount).toBe(6);
     expect(suggestions.map((suggestion) => suggestion.recommended)).toEqual([true, true, false]);
   });

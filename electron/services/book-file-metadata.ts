@@ -22,6 +22,7 @@ import {
   writeOpfMetadata,
   type BookFileMetadataFields,
 } from "./book-metadata-formats";
+import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../../src/lib/lyceum/kfx/kfxlibBridge";
 
 const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
@@ -422,22 +423,8 @@ async function setAzw3Cover(filePath: string, imagePath: string, metadata: Edita
   return { success: true, warnings: [] };
 }
 
-function findKfxlibRoot() {
-  const appRoot = process.env.APP_ROOT;
-  const candidates = [
-    process.env.LYCEUM_KFXLIB_PATH,
-    process.env.LYCEUM_KFX_OUTPUT_PLUGIN,
-    appRoot && !appRoot.includes("app.asar")
-      ? path.join(appRoot, ".tmp", "calibre-kfx-output")
-      : undefined,
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  return candidates.map((candidate) => path.resolve(candidate)).find((candidate) =>
-    fs.existsSync(path.join(candidate, "kfxlib", "yj_book.py")),
-  );
-}
-
 async function runKfxBridge(filePath: string, metadata: EditableBookMetadata, imagePath?: string): Promise<FileMetadataUpdateResult> {
-  const kfxlibRoot = findKfxlibRoot();
+  const kfxlibRoot = findKfxlibRoot(undefined, [process.env.APP_ROOT]);
   if (!kfxlibRoot) {
     return { success: false, warnings: [], error: "kfxlib nao encontrado para editar KFX. Defina LYCEUM_KFXLIB_PATH." };
   }
@@ -447,12 +434,7 @@ async function runKfxBridge(filePath: string, metadata: EditableBookMetadata, im
   const script = String.raw`
 import json, sys, types, traceback
 payload = json.loads(sys.argv[1])
-calibre = types.ModuleType("calibre")
-constants = types.ModuleType("calibre.constants")
-constants.config_dir = payload["configDir"]
-sys.modules.setdefault("calibre", calibre)
-sys.modules["calibre.constants"] = constants
-sys.path.insert(0, payload["kfxlibRoot"])
+${KFXLIB_PYTHON_PRELUDE}
 from kfxlib import YJ_Book, YJ_Metadata, file_write_binary
 def author_sort(value): return value
 try:

@@ -4,7 +4,7 @@ Lyceum (version 1.8.28, Beta) is a cross-platform ebook management and reading a
 Core capabilities:
 - Library Management: Import, organize, search, and manage ebooks (PDF, EPUB, CBZ, TXT, HTML, AZW3, KFX) in a local library with folders, collections, covers, and rich metadata.
 - Built-in Reader: Read PDF and EPUB files directly inside the app with persistent tabs, zoom, scroll, and chapter position restoration.
-- Format Conversion: Locally convert between common reading formats (e.g., EPUB to PDF, PDF to EPUB, anything to AZW3) without needing external tools like Calibre or Pandoc.
+- Format Conversion: Locally convert between common reading formats (e.g., EPUB to PDF, PDF to EPUB, anything to AZW3) without needing external conversion tools.
 - Kindle Send: Detect Kindle devices via USB (filesystem or Windows MTP), convert books if needed, and sideload them to Kindle e-readers.
 - Reading Statistics: GitHub-style heatmaps, streaks, charts (pages per day, time per week, books per month), and a ranking system.
 - Dictionary: In-reader word lookup using local bilingual dictionary packages with offline support.
