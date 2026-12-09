@@ -1,5 +1,6 @@
 import JSZip from "jszip";
-import { JSDOM } from "jsdom";
+import { parseXmlDocument, serializeXml } from "../dom/sharedDom";
+import { countWords } from "../epub/htmlSanitizer";
 import { renderDefaultCss } from "../../pdf-to-epub/html";
 import type { LyceumBookMetadata, LyceumTextualContent, LyceumTextualResource } from "../schema/types";
 import { renderKindleDefaultCss, sanitizeCss } from "../epub/cssSanitizer";
@@ -552,11 +553,9 @@ function rewriteResourceReferences(
   let unresolved = 0;
   // Declare the prefixes EPUB bodies commonly use (epub:type on footnotes and
   // page breaks, xlink:href on SVG); without them the XML parse fails.
-  const dom = new JSDOM(
+  const document = parseXmlDocument(
     `<root xmlns="http://www.w3.org/1999/xhtml"${namespaceDeclarations(html, ["epub", "xlink"])}>${html}</root>`,
-    { contentType: "application/xhtml+xml" },
   );
-  const document = dom.window.document;
   const rewrite = (value: string) => {
     if (!value || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith("#")) return value;
     const resolved = resolveContentHref(chapterHref, value).toLowerCase();
@@ -604,13 +603,12 @@ function rewriteResourceReferences(
     element.setAttribute("srcset", candidates.join(", "));
   }
 
-  const serializer = new dom.window.XMLSerializer();
   const root = document.documentElement;
 
   // Serialize the wrapper as a whole so children inherit its namespace
   // declarations (per-node serialization renames epub:type to ns1:type),
   // then strip the wrapper tags.
-  const serializedRoot = serializer.serializeToString(root);
+  const serializedRoot = serializeXml(root);
   const innerStart = serializedRoot.indexOf(">") + 1;
   const innerEnd = serializedRoot.lastIndexOf("</root>");
   const rewrittenHtml = innerEnd >= innerStart && !serializedRoot.slice(0, innerStart).endsWith("/>")
@@ -655,8 +653,7 @@ ${bodyHtml}
 }
 
 function addAidAttributes(html: string, aidCounterRef: { value: number }): string {
-  const dom = new JSDOM(html, { contentType: "application/xhtml+xml" });
-  const document = dom.window.document;
+  const document = parseXmlDocument(html);
   const selector = "p,div,h1,h2,h3,h4,h5,h6,li,ul,ol,table,tr,td,th,section,article,aside,nav,header,footer,figure,figcaption,blockquote,span,a,em,strong,b,i,body";
   for (const element of Array.from(document.querySelectorAll(selector))) {
     if (element.hasAttribute("aid")) continue;
@@ -664,8 +661,7 @@ function addAidAttributes(html: string, aidCounterRef: { value: number }): strin
     aidCounterRef.value += 1;
     element.setAttribute("aid", aid);
   }
-  const serializer = new dom.window.XMLSerializer();
-  return `<?xml version="1.0" encoding="utf-8"?>\n${serializer.serializeToString(document.documentElement)}`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n${serializeXml(document.documentElement)}`;
 }
 
 interface BodySplit {
@@ -773,9 +769,8 @@ function resolveInternalLinksInText(
 ): { text: Uint8Array; unresolved: number } {
   if (internalLinks.length === 0) return { text, unresolved: 0 };
 
-  let html = decodeUtf8(text);
   let unresolved = 0;
-
+  const replacements = new Map<string, string>();
   for (const link of internalLinks) {
     const exact = targets.get(internalTargetKey(link.target.chapterHref, link.target.fragment));
     const chapterStart = targets.get(internalTargetKey(link.target.chapterHref, ""));
@@ -784,9 +779,11 @@ function resolveInternalLinksInText(
       unresolved += 1;
       position = { sequenceNumber: 0, offset: 0 };
     }
-    html = html.split(link.placeholder).join(kindlePosHref(position));
+    replacements.set(link.placeholder, kindlePosHref(position));
   }
-
+  // One pass over the text (a split/join per link was quadratic). The
+  // placeholders and the final hrefs have the same length, so offsets hold.
+  const html = decodeUtf8(text).replace(/kindle:pos:fid:0000:off:[0-9A-V]{10}/g, (placeholder) => replacements.get(placeholder) ?? placeholder);
   return { text: encodeUtf8(html), unresolved };
 }
 
@@ -2130,8 +2127,7 @@ function countFlowWords(html: Uint8Array) {
   const text = new TextDecoder().decode(html)
     .replace(/<head\b[\s\S]*?<\/head>/gi, " ")
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ");
-  const plain = stripHtml(text);
-  return plain ? plain.split(/\s+/).length : 0;
+  return countWords(stripHtml(text));
 }
 
 function buildSrcsRecord(sourceEpub: Uint8Array): Uint8Array {

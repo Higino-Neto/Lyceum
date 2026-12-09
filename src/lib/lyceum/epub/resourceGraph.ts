@@ -1,5 +1,5 @@
 import path from "node:path";
-import { JSDOM } from "jsdom";
+import { parseHtmlDocument } from "../dom/sharedDom";
 import type { LyceumTextualResource } from "../schema/types";
 import { textualRelativePath } from "../package/paths";
 import type { ParsedOpf, ParsedOpfManifestItem } from "./opfParser";
@@ -143,8 +143,7 @@ function srcsetUrls(value: string) {
 
 function htmlReferences(html: string) {
   const references = new Set<string>();
-  const dom = new JSDOM(html, { contentType: "text/html" });
-  const document = dom.window.document;
+  const document = parseHtmlDocument(html);
 
   for (const element of Array.from(document.querySelectorAll("img, image, source"))) {
     const src = rawAttribute(element, "src") || rawAttribute(element, "href") || rawAttribute(element, "xlink:href");
