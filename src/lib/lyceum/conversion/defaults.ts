@@ -34,6 +34,7 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   epubLayout: "auto",
   epubLineHeight: 1.45,
   epubParagraphSpacingEm: 0.9,
+  epubFlowSize: 260,
   kindleProfile: "kindle-compatible",
   txtChapterHeadings: true,
   txtParagraphs: "auto",

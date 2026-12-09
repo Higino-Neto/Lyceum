@@ -46,6 +46,8 @@ export interface LyceumConversionOptions {
   epubLayout?: "auto" | "reflow" | "fixed-layout";
   epubLineHeight?: number;
   epubParagraphSpacingEm?: number;
+  /** EPUB output: largest chapter file in KB; larger chapters are split (0 = never). */
+  epubFlowSize?: number;
   kindleProfile?: "legacy-paperwhite" | "kindle-compatible" | "modern-kindle" | "scribe";
   txtChapterHeadings?: boolean;
   /** TXT input: paragraph layout ("auto" decides from line statistics). */

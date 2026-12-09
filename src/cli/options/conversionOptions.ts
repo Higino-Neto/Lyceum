@@ -133,6 +133,10 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
   epubParagraphSpacingEm: flag("epubParagraphSpacingEm", { input: ["pdf"], output: REFLOW_OUTPUTS }, {
     name: "epub-paragraph-spacing", type: "number", min: 0, max: 3, group: GROUP_EPUB, valueName: "EM", description: "Paragraph spacing of reflowed text from PDF input, in em.",
   }),
+  epubFlowSize: flag("epubFlowSize", { output: ["epub"] }, {
+    name: "flow-size", type: "number", min: 0, max: 100000, group: GROUP_GENERAL, valueName: "KB", defaultText: "260",
+    description: "Split EPUB chapters larger than this many KB into several files, at block boundaries (0 never splits).",
+  }),
   kindleProfile: flag("kindleProfile", { output: KINDLE_OUTPUTS }, {
     name: "kindle-profile", type: "enum", choices: ["legacy-paperwhite", "kindle-compatible", "modern-kindle", "scribe"], group: GROUP_KINDLE, valueName: "PROFILE",
     description: "Kindle generation to target: CSS and markup workarounds for its firmware.",

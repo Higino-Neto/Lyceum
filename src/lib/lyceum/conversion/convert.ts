@@ -14,6 +14,8 @@ import { inferBookFormatFromPath } from "./formats";
 export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
 import { packageHasCover, withDefaultCover } from "../images/defaultCover";
+import { splitLargeChapters } from "../structure/splitChapters";
+import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
 import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
@@ -152,6 +154,16 @@ export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promis
   imported.report.stats.validatedReferences = packageValidation.stats.checkedReferenceCount;
   imported.report.stats.packageValidated = true;
   let exportPackage = preparePackageForExport(pkg, options.conversionOptions);
+  const flowSize = options.conversionOptions?.epubFlowSize ?? DEFAULT_CONVERSION_OPTIONS.epubFlowSize;
+  if (options.targetFormat === "epub" && exportPackage.textual && flowSize > 0) {
+    // Huge chapter files are slow or refused on readers: split them.
+    const split = splitLargeChapters(exportPackage.textual, { maxBytes: flowSize * 1024 });
+    if (split.splitChapters > 0) {
+      exportPackage = { ...exportPackage, textual: split.textual };
+      imported.report.stats.splitChapters = split.splitChapters;
+      imported.report.stats.splitFiles = split.addedFiles;
+    }
+  }
   if (
     ["epub", "azw3", "kfx"].includes(options.targetFormat)
     && options.conversionOptions?.generateCover !== false
