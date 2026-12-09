@@ -17,6 +17,7 @@ import type {
 import { buildTextualContent, isPlaceholderTitle, stripHtml } from "../textual";
 import { textualRelativePath } from "../package/paths";
 import { writeLyceumPackageAsync } from "../package/write";
+import { ADOBE_OBFUSCATION, IDPF_OBFUSCATION, deobfuscateFont, parseEncryptionXml } from "../epub/fontObfuscation";
 import { decodeTextBytes, parseContainerXml, parseXmlDocument } from "../epub/containerParser";
 import {
   hasManifestProperty,
@@ -342,6 +343,9 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     readText: (zipPath) => getEntryText(zip, zipPath),
   });
   warnings.push(...graph.warnings);
+  const encryptionXml = await getEntryText(zip, "META-INF/encryption.xml");
+  const encrypted = new Map([...(encryptionXml ? parseEncryptionXml(encryptionXml) : new Map<string, string>())].map(([entryPath, algorithm]) => [normalizeZipPath(entryPath).toLowerCase(), algorithm]));
+  const identifierCandidates = [...new Set([parsedOpf.primaryIdentifier, ...parsedOpf.identifiers.map((identifier) => identifier.value)].filter((value): value is string => Boolean(value)))];
 
   const graphItems = [...graph.items.values()];
   const navigation = await parseNavigation(zip, baseDirectory, graphItems);
@@ -406,6 +410,16 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
 
     const data = await readItemBytesWithFallback(zip, item, graph.items, warnings);
     if (!data) continue;
+    const algorithm = encrypted.get(data.item.zipPath.toLowerCase());
+    if (algorithm) {
+      // Obfuscated fonts are stored plain; anything else that is encrypted
+      // (DRM) is kept as it is, with a warning.
+      const plain = algorithm === IDPF_OBFUSCATION || algorithm === ADOBE_OBFUSCATION
+        ? deobfuscateFont(data.data, algorithm, identifierCandidates)
+        : null;
+      if (plain) data.data = plain;
+      else warnings.push(`${data.item.zipPath} is encrypted (${algorithm}) and could not be decoded; kept as is.`);
+    }
 
     const resolvedItem = data.item;
     const isCover = parsedOpf.metaCoverId === item.id || hasManifestProperty(item, "cover-image");

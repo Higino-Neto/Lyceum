@@ -463,7 +463,8 @@ export function validateAzw3Buffer(input: Buffer | Uint8Array | ArrayBuffer): Az
       const isJpeg = record.length >= 3 && record[0] === 0xff && record[1] === 0xd8 && record[2] === 0xff;
       const isPng = readAscii(record, 1, 3) === "PNG";
       const isGif = readAscii(record, 0, 3) === "GIF";
-      if (!isJpeg && !isPng && !isGif) invalidImages += 1;
+      const isFont = readAscii(record, 0, 4) === "FONT";
+      if (!isJpeg && !isPng && !isGif && !isFont) invalidImages += 1;
     }
     metadata.invalidImageResourceCount = invalidImages;
     if (invalidImages) errors.push(`${invalidImages} registro(s) de imagem Kindle possuem assinatura invalida.`);

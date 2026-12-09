@@ -226,6 +226,11 @@ function parseRating(value?: string) {
   return Number.isFinite(rating) ? rating : undefined;
 }
 
+function pageProgressionDirection(packageElement: Element): "ltr" | "rtl" | undefined {
+  const value = firstDirectChild(packageElement, "spine")?.getAttribute("page-progression-direction")?.trim().toLowerCase();
+  return value === "rtl" || value === "ltr" ? value : undefined;
+}
+
 export function parseOpfDocument(opfXml: string): ParsedOpf {
   const document = parseXmlDocument(opfXml, "OPF");
   const packageElement = document.documentElement;
@@ -278,6 +283,7 @@ export function parseOpfDocument(opfXml: string): ParsedOpf {
   return {
     metadata: {
       title: cleanText(primaryTitle?.textContent) || undefined,
+      pageProgressionDirection: pageProgressionDirection(packageElement),
       author: joinValues(creatorElements.map((element) => cleanText(element.textContent)).filter(Boolean)),
       language: firstDc(metadataElement, "language"),
       identifier: primaryIdentifier,

@@ -1,4 +1,6 @@
 import JSZip from "jszip";
+import { deflateSync } from "node:zlib";
+import { looksLikeFont } from "../epub/fontObfuscation";
 import { parseXmlDocument, serializeXml } from "../dom/sharedDom";
 import { countWords } from "../epub/htmlSanitizer";
 import { renderDefaultCss } from "../../pdf-to-epub/html";
@@ -77,8 +79,11 @@ interface Kf8BuildResult {
 
 interface ImageResourceRecord {
   resource: LyceumTextualResource;
+  /** Record payload: the image bytes, or a FONT record. */
   data: Uint8Array;
   embedIndex: number;
+  /** MIME label of the kindle:embed reference ("image" or a font type). */
+  mime: string;
 }
 
 interface TextRecordPayload {
@@ -317,8 +322,45 @@ function buildChapterId(index: number): string {
 }
 
 /** KF8 resource reference; the index is 1-based and base-32 encoded (0010 = 32). */
-function kindleEmbedHref(index: number): string {
-  return `kindle:embed:${encodeBase32(index, 4)}?mime=image`;
+function kindleEmbedHref(index: number, mime = "image"): string {
+  return `kindle:embed:${encodeBase32(index, 4)}?mime=${mime}`;
+}
+
+const FONT_MEDIA_TYPES = new Set([
+  "font/ttf", "font/otf", "font/sfnt", "font/woff", "font/woff2", "application/x-font-ttf", "application/x-font-truetype",
+  "application/x-font-opentype", "application/font-sfnt", "application/vnd.ms-opentype", "application/font-woff", "application/x-font-otf",
+]);
+
+function isFontResource(resource: LyceumTextualResource) {
+  return FONT_MEDIA_TYPES.has(resource.mediaType.toLowerCase()) || /\.(?:ttf|otf|woff2?)$/i.test(resource.href);
+}
+
+function fontMime(resource: LyceumTextualResource) {
+  if (/woff2/i.test(resource.mediaType) || /\.woff2$/i.test(resource.href)) return "font/woff2";
+  if (/woff/i.test(resource.mediaType) || /\.woff$/i.test(resource.href)) return "font/woff";
+  if (/otf|opentype/i.test(resource.mediaType) || /\.otf$/i.test(resource.href)) return "font/otf";
+  return "font/ttf";
+}
+
+/**
+ * KF8 FONT record: "FONT", then big-endian uncompressed size, flags
+ * (bit 0: zlib-compressed, bit 1: XOR-obfuscated), data offset, XOR key
+ * length and key offset, then the data. Fonts are written compressed and
+ * not obfuscated.
+ */
+export function buildFontRecord(font: Uint8Array): Uint8Array {
+  const compressed = new Uint8Array(deflateSync(font, { level: 9 }));
+  const headerLength = 24;
+  const record = new Uint8Array(headerLength + compressed.length);
+  writeAscii(record, 0, "FONT");
+  const view = new DataView(record.buffer);
+  view.setUint32(4, font.length, false);
+  view.setUint32(8, 0b1, false);
+  view.setUint32(12, headerLength, false);
+  view.setUint32(16, 0, false);
+  view.setUint32(20, headerLength, false);
+  record.set(compressed, headerLength);
+  return record;
 }
 
 function encodeBase32(value: number, minDigits = 0): string {
@@ -489,7 +531,14 @@ function buildImageResources(textual: LyceumTextualContent): ImageResourceRecord
       resource,
       data,
       embedIndex: images.length + 1,
+      mime: "image",
     });
+  }
+  // Embedded fonts follow the images as FONT records.
+  for (const resource of resources) {
+    const data = resourceBytes(resource);
+    if (!data || data.length === 0 || !isFontResource(resource) || !looksLikeFont(data)) continue;
+    images.push({ resource, data: buildFontRecord(data), embedIndex: images.length + 1, mime: fontMime(resource) });
   }
 
   return images;
@@ -503,10 +552,16 @@ function imageEmbedMap(images: ImageResourceRecord[]): Map<string, number> {
   return map;
 }
 
+function embedMimeMap(images: ImageResourceRecord[]): Map<number, string> {
+  return new Map(images.map((image) => [image.embedIndex, image.mime]));
+}
+
 function buildKf8Css(textual: LyceumTextualContent, fontSizes: "kindle" | "original" = "kindle"): string {
   const resources = textual.resources || [];
   const cssResources = new Map<string, string>();
-  const embeds = imageEmbedMap(buildImageResources(textual));
+  const embedResources = buildImageResources(textual);
+  const embeds = imageEmbedMap(embedResources);
+  const mimes = embedMimeMap(embedResources);
 
   for (const resource of resources) {
     if (resource.mediaType.toLowerCase() !== "text/css") continue;
@@ -524,7 +579,7 @@ function buildKf8Css(textual: LyceumTextualContent, fontSizes: "kindle" | "origi
       resolveImport: (href) => cssResources.get(resolveContentHref(resource.href, href).toLowerCase()),
       rewriteUrl: (href) => {
         const embed = embeds.get(resolveContentHref(resource.href, href).toLowerCase());
-        return embed ? kindleEmbedHref(embed) : undefined;
+        return embed ? kindleEmbedHref(embed, mimes.get(embed)) : undefined;
       },
     });
     if (sanitized.css) parts.push(sanitized.css);
@@ -1855,6 +1910,39 @@ function buildEofRecord(): Uint8Array {
   return new Uint8Array([0xe9, 0x8e, 0x0d, 0x0a]);
 }
 
+interface BookLayout {
+  writingMode?: "horizontal-lr" | "horizontal-rl" | "vertical-rl" | "vertical-lr";
+  pageProgression?: "ltr" | "rtl";
+  embeddedFonts?: boolean;
+}
+
+const RTL_LANGUAGES = new Set(["ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb"]);
+
+/**
+ * Writing mode and page progression for EXTH 525/527: vertical text from
+ * the book's CSS (writing-mode on html/body), right-to-left from the
+ * package's page-progression-direction or the language.
+ */
+function bookLayout(metadata: LyceumBookMetadata, textual: LyceumTextualContent, embeddedFonts: boolean): BookLayout {
+  const css = (textual.resources || [])
+    .filter((resource) => resource.mediaType.toLowerCase() === "text/css")
+    .map((resource) => {
+      const data = resourceBytes(resource);
+      return data ? decodeUtf8(data) : "";
+    })
+    .join("\n");
+  const firstChapter = textual.chapters[0]?.xhtml.slice(0, 4000) ?? "";
+  const vertical = /(?:^|[}\s,])(?:html|body|:root)\b[^{]*\{[^}]*writing-mode\s*:\s*(vertical-(?:rl|lr))/i.exec(css)?.[1]
+    ?? /<(?:html|body)\b[^>]*style\s*=\s*["'][^"']*writing-mode\s*:\s*(vertical-(?:rl|lr))/i.exec(firstChapter)?.[1];
+  const language = (metadata.language || "").toLowerCase().split(/[-_]/)[0] ?? "";
+  const pageProgression = metadata.pageProgressionDirection
+    ?? (vertical === "vertical-rl" || RTL_LANGUAGES.has(language) ? "rtl" : undefined);
+  const writingMode = vertical
+    ? (vertical.toLowerCase() as BookLayout["writingMode"])
+    : pageProgression === "rtl" ? "horizontal-rl" : undefined;
+  return { writingMode, pageProgression, embeddedFonts };
+}
+
 function buildExthRecord(type: number, payload: Uint8Array): Uint8Array {
   const record = new Uint8Array(8 + payload.length);
   const view = new DataView(record.buffer);
@@ -1873,6 +1961,7 @@ function buildExth(
     thumbnailImageOffset?: number | null;
     kf8Boundary?: number;
     resourceCount?: number;
+    layout?: BookLayout;
   } = {},
 ): Uint8Array {
   const records: Uint8Array[] = [];
@@ -1922,6 +2011,9 @@ function buildExth(
   pushString(503, metadata.title || "Untitled"); // updated title
   pushString(524, primaryLanguage(metadata.language)); // language
   pushString(535, "0730-890adc2"); // kindlegen build-rev
+  if (options.layout?.writingMode) pushString(525, options.layout.writingMode); // primary writing mode
+  if (options.layout?.pageProgression) pushString(527, options.layout.pageProgression); // page progression direction
+  if (options.layout?.embeddedFonts) pushString(528, "true"); // use the book's embedded fonts
   if (typeof options.kf8Boundary === "number" && options.kf8Boundary > 0) {
     pushUInt32(121, options.kf8Boundary); // only for joint MOBI/KF8 files
   }
@@ -1955,6 +2047,7 @@ function buildRecordZero(args: {
   skeletonIndexRecord: number;
   datpRecord: number;
   resourceCount?: number;
+  layout?: BookLayout;
 }): Uint8Array {
   const title = args.metadata.title || "Untitled";
   const fullName = encodeUtf8(title);
@@ -1962,6 +2055,7 @@ function buildRecordZero(args: {
     coverImageOffset: args.coverImageOffset,
     thumbnailImageOffset: args.thumbnailImageOffset,
     resourceCount: args.resourceCount,
+    layout: args.layout,
   });
   const fullNameOffset = PALMDOC_HEADER_LENGTH + MOBI_HEADER_LENGTH + exth.length;
   const recordLength = fullNameOffset + fullName.length + 2;
@@ -2342,6 +2436,7 @@ function buildAzw3FromKf8(options: Azw3BuildOptions, kf8: Kf8BuildResult, embedS
     skeletonIndexRecord,
     datpRecord,
     resourceCount: imageResourceCount,
+    layout: bookLayout(options.metadata, options.textual, imageResources.some((resource) => resource.mime !== "image")),
   });
 
   const records: PdbRecord[] = [

@@ -92,6 +92,8 @@ export interface LyceumMetadataEntry {
 }
 
 export interface LyceumBookMetadata {
+  /** Reading direction of the spine (EPUB page-progression-direction). */
+  pageProgressionDirection?: "ltr" | "rtl";
   title: string;
   author?: string;
   language?: string;

@@ -413,7 +413,8 @@ function renderOpf(args: {
 
   // A copied EPUB 2 NCX must be named by the spine, or it is an orphan.
   const ncx = args.resources.find((resource) => resource.mediaType === "application/x-dtbncx+xml");
-  const spineToc = ncx ? ` toc="${escapeXml(ncx.id)}"` : "";
+  const spineToc = (ncx ? ` toc="${escapeXml(ncx.id)}"` : "")
+    + (args.metadata.pageProgressionDirection ? ` page-progression-direction="${args.metadata.pageProgressionDirection}"` : "");
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">

@@ -58,7 +58,17 @@ const SAFE_PROPERTIES = new Set([
   "border-collapse",
   "border-spacing",
   "vertical-align",
+  "text-transform",
+  "font-stretch",
+  "direction",
+  "unicode-bidi",
+  "writing-mode",
+  "-webkit-writing-mode",
+  "-epub-writing-mode",
 ]);
+
+/** Descriptors kept inside @font-face (embedded fonts become FONT records). */
+const FONT_FACE_DESCRIPTORS = new Set(["font-family", "src", "font-weight", "font-style", "font-stretch", "unicode-range"]);
 
 const UNSAFE_VALUE_PATTERN = /\b(expression|javascript:|fixed|absolute|sticky|flex|grid|transform|transition|animation|filter|backdrop-filter|box-shadow|text-shadow|z-index)\b|[-\d.]+v[whminmax]\b/i;
 const SAFE_DISPLAY_VALUES = new Set(["block", "inline", "inline-block", "none", "table", "table-row", "table-cell", "table-caption", "list-item"]);
@@ -125,7 +135,7 @@ export function sanitizeCss(css: string, options: CssSanitizeOptions = {}) {
     comment.remove();
   });
   root.walkAtRules((rule) => {
-    if (["media", "page"].includes(rule.name.toLowerCase())) return;
+    if (["media", "page", "font-face"].includes(rule.name.toLowerCase())) return;
     if (rule.name.toLowerCase() !== "import") {
       warnings.push(`Regra CSS @${rule.name} removida por incompatibilidade Kindle.`);
       rule.remove();
@@ -133,6 +143,16 @@ export function sanitizeCss(css: string, options: CssSanitizeOptions = {}) {
   });
   root.walkDecls((declaration) => {
     const property = declaration.prop.trim().toLowerCase();
+    const parent = declaration.parent;
+    if (parent?.type === "atrule" && (parent as AtRule).name.toLowerCase() === "font-face") {
+      const value = FONT_FACE_DESCRIPTORS.has(property) ? rewriteUrls(declaration.value.trim(), options, warnings) : null;
+      if (!value) declaration.remove();
+      else {
+        declaration.prop = property;
+        declaration.value = value;
+      }
+      return;
+    }
     const value = rewriteUrls(declaration.value.trim(), options, warnings);
     if (!value || !safeDeclaration(property, value)) {
       warnings.push(`Propriedade CSS removida: ${property}.`);
@@ -144,6 +164,10 @@ export function sanitizeCss(css: string, options: CssSanitizeOptions = {}) {
   });
   root.walkRules((rule) => {
     if (!rule.nodes?.some((node) => node.type === "decl" || node.type === "atrule")) rule.remove();
+  });
+  // A face whose font was not packaged is useless.
+  root.walkAtRules("font-face", (rule) => {
+    if (!rule.nodes?.some((node) => node.type === "decl" && node.prop === "src")) rule.remove();
   });
 
   return {
