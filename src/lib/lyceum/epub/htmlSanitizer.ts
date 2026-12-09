@@ -43,8 +43,24 @@ function removeActiveContent(document: Document) {
   }
 }
 
+const HTML_VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+const SELF_CLOSING_TAG = /<([A-Za-z][\w:.-]*)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/>/g;
+
+/**
+ * Chapters are XHTML but are parsed with the HTML parser, which ignores the
+ * self-closing slash on non-void elements: `<a id="ch1"/>Title` opens an
+ * anchor that swallows the heading, and the parser's formatting-element
+ * recovery then clones it (with its id) into the following blocks.
+ * Writing such tags as explicit open/close pairs keeps the XML meaning.
+ */
+export function expandSelfClosingTags(markup: string) {
+  return markup.replace(SELF_CLOSING_TAG, (whole, name: string, attrs: string) => (
+    HTML_VOID_ELEMENTS.has(name.toLowerCase()) ? whole : `<${name}${attrs}></${name}>`
+  ));
+}
+
 function ensureDocument(rawHtml: string, title: string) {
-  if (/<html\b/i.test(rawHtml)) return rawHtml;
+  if (/<html\b/i.test(rawHtml)) return expandSelfClosingTags(rawHtml);
   return wrapTextAsXhtml(title, [stripHtml(rawHtml) || rawHtml]);
 }
 
