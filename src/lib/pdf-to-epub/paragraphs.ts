@@ -1,6 +1,7 @@
 import { combineBBoxes, median, percentile, weightedAverage } from "./math";
 import { joinParagraphLines } from "./text";
 import type { DocumentStats, Line, Paragraph } from "./types";
+import { minOf, maxOf } from "../lyceum/arrays";
 
 function isHeadingLike(line: Line, stats: DocumentStats) {
   const h3Threshold = stats.fontSizeAnalysis?.headingThresholds.h3Min ?? stats.bodyFontSize * 1.08;
@@ -147,8 +148,8 @@ function createParagraph(lines: Line[], stats: DocumentStats): Paragraph {
     bbox,
     indentation: lines[0].left - stats.bodyLeft,
     avgLineGap: median(gaps),
-    pageStart: Math.min(...lines.map((line) => line.pageNumber)),
-    pageEnd: Math.max(...lines.map((line) => line.pageNumber)),
+    pageStart: minOf(lines.map((line) => line.pageNumber)),
+    pageEnd: maxOf(lines.map((line) => line.pageNumber)),
     style: {
       avgFontSize: weightedAverage(
         lines,

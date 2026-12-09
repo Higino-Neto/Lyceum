@@ -18,6 +18,7 @@ import { finalizeBlocks, renderNodes, type BlockSpec, type FinalBlock, type Para
 import { embedFonts } from "./fonts";
 import { readDocxMetadataFromPackage, type DocxMetadata } from "./metadata";
 import { round, ptToMm } from "./units";
+import { minOf, maxOf, pushAll } from "../arrays";
 
 export { DocxCorruptError };
 
@@ -161,7 +162,7 @@ function printCss(ctx: RenderContext, sections: SectionLayout[], usedSections: S
     const widths = section.columns.widthsPt;
     // CSS columns are always equal: very unequal Word columns (a narrow
     // caption column beside the text) read better as one column.
-    const unequal = widths && widths.length > 1 && Math.max(...widths) > Math.min(...widths) * 1.25;
+    const unequal = widths && widths.length > 1 && maxOf(widths) > minOf(widths) * 1.25;
     if (section.columns.count > 1 && !unequal) {
       declarations.push(`column-count:${section.columns.count}`, `column-gap:${toPt(section.columns.spacePt)}`);
       if (section.columns.separator) declarations.push("column-rule:0.5pt solid #000");
@@ -336,7 +337,7 @@ function wrapSections(blocks: FinalBlock[], sections: SectionLayout[]): string {
 function sectionBody(blocks: FinalBlock[], section: SectionLayout | undefined): string {
   const widths = section?.columns.widthsPt;
   const isColumnBreak = (block: FinalBlock) => block.html.startsWith('<div class="docx-column-break"></div>');
-  const unequal = widths && widths.length > 1 && Math.max(...widths) > Math.min(...widths) * 1.25;
+  const unequal = widths && widths.length > 1 && maxOf(widths) > minOf(widths) * 1.25;
   if (!section || !widths || !unequal || !blocks.some(isColumnBreak)) return blocks.map((block) => block.html).join("");
   const parts: string[][] = [[]];
   for (const block of blocks) {
@@ -522,7 +523,7 @@ export async function convertDocx(bytes: Uint8Array | ArrayBuffer, options: Conv
         scope.widthPt = scope.section.textWidthPt / Math.max(1, scope.section.columns.count);
       },
     });
-    specs.push(...nodeSpecs);
+    pushAll(specs, nodeSpecs);
     if (index % chunk === 0) progress(0.12 + (index / bodyNodes.length) * 0.68, "Convertendo o documento");
   }
 
@@ -580,7 +581,7 @@ export async function convertDocx(bytes: Uint8Array | ArrayBuffer, options: Conv
   for (const draft of drafts) {
     const trimmed = trimEmpty(draft.blocks);
     if (trimmed.length === 0) {
-      carriedBefore.push(...draft.blocks);
+      pushAll(carriedBefore, draft.blocks);
       continue;
     }
     const start = draft.blocks.indexOf(trimmed[0]!);

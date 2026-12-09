@@ -1,5 +1,6 @@
 import { combineBBoxes, median, percentile, weightedAverage } from "./math";
 import type { BBox, DocumentStats, FontSizeAnalysis, FontSizeCluster, ImageCandidate, Line, PageModel, Token } from "./types";
+import { minOf, maxOf } from "../lyceum/arrays";
 
 export interface PdfJsTextItemLike {
   str: string;
@@ -123,10 +124,10 @@ function imageBBoxFromMatrix(matrix: number[], pageWidth: number, pageHeight: nu
     transformPoint(matrix, 0, 1),
     transformPoint(matrix, 1, 1),
   ];
-  const x0 = Math.max(0, Math.min(...points.map((point) => point.x)));
-  const x1 = Math.min(pageWidth, Math.max(...points.map((point) => point.x)));
-  const pdfY0 = Math.max(0, Math.min(...points.map((point) => point.y)));
-  const pdfY1 = Math.min(pageHeight, Math.max(...points.map((point) => point.y)));
+  const x0 = Math.max(0, minOf(points.map((point) => point.x)));
+  const x1 = Math.min(pageWidth, maxOf(points.map((point) => point.x)));
+  const pdfY0 = Math.max(0, minOf(points.map((point) => point.y)));
+  const pdfY1 = Math.min(pageHeight, maxOf(points.map((point) => point.y)));
   const y0 = Math.max(0, pageHeight - pdfY1);
   const y1 = Math.min(pageHeight, pageHeight - pdfY0);
   const width = x1 - x0;
@@ -312,8 +313,8 @@ export function buildLines(
 function buildHistogram(tokenFontSizes: { size: number; weight: number }[], binSize = 0.5) {
   if (!tokenFontSizes.length) return { bins: [] as { center: number; totalWeight: number }[], binSize };
 
-  const min = Math.min(...tokenFontSizes.map((t) => t.size));
-  const max = Math.max(...tokenFontSizes.map((t) => t.size));
+  const min = minOf(tokenFontSizes.map((t) => t.size));
+  const max = maxOf(tokenFontSizes.map((t) => t.size));
   const binCount = Math.max(1, Math.ceil((max - min) / binSize));
   const bins: { center: number; totalWeight: number }[] = [];
 
@@ -358,7 +359,7 @@ function smoothHistogram(bins: { center: number; totalWeight: number }[], window
 function findPeaks(bins: { center: number; totalWeight: number }[], minWeightRatio = 0.08) {
   if (bins.length < 3) return bins.length ? [bins[0]] : [];
 
-  const maxWeight = Math.max(...bins.map((b) => b.totalWeight));
+  const maxWeight = maxOf(bins.map((b) => b.totalWeight));
   const threshold = maxWeight * minWeightRatio;
   const peaks: { center: number; totalWeight: number }[] = [];
 
@@ -434,13 +435,13 @@ export function analyzeFontSizes(tokens: Token[]): FontSizeAnalysis {
   for (const peak of peaks.sort((a, b) => a.center - b.center)) {
     const label = assignClusterLabel(peak.center, bodyFontSize, peak.totalWeight, peaks);
     const binRange = smoothed.filter((b) => {
-      const minNeighbor = Math.min(...smoothed.map((s) => s.totalWeight));
-      const maxWeight = Math.max(...smoothed.map((s) => s.totalWeight));
+      const minNeighbor = minOf(smoothed.map((s) => s.totalWeight));
+      const maxWeight = maxOf(smoothed.map((s) => s.totalWeight));
       return b.totalWeight >= minNeighbor + (maxWeight - minNeighbor) * 0.15;
     });
 
-    const clusterMin = binRange.length ? Math.min(...binRange.map((b) => b.center)) : peak.center - 0.5;
-    const clusterMax = binRange.length ? Math.max(...binRange.map((b) => b.center)) : peak.center + 0.5;
+    const clusterMin = binRange.length ? minOf(binRange.map((b) => b.center)) : peak.center - 0.5;
+    const clusterMax = binRange.length ? maxOf(binRange.map((b) => b.center)) : peak.center + 0.5;
 
     clusters.push({
       label,

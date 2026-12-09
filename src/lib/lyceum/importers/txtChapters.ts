@@ -11,6 +11,7 @@
  */
 import type { LyceumTextualChapter } from "../schema/types";
 import { escapeXml } from "../textual";
+import { minOf, maxOf } from "../arrays";
 
 export type TxtParagraphType = "auto" | "block" | "single" | "print" | "unformatted" | "off";
 export type TxtFormatting = "auto" | "plain" | "markdown" | "textile";
@@ -125,7 +126,7 @@ function isVerseBlock(lines: string[], wrapWidth: number) {
   if (lines.length < 2) return false;
   // Text made only of short lines (verse, lists) has no wrapping to undo.
   if (wrapWidth < 40) return true;
-  const longest = Math.max(...lines.map((line) => line.trim().length));
+  const longest = maxOf(lines.map((line) => line.trim().length));
   return longest < wrapWidth * 0.7;
 }
 
@@ -387,7 +388,7 @@ function normalizeNewlines(text: string) {
 function splitMarkupChapters(rendered: RenderedLine[], fallbackTitle: string, detectHeadings: boolean): LyceumTextualChapter[] {
   const levels = rendered.filter((item) => item.heading).map((item) => item.heading!.level);
   // One h1 (the book title) followed by h2 chapters splits on h2.
-  const top = levels.length ? Math.min(...levels) : 0;
+  const top = levels.length ? minOf(levels) : 0;
   const splitLevel = levels.filter((level) => level === top).length === 1 && levels.some((level) => level === top + 1) ? top + 1 : top;
   const chapters: Array<{ title: string; parts: string[] }> = [];
   let current: { title: string; parts: string[] } = { title: fallbackTitle, parts: [] };

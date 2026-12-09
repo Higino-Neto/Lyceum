@@ -1,4 +1,5 @@
 import type { Token } from "./types";
+import { minOf } from "../lyceum/arrays";
 
 export interface FontGroupStats {
   fontName: string;
@@ -110,7 +111,7 @@ export function buildFontProfile(tokens: Token[]): FontProfile {
   }
 
   const baselineWidth = allStats.length
-    ? Math.min(...allStats.map((s) => s.avgNormalizedWidth))
+    ? minOf(allStats.map((s) => s.avgNormalizedWidth))
     : 0;
 
   for (const stats of allStats) {

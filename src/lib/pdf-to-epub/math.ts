@@ -1,4 +1,5 @@
 import type { BBox } from "./types";
+import { minOf, maxOf } from "../lyceum/arrays";
 
 export function clamp(value: number, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value));
@@ -47,10 +48,10 @@ export function combineBBoxes(boxes: BBox[]): BBox {
     return { x0: 0, y0: 0, x1: 0, y1: 0, width: 0, height: 0 };
   }
 
-  const x0 = Math.min(...boxes.map((box) => box.x0));
-  const y0 = Math.min(...boxes.map((box) => box.y0));
-  const x1 = Math.max(...boxes.map((box) => box.x1));
-  const y1 = Math.max(...boxes.map((box) => box.y1));
+  const x0 = minOf(boxes.map((box) => box.x0));
+  const y0 = minOf(boxes.map((box) => box.y0));
+  const x1 = maxOf(boxes.map((box) => box.x1));
+  const y1 = maxOf(boxes.map((box) => box.y1));
 
   return { x0, y0, x1, y1, width: x1 - x0, height: y1 - y0 };
 }

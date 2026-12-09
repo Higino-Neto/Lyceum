@@ -1,3 +1,4 @@
+import { pushAll } from "../lyceum/arrays";
 import { PDF_TO_EPUB_CHECKLIST } from "./checklist";
 import { packageEpub, buildChapterFiles } from "./epub";
 import { buildFontProfile, classifyTokenStyle } from "./fontAnalysis";
@@ -268,7 +269,7 @@ export async function parsePdfToPages(
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const extracted = await extractTokensFromPdfJsPage(page as Parameters<typeof extractTokensFromPdfJsPage>[0], pageNumber);
-    allTokens.push(...extracted.tokens);
+    pushAll(allTokens, extracted.tokens);
 
     pages.push({
       pageNumber,

@@ -1,5 +1,6 @@
 import { clamp, median, percentile } from "./math";
 import type { ColumnRegion, DocumentStats, Line, PageLayout, PageModel } from "./types";
+import { minOf, pushAll } from "../lyceum/arrays";
 
 function clusterCenters(lines: Line[], pageWidth: number) {
   const sorted = [...lines].sort((a, b) => a.center - b.center);
@@ -104,7 +105,7 @@ export function detectColumns(page: PageModel, stats: DocumentStats): PageLayout
   const confidence = clamp(
     0.45 +
       clamp(gutter / Math.max(1, page.width * 0.12)) * 0.35 +
-      clamp(Math.min(...clusters.map((cluster) => cluster.length)) / bodyCandidates.length / 0.35) * 0.2,
+      clamp(minOf(clusters.map((cluster) => cluster.length)) / bodyCandidates.length / 0.35) * 0.2,
   );
 
   return {
@@ -211,7 +212,7 @@ export function orderLinesForPage(page: PageModel, layout = page.layout ?? detec
     (line) => line.bbox.y1 >= columnMinY - 1 && line.bbox.y0 <= columnMaxY + 1,
   );
 
-  ordered.push(...topFullWidth);
+  pushAll(ordered, topFullWidth);
 
   for (const column of baselineSortedColumns) {
     const columnLinesOrdered = [...column.lines];
@@ -227,10 +228,10 @@ export function orderLinesForPage(page: PageModel, layout = page.layout ?? detec
       }
     }
 
-    ordered.push(...columnLinesOrdered);
+    pushAll(ordered, columnLinesOrdered);
   }
 
-  ordered.push(...bottomFullWidth);
+  pushAll(ordered, bottomFullWidth);
 
   return ordered;
 }

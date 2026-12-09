@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { maxOf, pushAll } from "../arrays";
 
 const PDB_HEADER_LENGTH = 78;
 const PDB_RECORD_ENTRY_LENGTH = 8;
@@ -147,7 +148,7 @@ function decompressPalmDoc(record: Buffer): Buffer {
 
     if (byte >= 1 && byte <= 8) {
       const literal = record.subarray(index + 1, index + 1 + byte);
-      out.push(...literal);
+      pushAll(out, literal);
       index += byte;
     } else if (byte >= 0x80 && byte <= 0xbf && index + 1 < record.length) {
       const pair = (byte << 8) | record[index + 1];
@@ -468,7 +469,7 @@ export function validateAzw3Buffer(input: Buffer | Uint8Array | ArrayBuffer): Az
     }
     metadata.invalidImageResourceCount = invalidImages;
     if (invalidImages) errors.push(`${invalidImages} registro(s) de imagem Kindle possuem assinatura invalida.`);
-    const maxEmbed = embedIndices.length ? Math.max(...embedIndices) : 0;
+    const maxEmbed = embedIndices.length ? maxOf(embedIndices) : 0;
     if (maxEmbed > metadata.imageResourceCount) errors.push(`kindle:embed:${maxEmbed} aponta alem dos ${metadata.imageResourceCount} recursos de imagem.`);
     for (const [label, offset] of [["capa", metadata.coverImageOffset], ["thumbnail", metadata.thumbnailImageOffset]] as const) {
       if (offset !== undefined && offset >= metadata.imageResourceCount) errors.push(`Offset EXTH de ${label} fora dos recursos de imagem (${offset}).`);
