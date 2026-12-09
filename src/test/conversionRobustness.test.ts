@@ -43,7 +43,7 @@ describe("conversion robustness corpus", () => {
     }
   });
 
-  it("rejects broken cross-document anchors in an otherwise well-formed EPUB", async () => {
+  it("reports broken cross-document anchors as repairable", async () => {
     const zip = new JSZip();
     zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
     zip.file("META-INF/container.xml", '<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
@@ -51,7 +51,7 @@ describe("conversion robustness corpus", () => {
     zip.file("OPS/a.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>A</title></head><body><a href="b.xhtml#missing">B</a></body></html>');
     zip.file("OPS/b.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>B</title></head><body><h1 id="present">B</h1></body></html>');
     const validation = await validateEpubBuffer(await zip.generateAsync({ type: "uint8array" }));
-    expect(validation.valid).toBe(false);
-    expect(validation.errors.join("\n")).toContain("Anchor quebrado");
+    expect(validation.valid).toBe(true);
+    expect(validation.repairable.join("\n")).toContain("Anchor quebrado");
   });
 });

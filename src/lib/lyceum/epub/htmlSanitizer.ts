@@ -33,8 +33,86 @@ function removeActiveContent(document: Document) {
       const name = attributes[index]!.name;
       if (name.length > 2 && (name[0] === "o" || name[0] === "O") && /^on/i.test(name)) node.removeAttribute(name);
     }
+    if (node.namespaceURI === XHTML_NS && attributes.length) {
+      if (normalizeLegacyMarkup(node)) doomed.push(node);
+    }
   }
   for (const element of doomed) element.remove();
+}
+
+/** Presentational attributes HTML5 dropped, with the CSS property that replaces each. */
+const LEGACY_STYLE_ATTRIBUTES: Record<string, Record<string, string>> = {
+  table: { cellpadding: "", cellspacing: "border-spacing", width: "width", height: "height", align: "", bgcolor: "background-color" },
+  td: { valign: "vertical-align", width: "width", height: "height", align: "text-align", bgcolor: "background-color", nowrap: "" },
+  th: { valign: "vertical-align", width: "width", height: "height", align: "text-align", bgcolor: "background-color", nowrap: "" },
+  tr: { valign: "vertical-align", align: "text-align", bgcolor: "background-color" },
+  col: { width: "width", valign: "vertical-align", align: "text-align" },
+  colgroup: { width: "width", valign: "vertical-align", align: "text-align" },
+  thead: { valign: "vertical-align", align: "text-align" },
+  tbody: { valign: "vertical-align", align: "text-align" },
+  tfoot: { valign: "vertical-align", align: "text-align" },
+  p: { align: "text-align" },
+  div: { align: "text-align" },
+  h1: { align: "text-align" }, h2: { align: "text-align" }, h3: { align: "text-align" },
+  h4: { align: "text-align" }, h5: { align: "text-align" }, h6: { align: "text-align" },
+  hr: { width: "width", size: "height", noshade: "", align: "" },
+  body: { bgcolor: "background-color", text: "color", link: "", vlink: "", alink: "" },
+  br: { clear: "clear" },
+};
+
+function cssLength(value: string) {
+  return /^\d+(?:\.\d+)?$/.test(value) ? `${value}px` : value;
+}
+
+/**
+ * Rewrites XHTML 1.1 markup that is invalid in EPUB 3 content documents:
+ * presentational attributes become inline CSS, non-integer image sizes move
+ * to CSS, `charset` on links and old `http-equiv` metas go. Returns true when
+ * the element itself should be removed.
+ */
+function normalizeLegacyMarkup(element: Element): boolean {
+  const tag = element.localName.toLowerCase();
+  if (tag === "meta") {
+    const equiv = element.getAttribute("http-equiv");
+    // The document is serialised as UTF-8 XML; any other http-equiv is not
+    // valid in EPUB 3 content documents.
+    if (equiv !== null && !/^content-security-policy$/i.test(equiv.trim())) return true;
+    if (element.hasAttribute("charset")) element.setAttribute("charset", "utf-8");
+    return false;
+  }
+  if (element.hasAttribute("charset") && (tag === "link" || tag === "a" || tag === "script")) element.removeAttribute("charset");
+  const styles: string[] = [];
+  if (tag === "img" || tag === "canvas" || tag === "iframe" || tag === "video") {
+    for (const name of ["width", "height"]) {
+      const value = element.getAttribute(name)?.trim();
+      if (value === undefined || /^\d+$/.test(value)) continue;
+      element.removeAttribute(name);
+      const integer = /^(\d+)(?:\.\d+)?\s*(?:px)?$/i.exec(value || "");
+      if (integer) element.setAttribute(name, integer[1]!);
+      else if (value) styles.push(`${name}: ${value}`);
+    }
+  }
+  const legacy = LEGACY_STYLE_ATTRIBUTES[tag];
+  if (legacy) {
+    for (const [name, property] of Object.entries(legacy)) {
+      const value = element.getAttribute(name);
+      if (value === null) continue;
+      element.removeAttribute(name);
+      if (property && value.trim()) styles.push(`${property}: ${property.includes("color") ? value.trim() : cssLength(value.trim())}`);
+    }
+  }
+  if (tag === "table") {
+    const border = element.getAttribute("border");
+    if (border !== null && border !== "" && border !== "1") {
+      element.removeAttribute("border");
+      if (/^\d+$/.test(border) && border !== "0") styles.push(`border: ${border}px solid`);
+    }
+  }
+  if (styles.length) {
+    const existing = element.getAttribute("style")?.trim().replace(/;?$/, ";") ?? "";
+    element.setAttribute("style", `${styles.join("; ")};${existing ? ` ${existing}` : ""}`);
+  }
+  return false;
 }
 
 const HTML_VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);

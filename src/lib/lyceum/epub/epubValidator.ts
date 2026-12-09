@@ -6,8 +6,15 @@ import { parseValidXhtml } from "./htmlSanitizer";
 import { extractCssReferences } from "./cssSanitizer";
 
 export interface EpubValidationResult {
+  /** False only for fatal problems (no container/OPF, unreadable XHTML, no content). */
   valid: boolean;
   errors: string[];
+  /**
+   * Problems a reader survives and the exporter repairs before writing:
+   * broken links and anchors, missing resources, duplicate ids. Reported as
+   * warnings, never fatal.
+   */
+  repairable: string[];
   warnings: string[];
   stats: {
     manifestItemCount: number;
@@ -47,6 +54,7 @@ function duplicateIds(document: Document) {
 
 export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffer): Promise<EpubValidationResult> {
   const errors: string[] = [];
+  const repairable: string[] = [];
   const warnings: string[] = [];
   let manifestItemCount = 0;
   let spineItemCount = 0;
@@ -77,14 +85,14 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
     spineItemCount = opf.spine.length;
 
     for (const spineItem of opf.spine) {
-      if (!opf.manifest.has(spineItem.idref)) errors.push(`Spine referencia id inexistente: ${spineItem.idref}`);
+      if (!opf.manifest.has(spineItem.idref)) repairable.push(`Spine referencia id inexistente: ${spineItem.idref}`);
     }
 
     for (const item of opf.manifest.values()) {
       const entryPath = resolveZipPath(opfDirectory, item.href);
       const entry = entries.get(entryPath.toLowerCase());
       if (!entry) {
-        errors.push(`Recurso do manifesto ausente: ${entryPath}`);
+        repairable.push(`Recurso do manifesto ausente: ${entryPath}`);
         continue;
       }
       resourceCount += 1;
@@ -93,7 +101,7 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
         for (const href of extractCssReferences(css)) {
           if (isExternalReference(href) || href.startsWith("data:")) continue;
           const target = resolveZipPath(dirname(entryPath), splitHref(href).pathname);
-          if (target && !entries.has(target.toLowerCase())) errors.push(`Referencia CSS quebrada em ${entryPath}: ${href}`);
+          if (target && !entries.has(target.toLowerCase())) repairable.push(`Referencia CSS quebrada em ${entryPath}: ${href}`);
         }
       }
       if (!/xhtml|html/i.test(item.mediaType) && !/\.x?html?$/i.test(entryPath)) continue;
@@ -109,13 +117,13 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
       const withId = document.querySelectorAll("[id]");
       for (let index = 0; index < withId.length; index += 1) ids.add(withId[index]!.getAttribute("id") || "");
       idsByDocument.set(entryPath.toLowerCase(), ids);
-      for (const id of duplicateIds(document)) errors.push(`ID duplicado em ${entryPath}: #${id}`);
+      for (const id of duplicateIds(document)) repairable.push(`ID duplicado em ${entryPath}: #${id}`);
       for (const href of referencedHrefs(document)) {
         if (isExternalReference(href)) continue;
         pendingReferences.push({ from: entryPath, href });
         const pathname = splitHref(href).pathname;
         const target = pathname ? resolveZipPath(dirname(entryPath), pathname) : "";
-        if (target && !entries.has(target.toLowerCase())) errors.push(`Referencia quebrada em ${entryPath}: ${href}`);
+        if (target && !entries.has(target.toLowerCase())) repairable.push(`Referencia quebrada em ${entryPath}: ${href}`);
       }
     }
 
@@ -128,7 +136,7 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
       if (!targetIds) continue;
       let decodedFragment = fragment;
       try { decodedFragment = decodeURIComponent(fragment); } catch { /* Validate the literal fragment. */ }
-      if (!targetIds.has(decodedFragment)) errors.push(`Anchor quebrado em ${reference.from}: ${reference.href}`);
+      if (!targetIds.has(decodedFragment)) repairable.push(`Anchor quebrado em ${reference.from}: ${reference.href}`);
     }
 
     if (spineItemCount === 0) warnings.push("EPUB sem itens no spine.");
@@ -140,6 +148,7 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
+    repairable: [...new Set(repairable)],
     warnings: [...new Set(warnings)],
     stats: { manifestItemCount, spineItemCount, xhtmlCount, resourceCount },
   };
