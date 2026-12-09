@@ -96,6 +96,8 @@ export interface OutlineSection extends Section {
   /** Content before the first heading (cover, copyright...): no title, not in the TOC. */
   front?: boolean;
   rank?: number;
+  /** Outline entries that open at the same place as this section (a part and its first chapter). */
+  leadingTocEntries?: Array<{ title: string; level: number }>;
 }
 
 function hasBodyContent(section: OutlineSection): boolean {

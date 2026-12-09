@@ -179,6 +179,8 @@ export interface DocumentStats {
   pageWidth: number;
   pageHeight: number;
   fontSizeAnalysis?: FontSizeAnalysis;
+  /** Lower-cased word counts of the whole document, for de-hyphenation. */
+  vocabulary?: Map<string, number>;
 }
 
 export interface EpubMetadata {

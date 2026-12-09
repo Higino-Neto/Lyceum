@@ -1,4 +1,6 @@
 import { pushAll } from "../lyceum/arrays";
+import { buildVocabulary } from "./text";
+import { buildSectionsFromOutline, readPdfOutline, type PdfJsOutlineSource, type PdfOutlineEntry } from "./outline";
 import { PDF_TO_EPUB_CHECKLIST } from "./checklist";
 import { packageEpub, buildChapterFiles } from "./epub";
 import { buildFontProfile, classifyTokenStyle } from "./fontAnalysis";
@@ -7,6 +9,7 @@ import {
   computeDocumentStats,
   extractImageCandidatesFromPdfJsPage,
   extractTokensFromPdfJsPage,
+  resolveTokenFontNames,
 } from "./geometry";
 import { repairPrivateUseGlyphs } from "./glyphRepair";
 import { PdfPageMarkerTracker, renderDefaultCss, renderSectionToXhtml } from "./html";
@@ -255,6 +258,14 @@ export async function parsePdfToPages(
   pdfData: ArrayBuffer,
   options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
 ): Promise<PageModel[]> {
+  return (await parsePdfDocument(pdfData, options)).pages;
+}
+
+/** Pages plus document-level data: the outline (bookmarks). */
+export async function parsePdfDocument(
+  pdfData: ArrayBuffer,
+  options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
+): Promise<{ pages: PageModel[]; outline: PdfOutlineEntry[] }> {
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({
     data: new Uint8Array(pdfData),
@@ -289,6 +300,8 @@ export async function parsePdfToPages(
         },
       ),
     });
+    // The operator list read above has loaded the page's fonts.
+    resolveTokenFontNames(page as Parameters<typeof resolveTokenFontNames>[0], extracted.tokens);
   }
 
   const fontProfile = buildFontProfile(allTokens);
@@ -304,22 +317,30 @@ export async function parsePdfToPages(
     page.orderedLines = page.lines;
   }
 
-  return pages;
+  const outline = await readPdfOutline(
+    pdf as PdfJsOutlineSource,
+    (pageNumber) => pages[pageNumber - 1]?.height ?? 0,
+  );
+
+  return { pages, outline };
 }
 
 export function reconstructStructureFromPages(
   pages: PageModel[],
   imageBlocks: Block[] = [],
+  outline: PdfOutlineEntry[] = [],
 ) {
   const initialStats = computeDocumentStats(pages);
   const cleanedPages = removeNoiseLines(pages, initialStats);
   const stats = computeDocumentStats(cleanedPages);
   const orderedPages = applyReadingOrder(cleanedPages, stats);
   const orderedLines = orderedPages.flatMap((page) => page.orderedLines);
+  stats.vocabulary = buildVocabulary(orderedLines);
   const paragraphs = buildParagraphs(orderedLines, stats);
   const textBlocks = paragraphs.map((paragraph) => paragraphToBlock(paragraph, stats));
   const blocks = mergeHeadingRuns(groupListItems(sortBlocksByPageGeometry([...textBlocks, ...imageBlocks])));
-  const sections = buildOutlineSections(blocks);
+  // The author's bookmarks are the table of contents when they exist.
+  const sections = buildSectionsFromOutline(blocks, outline) ?? buildOutlineSections(blocks);
 
   return {
     stats,
@@ -368,7 +389,7 @@ export async function convertPdfToEpub(
 ) {
   // PDF.js may transfer and detach the supplied ArrayBuffer. Keep the original
   // available for deterministic identifiers and later integrity reporting.
-  const pages = await parsePdfToPages(pdfData.slice(0), options);
+  const { pages, outline } = await parsePdfDocument(pdfData.slice(0), options);
   const repairedGlyphs = repairPrivateUseGlyphs(pages);
   options.onProgress?.(0.12, `${pages.length} paginas analisadas`);
   const mode = choosePdfEpubMode(pages, options);
@@ -472,7 +493,7 @@ export async function convertPdfToEpub(
   const pagesForText = coverIsArtOnly
     ? pages.map((page) => (page.pageNumber === 1 ? { ...page, lines: [], orderedLines: [], tokens: [] } : page))
     : pages;
-  const structure = reconstructStructureFromPages(pagesForText, imageBlocks);
+  const structure = reconstructStructureFromPages(pagesForText, imageBlocks, outline);
   const metadata = buildMetadata(pdfData, structure.sections, options);
   const pageTracker = new PdfPageMarkerTracker(pages.length);
   let coverChapter: { id: string; href: string; title: string; xhtml: string } | null = null;
@@ -507,7 +528,10 @@ export async function convertPdfToEpub(
   const toc: EpubTocEntry[] = structure.sections.flatMap((section, index) => (
     (section as OutlineSection).front || !section.title
       ? []
-      : [{ href: chapters[index].href, title: section.title, level: section.level }]
+      : [
+        ...((section as OutlineSection).leadingTocEntries ?? []).map((entry) => ({ href: chapters[index].href, title: entry.title, level: entry.level })),
+        { href: chapters[index].href, title: section.title, level: section.level },
+      ]
   ));
   const allChapters = coverChapter ? [coverChapter, ...chapters] : chapters;
   const epub = await packageEpub({

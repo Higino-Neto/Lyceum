@@ -30,19 +30,31 @@ function extractFontBaseName(fontName: string): string {
   const plusIndex = fontName.indexOf("+");
   const base = plusIndex >= 0 ? fontName.slice(plusIndex + 1) : fontName;
   return base
-    .replace(/\b(bold|black|heavy|semibold|demi|extra)\b/gi, "")
-    .replace(/\b(italic|oblique)\b/gi, "")
-    .replace(/[-_]/g, "")
+    .replace(/(bold|black|heavy|semibold|demi|extra)/gi, "")
+    .replace(/(italic|oblique|slanted|kursiv)/gi, "")
+    .replace(/[-_,]/g, "")
     .trim()
     .toLowerCase();
 }
 
-function inferStyleFromName(fontName: string) {
-  const name = fontName.toLowerCase();
+/**
+ * Bold and italic from a PostScript font name: "Times-BoldItalic",
+ * "TimesNewRomanPS-ItalicMT", "Minion-It", "Garamond,Bold", URW's
+ * "NimbusRomNo9L-Medi" (the bold of that family), and TeX's
+ * Computer Modern names (CMBX10 bold, CMTI10 / CMSL10 italic).
+ */
+export function fontStyleFromName(fontName: string) {
+  const base = fontName.slice(fontName.indexOf("+") + 1);
+  const name = base.toLowerCase();
+  const style = name.split(/[-,]/).slice(1).join("-");
   return {
-    bold: /\b(bold|black|heavy|semibold|demi)\b/.test(name),
-    italic: /\b(italic|oblique)\b/.test(name),
+    bold: /bold|black|heavy|semibold|demibold|ultra/.test(name) || /^(?:bd|b|bi|bdit|sb|medi|mediital?|demi|demiital?)(?:$|[^a-z])/.test(style) || /^(?:cm|lm)(?:bx|b)\d/.test(name),
+    italic: /italic|oblique|slanted|kursiv|inclined/.test(name) || /(?:^|bold|semibold|bd|b|demi|medi|regu)(?:it|i|ital)(?:$|[^a-z])/.test(style) || /^(?:cm|lm)(?:ti|sl|bxti|bxsl|mi)\d/.test(name),
   };
+}
+
+function inferStyleFromName(fontName: string) {
+  return fontStyleFromName(fontName);
 }
 
 export function buildFontProfile(tokens: Token[]): FontProfile {
@@ -156,7 +168,24 @@ export function buildFontProfile(tokens: Token[]): FontProfile {
   return { groups, families };
 }
 
+/** pdf.js placeholder ids (g_d0_f1) carry no style; real PostScript names do. */
+function isRealFontName(fontName: string) {
+  return Boolean(fontName) && fontName !== "unknown" && !/^g_d\d+_f\d+$/.test(fontName);
+}
+
 export function classifyTokenStyle(token: Token, profile: FontProfile): StyleClassification {
+  if (isRealFontName(token.fontName)) {
+    // A real font name is authoritative; a skewed text matrix still marks a
+    // synthetic oblique.
+    const nameStyle = fontStyleFromName(token.fontName);
+    const skewed = Boolean(token.rawTransform && Math.abs(token.rawTransform[2] || 0) > 0.15 * Math.abs(token.rawTransform[3] || 1) && Math.abs(token.rawTransform[1] || 0) < 0.01);
+    return {
+      bold: nameStyle.bold,
+      italic: nameStyle.italic || skewed,
+      boldConfidence: nameStyle.bold ? 0.9 : 0,
+      italicConfidence: nameStyle.italic || skewed ? 0.9 : 0,
+    };
+  }
   const baseName = extractFontBaseName(token.fontName);
   const group = profile.groups.get(baseName);
 
