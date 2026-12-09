@@ -9,6 +9,9 @@ import type {
   LyceumPackage,
 } from "../schema/types";
 import { createDefaultConversionRegistry } from "./registry";
+import { inferBookFormatFromPath } from "./formats";
+
+export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
@@ -29,33 +32,6 @@ export interface ConvertViaLyceumResult {
   outputPath: string;
   importReport: ImportReport;
   exportReport: ExportReport;
-}
-
-export function inferBookFormatFromPath(filePath: string): BookFormat | null {
-  const lowerPath = filePath.toLowerCase();
-  if (lowerPath.endsWith(".kepub.epub")) return "epub";
-  if (lowerPath.endsWith(".fb2.zip")) return "fb2";
-  if (lowerPath.endsWith(".htm")) return "html";
-  const extension = path.extname(lowerPath).replace(/^\./, "");
-  const known: BookFormat[] = [
-    "pdf",
-    "epub",
-    "docx",
-    "html",
-    "cbz",
-    "mobi",
-    "azw",
-    "azw3",
-    "azw4",
-    "kfx",
-    "prc",
-    "txt",
-    "fb2",
-    "cbr",
-    "lyceum",
-  ];
-
-  return known.includes(extension as BookFormat) ? extension as BookFormat : null;
 }
 
 export function listTargetsForSourceFormat(sourceFormat: BookFormat) {

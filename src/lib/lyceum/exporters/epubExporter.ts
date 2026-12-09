@@ -18,6 +18,15 @@ import { escapeXml, isPlaceholderTitle } from "../textual";
 import { textualRelativePath, textualResourcePath } from "../package/paths";
 import { sanitizeHtmlDocument } from "../epub/htmlSanitizer";
 import { validateEpubBuffer } from "../epub/epubValidator";
+import {
+  LEGACY_AUTHOR_SORT_META,
+  LEGACY_RATING_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TIMESTAMP_META,
+  LEGACY_TITLE_SORT_META,
+  isLegacyMetaName,
+} from "../metadata/interopKeys";
 
 interface TocNode {
   item: LyceumTocItem;
@@ -151,6 +160,57 @@ ${renderTocNodes(nodes, 3)}
 </html>`;
 }
 
+/** Properties this exporter writes itself from structured metadata. */
+const REGENERATED_META = new Set(["cover", "dcterms:modified", "modified", "belongs-to-collection", "collection-type", "group-position", "generator"]);
+
+function splitAuthorNames(value: string | undefined): string[] {
+  return (value || "").split(/\s*(?:&|;)\s*/).map((name) => name.trim()).filter(Boolean);
+}
+
+/** Adds ISBN/ASIN identifiers carried as plain fields when no identifier holds them yet. */
+function withBookNumberIdentifiers(identifiers: LyceumMetadataEntry[], metadata: LyceumBookMetadata): LyceumMetadataEntry[] {
+  const result = identifiers.filter((entry) => entry.value);
+  const has = (pattern: (value: string) => boolean) => result.some((entry) => pattern(entry.value));
+  const isbn = metadata.isbn?.replace(/[^0-9Xx]/g, "");
+  if (isbn && !has((value) => value.replace(/[^0-9Xx]/g, "").endsWith(isbn))) {
+    result.push({ value: `urn:isbn:${isbn}`, id: "lyceum-isbn" });
+  }
+  const asin = metadata.asin?.trim();
+  if (asin && !has((value) => value.toLowerCase().endsWith(asin.toLowerCase()))) {
+    result.push({ value: `amazon:${asin}`, id: "lyceum-asin" });
+  }
+  return result.length ? result : identifiers;
+}
+
+/**
+ * Series, sort keys and rating: the legacy `<meta name>` entries most readers
+ * and managers look for, plus EPUB 3 collection metadata for the series.
+ */
+function renderSeriesAndSortMeta(metadata: LyceumBookMetadata, reserveId: (candidate: string) => string): string[] {
+  const lines: string[] = [];
+  const meta = (name: string, value: string | number | undefined) => {
+    if (value === undefined || value === null || String(value).trim() === "") return;
+    lines.push(`    <meta name="${escapeXml(name)}" content="${escapeXml(String(value).trim())}" />`);
+  };
+  const series = metadata.series?.trim();
+  if (series) {
+    const index = metadata.seriesIndex?.trim() || metadata.groupPosition?.trim();
+    meta(LEGACY_SERIES_META, series);
+    meta(LEGACY_SERIES_INDEX_META, index || "1");
+    const id = reserveId("lyceum-series");
+    lines.push(`    <meta property="belongs-to-collection" id="${escapeXml(id)}">${escapeXml(series)}</meta>`);
+    lines.push(`    <meta refines="#${escapeXml(id)}" property="collection-type">series</meta>`);
+    if (index) lines.push(`    <meta refines="#${escapeXml(id)}" property="group-position">${escapeXml(index)}</meta>`);
+  }
+  meta(LEGACY_AUTHOR_SORT_META, metadata.authorSort);
+  meta(LEGACY_TITLE_SORT_META, metadata.titleSort);
+  if (typeof metadata.rating === "number" && Number.isFinite(metadata.rating) && metadata.rating > 0) {
+    meta(LEGACY_RATING_META, Math.max(0, Math.min(10, metadata.rating)));
+  }
+  if (metadata.timestamp && !Number.isNaN(Date.parse(metadata.timestamp))) meta(LEGACY_TIMESTAMP_META, metadata.timestamp);
+  return lines;
+}
+
 function renderOpf(args: {
   metadata: LyceumBookMetadata;
   chapters: Array<{ id: string; href: string; mediaType?: string; properties?: string }>;
@@ -189,9 +249,10 @@ function renderOpf(args: {
     });
     return [...values, ...refinements].join("\n");
   };
-  const identifiers = args.metadata.identifiers?.length
+  const baseIdentifiers: LyceumMetadataEntry[] = args.metadata.identifiers?.length
     ? args.metadata.identifiers
     : [{ value: normalizeIdentifier(args.metadata.identifier || ""), id: "bookid" }];
+  const identifiers = withBookNumberIdentifiers(baseIdentifiers, args.metadata);
   const primaryIdentifierIndex = Math.max(0, identifiers.findIndex((entry) => entry.value === args.metadata.identifier));
   const normalizedIdentifiers = identifiers.map((entry, index) => ({
     ...entry,
@@ -200,7 +261,12 @@ function renderOpf(args: {
   const titles = args.metadata.titles?.length ? args.metadata.titles : [{ value: args.metadata.title, id: "title-1" }];
   const creators = args.metadata.creators?.length
     ? args.metadata.creators
-    : args.metadata.author ? [{ value: args.metadata.author, id: "creator-1", fileAs: args.metadata.authorSort }] : [];
+    : splitAuthorNames(args.metadata.author).map((value, index) => ({
+        value,
+        id: `creator-${index + 1}`,
+        role: "aut",
+        fileAs: index === 0 ? args.metadata.authorSort : undefined,
+      }));
   const contributors = args.metadata.contributors?.length
     ? args.metadata.contributors
     : args.metadata.contributor ? [{ value: args.metadata.contributor, id: "contributor-1" }] : [];
@@ -210,10 +276,12 @@ function renderOpf(args: {
   const dates = args.metadata.dates?.length
     ? args.metadata.dates
     : args.metadata.publishDate ? [{ value: args.metadata.publishDate }] : [];
-  const customMetadata = Object.entries(args.metadata.customMetadata || {})
-    .filter(([property]) => !["cover", "dcterms:modified", "modified"].includes(property.toLowerCase()))
-    .flatMap(([property, values]) => values.map((value) => `    <meta property="${escapeXml(property)}">${escapeXml(value)}</meta>`))
-    .join("\n");
+  const customMetadata = [
+    ...Object.entries(args.metadata.customMetadata || {})
+      .filter(([property]) => !REGENERATED_META.has(property.toLowerCase()) && !isLegacyMetaName(property))
+      .flatMap(([property, values]) => values.map((value) => `    <meta property="${escapeXml(property)}">${escapeXml(value)}</meta>`)),
+    ...renderSeriesAndSortMeta(args.metadata, reserveMetadataId),
+  ].join("\n");
   const manifestChapters = args.chapters
     .map((chapter) => {
       const properties = chapter.properties ? ` properties="${escapeXml(chapter.properties)}"` : "";

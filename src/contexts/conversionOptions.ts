@@ -1,5 +1,5 @@
 import type { BookWithThumbnail } from "../types/LibraryTypes";
-import { DEFAULT_CUSTOM_IMAGE_SETTINGS } from "../lib/lyceum/images/imagePresets";
+import { DEFAULT_CONVERSION_OPTIONS, conversionOptionsForProfile } from "../lib/lyceum/conversion/defaults";
 import { translate } from "../i18n";
 import { CONVERTIBLE_INPUT_FORMATS } from "../lib/lyceum/conversion/inputFormats";
 import type { ConversionOptions, ConversionOutputFormat, ConversionProfile } from "./ConversionQueueContext";
@@ -7,44 +7,10 @@ import type { ConversionOptions, ConversionOutputFormat, ConversionProfile } fro
 // Pure conversion defaults and format rules, kept apart from the provider so
 // the context module only exports React components and hooks.
 
-export const defaultConversionOptions: ConversionOptions = {
-  preserveCover: true,
-  preserveMetadata: true,
-  generateIndex: true,
-  imagePreset: "original",
-  imageMaxWidth: DEFAULT_CUSTOM_IMAGE_SETTINGS.maxWidth,
-  imageMaxHeight: DEFAULT_CUSTOM_IMAGE_SETTINGS.maxHeight,
-  imageQuality: DEFAULT_CUSTOM_IMAGE_SETTINGS.quality,
-  imageGrayscale: false,
-  pdfPageSize: "A4",
-  pdfMarginTopMm: 20,
-  pdfMarginBottomMm: 20,
-  pdfMarginLeftMm: 20,
-  pdfMarginRightMm: 20,
-  pdfLineHeight: 1.5,
-  pdfParagraphSpacingEm: 0.5,
-  pdfFontSizePt: 14,
-  pdfChapterPageBreaks: true,
-  pdfIncludeToc: false,
-  pdfGenerateOutline: true,
-  epubLayout: "auto",
-  epubLineHeight: 1.45,
-  epubParagraphSpacingEm: 0.9,
-  kindleProfile: "kindle-compatible",
-  txtChapterHeadings: true,
-  txtLineEnding: "crlf",
-  htmlIncludeToc: true,
-};
+export const defaultConversionOptions: ConversionOptions = { ...DEFAULT_CONVERSION_OPTIONS };
 
 export function getOptionsForProfile(profile: ConversionProfile): ConversionOptions {
-  const base = { ...defaultConversionOptions };
-  if (profile === "light") {
-    base.generateIndex = false;
-    base.epubLayout = "reflow";
-  } else if (profile === "compatible") {
-    base.epubLayout = "fixed-layout";
-  }
-  return base;
+  return conversionOptionsForProfile(profile);
 }
 
 const supportedInputs = new Set<string>(CONVERTIBLE_INPUT_FORMATS);

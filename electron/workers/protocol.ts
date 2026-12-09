@@ -1,5 +1,5 @@
 import type { BookFormat, ExportReport, ImportReport, LyceumBookMetadata, LyceumConversionOptions } from "../../src/lib/lyceum";
-import type { EditableBookMetadata, FileMetadataUpdateResult } from "../services/book-file-metadata";
+import type { EditableBookMetadata, FileMetadataUpdateResult } from "../../src/lib/lyceum/metadata/fileMetadata";
 import type { BookFileType, EmbeddedBookMetadata } from "../services/document-processing";
 import type { PdfToolRequest, PdfToolResponse } from "../services/pdf-tools-types";
 import type { OutputPreviewExportInput, OutputPreviewExportResult } from "../services/output-preview-export";

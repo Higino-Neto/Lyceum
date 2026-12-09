@@ -4,6 +4,7 @@ import type {
   LyceumBookMetadata,
   LyceumContentKind,
   LyceumManifest,
+  LyceumMetadataEntry,
 } from "./types";
 
 export function createPackageId(sourcePath: string, createdAt: string) {
@@ -88,7 +89,66 @@ export function mergeDefinedBookMetadata(
     }
   }
 
+  dropStaleStructuredMetadata(metadata, base, overrides);
   metadata.title = metadata.title?.trim() || base.title;
   metadata.language = metadata.language || base.language || "pt-BR";
   return metadata;
+}
+
+function joinedValues(entries: LyceumMetadataEntry[] | undefined, separator: string) {
+  return entries?.map((entry) => entry.value.trim()).filter(Boolean).join(separator);
+}
+
+function subjectList(value: LyceumBookMetadata["subject"]) {
+  return (Array.isArray(value) ? value : value ? [value] : []).map((item) => item.trim()).filter(Boolean).join("; ");
+}
+
+/**
+ * Structured entries (titles, creators...) win over the plain fields when an
+ * exporter writes them, so an override of the plain field must replace them:
+ * otherwise a new title or author would be silently ignored. Entries are only
+ * dropped when the override really differs from what they say.
+ */
+function dropStaleStructuredMetadata(
+  metadata: LyceumBookMetadata,
+  base: LyceumBookMetadata,
+  overrides: Partial<LyceumBookMetadata> | undefined,
+) {
+  if (!overrides) return;
+  const differs = (override: string | undefined, current: string | undefined) =>
+    override !== undefined && override !== null && override.trim() !== "" && override.trim() !== (current ?? "").trim();
+  if (!overrides.titles && differs(overrides.title, base.titles?.[0]?.value)) delete metadata.titles;
+  if (!overrides.creators && overrides.author !== undefined) {
+    const authors = (base.creators || []).filter((entry) => !entry.role || entry.role === "aut");
+    const normalize = (value: string | undefined) => (value || "").split(/\s*(?:&|;)\s*/).map((part) => part.trim()).filter(Boolean).join(" & ");
+    if (differs(normalize(overrides.author), normalize(joinedValues(authors, " & ")))) delete metadata.creators;
+  }
+  if (!overrides.creators && metadata.creators?.length && differs(overrides.authorSort, metadata.creators[0]?.fileAs)) {
+    metadata.creators = metadata.creators.map((entry, index) => {
+      if (index !== 0) return entry;
+      const refinements = { ...(entry.refinements || {}) };
+      delete refinements["file-as"];
+      return { ...entry, fileAs: overrides.authorSort, refinements };
+    });
+  }
+  if (!overrides.titles && metadata.titles?.length && differs(overrides.titleSort, metadata.titles[0]?.fileAs)) {
+    metadata.titles = metadata.titles.map((entry, index) => {
+      if (index !== 0) return entry;
+      const refinements = { ...(entry.refinements || {}) };
+      delete refinements["file-as"];
+      return { ...entry, fileAs: overrides.titleSort, refinements };
+    });
+  }
+  if (!overrides.contributors && differs(overrides.contributor, joinedValues(base.contributors, ", "))) delete metadata.contributors;
+  if (!overrides.subjects && overrides.subject !== undefined && differs(subjectList(overrides.subject), joinedValues(base.subjects, "; "))) {
+    delete metadata.subjects;
+  }
+  if (!overrides.dates && differs(overrides.publishDate, base.dates?.[0]?.value)) delete metadata.dates;
+  if (!overrides.identifiers && differs(overrides.identifier, base.identifier) && metadata.identifiers?.length) {
+    // Keep the other identifiers (ISBN, ASIN...); the new one becomes the primary.
+    metadata.identifiers = [
+      { value: overrides.identifier!.trim(), id: "bookid" },
+      ...metadata.identifiers.filter((entry) => entry.value !== base.identifier),
+    ];
+  }
 }

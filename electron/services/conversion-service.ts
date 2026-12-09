@@ -1,6 +1,5 @@
 /** Book format conversion jobs: output paths, Chromium PDF printing, cancellation and output previews. */
 import electron from "electron";
-import { pathToFileURL } from "node:url";
 import path from "node:path";
 import {
   addDocument,
@@ -24,7 +23,8 @@ import { OutputPreviewService, type OutputPreviewRequest } from "./output-previe
 import { generateThumbnail } from "./thumbnails";
 
 import { copyWindowsMtpBookToTemp } from "./usb-devices";
-import { disposeWindow } from "./offscreen-window";
+import { ElectronPdfRenderer } from "../infrastructure/electron-pdf-renderer";
+import { printBookHtmlToPdf } from "../../src/lib/lyceum/render/printBook";
 import { THUMBNAILS_DIR, isPathWithin } from "./file-service";
 
 const { app, BrowserWindow } = electron;
@@ -109,54 +109,10 @@ export function createUniqueConvertedPdfPath(epubPath: string): string {
   return candidate;
 }
 
-async function printHtmlToPdf(htmlPath: string, outputPath: string, options: LyceumConversionOptions = {}, signal?: AbortSignal) {
-  const printer = new BrowserWindow({
-    show: false,
-    backgroundColor: "#ffffff",
-    webPreferences: {
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
+const pdfRenderer = new ElectronPdfRenderer();
 
-  const abortPrinter = () => {
-    if (!printer.isDestroyed()) printer.destroy();
-  };
-  signal?.addEventListener("abort", abortPrinter, { once: true });
-
-  try {
-    throwIfConversionAborted(signal);
-    await printer.loadURL(pathToFileURL(htmlPath).href);
-    throwIfConversionAborted(signal);
-    await printer.webContents.executeJavaScript(`Promise.all([
-      document.fonts ? document.fonts.ready : Promise.resolve(),
-      ...Array.from(document.images).map((image) => image.complete
-        ? Promise.resolve()
-        : new Promise((resolve) => {
-            image.addEventListener('load', resolve, { once: true });
-            image.addEventListener('error', resolve, { once: true });
-          }))
-    ])`, true);
-    const pdf = await printer.webContents.printToPDF({
-      printBackground: true,
-      preferCSSPageSize: true,
-      displayHeaderFooter: false,
-      landscape: false,
-      pageSize: options.pdfPageSize || "A4",
-      generateTaggedPDF: true,
-      generateDocumentOutline: options.pdfGenerateOutline !== false,
-    });
-    throwIfConversionAborted(signal);
-    await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
-    await fs.promises.writeFile(outputPath, pdf);
-  } catch (error) {
-    if (signal?.aborted) throw new DOMException("Conversao cancelada", "AbortError");
-    throw error;
-  } finally {
-    signal?.removeEventListener("abort", abortPrinter);
-    await disposeWindow(printer);
-  }
+function printHtmlToPdf(htmlPath: string, outputPath: string, options: LyceumConversionOptions = {}, signal?: AbortSignal) {
+  return printBookHtmlToPdf(pdfRenderer, htmlPath, outputPath, options, signal);
 }
 
 export async function convertTextualToPdfWithChromium(
@@ -178,7 +134,8 @@ export async function convertTextualToPdfWithChromium(
       thumbnailsDir: undefined,
       conversionOptions: {
         ...payload.conversionOptions,
-        htmlIncludeToc: false,
+        // The printed book gets a table of contents only when asked for.
+        htmlIncludeToc: payload.conversionOptions?.pdfIncludeToc === true,
       },
     }, { signal, onProgress: (progress, message) => onProgress?.(progress * 0.7, message) });
     onProgress?.(0.76, "Paginando HTML no Chromium");
@@ -430,7 +387,7 @@ export async function runGenericFileConversion(
     const { fileHash: sourceHash } = await hashFile(localPath);
     const sourceTitle = path.basename(localPath, path.extname(localPath));
     // Files picked from disk are not in the library: carry the metadata embedded in the file itself.
-    const { readBookMetadataFromFile } = await import("./book-file-metadata");
+    const { readBookMetadataFromFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
     const embedded = await readBookMetadataFromFile(localPath, sourceFormat);
     outputPath = createUniqueConvertedPath(localPath, targetFormat, requestOptions.outputDirectory, requestOptions.outputFileName);
     const conversionPayload = {

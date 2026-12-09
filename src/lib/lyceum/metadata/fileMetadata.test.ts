@@ -6,7 +6,7 @@ import path from "node:path";
 import AdmZip from "adm-zip";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it } from "vitest";
-import { readBookMetadataFromFile, writeBookMetadataToFile } from "./book-file-metadata";
+import { readBookMetadataFromFile, writeBookMetadataToFile } from "./fileMetadata";
 import {
   readComicInfo,
   readOpfMetadata,
@@ -15,8 +15,8 @@ import {
   writeComicInfo,
   writeOpfMetadata,
   buildXmpPacket,
-} from "./book-metadata-formats";
-import { parsePageRanges } from "../../src/core/pdf/page-ranges";
+} from "./formats";
+import { parsePageRanges } from "../../../core/pdf/page-ranges";
 
 let tempDir: string | null = null;
 

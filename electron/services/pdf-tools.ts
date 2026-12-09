@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import AdmZip from "adm-zip";
 import { PDFDocument, degrees } from "pdf-lib";
-import { escapeXml } from "./book-metadata-formats";
+import { escapeXml } from "../../src/lib/lyceum/metadata/formats";
 import type {
   BuildPdfInput,
   ImagePageSize,
@@ -212,7 +212,7 @@ export async function renderPdfThumbnails(
   pageNumbers: number[],
   maxDimension = 260,
 ): Promise<Array<{ page: number; dataUrl: string; width: number; height: number }>> {
-  const { renderPdfPagesToPng } = await import("./pdf-page-renderer");
+  const { renderPdfPagesToPng } = await import("../../src/lib/lyceum/pdf/pageRenderer");
   const sharp = loadSharp();
   const rendered = await renderPdfPagesToPng(filePath, pageNumbers, { scale: 1, maxDimension });
   return Promise.all(rendered.map(async (page) => {

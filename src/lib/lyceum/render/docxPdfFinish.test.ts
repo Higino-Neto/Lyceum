@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { PDFDict, PDFDocument, PDFName, StandardFonts } from "pdf-lib";
-import { finishPdf, variantPages } from "./docx-pdf-finish";
+import { finishPdf, variantPages } from "./docxPdfFinish";
 
 const templates = (first?: boolean, even?: boolean) => ({
   default: { header: "<p>default</p>" },
