@@ -4,6 +4,17 @@
  * the CBZ ComicInfo.xml. Kept separate from the file plumbing so every
  * transformation can be unit tested on plain strings.
  */
+import {
+  LEGACY_AUTHOR_SORT_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TITLE_SORT_META,
+  LEGACY_XMP_AUTHOR_SORT,
+  LEGACY_XMP_NAMESPACE_DECLARATIONS,
+  LEGACY_XMP_SERIES,
+  LEGACY_XMP_SERIES_INDEX,
+  LEGACY_XMP_TITLE_SORT,
+} from "../../src/lib/lyceum/metadata/interopKeys";
 
 export interface BookFileMetadataFields {
   title?: string;
@@ -188,12 +199,12 @@ export function readOpfMetadata(opf: string): BookFileMetadataFields {
     identifier: unique ? textOf(unique.inner) : undefined,
     isbn,
     asin,
-    series: metaName("calibre:series") || (collection ? textOf(collection.inner) : undefined),
-    seriesIndex: metaName("calibre:series_index") || (collectionId ? metaProperty("group-position", `#${collectionId}`) : undefined),
-    authorSort: metaName("calibre:author_sort")
+    series: metaName(LEGACY_SERIES_META) || (collection ? textOf(collection.inner) : undefined),
+    seriesIndex: metaName(LEGACY_SERIES_INDEX_META) || (collectionId ? metaProperty("group-position", `#${collectionId}`) : undefined),
+    authorSort: metaName(LEGACY_AUTHOR_SORT_META)
       || (creators[0] ? clean(readAttr(creators[0].attrs, "opf:file-as")) : undefined)
       || (firstAuthorId ? metaProperty("file-as", `#${firstAuthorId}`) : undefined),
-    titleSort: metaName("calibre:title_sort"),
+    titleSort: metaName(LEGACY_TITLE_SORT_META),
   };
 }
 
@@ -294,8 +305,8 @@ function upsertCreators(block: string, value: string | undefined) {
 }
 
 function upsertSeries(block: string, version: number, series: string | undefined, index: string | undefined) {
-  let next = upsertMetaName(block, "calibre:series", series);
-  next = upsertMetaName(next, "calibre:series_index", series ? index : undefined);
+  let next = upsertMetaName(block, LEGACY_SERIES_META, series);
+  next = upsertMetaName(next, LEGACY_SERIES_INDEX_META, series ? index : undefined);
   if (version < 3) return next;
 
   const collections = findMetas(next).filter((meta) => readAttr(meta.attrs, "property") === "belongs-to-collection");
@@ -354,8 +365,8 @@ export function writeOpfMetadata(opf: string, metadata: BookFileMetadataFields, 
     block = upsertMetaName(block, "amazon:asin", undefined);
 
     block = upsertSeries(block, version, clean(metadata.series), clean(metadata.seriesIndex));
-    block = upsertMetaName(block, "calibre:author_sort", clean(metadata.authorSort));
-    block = upsertMetaName(block, "calibre:title_sort", clean(metadata.titleSort));
+    block = upsertMetaName(block, LEGACY_AUTHOR_SORT_META, clean(metadata.authorSort));
+    block = upsertMetaName(block, LEGACY_TITLE_SORT_META, clean(metadata.titleSort));
     return touchModified(block, version, now);
   });
   return updated;
@@ -418,12 +429,12 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
     xmpSimple("pdfaid:part", clean(input.pdfaPart)),
     xmpSimple("pdfaid:conformance", clean(input.pdfaConformance)),
     series
-      ? `<calibre:series rdf:parseType="Resource"><rdf:value>${escapeXml(series)}</rdf:value>${
-          clean(input.seriesIndex) ? `<calibreSI:series_index>${escapeXml(clean(input.seriesIndex)!)}</calibreSI:series_index>` : ""
-        }</calibre:series>`
+      ? `<${LEGACY_XMP_SERIES} rdf:parseType="Resource"><rdf:value>${escapeXml(series)}</rdf:value>${
+          clean(input.seriesIndex) ? xmpSimple(LEGACY_XMP_SERIES_INDEX, clean(input.seriesIndex)) : ""
+        }</${LEGACY_XMP_SERIES}>`
       : "",
-    xmpSimple("calibre:author_sort", clean(input.authorSort)),
-    xmpSimple("calibre:title_sort", clean(input.titleSort)),
+    xmpSimple(LEGACY_XMP_AUTHOR_SORT, clean(input.authorSort)),
+    xmpSimple(LEGACY_XMP_TITLE_SORT, clean(input.titleSort)),
     xmpSimple("lyceum:asin", clean(input.asin)),
   ].filter(Boolean).join("\n      ");
 
@@ -436,8 +447,7 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
       xmlns:pdf="http://ns.adobe.com/pdf/1.3/"
       xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
       xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"
-      xmlns:calibre="http://calibre-ebook.com/xmp-namespace"
-      xmlns:calibreSI="http://calibre-ebook.com/xmp-namespace-series-index"
+      ${LEGACY_XMP_NAMESPACE_DECLARATIONS}
       xmlns:lyceum="https://lyceum.app/ns/xmp/1.0/">
       ${body}
     </rdf:Description>
@@ -464,8 +474,8 @@ export function readXmpMetadata(xmp: string): BookFileMetadataFields & { pdfaPar
   const first = (tag: string) => xmpValues(xmp, tag)[0];
   const identifier = first("dc:identifier");
   const isbn = first("prism:isbn") || first("xmp:Identifier");
-  const seriesElement = findElements(xmp, "calibre:series")[0];
-  const seriesIndexElement = seriesElement ? findElements(seriesElement.inner, "calibreSI:series_index")[0] : undefined;
+  const seriesElement = findElements(xmp, LEGACY_XMP_SERIES)[0];
+  const seriesIndexElement = seriesElement ? findElements(seriesElement.inner, LEGACY_XMP_SERIES_INDEX)[0] : undefined;
   const subjects = xmpValues(xmp, "dc:subject");
   const authors = xmpValues(xmp, "dc:creator");
   return {
@@ -478,10 +488,10 @@ export function readXmpMetadata(xmp: string): BookFileMetadataFields & { pdfaPar
     subject: subjects.length ? subjects.join(", ") : undefined,
     identifier: identifier && !/^urn:isbn:/i.test(identifier) ? identifier : undefined,
     isbn: normalizeIsbn(isbn) || normalizeIsbn(identifier) || clean(isbn),
-    series: seriesElement ? xmpValues(xmp, "calibre:series")[0] : undefined,
+    series: seriesElement ? xmpValues(xmp, LEGACY_XMP_SERIES)[0] : undefined,
     seriesIndex: seriesIndexElement ? textOf(seriesIndexElement.inner) : undefined,
-    authorSort: first("calibre:author_sort"),
-    titleSort: first("calibre:title_sort"),
+    authorSort: first(LEGACY_XMP_AUTHOR_SORT),
+    titleSort: first(LEGACY_XMP_TITLE_SORT),
     asin: first("lyceum:asin"),
     pdfaPart: first("pdfaid:part"),
     pdfaConformance: first("pdfaid:conformance"),
