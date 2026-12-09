@@ -105,6 +105,44 @@ describe("FB2 importer", () => {
   });
 });
 
+describe("FB2 section nesting", () => {
+  it("lists every titled section in a nested TOC and splits large parts into files", async () => {
+    const paragraph = `<p>${"The traveller walked along the quiet road past the old mill. ".repeat(40)}</p>`;
+    const chapter = (name: string) => `<section><title><p>${name}</p></title>${paragraph}
+<section><title><p>${name}.1</p></title>${paragraph}<section><title><p>${name}.1.a</p></title>${paragraph}</section></section>
+<section><title><p>${name}.2</p></title>${paragraph}</section></section>`;
+    const bigPart = `<section><title><p>Part Two</p></title><epigraph><p>Opening words</p></epigraph>${
+      Array.from({ length: 30 }, (_, index) => chapter(`Chapter ${index + 2}`)).join("\n")}</section>`;
+    const xml = `<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><book-title>Nested</book-title><lang>en</lang></title-info></description>
+<body><section><title><p>Part One</p></title>${chapter("Chapter 1")}</section>${bigPart}</body>
+<body name="notes"><title><p>Notes</p></title><section id="n1"><title><p>1</p></title><p>A note.</p></section></body>
+</FictionBook>`;
+    const { pkg } = await importToPackage("nested.fb2", Buffer.from(xml, "utf8"), "fb2");
+    const entries = pkg.textual!.toc.map((entry) => [entry.title, entry.level, entry.href] as [string, number, string]);
+
+    // Part One is small: one file, nested entries are anchors in it.
+    expect(entries.slice(0, 5).map(([title, depth]) => [title, depth])).toEqual([
+      ["Part One", 1], ["Chapter 1", 2], ["Chapter 1.1", 3], ["Chapter 1.1.a", 4], ["Chapter 1.2", 3],
+    ]);
+    expect(new Set(entries.slice(0, 5).map(([, , href]) => href.split("#")[0])).size).toBe(1);
+    expect(entries[2]![2]).toMatch(/#fb2-section-\d+$/);
+    // Part Two is large: its opening and each chapter get their own file.
+    const partTwo = entries.findIndex(([title]) => title === "Part Two");
+    expect(entries[partTwo + 1]).toEqual(["Chapter 2", 2, expect.not.stringContaining("#")]);
+    expect(entries.filter(([title]) => /^Chapter \d+$/.test(title))).toHaveLength(31);
+    expect(entries.filter(([title]) => /^Chapter \d+\.1\.a$/.test(title)).every(([, depth]) => depth === 4)).toBe(true);
+    // Notes are listed under their body.
+    expect(entries.find(([title]) => title === "1")).toEqual(["1", 2, expect.stringMatching(/#n1$/)]);
+    for (const [, , href] of entries.filter(([, , value]) => value.includes("#"))) {
+      const [file, anchor] = href.split("#");
+      const target = pkg.textual!.chapters.find((item) => item.href === file)!;
+      expect(target.xhtml).toContain(`id="${anchor}"`);
+    }
+  });
+});
+
 describe("CBR importer", () => {
   it("opens CBR files that are really ZIP archives", async () => {
     const zip = new JSZip();
