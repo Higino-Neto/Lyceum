@@ -1,3 +1,4 @@
+import "./helpers/testLanguage";
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseMobileOtaManifest, verifyMobileOtaManifest } from "../mobile/mobileUpdater";

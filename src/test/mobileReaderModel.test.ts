@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { appendHistory, exportAnnotations, hitTestStroke, mergeAnnotations, migrateReaderData, rotateReaderRect, type ReaderAnnotation } from "../mobile/readerModel";
 import { capturePdfAnchor, restorePdfAnchor } from "../mobile/pdfViewport";

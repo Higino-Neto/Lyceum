@@ -1,3 +1,4 @@
+import "./helpers/testLanguage";
 import { describe, it, expect } from "vitest";
 import { FolderInfo } from "../types/LibraryTypes";
 import {

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBus } from "../../../resources/pdfjs-viewer/core/bus.mjs";
 import { createViewerFacade } from "../../../resources/pdfjs-viewer/core/viewer-facade.mjs";

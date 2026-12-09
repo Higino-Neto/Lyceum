@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bookSections, edgePage, rifflePages } from "../../core/pdf-reader-core/book-edge";
 import { installBookEdgeFeature } from "../../../resources/pdfjs-viewer/features/book-edge/index.mjs";
