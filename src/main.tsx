@@ -7,7 +7,8 @@ import { HashRouter, BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppSettingsProvider, useAppSettings } from "./contexts/AppSettingsContext.tsx";
 import { i18nReady } from "./i18n/index.ts";
-import ErrorBoundary, { installGlobalErrorReporting } from "./components/ErrorBoundary.tsx";
+import ErrorBoundary from "./components/ErrorBoundary.tsx";
+import { installGlobalErrorReporting } from "./components/errorReporting";
 import { markPerf } from "./lib/perfMarks";
 
 installGlobalErrorReporting();

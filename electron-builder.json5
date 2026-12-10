@@ -118,9 +118,11 @@
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     ],
     "desktop": {
-      "Name": "Lyceum",
-      "Categories": "Education;Office;Viewer;",
-      "StartupWMClass": "Lyceum"
+      "entry": {
+        "Name": "Lyceum",
+        "Categories": "Education;Office;Viewer;",
+        "StartupWMClass": "Lyceum"
+      }
     }
   },
   "deb": {

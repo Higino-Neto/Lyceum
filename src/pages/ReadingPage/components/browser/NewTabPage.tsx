@@ -11,7 +11,7 @@ import type { BookWithThumbnail } from "../../../../types/LibraryTypes";
 import { BookCover } from "../../../DashboardPage/components/ContinueReading";
 import ProgressBar from "../../../DashboardPage/components/stats/ProgressBar";
 import { useLibrarySummary, useThumbnails } from "../../../DashboardPage/hooks/useDashboardData";
-import { LIBRARY_BOOKS_QUERY_KEY } from "./Omnibox";
+import { LIBRARY_BOOKS_QUERY_KEY } from "./libraryBooksQuery";
 
 interface NewTabPageProps {
   tabId: string;

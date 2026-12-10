@@ -20,7 +20,7 @@ Desktop Framework	Electron 30
 UI Framework	React 18
 Mobile Framework	Capacitor 8 (Android + iOS scaffolding)
 Styling	Tailwind CSS 4 (with @tailwindcss/vite plugin)
-Build Tool	Vite 5 (with vite-plugin-electron for Electron integration)
+Build Tool	Vite 8 (with vite-plugin-electron for Electron integration)
 Bundler/Packager	Electron Builder 24
 Local Database	SQLite via better-sqlite3
 Cloud Backend	Supabase (auth, reading data, backups)
@@ -35,7 +35,7 @@ File Watching	Chokidar 5
 Drag & Drop	@dnd-kit/core + @dnd-kit/sortable
 State Management	React Context + TanStack React Query 5
 Routing	React Router DOM 7
-Testing	Vitest 1.4 + Testing Library (jest-dom, react, user-event)
+Testing	Vitest 5 + Testing Library (jest-dom, react, user-event)
 Linting	ESLint 8 + TypeScript ESLint
 Mobile OTA Updates	@capgo/capacitor-updater
 Electron Auto-Update	electron-updater
@@ -207,7 +207,7 @@ Node.js	v20+ required
 |-- tsconfig.json               # TypeScript config (renderer + electron)
 |-- tsconfig.node.json          # TypeScript config (Vite/Capacitor configs)
 |-- tailwind.config.js          # Tailwind CSS config
-|-- .eslintrc.cjs               # ESLint config
+|-- eslint.config.js            # ESLint config (flat)
 |-- .env.example                # Environment variable template
 |-- .env                        # Environment variables (gitignored)
 |-- .gitignore
@@ -279,7 +279,7 @@ tar, xz-decompress	Archive handling (dictionary packages)
 @codemirror/*	Rich text editing (6 packages)
 Dev Dependencies (42+):
 Category	Key Packages
-Build	vite 5, @vitejs/plugin-react, vite-plugin-electron, vite-plugin-electron-renderer, electron-builder, @capacitor/cli, @capgo/cli
+Build	vite 8, @vitejs/plugin-react, vite-plugin-electron, vite-plugin-electron-renderer, electron-builder, @capacitor/cli, @capgo/cli
 Framework	react 18, react-dom 18, react-router-dom 7, @tanstack/react-query 5
 UI	tailwindcss 4, @tailwindcss/vite, lucide-react, motion 12, recharts 3, @dnd-kit/*, @radix-ui/react-select, @uiw/react-heat-map, react-hot-toast
 Reader	epubjs

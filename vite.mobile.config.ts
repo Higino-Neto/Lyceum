@@ -17,7 +17,7 @@ export default defineConfig({
     target: "es2022",
     outDir: path.resolve(__dirname, "dist-mobile"),
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;

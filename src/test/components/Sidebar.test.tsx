@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import Sidebar from "../../components/Sidebar";
 import { renderWithBasicProviders } from "../helpers/renderWithProviders";
@@ -25,10 +25,6 @@ const renderSidebar = (
 };
 
 describe("Sidebar", () => {
-  beforeEach(() => {
-    vi.mock(import.meta.env.VITE_APP_VERSION, () => "1.0.0");
-  });
-
   it("renders navigation items for a logged user", () => {
     renderSidebar();
     expect(screen.getByText("Dashboard")).toBeInTheDocument();

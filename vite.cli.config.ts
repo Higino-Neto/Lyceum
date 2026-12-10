@@ -49,7 +49,7 @@ export default defineConfig({
     sourcemap: false,
     minify: false,
     reportCompressedSize: false,
-    rollupOptions: {
+    rolldownOptions: {
       external: (id) => CLI_EXTERNALS.some((name) => id === name || id.startsWith(`${name}/`)),
       output: {
         format: "es",

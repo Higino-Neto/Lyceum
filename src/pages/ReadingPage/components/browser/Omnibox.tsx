@@ -20,6 +20,7 @@ import { useTranslation } from "../../../../i18n";
 import type { BookWithThumbnail } from "../../../../types/LibraryTypes";
 import type { DocumentTab } from "../../../../types/DocumentTab";
 import { tabIcon, tabTitle } from "./tabVisuals";
+import { LIBRARY_BOOKS_QUERY_KEY } from "./libraryBooksQuery";
 
 type SuggestionGroup = "links" | "tabs" | "books" | "recent" | "actions";
 
@@ -35,8 +36,6 @@ interface Suggestion {
 }
 
 const GROUP_ORDER: SuggestionGroup[] = ["links", "tabs", "books", "recent", "actions"];
-// Shared with the command palette so both reuse one library snapshot.
-export const LIBRARY_BOOKS_QUERY_KEY = ["command-palette-books"] as const;
 
 export interface OmniboxHandle {
   focus: () => void;

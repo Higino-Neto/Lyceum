@@ -1,4 +1,4 @@
-/// <reference types="vitest" />
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -18,7 +18,7 @@ const electronTarget = isLegacyWindowsBuild ? "node16.17" : "node20";
 const electronMainOutput = isLegacyWindowsBuild
   ? [
       {
-        format: "cjs",
+        format: "cjs" as const,
         entryFileNames: "[name].js",
         chunkFileNames: "chunks/[name].js",
         assetFileNames: "assets/[name][extname]",
@@ -117,7 +117,7 @@ export default defineConfig({
             // (scripts/clean-build.mjs) already cleans dist-electron.
             emptyOutDir: false,
             sourcemap: false,
-            rollupOptions: {
+            rolldownOptions: {
               external: [
                 "better-sqlite3",
                 "bindings",
@@ -145,7 +145,7 @@ export default defineConfig({
           build: {
             target: electronTarget,
             emptyOutDir: false,
-            rollupOptions: {
+            rolldownOptions: {
               output: {
                 entryFileNames: "preload.cjs",
                 format: "cjs",
@@ -172,7 +172,7 @@ export default defineConfig({
   build: {
     sourcemap: false,
     target: rendererTarget,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) {
@@ -221,11 +221,26 @@ export default defineConfig({
     // Most suites are pure logic and run in plain Node. React components
     // (*.tsx) get jsdom here; a .ts suite that needs a DOM opts in with a
     // `// @vitest-environment jsdom` comment on its first line.
-    environment: "node",
-    environmentMatchGlobs: [["**/*.tsx", "jsdom"]],
     setupFiles: ["./src/test/setup.ts"],
     pool: "forks",
-    include: ["src/**/*.{test,spec}.{ts,tsx}", "electron/**/*.{test,spec}.{ts,tsx}"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["src/**/*.{test,spec}.ts", "electron/**/*.{test,spec}.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "jsdom",
+          environment: "jsdom",
+          include: ["src/**/*.{test,spec}.tsx", "electron/**/*.{test,spec}.tsx"],
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

@@ -6,8 +6,7 @@ import SignUp from "../../pages/SignUpPage";
 const mockSignUp = vi.fn();
 const mockResendSignupConfirmation = vi.fn();
 const mockValidatePasswordStrength = vi.fn<
-  [string],
-  { key: "auth:password.errors.tooShort"; values: Record<string, string | number> } | null
+  (password: string) => { key: "auth:password.errors.tooShort"; values: Record<string, string | number> } | null
 >(() => null);
 
 vi.mock("../../utils/auth", () => ({

@@ -5,8 +5,7 @@ import ResetPasswordPage from "../../pages/ResetPasswordPage";
 
 const mockUpdateAccountPassword = vi.fn();
 const mockValidatePasswordStrength = vi.fn<
-  [string],
-  { key: "auth:password.errors.tooShort"; values: Record<string, string | number> } | null
+  (password: string) => { key: "auth:password.errors.tooShort"; values: Record<string, string | number> } | null
 >(() => null);
 const authState = vi.hoisted(() => ({
   authErrorMessage: null as string | null,

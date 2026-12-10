@@ -91,6 +91,11 @@ for (const file of files) {
   }
   for (const match of source.matchAll(bareImportPattern)) {
     const specifier = match[1] || match[2] || match[3];
+    // Code that builds a require() call inside a string, e.g. core-js in the
+    // PDF.js worker: Function(`return require("` + name + `")`). The minifier
+    // can turn that concatenation into template pieces, which the pattern then
+    // reads as a specifier. No package name contains backticks, `+` or spaces.
+    if (/[`+\s${}]/.test(specifier)) continue;
     verifyRuntimePackage(file, specifier);
   }
 }
