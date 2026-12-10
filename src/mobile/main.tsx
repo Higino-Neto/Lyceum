@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "../theme/boot";
 import "../index.css";
 import "./mobile.css";
-import MobileShell from "./app/MobileShell";
+import MobileApp from "./MobileApp";
 import MobileErrorBoundary from "./MobileErrorBoundary";
 import { initializeMobileUpdater } from "./mobileUpdater";
 import { i18nReady } from "../i18n";
@@ -31,7 +31,7 @@ void i18nReady.then(() => ReactDOM.createRoot(document.getElementById("root")!).
   <React.StrictMode>
     <MobileErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <MobileConfirmProvider><ReaderDataProvider><MobileShell /></ReaderDataProvider></MobileConfirmProvider>
+        <MobileConfirmProvider><ReaderDataProvider><MobileApp /></ReaderDataProvider></MobileConfirmProvider>
       </QueryClientProvider>
     </MobileErrorBoundary>
   </React.StrictMode>,

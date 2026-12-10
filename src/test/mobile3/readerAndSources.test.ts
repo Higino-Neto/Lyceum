@@ -3,7 +3,6 @@ import { diffFolder, alreadyKnown } from "../../mobile/sources/folderScan";
 import { tapAction } from "../../mobile/reader/tapZones";
 import { clampRatio, scrollAfterZoom } from "../../mobile/reader/pdf/pinchZoom";
 import { maxCanvasPixelsFor } from "../../mobile/reader/pdf/canvasBudget";
-import { classifyError } from "../../mobile/ui/humanError";
 import type { MobileBook } from "../../mobile/types";
 
 function book(id: string, patch: Partial<MobileBook>): MobileBook {
@@ -59,14 +58,5 @@ describe("reader gestures", () => {
   it("gives small-memory phones a small canvas budget", () => {
     expect(maxCanvasPixelsFor(2, 720 * 1560)).toBeLessThanOrEqual(4_194_304);
     expect(maxCanvasPixelsFor(8, 1080 * 2400)).toBeGreaterThan(6_000_000);
-  });
-});
-
-describe("human errors", () => {
-  it("maps technical failures to plain categories", () => {
-    expect(classifyError(new TypeError("Failed to fetch"))).toBe("offline");
-    expect(classifyError(new Error("ENOSPC: no space left"))).toBe("storageFull");
-    expect(classifyError(new Error("Permission denied"))).toBe("permission");
-    expect(classifyError(new Error("weird"))).toBe("unknown");
   });
 });

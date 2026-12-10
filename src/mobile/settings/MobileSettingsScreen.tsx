@@ -41,8 +41,6 @@ interface MobileSettingsScreenProps {
   state: MobileLibraryState;
   setState: React.Dispatch<React.SetStateAction<MobileLibraryState>>;
   onOpenLeaderboard(): void;
-  /** Leaves the profile (shown as the back arrow on the root page). */
-  onClose?: () => void;
 }
 
 const PAGE_TITLES: Record<Exclude<SettingsPage, "root">, TranslationKey> = {
@@ -434,12 +432,12 @@ export default function MobileSettingsScreen(props: MobileSettingsScreenProps) {
 
   return (
     <section className="min-h-full">
-      {(page !== "root" || props.onClose) && (
-        <div className="sticky top-0 z-10 flex h-14 items-center gap-1 border-b border-border bg-background px-1.5 pt-[env(safe-area-inset-top)] box-content">
-          <button type="button" onClick={page === "root" ? props.onClose : back} aria-label={t("common:actions.back")} className="grid h-11 w-11 place-items-center rounded-full text-foreground active:bg-surface-muted" data-testid="settings-back">
+      {page !== "root" && (
+        <div className="sticky top-0 z-10 flex h-14 items-center gap-1 border-b border-border bg-background px-1.5">
+          <button type="button" onClick={back} aria-label={t("common:actions.back")} className="grid h-11 w-11 place-items-center rounded-full text-foreground active:bg-surface-muted">
             <ChevronLeft size={22} />
           </button>
-          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{page === "root" ? t("mobile:m3.profile.title") : t(PAGE_TITLES[page])}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{t(PAGE_TITLES[page])}</h2>
         </div>
       )}
       <div key={`${page}-${stack.length}`} className={`p-4 ${direction === "forward" ? "mobile-settings-forward" : "mobile-settings-back"}`}>

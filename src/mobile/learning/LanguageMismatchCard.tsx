@@ -33,10 +33,10 @@ export function LanguageMismatchCard({ session, onReadAs }: { session: LearningS
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" className="m-btn m-btn--primary" onClick={() => { onReadAs(bucket.language); session.dismissStrayBucket(bucket); }}>{t("mobile:m3.mismatch.readAs", { language: from })}</button>
-        <button type="button" className="m-btn m-btn--outline" onClick={() => session.dismissStrayBucket(bucket)}>{t("mobile:m3.mismatch.keep", { language: current })}</button>
+        <button type="button" className="min-h-11 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground" onClick={() => { onReadAs(bucket.language); session.dismissStrayBucket(bucket); }}>{t("mobile:m3.mismatch.readAs", { language: from })}</button>
+        <button type="button" className="min-h-11 rounded-xl border border-border px-3 text-sm font-semibold text-foreground" onClick={() => session.dismissStrayBucket(bucket)}>{t("mobile:m3.mismatch.keep", { language: current })}</button>
       </div>
-      <button type="button" disabled={busy} className="m-btn m-btn--ghost m-btn--sm mt-1 w-full" onClick={async () => { setBusy(true); await session.mergeStrayBucket(bucket); setBusy(false); }}>
+      <button type="button" disabled={busy} className="mt-1 min-h-10 w-full rounded-xl text-sm font-medium text-primary disabled:opacity-60" onClick={async () => { setBusy(true); await session.mergeStrayBucket(bucket); setBusy(false); }}>
         {t("mobile:m3.mismatch.move", { language: current })}
       </button>
     </div>

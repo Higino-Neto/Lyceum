@@ -521,7 +521,7 @@ function LearningReader({ book, loadBytes, onBack, onOpenOriginal, userId }: Mob
     <DictionaryOfferContext.Provider value={dictionaryOffer}>
       <div className="relative flex h-dvh flex-col bg-surface">
         <header
-          className={`absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur transition-transform duration-200 ${chromeVisible ? "" : "-translate-y-full"}`}
+          className={`absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] transition-transform duration-200 ${chromeVisible ? "" : "-translate-y-full"}`}
         >
           <div className="flex h-14 items-center gap-1 px-1.5">
             <button type="button" onClick={onBack} aria-label={t("learning:actions.back")} className="grid h-11 w-11 place-items-center rounded-full text-foreground active:bg-surface-muted">
@@ -727,7 +727,7 @@ function LearningReader({ book, loadBytes, onBack, onOpenOriginal, userId }: Mob
 
         {!chromeVisible && !selection && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center pb-[max(6px,env(safe-area-inset-bottom))]">
-            <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[10px] text-foreground-subtle backdrop-blur">{Math.round(chapterProgress * 100)}%</span>
+            <span className="rounded-full bg-surface/80 px-2.5 py-0.5 text-[10px] text-foreground-subtle">{Math.round(chapterProgress * 100)}%</span>
           </div>
         )}
       </div>

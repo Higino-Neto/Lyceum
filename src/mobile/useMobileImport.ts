@@ -12,6 +12,10 @@ import type { MobileBook, MobileTab } from "./types";
 import type { useMobileLibrary } from "./useMobileLibrary";
 import { docxFileToEpub, isDocxFile } from "./docxToEpub";
 import type { useMobileReaderState } from "./useMobileReaderState";
+import { supportsNativeFiles } from "./platform/nativeFiles";
+import { importBookNative, UnsupportedBookError } from "./library/importBooks";
+import { runBookIntake } from "./library/bookIntake";
+import { bookFileUrl } from "./library/bookFiles";
 interface ImportJob {
   id: string;
   name: string;
@@ -175,7 +179,64 @@ export function useMobileImport({ stateRef, repositoryReady, setState, setReader
     })), folderId);
   };
 
+  /**
+   * Native import: the file is streamed into app storage by the plugin (no
+   * base64 through the bridge, so big PDFs never freeze the UI); cover and
+   * metadata are read afterwards from the local file.
+   */
+  const importNativeStreamed = async (files: NativeImportFile[], folderId = libraryQuery.folderId, openFirstAfterImport = false) => {
+    const imported: MobileBook[] = [];
+    for (const nativeFile of files) {
+      if (incomingProcessingRef.current.has(nativeFile.uri)) continue;
+      incomingProcessingRef.current.add(nativeFile.uri);
+      const jobId = `import_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+      const controller = new AbortController();
+      importControllersRef.current.set(jobId, controller);
+      setImportJobs((current) => [...current.filter((job) => job.status === "reading" || job.status === "processing"), { id: jobId, name: nativeFile.name, progress: 0, status: "reading" }]);
+      try {
+        const outcome = await importBookNative({ uri: nativeFile.uri, name: nativeFile.name, size: nativeFile.size, mimeType: nativeFile.mimeType }, {
+          existing: [...stateRef.current.books, ...imported],
+          folderId,
+          signal: controller.signal,
+          onProgress: (fraction) => updateImportJob(jobId, { progress: Math.min(80, Math.round(fraction * 80)), status: "reading", message: translate("mobile:imports.readingFile") }),
+        });
+        if (outcome.status === "duplicate") {
+          toast(translate("mobile:imports.skipped", { name: nativeFile.name }));
+          updateImportJob(jobId, { progress: 100, status: "done", message: translate("mobile:imports.alreadyInLibrary") });
+        } else {
+          updateImportJob(jobId, { progress: 86, status: "processing", message: translate("mobile:imports.extractingCover") });
+          const url = await bookFileUrl(outcome.book);
+          const patch = url ? await runBookIntake(outcome.book, url) : {};
+          imported.push({ ...outcome.book, ...patch });
+          updateImportJob(jobId, { progress: 100, status: "done", message: translate("mobile:imports.imported") });
+        }
+        await acknowledgeNativeBook(nativeFile.uri).catch(() => undefined);
+      } catch (error) {
+        const cancelled = controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
+        const message = cancelled ? translate("mobile:imports.cancelled") : error instanceof UnsupportedBookError ? translate("mobile:m3.import.unsupported") : translate("mobile:imports.fileImportFailed");
+        updateImportJob(jobId, { status: cancelled ? "cancelled" : "error", message });
+        if (!cancelled) {
+          toast.error(message);
+          await acknowledgeNativeBook(nativeFile.uri).catch(() => undefined);
+        }
+      } finally {
+        importControllersRef.current.delete(jobId);
+        incomingProcessingRef.current.delete(nativeFile.uri);
+      }
+    }
+    if (imported.length) {
+      setState((current) => ({ ...current, books: [...imported, ...current.books], selectedBookId: imported[0].id }));
+      toast.success(t("mobile:imports.bookImported", { count: imported.length }));
+      if (openFirstAfterImport) setActiveTab("reader");
+    }
+    return imported.length;
+  };
+
   const importNativeFiles = async (files: NativeImportFile[], folderId = libraryQuery.folderId, openFirstAfterImport = false) => {
+    if (supportsNativeFiles()) {
+      await importNativeStreamed(files, folderId, openFirstAfterImport);
+      return;
+    }
     const candidates = files.filter((file) => {
       if (incomingProcessingRef.current.has(file.uri)) return false;
       incomingProcessingRef.current.add(file.uri);
@@ -238,5 +299,5 @@ export function useMobileImport({ stateRef, repositoryReady, setState, setReader
     return () => window.clearTimeout(timeout);
   }, [importJobs]);
 
-  return { fileInputRef, importControllersRef, importJobs, setImportJobs, updateImportJob, importFiles, openFileImporter, importReceivedFile };
+  return { fileInputRef, importControllersRef, importJobs, setImportJobs, updateImportJob, importFiles, openFileImporter, importReceivedFile, importNativeStreamed };
 }

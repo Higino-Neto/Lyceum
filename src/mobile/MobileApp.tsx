@@ -58,6 +58,13 @@ import type { MobileBook, MobileLibraryState, MobileTab } from "./types";
 import { MobileFieldFrame, MobileSelect } from "./MobileControls";
 import { normalizeCase, translate, useTranslation, type TranslationKey } from "../i18n";
 import { startDeviceSync } from "../features/device-sync/syncController";
+import { useMobileChoice } from "./MobileConfirmDialog";
+import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/nativeFiles";
+import { importBookNative } from "./library/importBooks";
+import { runBookIntake } from "./library/bookIntake";
+import { bookFileUrl } from "./library/bookFiles";
+import { enableDeviceAccess, makeSourceFolder } from "./sources/sourceAccess";
+import { rescanSourceFolders, useSourceFolderSync } from "./sources/useSourceFolderSync";
 
 const EpubPane = lazy(() => import("./EpubPane"));
 const MobileDashboardScreen = lazy(() => import("./MobileDashboardScreen"));
@@ -124,6 +131,8 @@ interface SourceImportEntry {
   mimeType: string;
   relativePath: string;
   loadFile: (signal?: AbortSignal, onProgress?: (loaded: number, total: number) => void) => Promise<File>;
+  /** content:// URI: copied by the native plugin in a stream instead of through base64. */
+  nativeUri?: string;
 }
 
 function getProgress(book: MobileBook) {
@@ -208,6 +217,7 @@ function MissingBookFile({
 function MobileApp() {
   const { t } = useTranslation();
   const confirm = useMobileConfirm();
+  const choose = useMobileChoice();
   const sourceFolderInputRef = useRef<HTMLInputElement | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement | null>(null);
   const { state, setState, stateRef, repositoryReady } = useMobileLibrary();
@@ -252,6 +262,8 @@ function MobileApp() {
     else selectBook(bookId);
   }, [openForLearning, selectBook, state.books]);
   const updater = useMobileUpdater();
+  const notifySourceBooks = useCallback((message: string) => { toast.success(message); }, []);
+  useSourceFolderSync({ ready: repositoryReady, stateRef, setState, notify: notifySourceBooks });
   useEffect(() => {
     const updateConnection = () => setIsOnline(navigator.onLine !== false);
     window.addEventListener("online", updateConnection);
@@ -387,6 +399,27 @@ function MobileApp() {
           status: "reading",
           message: t("mobile:imports.readingFolder"),
         }]);
+        if (entry.nativeUri && supportsNativeFiles()) {
+          const jobId = sourceJobId;
+          const outcome = await importBookNative({ uri: entry.nativeUri, name: entry.name, size: entry.size, mimeType: entry.mimeType }, {
+            existing: [...stateRef.current.books, ...imported],
+            folderId: ensured.folderId,
+            sourceFolderId: source.id,
+            sourceRelativePath: relativePath,
+            signal: sourceController.signal,
+            onProgress: (fraction) => updateImportJob(jobId, { progress: Math.min(80, Math.round(fraction * 80)) }),
+          });
+          if (outcome.status === "duplicate") {
+            updateImportJob(jobId, { progress: 100, status: "done", message: t("mobile:imports.alreadyInLibrary") });
+            continue;
+          }
+          updateImportJob(jobId, { progress: 86, status: "processing", message: t("mobile:imports.extractingCover") });
+          const url = await bookFileUrl(outcome.book);
+          const patch = url ? await runBookIntake(outcome.book, url) : {};
+          imported.push({ ...outcome.book, ...patch });
+          updateImportJob(jobId, { progress: 100, status: "done", message: t("mobile:imports.imported") });
+          continue;
+        }
         const file = await entry.loadFile(sourceController.signal, (loaded, total) => {
           updateImportJob(sourceJobId!, { progress: total > 0 ? Math.min(58, Math.round((loaded / total) * 58)) : 12 });
         });
@@ -500,6 +533,47 @@ function MobileApp() {
     })), sourceFolderRefreshId, detectedName);
   };
 
+  /**
+   * With All files access, folders such as Download (which the Android picker
+   * refuses) are read in place and watched; otherwise the system picker is used.
+   */
+  const chooseDeviceFolder = async (): Promise<{ path: string; name: string } | "picker" | "cancel"> => {
+    let access = await LyceumFiles.storageAccess().catch(() => ({ granted: false }));
+    if (!access.granted) {
+      const answer = await choose(t("mobile:m3.sources.accessBody"), [
+        { value: "grant", label: t("mobile:m3.sources.accessButton") },
+        { value: "picker", label: t("mobile:m3.sources.pickFolder") },
+      ]);
+      if (answer === "picker") return "picker";
+      if (answer !== "grant") return "cancel";
+      access = { granted: await enableDeviceAccess().catch(() => false) };
+      if (!access.granted) return "picker";
+    }
+    const paths = await nativePaths();
+    const found = await LyceumFiles.discoverBookFolders({ maxDepth: 4 }).catch(() => ({ root: "", folders: [] }));
+    const known = new Set(state.sourceFolders.map((source) => source.path).filter(Boolean));
+    const options = [
+      { path: paths.download, name: "Download" },
+      ...found.folders.filter((folder) => folder.path !== paths.download).slice(0, 5).map((folder) => ({ path: folder.path, name: folder.name, count: folder.count })),
+    ].filter((option) => !known.has(option.path));
+    const answer = await choose(t("mobile:m3.sources.suggested"), [
+      ...options.map((option) => ({ value: option.path, label: "count" in option ? `${option.name} · ${t("mobile:m3.sources.suggestedCount", { count: option.count })}` : option.name })),
+      { value: "picker", label: t("mobile:m3.sources.pickFolder") },
+    ]);
+    if (!answer) return "cancel";
+    if (answer === "picker") return "picker";
+    return options.find((option) => option.path === answer) ?? "cancel";
+  };
+
+  const addPathSourceFolder = (path: string, name: string) => {
+    const folder = { ...makeSourceFolder(name, { path, watch: true }), lastFileCount: 0 };
+    setState((current) => ({ ...current, sourceFolders: [folder, ...current.sourceFolders] }));
+    const watched = [...state.sourceFolders, folder].filter((source) => source.path && source.watch !== false).map((source) => source.path as string);
+    void LyceumFiles.watch({ paths: watched }).catch(() => undefined);
+    toast(t("mobile:m3.sources.scanning"));
+    window.setTimeout(() => { void rescanSourceFolders(folder.id); }, 50);
+  };
+
   const connectOrRefreshSourceFolder = async (sourceFolderId?: string) => {
     if (!supportsPersistentSourceFolders()) {
       setSourceFolderRefreshId(sourceFolderId);
@@ -509,6 +583,18 @@ function MobileApp() {
 
     try {
       const existingSource = state.sourceFolders.find((source) => source.id === sourceFolderId);
+      if (existingSource?.path) {
+        await rescanSourceFolders(existingSource.id);
+        return;
+      }
+      if (!existingSource && supportsNativeFiles()) {
+        const picked = await chooseDeviceFolder();
+        if (picked === "cancel") return;
+        if (picked !== "picker") {
+          addPathSourceFolder(picked.path, picked.name);
+          return;
+        }
+      }
       const selection = existingSource?.nativeUri
         ? { uri: existingSource.nativeUri, name: existingSource.name }
         : await pickPersistentSourceFolder();
@@ -519,6 +605,7 @@ function MobileApp() {
         mimeType: file.mimeType,
         relativePath: `${scan.name || selection.name}/${file.relativePath}`,
         loadFile: (signal, onProgress) => loadPersistentSourceFile(file, onProgress, signal),
+        nativeUri: file.uri,
       }));
       await importSourceEntries(entries, sourceFolderId, scan.name || selection.name, selection.uri);
     } catch (error) {
@@ -742,7 +829,7 @@ function MobileApp() {
       />
 
       {importJobs.length > 0 && (
-        <aside className="fixed inset-x-3 bottom-[calc(82px+env(safe-area-inset-bottom))] z-[80] mx-auto max-w-[454px] rounded-2xl border border-border-strong bg-overlay p-3 shadow-2xl shadow-shadow backdrop-blur-xl" aria-label={t("mobile:imports.title")}>
+        <aside className="fixed inset-x-3 bottom-[calc(82px+env(safe-area-inset-bottom))] z-[80] mx-auto max-w-[454px] rounded-2xl border border-border-strong bg-overlay p-3 shadow-2xl shadow-shadow" aria-label={t("mobile:imports.title")}>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
               {t("mobile:imports.heading")}
@@ -769,8 +856,8 @@ function MobileApp() {
           <header
             className={
               activeTab === "reader" && isEbookReader
-                ? "sticky top-0 z-20 border-b border-border bg-overlay px-3 pb-2 pt-[max(10px,env(safe-area-inset-top))] backdrop-blur"
-                : "sticky top-0 z-20 border-b border-border bg-overlay px-4 pb-3 pt-[max(14px,env(safe-area-inset-top))] backdrop-blur"
+                ? "sticky top-0 z-20 border-b border-border bg-overlay px-3 pb-2 pt-[max(10px,env(safe-area-inset-top))]"
+                : "sticky top-0 z-20 border-b border-border bg-overlay px-4 pb-3 pt-[max(14px,env(safe-area-inset-top))]"
             }
           >
             <div className="flex items-center justify-between">
@@ -1051,7 +1138,7 @@ function MobileApp() {
         </main>
 
         {(activeTab === "reader" && isEbookReader) || activeTab === "learning" || keyboardOpen ? null : (
-          <nav aria-label={t("mobile:account.primaryNavAriaLabel")} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] overflow-hidden rounded-t-2xl border border-b-0 border-border/[0.06] bg-overlay px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-12px_35px_var(--shadow)] backdrop-blur-xl">
+          <nav aria-label={t("mobile:account.primaryNavAriaLabel")} className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] overflow-hidden rounded-t-2xl border border-b-0 border-border/[0.06] bg-overlay px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-12px_35px_var(--shadow)]">
             <div className="grid grid-cols-4 gap-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;

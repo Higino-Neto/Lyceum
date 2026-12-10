@@ -693,7 +693,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
       {footnote && <div role="dialog" aria-label={t("mobile:epub.footnoteAriaLabel")} className="absolute inset-x-3 bottom-12 z-[60] max-h-[60%] overflow-auto rounded-xl bg-surface p-4 text-foreground shadow-xl"><button className="float-right p-2" onClick={() => setFootnote("")}>{t("common:actions.close")}</button><p className="whitespace-pre-wrap">{footnote}</p></div>}
       {showOverlay && ready && (
         <>
-          <div onClickCapture={swallowGhostClick} className="absolute inset-x-0 top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] text-foreground shadow-lg backdrop-blur">
+          <div onClickCapture={swallowGhostClick} className="absolute inset-x-0 top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] text-foreground shadow-lg">
             <div className="flex h-14 items-center gap-1 px-1.5">
               <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full active:bg-surface-muted" onClick={onBack} type="button" aria-label={t("common:actions.back")}>
                 <ChevronLeft size={22} />
@@ -766,7 +766,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
           )}
 
           </div>
-          <div onClickCapture={swallowGhostClick} className="absolute inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 text-foreground shadow-lg backdrop-blur">
+          <div onClickCapture={swallowGhostClick} className="absolute inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 text-foreground shadow-lg">
             <div className="flex items-center gap-2">
               <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full active:bg-surface-muted" onClick={() => void goToChapter(-1)} type="button" aria-label={t("mobile:epub.previousChapter")}>
                 <ChevronLeft size={20} />
@@ -966,7 +966,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
       </div>
 
       {tocOpen && (
-        <div className="absolute inset-0 z-20 bg-background/80 backdrop-blur-sm">
+        <div className="absolute inset-0 z-20 bg-background/80">
           <div className="absolute inset-y-0 left-0 w-[86%] max-w-sm md:max-w-md lg:max-w-xl overflow-y-auto border-r border-border bg-background p-3 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">

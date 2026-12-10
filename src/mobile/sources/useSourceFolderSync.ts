@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { translate } from "../../i18n";
 import { importBookNative } from "../library/importBooks";
-import type { ImportSource } from "../library/importBooks";
+import { runBookIntake } from "../library/bookIntake";
+import { bookFileUrl } from "../library/bookFiles";
 import { LyceumFiles, supportsNativeFiles } from "../platform/nativeFiles";
 import type { MobileBook, MobileLibraryState, MobileSourceFolder } from "../types";
 import { alreadyKnown, diffFolder, type ScannedFile } from "./folderScan";
@@ -10,9 +11,7 @@ interface Options {
   ready: boolean;
   stateRef: React.MutableRefObject<MobileLibraryState>;
   setState: React.Dispatch<React.SetStateAction<MobileLibraryState>>;
-  importSources: (sources: ImportSource[]) => Promise<MobileBook[]>;
-  notify: (message: string, action?: { label: string; run: () => void }) => void;
-  openBook: (bookId: string) => void;
+  notify: (message: string) => void;
 }
 
 const listeners = new Set<() => void>();
@@ -33,8 +32,20 @@ export function onSourceScanFinished(listener: () => void) {
  * incremental rescan at start-up and whenever a watched folder changes.
  * New books are added by reference (the file stays where it is).
  */
-export function useSourceFolderSync({ ready, stateRef, setState, notify, openBook }: Options) {
+export function useSourceFolderSync({ ready, stateRef, setState, notify }: Options) {
   const running = useRef<Promise<number> | null>(null);
+
+  // Covers and metadata come after the books are listed, one at a time, so a
+  // large folder appears quickly and the UI never waits for rendering.
+  const extractCovers = useCallback(async (books: MobileBook[]) => {
+    for (const book of books) {
+      const url = await bookFileUrl(book).catch(() => undefined);
+      if (!url) continue;
+      const patch = await runBookIntake(book, url);
+      setState((current) => ({ ...current, books: current.books.map((item) => (item.id === book.id ? { ...item, ...patch, title: patch.title && item.title === book.title ? patch.title : item.title } : item)) }));
+      await new Promise((resolve) => window.setTimeout(resolve, 120));
+    }
+  }, [setState]);
 
   const scanOne = useCallback(async (source: MobileSourceFolder) => {
     if (!source.path) return [] as MobileBook[];
@@ -66,8 +77,9 @@ export function useSourceFolderSync({ ready, stateRef, setState, notify, openBoo
       books: [...added, ...current.books.map((book) => (repaths.has(book.id) ? { ...book, ...repaths.get(book.id) } : book))],
       sourceFolders: current.sourceFolders.map((item) => (item.id === source.id ? { ...item, lastImportedAt: new Date().toISOString(), lastFileCount: files.length } : item)),
     }));
+    if (added.length) void extractCovers(added);
     return added;
-  }, [setState, stateRef]);
+  }, [extractCovers, setState, stateRef]);
 
   const rescan = useCallback((sourceId?: string): Promise<number> => {
     if (running.current) return running.current;
@@ -86,14 +98,14 @@ export function useSourceFolderSync({ ready, stateRef, setState, notify, openBoo
       }
       if (total > 0 && first) {
         const book = first;
-        notify(total === 1 ? translate("mobile:m3.sources.foundOne", { title: book.title }) : translate("mobile:m3.sources.foundMany", { count: total }), { label: translate("mobile:m3.actions.open"), run: () => openBook(book.id) });
+        notify(total === 1 ? translate("mobile:m3.sources.foundOne", { title: book.title }) : translate("mobile:m3.sources.foundMany", { count: total }));
       }
       for (const listener of listeners) listener();
       return total;
     })().finally(() => { running.current = null; });
     running.current = task;
     return task;
-  }, [notify, openBook, scanOne, stateRef]);
+  }, [notify, scanOne, stateRef]);
 
   useEffect(() => {
     rescanRequest = rescan;
