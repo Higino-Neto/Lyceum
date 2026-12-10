@@ -56,6 +56,37 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
 }
 
+/* Low-resolution preview under a page until pdf.js has drawn it. */
+.lyceum-pdf-reader__viewer.pdfViewer .page[data-preview="1"] {
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+}
+
+.lyceum-pdf-reader__viewer.pdfViewer .page[data-preview="1"] .loadingIcon {
+  display: none;
+}
+
+/* The saved page, from its preview, while the document opens. Placed where
+   pdf.js will draw it (page width minus its side padding). */
+.lyceum-pdf-reader__open-preview {
+  background: var(--pdf-stage);
+  padding-top: calc(18px + env(safe-area-inset-top));
+}
+
+.lyceum-pdf-reader__open-preview img {
+  display: block;
+  width: calc(100% - 40px);
+  height: auto;
+  margin: 0 auto;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-reader__open-preview img {
+  filter: var(--pdf-page-filter) brightness(var(--pdf-reader-brightness)) contrast(var(--pdf-reader-contrast, 1));
+}
+
 /* Filters force an offscreen pass per page on every scroll frame, so they are
    applied only when a theme, brightness, contrast or crop actually needs them. */
 .lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-reader__viewer.pdfViewer .page {

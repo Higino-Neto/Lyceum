@@ -248,6 +248,13 @@ public class LyceumFilesPlugin extends Plugin {
         });
     }
 
+    /** Folders the app owns (page previews) are removed with their contents. */
+    private static boolean deleteRecursively(File target) {
+        File[] children = target.isDirectory() ? target.listFiles() : null;
+        if (children != null) for (File child : children) deleteRecursively(child);
+        return target.delete();
+    }
+
     @PluginMethod
     public void remove(PluginCall call) {
         String path = call.getString("path");
@@ -259,7 +266,7 @@ public class LyceumFilesPlugin extends Plugin {
                     && !target.getCanonicalPath().startsWith(getContext().getCacheDir().getCanonicalPath())) {
                     throw new SecurityException("OUTSIDE_APP_STORAGE");
                 }
-                boolean removed = !target.exists() || target.delete();
+                boolean removed = !target.exists() || deleteRecursively(target);
                 JSObject response = new JSObject();
                 response.put("removed", removed);
                 call.resolve(response);

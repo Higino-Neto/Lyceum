@@ -43,6 +43,8 @@ import type {
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { loadPdfJs, sharedPdfWorker } from "./reader/pdf/sharedPdfWorker";
 import { createPdfSource } from "./reader/pdf/rangeTransport";
+import { PagePreviewStore, missingNeighbours, previewWindow } from "./reader/pdf/pagePreviews";
+import { createTapSequencer } from "./reader/tapSequence";
 import { ReadingModeSwitch } from "./ReadingModeSwitch";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "./PdfPane.css";
@@ -180,6 +182,18 @@ export default function PdfPane({
   const passwordCallbackRef = useRef<((password: string) => void) | null>(null);
   const layoutInitializedRef = useRef(false);
   const initialPageRef = useRef(Math.max(1, currentPage || 1));
+  // Low-resolution previews on disk: shown while pdf.js draws, so the saved
+  // page appears at once and fast scrolling never shows a blank page.
+  const previews = useMemo(() => new PagePreviewStore(bookId || ""), [bookId]);
+  const openPreviewUrl = useMemo(() => previews.url(initialPageRef.current), [previews]);
+  const appliedPreviewsRef = useRef(new Set<number>());
+  // A book reopened zoomed in shows its preview at that zoom, left-aligned like pdf.js places it.
+  const openPreviewStyle = useMemo<React.CSSProperties | undefined>(() => {
+    const fit = previews.fitScale;
+    if (!fit || !(initialZoom > 1.02)) return undefined;
+    const factor = initialZoom / fit;
+    return factor > 1.02 ? { width: `calc((100% - 40px) * ${factor.toFixed(3)})`, maxWidth: "none", marginLeft: "20px" } : undefined;
+  }, [previews, initialZoom]);
   const onPageChangeRef = useRef(onPageChange);
   const onPageCountChangeRef = useRef(onPageCountChange);
   const onZoomChangeRef = useRef(onZoomChange);
@@ -339,8 +353,79 @@ export default function PdfPane({
         const viewer = new viewerModule.PDFViewer(viewerOptions);
         linkService.setViewer(viewer);
 
+        const applied = appliedPreviewsRef.current;
+        applied.clear();
+        const syncPreviews = () => {
+          if (!previews.enabled || disposed) return;
+          const total = viewer.pagesCount;
+          if (!total) return;
+          const current = viewer.currentPageNumber;
+          const { first, last } = previewWindow(current, total, 6);
+          for (let page = first; page <= last; page += 1) {
+            if (applied.has(page)) continue;
+            const url = previews.url(page);
+            const div = viewer.getPageView(page - 1)?.div as HTMLElement | undefined;
+            if (!url || !div) continue;
+            div.style.backgroundImage = `url("${url}")`;
+            div.dataset.preview = "1";
+            applied.add(page);
+          }
+          for (const page of applied) {
+            if (Math.abs(page - current) <= 12) continue;
+            const div = viewer.getPageView(page - 1)?.div as HTMLElement | undefined;
+            if (div) { div.style.backgroundImage = ""; delete div.dataset.preview; }
+            applied.delete(page);
+          }
+        };
+        // Previews of the pages around the reader, drawn small when nothing else is rendering.
+        let generating = false;
+        let slowPreviews = false;
+        let generateTimer: number | undefined;
+        const scheduleGeneration = (delay = 1000) => {
+          if (!previews.enabled) return;
+          window.clearTimeout(generateTimer);
+          generateTimer = window.setTimeout(() => { void generateNext(); }, delay);
+        };
+        const generateNext = async () => {
+          const pdf = runtimeRef.current?.pdf;
+          if (generating || disposed || !pdf || viewerElementRef.current?.dataset.pinching) return;
+          // pdf.js has one worker: previews wait until the pages on screen are sharp.
+          const current = viewer.currentPageNumber;
+          for (let page = Math.max(1, current - 1); page <= Math.min(pdf.numPages, current + 1); page += 1) {
+            const state = (viewer.getPageView(page - 1) as { renderingState?: number } | undefined)?.renderingState;
+            if (state === 1 || state === 2) { scheduleGeneration(400); return; }
+          }
+          // Cheap pages (text) get previews far ahead; heavy scans only next door,
+          // since each one occupies the worker that also draws the sharp pages.
+          const next = missingNeighbours(viewer.currentPageNumber, pdf.numPages, previews.knownPages, slowPreviews ? 3 : 30)[0];
+          if (!next) return;
+          generating = true;
+          const started = performance.now();
+          try { await previews.renderPage(pdf, next, abortController.signal); } catch { /* Skip this page. */ }
+          if (performance.now() - started > 900) slowPreviews = true;
+          generating = false;
+          if (disposed) return;
+          syncPreviews();
+          scheduleGeneration(120);
+        };
+        abortController.signal.addEventListener("abort", () => window.clearTimeout(generateTimer));
+        let firstRender: () => void = () => undefined;
+        const firstRendered = new Promise<void>((resolve) => { firstRender = resolve; });
+        eventBus.on("pagerendered", ({ source, pageNumber: renderedPage, cssTransform, error: renderError }: { source?: { canvas?: HTMLCanvasElement }; pageNumber: number; cssTransform?: boolean; error?: unknown }) => {
+          if (disposed) return;
+          firstRender();
+          if (renderedPage === initialPageRef.current && !performance.getEntriesByName("pdf:page-sharp").length) performance.mark("pdf:page-sharp");
+          const canvas = source?.canvas;
+          if (!renderError && !cssTransform && canvas && previews.enabled && !previews.has(renderedPage)) {
+            window.setTimeout(() => { void previews.saveCanvas(renderedPage, canvas).then(syncPreviews); }, 50);
+          }
+          scheduleGeneration();
+        });
+        eventBus.on("updateviewarea", syncPreviews);
+
         eventBus.on("pagechanging", ({ pageNumber: nextPage }: { pageNumber: number }) => {
           if (disposed) return;
+          syncPreviews();
           setPageNumber(nextPage);
           reportedPagesRef.current.add(nextPage);
           onPageChangeRef.current(nextPage);
@@ -406,6 +491,12 @@ export default function PdfPane({
           viewer.currentScaleValue = initialZoom > 1.02 ? String(clampPdfValue(initialZoom, 0.5, 5)) : "page-width";
           viewer.pagesRotation = initialRotation;
           viewer.currentPageNumber = clampPdfValue(initialPageRef.current, 1, loadedPdf.numPages);
+          const openedView = viewer.getPageView(viewer.currentPageNumber - 1) as { viewport?: { width: number }; scale?: number } | undefined;
+          const container = viewportRef.current;
+          if (openedView?.viewport && openedView.scale && container) {
+            previews.rememberFitScale((container.clientWidth - 40) / (openedView.viewport.width / openedView.scale));
+          }
+          syncPreviews();
           setIsLoading(false);
           scheduleControlsHide(5200);
         });
@@ -417,6 +508,9 @@ export default function PdfPane({
         onPageCountChangeRef.current(totalPages);
         setFingerprint(loadedPdf.fingerprints?.[0] || "");
 
+        // Outline, labels and metadata wait for the first page: they must not compete with it.
+        await Promise.race([firstRendered, new Promise((resolve) => window.setTimeout(resolve, 2500))]);
+        if (disposed) return;
         const [rawOutline, labels, documentMetadata] = await Promise.all([
           loadedPdf.getOutline().catch(() => null),
           loadedPdf.getPageLabels().catch(() => null),
@@ -642,14 +736,19 @@ export default function PdfPane({
 
   // Same tap grammar as the EPUB reader: text and the top area toggle the
   // menu too (the text layer used to swallow every tap on a page).
+  // The menu reacts on the first tap; a second quick tap undoes it (double tap is reserved for zoom).
+  const tapSequencer = useMemo(() => {
+    const toggle = () => setControlsVisible((visible) => !visible);
+    return createTapSequencer({ onSingle: toggle, onDouble: toggle });
+  }, []);
   const handleReaderTap = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (isInteractiveTarget(target)) return;
     if (window.getSelection()?.toString().trim()) return;
     const bounds = rootRef.current?.getBoundingClientRect();
     const action = tapAction(event.clientX - (bounds?.left ?? 0), bounds?.width ?? window.innerWidth, { pagedEdges: preferences.layout === "page" || scale < 1.3 });
-    if (action === "toggle") setControlsVisible((visible) => !visible);
-    else goToPage(pageNumber + (action === "next" ? 1 : -1));
+    if (action === "toggle") tapSequencer.tap(event.clientX, event.clientY);
+    else { tapSequencer.reset(); goToPage(pageNumber + (action === "next" ? 1 : -1)); }
   };
 
   const closeOverlays = () => {
@@ -681,7 +780,12 @@ export default function PdfPane({
       </div>
 
       <ReaderTools onTurn={direction => goToPage(pageNumber + direction)} bookId={bookId} locator={{ format: "pdf", page: pageNumber }} selection={selection} clearSelection={() => { setSelection(undefined); window.getSelection()?.removeAllRanges(); }} history={history} navigate={l => { if (l.format === "pdf" && runtimeRef.current) runtimeRef.current.viewer.currentPageNumber = l.page; }} getText={async () => { const page = await runtimeRef.current?.pdf?.getPage(pageNumber); const text = await page?.getTextContent(); return text?.items.map(item => "str" in item ? item.str : "").join(" ") || ""; }} />
-      {isLoading && !error && (
+      {isLoading && !error && openPreviewUrl && (
+        <div className="lyceum-pdf-reader__open-preview pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+          <img src={openPreviewUrl} alt="" decoding="async" onLoad={() => performance.mark("pdf:preview")} style={openPreviewStyle} />
+        </div>
+      )}
+      {isLoading && !error && !openPreviewUrl && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-background px-8">
           <div className="lyceum-pdf-reader__skeleton-page" />
           <div className="absolute inset-x-0 top-[42%] flex flex-col items-center gap-3">

@@ -61,6 +61,7 @@ import { startDeviceSync } from "../features/device-sync/syncController";
 import { useQueryClient } from "@tanstack/react-query";
 import { onQueueSynced, setReadingLogApiProvider } from "./sessions/sessionService";
 import { preloadPdfEngine } from "./reader/pdf/sharedPdfWorker";
+import { removePagePreviews } from "./reader/pdf/pagePreviews";
 import { useMobileChoice } from "./MobileConfirmDialog";
 import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/nativeFiles";
 import { importBookNative } from "./library/importBooks";
@@ -747,6 +748,7 @@ function MobileApp() {
     await Promise.all(targets.map(async (book) => {
       await deleteMobileBookFile(book);
       await deleteMobileBookThumbnail(book);
+      await removePagePreviews(book.id);
     }));
     setReaderDataUrls((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))));
     setState((current) => ({
