@@ -15,6 +15,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(IncomingBooksPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(ReaderControlsPlugin.class);
+        if (BuildConfig.WEBVIEW_DEBUGGING) {
+            // Only the side-by-side ".dev" build exposes the WebView to DevTools.
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         super.onCreate(savedInstanceState);
         IncomingBooksPlugin.queueIntent(getIntent());
         registerBackNavigation();

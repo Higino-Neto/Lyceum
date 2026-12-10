@@ -3,6 +3,7 @@ import { translate } from "../i18n";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { fetchLatestMobileReleaseJson, fetchWithTimeout } from "./githubReleaseResolver";
 import { verifyOtaSignature } from "./otaSignature";
+import { getInstalledAppVersion } from "./appUpdaterBridge";
 
 type MobileOtaManifest = {
   version: string;
@@ -91,6 +92,10 @@ export async function initializeMobileUpdater() {
   }
 
   try {
+    // The side-by-side test build (".dev") must keep the bundle it was built with.
+    const installed = await getInstalledAppVersion().catch(() => null);
+    if (installed?.packageName.endsWith(".dev")) return;
+
     const manifest = await fetchManifest();
     if (!manifest.version || !manifest.url || !manifest.url.startsWith("https://")) return;
 

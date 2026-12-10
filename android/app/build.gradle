@@ -59,8 +59,25 @@ android {
             universalApk true
         }
     }
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
+        debug {
+            buildConfigField "boolean", "WEBVIEW_DEBUGGING", "false"
+        }
+        // Side-by-side test build for device QA. Never replaces the installed
+        // release app: it has its own application ID, label, icon tint and data.
+        dev {
+            initWith debug
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            matchingFallbacks = ['debug']
+            buildConfigField "boolean", "WEBVIEW_DEBUGGING", "true"
+        }
         release {
+            buildConfigField "boolean", "WEBVIEW_DEBUGGING", "false"
+
             if (hasSigningConfig) {
                 signingConfig signingConfigs.release
             }
