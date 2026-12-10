@@ -11,7 +11,7 @@ export interface EpubChapterFile {
 }
 
 function normalizeIdentifier(value: string) {
-  return value || `urn:uuid:${crypto.randomUUID?.() || Date.now().toString(36)}`;
+  return value || `urn:uuid:${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`;
 }
 
 function renderContainerXml() {
