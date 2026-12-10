@@ -47,6 +47,7 @@ export function useMobileReaderState(state: MobileLibraryState, setState: React.
   }, [readerDataUrls, selectedBook]);
 
   const selectBook = useCallback((bookId: string) => {
+    performance.mark("book:select");
     setState((current) => ({ ...current, selectedBookId: bookId, books: current.books.map(book => book.id === bookId ? { ...book, lastOpenedAt: new Date().toISOString(), lastReaderMode: "reader" as const } : book) }));
     setActiveTab("reader");
   }, [setActiveTab, setState]);

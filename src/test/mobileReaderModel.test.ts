@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { appendHistory, exportAnnotations, hitTestStroke, mergeAnnotations, migrateReaderData, rotateReaderRect, type ReaderAnnotation } from "../mobile/readerModel";
-import { capturePdfAnchor, restorePdfAnchor } from "../mobile/pdfViewport";
 import { createMobileBackup, parseMobileBackup } from "../mobile/mobileBackup";
 import { emptyMobileState, migrateMobileState } from "../mobile/storage";
 import { queryMobileBooks } from "../mobile/libraryModel";
@@ -41,17 +40,6 @@ describe("mobile reader data", () => {
   it("truncates forward history only on a new jump", () => {
     expect(appendHistory([1, 2, 3], 1, 4)).toEqual({ items: [1, 2, 4], index: 2 });
     expect(appendHistory([1, 2, 3], 1, 2)).toEqual({ items: [1, 2, 3], index: 1 });
-  });
-  it("restores an anchor in the gap between PDF pages after scaling", () => {
-    const container = document.createElement("div"), page = document.createElement("div");
-    page.className = "page"; page.dataset.pageNumber = "2"; container.append(page);
-    container.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 600 } as DOMRect);
-    page.getBoundingClientRect = () => ({ left: 0, top: 320, bottom: 820, width: 400, height: 500 } as DOMRect);
-    const anchor = capturePdfAnchor(container);
-    expect(anchor?.page).toBe(2); expect(anchor?.y).toBeCloseTo(-.04);
-    page.getBoundingClientRect = () => ({ left: 0, top: 640, bottom: 1640, width: 800, height: 1000 } as DOMRect);
-    restorePdfAnchor(container, anchor);
-    expect(container.scrollTop).toBe(300); expect(container.scrollLeft).toBe(200);
   });
 });
 describe("mobile library schema and backup", () => {

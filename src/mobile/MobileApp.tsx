@@ -61,7 +61,7 @@ import { startDeviceSync } from "../features/device-sync/syncController";
 import { useQueryClient } from "@tanstack/react-query";
 import { onQueueSynced, setReadingLogApiProvider } from "./sessions/sessionService";
 import { preloadPdfEngine } from "./reader/pdf/sharedPdfWorker";
-import { removePagePreviews } from "./reader/pdf/pagePreviews";
+import { forgetBookPages } from "./reader/pdf/surface/pageImages";
 import { useMobileChoice } from "./MobileConfirmDialog";
 import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/nativeFiles";
 import { importBookNative } from "./library/importBooks";
@@ -748,7 +748,7 @@ function MobileApp() {
     await Promise.all(targets.map(async (book) => {
       await deleteMobileBookFile(book);
       await deleteMobileBookThumbnail(book);
-      await removePagePreviews(book.id);
+      await forgetBookPages(book.id);
     }));
     setReaderDataUrls((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))));
     setState((current) => ({
@@ -881,7 +881,8 @@ function MobileApp() {
         </aside>
       )}
 
-      <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-background">
+      {/* Readers use the whole screen (a phone on its side gives a wider page); the rest stays a phone-width column. */}
+      <div className={`mx-auto flex min-h-screen w-full flex-col bg-background ${activeTab === "reader" && isEbookReader ? "" : "max-w-[480px]"}`}>
         {activeTab === "library" || activeTab === "learning" || (activeTab === "reader" && isEbookReader) ? null : (
           <header
             className={

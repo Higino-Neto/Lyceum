@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(ReaderControlsPlugin.class);
         registerPlugin(LyceumFilesPlugin.class);
+        registerPlugin(LyceumPdfPlugin.class);
         if (BuildConfig.WEBVIEW_DEBUGGING) {
             // Only the side-by-side ".dev" build exposes the WebView to DevTools.
             WebView.setWebContentsDebuggingEnabled(true);

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diffFolder, alreadyKnown } from "../../mobile/sources/folderScan";
 import { tapAction } from "../../mobile/reader/tapZones";
-import { clampRatio } from "../../mobile/reader/pdf/pinchZoom";
-import { maxCanvasPixelsFor } from "../../mobile/reader/pdf/canvasBudget";
 import type { MobileBook } from "../../mobile/types";
 
 function book(id: string, patch: Partial<MobileBook>): MobileBook {
@@ -49,13 +47,5 @@ describe("reader gestures", () => {
     expect(tapAction(390, 400, { pagedEdges: true })).toBe("next");
     expect(tapAction(200, 400, { pagedEdges: true })).toBe("toggle");
     expect(tapAction(10, 400, { pagedEdges: false })).toBe("toggle");
-  });
-  it("clamps the pinch zoom", () => {
-    expect(clampRatio(4, 2)).toBeCloseTo(1.25);
-    expect(clampRatio(1, 0.1)).toBeCloseTo(0.5);
-  });
-  it("gives small-memory phones a small canvas budget", () => {
-    expect(maxCanvasPixelsFor(2, 720 * 1560)).toBeLessThanOrEqual(4_194_304);
-    expect(maxCanvasPixelsFor(8, 1080 * 2400)).toBeGreaterThan(6_000_000);
   });
 });

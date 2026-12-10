@@ -31,100 +31,101 @@
 .lyceum-pdf-reader__viewport {
   position: absolute;
   inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--pdf-stage);
-  touch-action: pan-x pan-y;
+  /* Every gesture is handled by the reading surface. */
+  touch-action: none;
   contain: strict;
-  scrollbar-width: none;
 }
 
-.lyceum-pdf-reader__viewport::-webkit-scrollbar {
-  display: none;
-}
-
-.lyceum-pdf-reader__viewer.pdfViewer {
-  padding-top: calc(18px + env(safe-area-inset-top));
-  padding-bottom: calc(100px + env(safe-area-inset-bottom));
-}
-
-.lyceum-pdf-reader__viewer.pdfViewer .page {
-  margin: 0 auto 18px;
-  border: 0;
-  border-radius: 3px;
-  /* A hairline instead of a large blurred shadow: pages scroll past every frame. */
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-}
-
-/* Low-resolution preview under a page until pdf.js has drawn it. */
-.lyceum-pdf-reader__viewer.pdfViewer .page[data-preview="1"] {
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-origin: content-box;
-}
-
-.lyceum-pdf-reader__viewer.pdfViewer .page[data-preview="1"] .loadingIcon {
-  display: none;
-}
-
-/* The saved page, from its preview, while the document opens. Placed where
-   pdf.js will draw it (page width minus its side padding). */
-.lyceum-pdf-reader__open-preview {
-  background: var(--pdf-stage);
-  padding-top: calc(18px + env(safe-area-inset-top));
-}
-
-.lyceum-pdf-reader__open-preview img {
-  display: block;
-  width: calc(100% - 40px);
-  height: auto;
-  margin: 0 auto;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
-}
-
-.lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-reader__open-preview img {
-  filter: var(--pdf-page-filter) brightness(var(--pdf-reader-brightness)) contrast(var(--pdf-reader-contrast, 1));
-}
-
-/* Filters force an offscreen pass per page on every scroll frame, so they are
-   applied only when a theme, brightness, contrast or crop actually needs them. */
-.lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-reader__viewer.pdfViewer .page {
-  filter: var(--pdf-page-filter) brightness(var(--pdf-reader-brightness)) contrast(var(--pdf-reader-contrast, 1));
-}
-
-.lyceum-pdf-reader[data-page-crop="on"] .lyceum-pdf-reader__viewer.pdfViewer .page {
-  clip-path: inset(var(--pdf-reader-crop, 0%));
-}
-
-/* Pinch preview: the rendered pages are scaled by the compositor only. */
-.lyceum-pdf-reader__viewer.pdfViewer[data-pinching="true"] {
+/* One GPU layer moved by a single transform; nothing inside it is drawn while a finger moves. */
+.lyceum-pdf-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
   will-change: transform;
 }
 
-.lyceum-pdf-reader__viewer.pdfViewer.scrollPage .page {
-  margin-bottom: 0;
+.lyceum-pdf-slot {
+  position: absolute;
+  overflow: hidden;
+  background: #fff;
+  contain: strict;
 }
 
-.lyceum-pdf-reader__viewer .textLayer {
+.lyceum-pdf-page {
+  position: absolute;
+}
+
+.lyceum-pdf-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lyceum-pdf-img:not([src]) {
+  visibility: hidden;
+}
+
+.lyceum-pdf-img--detail {
+  inset: auto;
+}
+
+/* Text and links are built once at zoom 1 and scaled with the page. */
+.lyceum-pdf-layers {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--pdf-zoom, 1));
+}
+
+.lyceum-pdf-layers .textLayer {
   user-select: text;
 }
 
-.lyceum-pdf-reader__viewer .textLayer ::selection {
+.lyceum-pdf-layers .textLayer ::selection {
   background: var(--selection);
 }
 
-.lyceum-pdf-reader__viewer .textLayer .highlight {
+.lyceum-pdf-layers .textLayer .highlight {
+  margin: 0;
+  padding: 0;
   background-color: rgba(250, 204, 21, 0.5);
   border-radius: 2px;
 }
 
-.lyceum-pdf-reader__viewer .textLayer .highlight.selected {
+.lyceum-pdf-layers .textLayer .highlight.selected {
   background-color: rgba(16, 185, 129, 0.7);
 }
 
-.lyceum-pdf-reader__viewer .annotationLayer :is(a, button, input, textarea, select) {
-  pointer-events: auto;
+.lyceum-pdf-links {
+  position: absolute;
+  inset: 0;
+}
+
+.lyceum-pdf-link {
+  position: absolute;
+  z-index: 2;
+}
+
+.lyceum-saved-highlight {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.3;
+}
+
+/* Themes, brightness and contrast act on the whole stage, only when used. */
+.lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-stage {
+  filter: var(--pdf-page-filter) brightness(var(--pdf-reader-brightness)) contrast(var(--pdf-reader-contrast, 1));
 }
 
 .lyceum-pdf-reader__scrim {
@@ -277,27 +278,16 @@
   height: auto;
 }
 
-.lyceum-pdf-reader__fab {
-  position: absolute;
-  z-index: 24;
-  right: 14px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  color: var(--primary);
-  background: var(--surface);
-  box-shadow: 0 2px 8px var(--shadow);
-  transition: opacity 180ms ease, transform 180ms ease;
+/* The saved page's preview, placed where the surface will draw it (top of the page, full width). */
+.lyceum-pdf-reader__open-preview {
+  background: var(--pdf-stage);
 }
 
-.lyceum-pdf-reader[data-controls="visible"] .lyceum-pdf-reader__fab {
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0.84);
+.lyceum-pdf-reader__open-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
 }
 
 .lyceum-pdf-reader__loading-track {
@@ -338,10 +328,6 @@
 }
 
 @media (min-width: 720px) {
-  .lyceum-pdf-reader__viewer.pdfViewer .page {
-    margin-bottom: 24px;
-  }
-
   .lyceum-pdf-reader__topbar > div,
   .lyceum-pdf-reader__bottom-bar > div {
     max-width: 760px;

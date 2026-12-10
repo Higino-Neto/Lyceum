@@ -1,9 +1,7 @@
 import PdfThumbnails from "./PdfThumbnails";
 import { translate, useTranslation } from "../i18n";
 
-
 import { rotateReaderRect } from "./readerModel";
-import { capturePdfAnchor, restorePdfAnchor } from "./pdfViewport";
 import { ReaderTools, useReaderHistory } from "./ReaderTools";
 import { useReaderData } from "./ReaderData";
 import type { ReaderLocator } from "./readerModel";
@@ -31,27 +29,18 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  PDFDocumentLoadingTask,
-  PDFDocumentProxy,
-} from "pdfjs-dist";
-import type {
-  EventBus,
-  PDFFindController,
-  PDFLinkService,
-  PDFViewer,
-} from "pdfjs-dist/web/pdf_viewer.mjs";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { loadPdfJs, sharedPdfWorker } from "./reader/pdf/sharedPdfWorker";
 import { createPdfSource } from "./reader/pdf/rangeTransport";
-import { PagePreviewStore, missingNeighbours, previewWindow } from "./reader/pdf/pagePreviews";
 import { createTapSequencer } from "./reader/tapSequence";
 import { ReadingModeSwitch } from "./ReadingModeSwitch";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "./PdfPane.css";
-import { deviceCanvasBudget } from "./reader/pdf/canvasBudget";
-import { attachPinchZoom } from "./reader/pdf/pinchZoom";
-import { zoomKeepingAnchor } from "./reader/pdf/zoomAnchor";
 import { isInteractiveTarget, tapAction } from "./reader/tapZones";
+import { PdfSurface } from "./reader/pdf/surface/PdfSurface";
+import { PdfPageLayers, type PdfLinkTarget } from "./reader/pdf/surface/pdfLayers";
+import { openNativePages, openPdfJsPages, rememberedPreviewUrl, supportsNativePdf, type PageImageSource } from "./reader/pdf/surface/pageImages";
+import { findInText, normalizeQuery } from "./reader/pdf/surface/pdfText";
 import {
   DEFAULT_PDF_READER_PREFERENCES,
   clampPdfValue,
@@ -89,14 +78,6 @@ interface PdfPaneProps {
 
 type NavigationTab = "outline" | "thumbnails" | "bookmarks";
 
-interface PdfRuntime {
-  pdf: PDFDocumentProxy | null;
-  viewer: PDFViewer;
-  eventBus: EventBus;
-  linkService: PDFLinkService;
-  findController: PDFFindController;
-}
-
 interface PdfMetadata {
   title?: string;
   author?: string;
@@ -111,9 +92,13 @@ interface FindStatus {
   state: number;
 }
 
+interface SearchHit { page: number; start: number; end: number }
+
 const PREFERENCES_KEY = "lyceum:pdf-reader:preferences:v2";
-const FIND_PENDING = 3;
+const FIND_FOUND = 0;
 const FIND_NOT_FOUND = 1;
+const FIND_PENDING = 3;
+const FIND_IDLE = -1;
 
 function dataUrlToUint8Array(dataUrl: string) {
   const comma = dataUrl.indexOf(",");
@@ -123,11 +108,7 @@ function dataUrlToUint8Array(dataUrl: string) {
   if (!metadata.includes(";base64")) return new TextEncoder().encode(decodeURIComponent(payload));
   const binary = atob(payload);
   const bytes = new Uint8Array(binary.length);
-  const chunkSize = 32_768;
-  for (let offset = 0; offset < binary.length; offset += chunkSize) {
-    const end = Math.min(binary.length, offset + chunkSize);
-    for (let index = offset; index < end; index += 1) bytes[index] = binary.charCodeAt(index);
-  }
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
 }
 
@@ -150,10 +131,15 @@ function getFriendlyPdfError(error: unknown) {
 
 function getFindLabel(status: FindStatus, query: string) {
   if (query.trim().length < 2) return translate("mobile:pdf.findHint");
-  if (status.state === FIND_PENDING) return translate("mobile:pdf.findSearching");
-  if (status.state === 0) return translate("mobile:pdf.findPreparing");
+  if (status.state === FIND_PENDING && status.total === 0) return translate("mobile:pdf.findSearching");
+  if (status.state === FIND_IDLE) return translate("mobile:pdf.findPreparing");
   if (status.state === FIND_NOT_FOUND || status.total === 0) return translate("mobile:pdf.findNone");
   return translate("mobile:pdf.findProgress", { current: status.current, total: status.total });
+}
+
+/** Saved zooms from the previous reader were absolute pdf.js scales; anything at or below the page width opens at the width. */
+function initialSurfaceZoom(zoom: number | undefined) {
+  return zoom && zoom > 1.02 ? clampPdfValue(zoom, 1, 8) : 1;
 }
 
 export default function PdfPane({
@@ -173,42 +159,31 @@ export default function PdfPane({
 }: PdfPaneProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const viewerElementRef = useRef<HTMLDivElement | null>(null);
-  const runtimeRef = useRef<PdfRuntime | null>(null);
+  const surfaceRef = useRef<PdfSurface | null>(null);
+  const layersRef = useRef<PdfPageLayers | null>(null);
+  const pdfRef = useRef<PDFDocumentProxy | null>(null);
   const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const controlsTimerRef = useRef<number | undefined>(undefined);
-  const zoomSaveTimerRef = useRef<number | undefined>(undefined);
   const passwordCallbackRef = useRef<((password: string) => void) | null>(null);
-  const layoutInitializedRef = useRef(false);
   const initialPageRef = useRef(Math.max(1, currentPage || 1));
-  // Low-resolution previews on disk: shown while pdf.js draws, so the saved
-  // page appears at once and fast scrolling never shows a blank page.
-  const previews = useMemo(() => new PagePreviewStore(bookId || ""), [bookId]);
-  const openPreviewUrl = useMemo(() => previews.url(initialPageRef.current), [previews]);
-  const appliedPreviewsRef = useRef(new Set<number>());
-  // A book reopened zoomed in shows its preview at that zoom, left-aligned like pdf.js places it.
-  const openPreviewStyle = useMemo<React.CSSProperties | undefined>(() => {
-    const fit = previews.fitScale;
-    if (!fit || !(initialZoom > 1.02)) return undefined;
-    const factor = initialZoom / fit;
-    return factor > 1.02 ? { width: `calc((100% - 40px) * ${factor.toFixed(3)})`, maxWidth: "none", marginLeft: "20px" } : undefined;
-  }, [previews, initialZoom]);
   const onPageChangeRef = useRef(onPageChange);
   const onPageCountChangeRef = useRef(onPageCountChange);
   const onZoomChangeRef = useRef(onZoomChange);
+  const onRotationChangeRef = useRef(onRotationChange);
 
   const [pageCount, setPageCount] = useState(0);
   const [pageNumber, setPageNumber] = useState(Math.max(1, currentPage || 1));
   const [pageLabels, setPageLabels] = useState<string[] | null>(null);
-  const [scale, setScale] = useState(clampPdfValue(initialZoom || 1, 0.5, 5));
+  const [scale, setScale] = useState(initialSurfaceZoom(initialZoom));
   const [rotation, setRotation] = useState(initialRotation);
   const [selection, setSelection] = useState<{ locator: ReaderLocator; text: string }>();
   const [crop, setCrop] = useState(0);
   const [column, setColumn] = useState<"full" | "left" | "right">("full");
   const [contrast, setContrast] = useState(100);
   const { data: readerData, ready: annotationsReady, add: addAnnotation, edit: editAnnotation } = useReaderData();
-  const history = useReaderHistory({ format: "pdf", page: pageNumber }, (l) => { if (l.format === "pdf" && runtimeRef.current) runtimeRef.current.viewer.currentPageNumber = l.page; });
+  const goToLocatorPage = useCallback((page: number) => surfaceRef.current?.goToPage(page), []);
+  const history = useReaderHistory({ format: "pdf", page: pageNumber }, (l) => { if (l.format === "pdf") goToLocatorPage(l.page); });
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,7 +194,7 @@ export default function PdfPane({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [findStatus, setFindStatus] = useState<FindStatus>({ current: 0, total: 0, state: 0 });
+  const [findStatus, setFindStatus] = useState<FindStatus>({ current: 0, total: 0, state: FIND_IDLE });
   const [outline, setOutline] = useState<FlatPdfOutlineItem[]>([]);
   const [metadata, setMetadata] = useState<PdfMetadata>({});
   const [fingerprint, setFingerprint] = useState("");
@@ -230,6 +205,10 @@ export default function PdfPane({
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState(false);
+  const [mountTick, setMountTick] = useState(0);
+  const searchHitsRef = useRef<SearchHit[]>([]);
+  // The saved page's stored preview, shown the instant the book opens (continuous flow at the page width only, where its place is known).
+  const [instantPreview] = useState(() => (initialSurfaceZoom(initialZoom) === 1 && readPreferences().layout !== "page" ? rememberedPreviewUrl(bookId, Math.max(1, currentPage || 1), initialRotation) : null));
 
   const { t } = useTranslation();
   const documentTitle = metadata.title?.trim() || title?.trim() || fileName?.trim() || t("mobile:pdf.documentTitle");
@@ -243,7 +222,8 @@ export default function PdfPane({
     onPageChangeRef.current = onPageChange;
     onPageCountChangeRef.current = onPageCountChange;
     onZoomChangeRef.current = onZoomChange;
-  }, [onPageChange, onPageCountChange, onZoomChange]);
+    onRotationChangeRef.current = onRotationChange;
+  }, [onPageChange, onPageCountChange, onZoomChange, onRotationChange]);
 
   const scheduleControlsHide = useCallback((delay = 4200) => {
     window.clearTimeout(controlsTimerRef.current);
@@ -286,235 +266,150 @@ export default function PdfPane({
     }
   }, [addAnnotation, annotationsReady, bookId, bookmarks, readerData.annotations]);
 
-  // Only jumps requested from outside move the viewer. Pages the viewer itself
-  // reported (scrolling, zooming) come back here late through the parent's
-  // state and must not pull the document back to an older page.
+  // Only jumps requested from outside move the view. Pages the surface itself
+  // reported come back here late through the parent's state and must not pull
+  // the document back to an older page.
   const reportedPagesRef = useRef(new Set<number>());
   useEffect(() => {
-    const runtime = runtimeRef.current;
-    if (!runtime?.viewer || !pageCount) return;
+    const surface = surfaceRef.current;
+    if (!surface || !pageCount) return;
     if (reportedPagesRef.current.has(currentPage)) return;
     const nextPage = clampPdfValue(currentPage || 1, 1, pageCount);
-    if (Math.abs(nextPage - runtime.viewer.currentPageNumber) > 1) runtime.viewer.currentPageNumber = nextPage;
+    if (Math.abs(nextPage - surface.currentPage) > 1) surface.goToPage(nextPage);
   }, [currentPage, pageCount]);
+
+  const followLink = useCallback((target: PdfLinkTarget) => {
+    if ("url" in target) {
+      window.open(target.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    history.jump({ format: "pdf", page: target.page });
+    surfaceRef.current?.goToPage(target.page, target.offset);
+  }, [history]);
+  const followLinkRef = useRef(followLink);
+  useEffect(() => { followLinkRef.current = followLink; }, [followLink]);
 
   useEffect(() => {
     let disposed = false;
-    let loadedPdf: PDFDocumentProxy | undefined;
-    const abortController = new AbortController();
-    abortRef.current?.abort();
-    abortRef.current = abortController;
+    let source: PageImageSource | null = null;
+    const viewport = viewportRef.current;
+    if (!dataUrl || !viewport) return;
+
+    performance.mark("pdf:load-start");
+    setIsLoading(true);
+    setLoadingProgress(0);
+    setError(null);
+    setPageCount(0);
+    setOutline([]);
+    setMetadata({});
+    setPageLabels(null);
+    setPdfDoc(null);
+    setFindStatus({ current: 0, total: 0, state: FIND_IDLE });
+
+    const startSurface = (pages: PageImageSource) => {
+      if (disposed) { pages.close(); return; }
+      performance.mark("pdf:pages-open");
+      source = pages;
+      const surface = new PdfSurface({
+        viewport,
+        source: pages,
+        mode: preferences.layout === "page" ? "paged" : "continuous",
+        rotation: initialRotation,
+        crop: 0,
+        initialPage: clampPdfValue(initialPageRef.current, 1, pages.pageCount),
+        initialZoom: initialSurfaceZoom(initialZoom),
+        onPageChange: (page) => {
+          setPageNumber(page);
+          reportedPagesRef.current.add(page);
+          onPageChangeRef.current(page);
+        },
+        onZoomChange: (zoom) => {
+          setScale(zoom);
+          onZoomChangeRef.current?.(zoom);
+        },
+        onPageMount: (page, _element, layers) => {
+          const surfaceNow = surfaceRef.current;
+          layersRef.current?.request(page, layers, surfaceNow?.baseWidth(page) || viewport.clientWidth);
+          setMountTick((tick) => tick + 1);
+        },
+        onPageUnmount: (page) => layersRef.current?.forget(page),
+        onGestureStart: () => tapSequencer.reset(),
+        onFirstImage: () => { if (!disposed) setIsLoading(false); },
+      });
+      surfaceRef.current = surface;
+      setPageCount(pages.pageCount);
+      onPageCountChangeRef.current(pages.pageCount);
+      scheduleControlsHide(5200);
+    };
+
+    async function loadPdfJsDocument() {
+      // pdf_viewer.mjs reads globalThis.pdfjsLib while it is evaluated, so the core loads first.
+      const pdfjs = await loadPdfJs();
+      const worker = await sharedPdfWorker();
+      if (disposed) return null;
+      const local = dataUrl!.startsWith("data:") ? null : await createPdfSource(dataUrl!).catch(() => null);
+      if (disposed) return null;
+      const input = dataUrl!.startsWith("data:")
+        ? { data: dataUrlToUint8Array(dataUrl!) }
+        : local
+          ? { ...local, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 17 }
+          : { url: dataUrl!, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 18 };
+      const loadingTask = pdfjs.getDocument({ ...input, worker, isEvalSupported: false, enableXfa: false, useWorkerFetch: false });
+      loadingTaskRef.current = loadingTask;
+      loadingTask.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
+        if (!disposed && total > 0) setLoadingProgress(clampPdfValue(Math.round((loaded / total) * 100), 2, 98));
+      };
+      loadingTask.onPassword = (callback: (value: string) => void, reason: number) => {
+        passwordCallbackRef.current = callback;
+        setPasswordError(reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD);
+        setPassword("");
+        setPasswordOpen(true);
+        setIsLoading(false);
+      };
+      const pdf = await loadingTask.promise;
+      if (disposed) { void pdf.destroy(); return null; }
+      pdfRef.current = pdf;
+      layersRef.current = new PdfPageLayers(pdfjs, pdf, {
+        rotation: () => surfaceRef.current?.pageRotation ?? 0,
+        busy: () => surfaceRef.current?.busy ?? false,
+        onLink: (target) => followLinkRef.current(target),
+      });
+      setPdfDoc(pdf);
+      setFingerprint(pdf.fingerprints?.[0] || "");
+      return pdf;
+    }
 
     async function loadDocument() {
-      if (!dataUrl || !viewportRef.current || !viewerElementRef.current) return;
-      setIsLoading(true);
-      setLoadingProgress(0);
-      setError(null);
-      setPageCount(0);
-      setOutline([]);
-      setMetadata({});
-      setPageLabels(null);
-      setFindStatus({ current: 0, total: 0, state: 0 });
-      layoutInitializedRef.current = false;
-
       try {
-        // pdf_viewer.mjs reads globalThis.pdfjsLib while the module is being
-        // evaluated. Import the core first so slow Android WebViews cannot win
-        // the race and initialize the viewer before that global exists.
-        performance.mark("pdf:load-start");
-        const pdfjs = await loadPdfJs();
-        const viewerModule = await import("pdfjs-dist/web/pdf_viewer.mjs");
-        if (disposed) return;
-        performance.mark("pdf:modules");
-        const worker = await sharedPdfWorker();
-
-        const eventBus = new viewerModule.EventBus();
-        const linkService = new viewerModule.PDFLinkService({
-          eventBus,
-          externalLinkTarget: viewerModule.LinkTarget.BLANK,
-          externalLinkRel: "noopener noreferrer nofollow",
-        });
-        const findController = new viewerModule.PDFFindController({ eventBus, linkService, updateMatchesCountOnProgress: true });
-        const viewerOptions = {
-          container: viewportRef.current,
-          viewer: viewerElementRef.current,
-          eventBus,
-          linkService,
-          findController,
-          textLayerMode: 1,
-          annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS,
-          annotationEditorMode: pdfjs.AnnotationEditorType.DISABLE,
-          enablePermissions: true,
-          enableHWA: true,
-          supportsPinchToZoom: true,
-          maxCanvasPixels: deviceCanvasBudget(),
-          abortSignal: abortController.signal,
-        } as ConstructorParameters<typeof viewerModule.PDFViewer>[0] & { abortSignal: AbortSignal };
-        const viewer = new viewerModule.PDFViewer(viewerOptions);
-        linkService.setViewer(viewer);
-
-        const applied = appliedPreviewsRef.current;
-        applied.clear();
-        const syncPreviews = () => {
-          if (!previews.enabled || disposed) return;
-          const total = viewer.pagesCount;
-          if (!total) return;
-          const current = viewer.currentPageNumber;
-          const { first, last } = previewWindow(current, total, 6);
-          for (let page = first; page <= last; page += 1) {
-            if (applied.has(page)) continue;
-            const url = previews.url(page);
-            const div = viewer.getPageView(page - 1)?.div as HTMLElement | undefined;
-            if (!url || !div) continue;
-            div.style.backgroundImage = `url("${url}")`;
-            div.dataset.preview = "1";
-            applied.add(page);
+        let nativeOpened = false;
+        if (supportsNativePdf() && !dataUrl!.startsWith("data:")) {
+          try {
+            startSurface(await openNativePages(dataUrl!, bookId));
+            nativeOpened = true;
+          } catch {
+            // Protected or unusual files fall back to pdf.js below.
           }
-          for (const page of applied) {
-            if (Math.abs(page - current) <= 12) continue;
-            const div = viewer.getPageView(page - 1)?.div as HTMLElement | undefined;
-            if (div) { div.style.backgroundImage = ""; delete div.dataset.preview; }
-            applied.delete(page);
-          }
-        };
-        // Previews of the pages around the reader, drawn small when nothing else is rendering.
-        let generating = false;
-        let slowPreviews = false;
-        let generateTimer: number | undefined;
-        const scheduleGeneration = (delay = 1000) => {
-          if (!previews.enabled) return;
-          window.clearTimeout(generateTimer);
-          generateTimer = window.setTimeout(() => { void generateNext(); }, delay);
-        };
-        const generateNext = async () => {
-          const pdf = runtimeRef.current?.pdf;
-          if (generating || disposed || !pdf || viewerElementRef.current?.dataset.pinching) return;
-          // pdf.js has one worker: previews wait until the pages on screen are sharp.
-          const current = viewer.currentPageNumber;
-          for (let page = Math.max(1, current - 1); page <= Math.min(pdf.numPages, current + 1); page += 1) {
-            const state = (viewer.getPageView(page - 1) as { renderingState?: number } | undefined)?.renderingState;
-            if (state === 1 || state === 2) { scheduleGeneration(400); return; }
-          }
-          // Cheap pages (text) get previews far ahead; heavy scans only next door,
-          // since each one occupies the worker that also draws the sharp pages.
-          const next = missingNeighbours(viewer.currentPageNumber, pdf.numPages, previews.knownPages, slowPreviews ? 3 : 30)[0];
-          if (!next) return;
-          generating = true;
-          const started = performance.now();
-          try { await previews.renderPage(pdf, next, abortController.signal); } catch { /* Skip this page. */ }
-          if (performance.now() - started > 900) slowPreviews = true;
-          generating = false;
-          if (disposed) return;
-          syncPreviews();
-          scheduleGeneration(120);
-        };
-        abortController.signal.addEventListener("abort", () => window.clearTimeout(generateTimer));
-        let firstRender: () => void = () => undefined;
-        const firstRendered = new Promise<void>((resolve) => { firstRender = resolve; });
-        eventBus.on("pagerendered", ({ source, pageNumber: renderedPage, cssTransform, error: renderError }: { source?: { canvas?: HTMLCanvasElement }; pageNumber: number; cssTransform?: boolean; error?: unknown }) => {
-          if (disposed) return;
-          firstRender();
-          if (renderedPage === initialPageRef.current && !performance.getEntriesByName("pdf:page-sharp").length) performance.mark("pdf:page-sharp");
-          const canvas = source?.canvas;
-          if (!renderError && !cssTransform && canvas && previews.enabled && !previews.has(renderedPage)) {
-            window.setTimeout(() => { void previews.saveCanvas(renderedPage, canvas).then(syncPreviews); }, 50);
-          }
-          scheduleGeneration();
-        });
-        eventBus.on("updateviewarea", syncPreviews);
-
-        eventBus.on("pagechanging", ({ pageNumber: nextPage }: { pageNumber: number }) => {
-          if (disposed) return;
-          syncPreviews();
-          setPageNumber(nextPage);
-          reportedPagesRef.current.add(nextPage);
-          onPageChangeRef.current(nextPage);
-        });
-        eventBus.on("scalechanging", ({ scale: nextScale }: { scale: number }) => {
-          if (disposed || !Number.isFinite(nextScale)) return;
-          setScale(nextScale);
-          window.clearTimeout(zoomSaveTimerRef.current);
-          zoomSaveTimerRef.current = window.setTimeout(() => onZoomChangeRef.current?.(nextScale), 240);
-        });
-        eventBus.on("rotationchanging", ({ pagesRotation }: { pagesRotation: number }) => {
-          if (!disposed) { setRotation(pagesRotation); onRotationChange?.(pagesRotation); }
-        });
-        eventBus.on("updatefindmatchescount", ({ matchesCount }: { matchesCount?: Partial<FindStatus> }) => {
-          if (!disposed) setFindStatus((current) => ({ ...current, ...matchesCount }));
-        });
-        eventBus.on("updatefindcontrolstate", ({ state, matchesCount }: { state: number; matchesCount?: Partial<FindStatus> }) => {
-          if (!disposed) setFindStatus({ state, current: matchesCount?.current || 0, total: matchesCount?.total || 0 });
-        });
-
-        runtimeRef.current = { pdf: null, viewer, eventBus, linkService, findController };
-        // Local file URLs (Capacitor file server) are streamed with range requests, so a
-        // large PDF opens without first copying the whole file into JS memory.
-        const local = dataUrl.startsWith("data:") ? null : await createPdfSource(dataUrl).catch(() => null);
-        if (disposed) return;
-        const source = dataUrl.startsWith("data:")
-          ? { data: dataUrlToUint8Array(dataUrl) }
-          : local
-            ? { ...local, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 17 }
-            : { url: dataUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 18 };
-        const loadingTask = pdfjs.getDocument({
-          ...source,
-          worker,
-          isEvalSupported: false,
-          enableXfa: true,
-          useWorkerFetch: false,
-        });
-        loadingTaskRef.current = loadingTask;
-        loadingTask.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
-          if (!disposed && total > 0) setLoadingProgress(clampPdfValue(Math.round((loaded / total) * 100), 2, 98));
-        };
-        loadingTask.onPassword = (callback: (value: string) => void, reason: number) => {
-          passwordCallbackRef.current = callback;
-          setPasswordError(reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD);
-          setPassword("");
-          setPasswordOpen(true);
-        };
-
-        loadedPdf = await loadingTask.promise;
-        performance.mark("pdf:document");
-        if (disposed) {
-          await loadedPdf.destroy();
-          return;
         }
-        runtimeRef.current = { pdf: loadedPdf, viewer, eventBus, linkService, findController };
-        linkService.setDocument(loadedPdf);
-        findController.setDocument(loadedPdf);
-
-        eventBus.on("pagesinit", () => {
-          if (disposed) return;
-          performance.mark("pdf:pagesinit");
-          viewer.scrollMode = preferences.layout === "page" ? viewerModule.ScrollMode.PAGE : viewerModule.ScrollMode.VERTICAL;
-          viewer.currentScaleValue = initialZoom > 1.02 ? String(clampPdfValue(initialZoom, 0.5, 5)) : "page-width";
-          viewer.pagesRotation = initialRotation;
-          viewer.currentPageNumber = clampPdfValue(initialPageRef.current, 1, loadedPdf.numPages);
-          const openedView = viewer.getPageView(viewer.currentPageNumber - 1) as { viewport?: { width: number }; scale?: number } | undefined;
-          const container = viewportRef.current;
-          if (openedView?.viewport && openedView.scale && container) {
-            previews.rememberFitScale((container.clientWidth - 40) / (openedView.viewport.width / openedView.scale));
-          }
-          syncPreviews();
-          setIsLoading(false);
-          scheduleControlsHide(5200);
-        });
-        viewer.setDocument(loadedPdf);
-
-        const totalPages = loadedPdf.numPages;
-        setPageCount(totalPages);
-        setLoadingProgress(100);
-        onPageCountChangeRef.current(totalPages);
-        setFingerprint(loadedPdf.fingerprints?.[0] || "");
-
-        // Outline, labels and metadata wait for the first page: they must not compete with it.
-        await Promise.race([firstRendered, new Promise((resolve) => window.setTimeout(resolve, 2500))]);
         if (disposed) return;
+        // The text, links, outline and search come from pdf.js. With native
+        // pages it loads after the first page is on screen and never delays it.
+        if (nativeOpened) await new Promise((resolve) => window.setTimeout(resolve, 350));
+        if (disposed) return;
+        const pdf = await loadPdfJsDocument();
+        if (!pdf || disposed) return;
+        if (!nativeOpened) startSurface(await openPdfJsPages(pdf));
+        // Layers for the pages already on screen.
+        const surface = surfaceRef.current;
+        if (surface) {
+          for (const page of surface.mountedPages()) {
+            const layers = surface.pageElement(page)?.querySelector<HTMLElement>(".lyceum-pdf-layers");
+            if (layers) layersRef.current?.request(page, layers, surface.baseWidth(page));
+          }
+        }
         const [rawOutline, labels, documentMetadata] = await Promise.all([
-          loadedPdf.getOutline().catch(() => null),
-          loadedPdf.getPageLabels().catch(() => null),
-          loadedPdf.getMetadata().catch(() => null),
+          pdf.getOutline().catch(() => null),
+          pdf.getPageLabels().catch(() => null),
+          pdf.getMetadata().catch(() => null),
         ]);
         if (disposed) return;
         setOutline(flattenPdfOutline(rawOutline as unknown as PdfOutlineItem[] | null));
@@ -528,7 +423,7 @@ export default function PdfPane({
           producer: typeof info.Producer === "string" ? info.Producer : undefined,
         });
       } catch (loadError) {
-        if (!disposed) {
+        if (!disposed && !surfaceRef.current) {
           setError(getFriendlyPdfError(loadError));
           setIsLoading(false);
         }
@@ -538,62 +433,27 @@ export default function PdfPane({
     void loadDocument();
     return () => {
       disposed = true;
-      window.clearTimeout(zoomSaveTimerRef.current);
-      abortController.abort();
-      runtimeRef.current?.viewer?.setDocument?.(null);
-      runtimeRef.current?.linkService?.setDocument?.(null);
-      runtimeRef.current = null;
+      surfaceRef.current?.destroy();
+      surfaceRef.current = null;
+      layersRef.current?.dispose();
+      layersRef.current = null;
+      source?.close();
       loadingTaskRef.current?.destroy?.();
       loadingTaskRef.current = null;
-      loadedPdf?.destroy?.();
+      void pdfRef.current?.destroy?.();
+      pdfRef.current = null;
     };
     // Preferences are applied separately and must not reload the document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataUrl, retryToken]);
 
   useEffect(() => {
-    const viewer = runtimeRef.current?.viewer;
-    if (!viewer || !pageCount) return;
-    if (!layoutInitializedRef.current) {
-      layoutInitializedRef.current = true;
-      return;
-    }
-    const anchor = viewportRef.current ? capturePdfAnchor(viewportRef.current) : undefined;
-    const preservedScale = viewer.currentScale;
-    const preservedPage = anchor?.page || viewer.currentPageNumber;
-    viewer.scrollMode = preferences.layout === "page" ? 3 : 0;
-    viewer.currentScale = preservedScale;
-    viewer.currentPageNumber = preservedPage;
-    if (viewportRef.current) restorePdfAnchor(viewportRef.current, anchor);
-  }, [pageCount, preferences.layout]);
+    surfaceRef.current?.setMode(preferences.layout === "page" ? "paged" : "continuous");
+  }, [preferences.layout, pageCount]);
 
   useEffect(() => {
-    const viewport = viewportRef.current;
-    const content = viewerElementRef.current;
-    const root = rootRef.current;
-    if (!viewport || !content || !root) return;
-    let settleTimer: number | undefined;
-    root.dataset.zoomSettled = "1";
-    const settle = () => {
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => { root.dataset.zoomSettled = "1"; }, 60);
-    };
-    return attachPinchZoom({
-      viewport,
-      content,
-      getScale: () => runtimeRef.current?.viewer.currentScale ?? 1,
-      onStart: () => { root.dataset.zoomSettled = "0"; },
-      commit: (ratio, focus) => {
-        const runtime = runtimeRef.current;
-        if (!runtime) { settle(); return; }
-        const onRendered = () => { runtime.eventBus.off("pagerendered", onRendered); settle(); };
-        runtime.eventBus.on("pagerendered", onRendered);
-        window.setTimeout(onRendered, 1200);
-        const rect = viewport.getBoundingClientRect();
-        zoomKeepingAnchor(runtime.viewer, viewport, ratio, { x: rect.left + focus.x, y: rect.top + focus.y });
-      },
-    });
-  }, []);
+    surfaceRef.current?.setCrop(crop / 100);
+  }, [crop, pageCount]);
 
   useEffect(() => {
     const changed = () => {
@@ -605,39 +465,40 @@ export default function PdfPane({
       if (!page || !viewportRef.current?.contains(page) || !page.contains(range.endContainer)) return;
       const bounds = page.getBoundingClientRect();
       const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0).map(r => ({ x: Math.max(0, (r.left - bounds.left) / bounds.width), y: Math.max(0, (r.top - bounds.top) / bounds.height), width: Math.min(1, r.width / bounds.width), height: Math.min(1, r.height / bounds.height) }));
-      setSelection({ locator: { format: "pdf", page: Number(page.dataset.pageNumber), rotation: runtimeRef.current?.viewer.pagesRotation || 0, rects }, text: selected.toString() });
+      setSelection({ locator: { format: "pdf", page: Number(page.dataset.pageNumber), rotation: surfaceRef.current?.pageRotation || 0, rects }, text: selected.toString() });
     };
     document.addEventListener("selectionchange", changed);
     return () => document.removeEventListener("selectionchange", changed);
   }, []);
 
+  // Saved highlights on the pages on screen (re-applied as pages mount).
   useEffect(() => {
-    const viewport = viewportRef.current;
-    const render = () => {
-      if (!viewport) return;
-      viewport.querySelectorAll(".lyceum-saved-highlight").forEach(el => el.remove());
-      readerData.annotations.filter(a => !a.deletedAt && a.bookId === bookId && a.locator.format === "pdf").forEach(a => {
-        if (a.locator.format !== "pdf") return;
-        const page = viewport.querySelector<HTMLElement>(`.page[data-page-number="${a.locator.page}"]`);
-        for (const sourceRect of a.locator.rects || []) {
-          const r = rotateReaderRect(sourceRect, (rotation - (a.locator.rotation || 0) + 360) % 360);
-          if (!page) continue;
-          const mark = document.createElement("span"); mark.className = "lyceum-saved-highlight";
-          Object.assign(mark.style, { position: "absolute", pointerEvents: "none", zIndex: "3", opacity: "0.3", backgroundColor: a.color, left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.width * 100}%`, height: `${r.height * 100}%` });
-          page.appendChild(mark);
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const annotations = readerData.annotations.filter(a => !a.deletedAt && a.bookId === bookId && a.locator.format === "pdf");
+    for (const page of surface.mountedPages()) {
+      const element = surface.pageElement(page);
+      if (!element) continue;
+      element.querySelectorAll(".lyceum-saved-highlight").forEach(el => el.remove());
+      for (const annotation of annotations) {
+        if (annotation.locator.format !== "pdf" || annotation.locator.page !== page) continue;
+        for (const sourceRect of annotation.locator.rects || []) {
+          const r = rotateReaderRect(sourceRect, (rotation - (annotation.locator.rotation || 0) + 360) % 360);
+          const mark = document.createElement("span");
+          mark.className = "lyceum-saved-highlight";
+          Object.assign(mark.style, { left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.width * 100}%`, height: `${r.height * 100}%`, backgroundColor: annotation.color });
+          element.appendChild(mark);
         }
-      });
-    };
-    render();
-    const bus = runtimeRef.current?.eventBus; bus?.on("pagerendered", render);
-    return () => bus?.off("pagerendered", render);
-  }, [bookId, readerData.annotations, pageCount, rotation]);
+      }
+    }
+  }, [bookId, readerData.annotations, pageCount, rotation, mountTick]);
 
   const goToPage = useCallback((page: number) => {
-    const viewer = runtimeRef.current?.viewer;
-    if (!viewer || pageCount < 1) return;
+    const surface = surfaceRef.current;
+    if (!surface || pageCount < 1) return;
     const nextPage = clampPdfValue(Math.round(page), 1, pageCount);
     history.jump({ format: "pdf", page: nextPage });
+    surface.goToPage(nextPage);
     setPageNumber(nextPage);
     onPageChangeRef.current(nextPage);
     setJumpValue(String(nextPage));
@@ -645,60 +506,94 @@ export default function PdfPane({
   }, [pageCount, showControls, history]);
 
   const changeZoom = useCallback((direction: -1 | 1) => {
-    const viewer = runtimeRef.current?.viewer;
-    if (!viewer) return;
-    const factor = direction > 0 ? 1.2 : 1 / 1.2;
-    const viewport = viewportRef.current;
-    if (viewport) zoomKeepingAnchor(viewer, viewport, clampPdfValue(viewer.currentScale * factor, 0.5, 5) / viewer.currentScale);
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    surface.zoomTo(surface.zoom * (direction > 0 ? 1.25 : 0.8));
     showControls();
   }, [showControls]);
 
   const fitDocument = useCallback(() => {
-    const viewer = runtimeRef.current?.viewer;
-    if (!viewer) return;
-    viewer.currentScaleValue = preferences.layout === "page" ? "page-fit" : "page-width";
-    showControls();
-  }, [preferences.layout, showControls]);
-
-  const rotateDocument = useCallback(() => {
-    const viewer = runtimeRef.current?.viewer;
-    if (!viewer) return;
-    viewer.pagesRotation = (viewer.pagesRotation + 90) % 360;
+    surfaceRef.current?.fit();
+    setColumn("full");
     showControls();
   }, [showControls]);
 
-  const dispatchFind = useCallback((findPrevious = false) => {
-    const eventBus = runtimeRef.current?.eventBus;
-    const searchQuery = query.trim();
-    if (!eventBus || searchQuery.length < 2) return;
-    setFindStatus((current) => ({ ...current, state: FIND_PENDING }));
-    eventBus.dispatch("find", {
-      source: rootRef.current,
-      type: "again",
-      query: searchQuery,
-      caseSensitive: false,
-      entireWord: false,
-      highlightAll: true,
-      findPrevious,
-      matchDiacritics: false,
-    });
-  }, [query]);
+  const rotateDocument = useCallback(() => {
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const next = (surface.pageRotation + 90) % 360;
+    layersRef.current?.reset();
+    surface.setRotation(next);
+    setRotation(next);
+    onRotationChangeRef.current?.(next);
+    showControls();
+  }, [showControls]);
 
+  // Search: every page's text is scanned in the background (accents and case
+  // ignored); results show as they are found.
+  const [searchIndex, setSearchIndex] = useState(0);
   useEffect(() => {
-    if (!searchOpen) return;
-    if (query.trim().length < 2) {
-      runtimeRef.current?.eventBus?.dispatch("findbarclose", { source: rootRef.current });
-      setFindStatus({ current: 0, total: 0, state: 0 });
+    const layers = layersRef.current;
+    const searchQuery = normalizeQuery(query);
+    if (!searchOpen || searchQuery.length < 2 || !layers || !pdfDoc) {
+      searchHitsRef.current = [];
+      layers?.setHighlight(null);
+      setFindStatus({ current: 0, total: 0, state: FIND_IDLE });
       return;
     }
-    const timer = window.setTimeout(() => dispatchFind(false), 320);
-    return () => window.clearTimeout(timer);
-  }, [dispatchFind, query, searchOpen]);
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const hits: SearchHit[] = [];
+      searchHitsRef.current = hits;
+      setFindStatus({ current: 0, total: 0, state: FIND_PENDING });
+      const start = surfaceRef.current?.currentPage || 1;
+      let shownFirst = false;
+      for (let step = 0; step < pdfDoc.numPages && !cancelled; step += 1) {
+        const page = ((start - 1 + step) % pdfDoc.numPages) + 1;
+        const normalized = await layers.normalizedText(page).catch(() => null);
+        if (cancelled) return;
+        if (!normalized) continue;
+        for (const [from, to] of findInText(normalized.text, searchQuery)) hits.push({ page, start: from, end: to });
+        if (!shownFirst && hits.length) {
+          shownFirst = true;
+          setSearchIndex(0);
+        }
+        if (step % 8 === 7 || step === pdfDoc.numPages - 1) setFindStatus({ current: hits.length ? 1 : 0, total: hits.length, state: FIND_PENDING });
+      }
+      if (cancelled) return;
+      hits.sort((a, b) => a.page - b.page || a.start - b.start);
+      const firstAfter = Math.max(0, hits.findIndex((hit) => hit.page >= start));
+      setSearchIndex(firstAfter);
+      setFindStatus({ current: hits.length ? firstAfter + 1 : 0, total: hits.length, state: hits.length ? FIND_FOUND : FIND_NOT_FOUND });
+    }, 280);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [query, searchOpen, pdfDoc]);
+
+  // The selected result: go to its page and mark the matches there.
+  useEffect(() => {
+    const hits = searchHitsRef.current;
+    const hit = hits[searchIndex];
+    if (!searchOpen || !hit) return;
+    const samePage = hits.filter((other) => other.page === hit.page);
+    layersRef.current?.setHighlight({ page: hit.page, ranges: samePage.map((other) => [other.start, other.end]), current: samePage.indexOf(hit) });
+    if (surfaceRef.current && surfaceRef.current.currentPage !== hit.page) surfaceRef.current.goToPage(hit.page);
+  }, [searchIndex, searchOpen, findStatus.total]);
+
+  const dispatchFind = useCallback((findPrevious = false) => {
+    const total = searchHitsRef.current.length;
+    if (!total) return;
+    setSearchIndex((index) => {
+      const next = (index + (findPrevious ? -1 : 1) + total) % total;
+      setFindStatus((status) => ({ ...status, current: next + 1, total }));
+      return next;
+    });
+  }, []);
 
   const closeSearch = useCallback(() => {
-    runtimeRef.current?.eventBus?.dispatch("findbarclose", { source: rootRef.current });
+    layersRef.current?.setHighlight(null);
+    searchHitsRef.current = [];
     setSearchOpen(false);
-    setFindStatus({ current: 0, total: 0, state: 0 });
+    setFindStatus({ current: 0, total: 0, state: FIND_IDLE });
     scheduleControlsHide();
   }, [scheduleControlsHide]);
 
@@ -721,22 +616,29 @@ export default function PdfPane({
 
   const openOutlineDestination = useCallback((item: FlatPdfOutlineItem) => {
     if (item.url) window.open(item.url, "_blank", "noopener,noreferrer");
-    else if (item.dest) void runtimeRef.current?.linkService?.goToDestination(item.dest);
+    else if (item.dest) {
+      void layersRef.current?.resolveDestination(item.dest).then((target) => {
+        if (!target) return;
+        history.jump({ format: "pdf", page: target.page });
+        surfaceRef.current?.goToPage(target.page, target.offset);
+      });
+    }
     setNavigationOpen(false);
     scheduleControlsHide();
-  }, [scheduleControlsHide]);
+  }, [scheduleControlsHide, history]);
 
   const submitPassword = () => {
     const callback = passwordCallbackRef.current;
     if (!callback || !password) return;
     passwordCallbackRef.current = null;
     setPasswordOpen(false);
+    setIsLoading(true);
     callback(password);
   };
 
-  // Same tap grammar as the EPUB reader: text and the top area toggle the
-  // menu too (the text layer used to swallow every tap on a page).
-  // The menu reacts on the first tap; a second quick tap undoes it (double tap is reserved for zoom).
+  // Same tap grammar as the EPUB reader: a tap anywhere shows or hides the
+  // menu, at once. Only the paged flow turns pages from the screen edges.
+  // A second quick tap undoes the first (double tap is reserved for zoom).
   const tapSequencer = useMemo(() => {
     const toggle = () => setControlsVisible((visible) => !visible);
     return createTapSequencer({ onSingle: toggle, onDouble: toggle });
@@ -746,9 +648,12 @@ export default function PdfPane({
     if (isInteractiveTarget(target)) return;
     if (window.getSelection()?.toString().trim()) return;
     const bounds = rootRef.current?.getBoundingClientRect();
-    const action = tapAction(event.clientX - (bounds?.left ?? 0), bounds?.width ?? window.innerWidth, { pagedEdges: preferences.layout === "page" || scale < 1.3 });
+    const action = tapAction(event.clientX - (bounds?.left ?? 0), bounds?.width ?? window.innerWidth, { pagedEdges: preferences.layout === "page" });
     if (action === "toggle") tapSequencer.tap(event.clientX, event.clientY);
-    else { tapSequencer.reset(); goToPage(pageNumber + (action === "next" ? 1 : -1)); }
+    else {
+      tapSequencer.reset();
+      surfaceRef.current?.turn(action === "next" ? 1 : -1);
+    }
   };
 
   const closeOverlays = () => {
@@ -760,8 +665,7 @@ export default function PdfPane({
   const themeStyle = useMemo(() => ({
     "--pdf-reader-brightness": String(preferences.brightness / 100),
     "--pdf-reader-contrast": String(contrast / 100),
-    "--pdf-reader-crop": `${crop}%`,
-  } as React.CSSProperties), [preferences.brightness, contrast, crop]);
+  } as React.CSSProperties), [preferences.brightness, contrast]);
 
   return (
     <div
@@ -770,22 +674,19 @@ export default function PdfPane({
       data-controls={controlsVisible ? "visible" : "hidden"}
       data-theme={preferences.theme}
       data-page-effects={preferences.theme !== "paper" || preferences.brightness !== 100 || contrast !== 100 ? "on" : "off"}
-      data-page-crop={crop > 0 ? "on" : "off"}
       data-testid={pageCount && !isLoading ? "reader-ready" : "reader-loading"}
       style={themeStyle}
       onClick={handleReaderTap}
     >
-      <div ref={viewportRef} className="lyceum-pdf-reader__viewport" aria-label={`Leitor de ${documentTitle}`}>
-        <div ref={viewerElementRef} className="lyceum-pdf-reader__viewer pdfViewer" />
-      </div>
+      <div ref={viewportRef} className="lyceum-pdf-reader__viewport" aria-label={`Leitor de ${documentTitle}`} />
 
-      <ReaderTools onTurn={direction => goToPage(pageNumber + direction)} bookId={bookId} locator={{ format: "pdf", page: pageNumber }} selection={selection} clearSelection={() => { setSelection(undefined); window.getSelection()?.removeAllRanges(); }} history={history} navigate={l => { if (l.format === "pdf" && runtimeRef.current) runtimeRef.current.viewer.currentPageNumber = l.page; }} getText={async () => { const page = await runtimeRef.current?.pdf?.getPage(pageNumber); const text = await page?.getTextContent(); return text?.items.map(item => "str" in item ? item.str : "").join(" ") || ""; }} />
-      {isLoading && !error && openPreviewUrl && (
+      <ReaderTools onTurn={direction => goToPage(pageNumber + direction)} bookId={bookId} locator={{ format: "pdf", page: pageNumber }} selection={selection} clearSelection={() => { setSelection(undefined); window.getSelection()?.removeAllRanges(); }} history={history} navigate={l => { if (l.format === "pdf") surfaceRef.current?.goToPage(l.page); }} getText={async () => { const page = await pdfRef.current?.getPage(pageNumber); const text = await page?.getTextContent(); return text?.items.map(item => "str" in item ? item.str : "").join(" ") || ""; }} />
+      {isLoading && !error && instantPreview && (
         <div className="lyceum-pdf-reader__open-preview pointer-events-none absolute inset-0 z-20" aria-hidden="true">
-          <img src={openPreviewUrl} alt="" decoding="async" onLoad={() => performance.mark("pdf:preview")} style={openPreviewStyle} />
+          <img src={instantPreview} alt="" decoding="async" />
         </div>
       )}
-      {isLoading && !error && !openPreviewUrl && (
+      {isLoading && !error && !instantPreview && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-background px-8">
           <div className="lyceum-pdf-reader__skeleton-page" />
           <div className="absolute inset-x-0 top-[42%] flex flex-col items-center gap-3">
@@ -837,7 +738,6 @@ export default function PdfPane({
         </div>
       </footer>
 
-      <button className="lyceum-pdf-reader__fab" onClick={(event) => { event.stopPropagation(); showControls(); }} type="button" aria-label={t("mobile:pdf.showControlsAriaLabel")}><span className="text-xs font-semibold tabular-nums">{pageNumber}</span></button>
 
       {(navigationOpen || settingsOpen || jumpOpen) && <button className="lyceum-pdf-reader__scrim" onClick={(event) => { event.stopPropagation(); closeOverlays(); }} type="button" aria-label={t("mobile:pdf.closePanelAriaLabel")} />}
 
@@ -847,7 +747,7 @@ export default function PdfPane({
           <div className="grid grid-cols-3 gap-1 border-b border-border p-2">{([ ["outline", t("mobile:pdf.tabOutline"), ListTree], ["thumbnails", t("mobile:pdf.tabThumbnails"), BookOpen], ["bookmarks", t("mobile:pdf.tabBookmarks"), Bookmark] ] as const).map(([id, label, Icon]) => <button key={id} className={`flex h-10 items-center justify-center gap-2 rounded-xl text-xs font-semibold ${navigationTab === id ? "bg-primary-muted text-primary" : "text-foreground-muted"}`} onClick={() => setNavigationTab(id)} type="button"><Icon size={16} />{label}</button>)}</div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
             {navigationTab === "outline" && (outline.length ? <div className="space-y-0.5">{outline.map((item) => <button key={item.id} className="flex min-h-11 w-full items-center rounded-xl py-2 pr-3 text-left text-sm leading-5 text-foreground active:bg-surface/8" style={{ paddingLeft: `${12 + Math.min(item.depth, 4) * 16}px` }} onClick={() => openOutlineDestination(item)} type="button">{item.depth > 0 && <span className="mr-2 h-1 w-1 shrink-0 rounded-full bg-border-strong" />}{item.title || t("mobile:pdf.untitledSection")}</button>)}</div> : <PanelEmpty icon={ListTree} title={t("mobile:pdf.outlineEmptyTitle")} body={t("mobile:pdf.outlineEmptyBody")} />)}
-            {navigationTab === "thumbnails" && <PdfThumbnails pdf={runtimeRef.current?.pdf} pageCount={pageCount} currentPage={pageNumber} labels={pageLabels} onPage={page => { goToPage(page); setNavigationOpen(false); }} />}
+            {navigationTab === "thumbnails" && <PdfThumbnails pdf={pdfDoc} pageCount={pageCount} currentPage={pageNumber} labels={pageLabels} onPage={page => { goToPage(page); setNavigationOpen(false); }} />}
             {navigationTab === "bookmarks" && (bookmarks.length ? <div className="space-y-2">{bookmarks.map((page) => <button key={page} className={`flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${page === pageNumber ? "border-primary/40 bg-primary-muted" : "border-border bg-surface/[0.03]"}`} onClick={() => { goToPage(page); setNavigationOpen(false); }} type="button"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-muted text-primary"><Bookmark size={16} /></span><span className="flex-1 text-sm text-foreground">{t("mobile:pdf.bookmarkPageLabel", { page: pageLabels?.[page - 1] || page })}</span><ChevronRight size={17} className="text-foreground-subtle" /></button>)}</div> : <PanelEmpty icon={Bookmark} title={t("mobile:pdf.bookmarksEmptyTitle")} body={t("mobile:pdf.bookmarksEmptyBody")} />)}
           </div>
         </aside>
@@ -872,13 +772,7 @@ export default function PdfPane({
             <label className="block text-sm">{t("mobile:pdf.cropLabel", { value: crop })} <input type="range" min="0" max="15" value={crop} onChange={e => setCrop(Number(e.target.value))} /></label>
             <div className="mt-3 flex gap-2">{([["full", "mobile:pdf.columns.full"], ["left", "mobile:pdf.columns.left"], ["right", "mobile:pdf.columns.right"]] as const).map(([value, labelKey]) => <button className="rounded bg-surface-muted p-2 text-xs" aria-pressed={column === value} key={value} onClick={() => {
               setColumn(value);
-              const viewer = runtimeRef.current?.viewer, viewport = viewportRef.current;
-              if (!viewer || !viewport) return;
-              const anchor = capturePdfAnchor(viewport);
-              viewer.currentScaleValue = "page-width";
-              if (value !== "full") viewer.currentScale *= 2;
-              restorePdfAnchor(viewport, anchor);
-              viewport.scrollLeft = value === "right" ? viewport.scrollWidth - viewport.clientWidth : 0;
+              surfaceRef.current?.showColumn(value);
             }}>{t(labelKey)}</button>)}</div>
             <SettingLabel>{t("mobile:pdf.readingFlowLabel")}</SettingLabel>
             <div className="grid grid-cols-2 gap-2"><LayoutButton active={preferences.layout === "continuous"} icon={ListTree} label={t("mobile:pdf.layoutContinuous")} detail={t("mobile:pdf.layoutContinuousDetail")} onClick={() => setPreferences((current) => ({ ...current, layout: "continuous" as PdfReaderLayout }))} /><LayoutButton active={preferences.layout === "page"} icon={FileText} label={t("mobile:pdf.layoutPage")} detail={t("mobile:pdf.layoutPageDetail")} onClick={() => setPreferences((current) => ({ ...current, layout: "page" as PdfReaderLayout }))} /></div>
