@@ -157,6 +157,11 @@ export default function LyceumLearningViewer({ fileHash, fileName, filePath, chr
     if (savePositionTimer.current) window.clearTimeout(savePositionTimer.current);
     savePositionTimer.current = window.setTimeout(() => persistRef.current(), 1500);
   }, []);
+  // The unmount cleanup above already saves the latest position; a pending
+  // timer would only fire into an unmounted reader.
+  useEffect(() => () => {
+    if (savePositionTimer.current) window.clearTimeout(savePositionTimer.current);
+  }, []);
 
   const goToChapter = useCallback((next: number, blockId: string | null = null) => {
     if (!document) return;
