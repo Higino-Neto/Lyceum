@@ -35,10 +35,13 @@ function buildChapters(chapterCount: number, paragraphsPerChapter: number): Chap
   }));
 }
 
+// CPU time of this process, not wall time: the full suite runs many files in
+// parallel, and waiting for a core must not count against the budgets.
 function time<T>(run: () => T): [T, number] {
-  const start = performance.now();
+  const start = process.cpuUsage();
   const result = run();
-  return [result, performance.now() - start];
+  const used = process.cpuUsage(start);
+  return [result, (used.user + used.system) / 1000];
 }
 
 describe("performance with large documents", () => {

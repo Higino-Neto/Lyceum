@@ -3,7 +3,9 @@
  * Performance regressions: inputs scaled so the old quadratic code paths
  * took tens of seconds while the current ones take about a second. The
  * budgets are loose on purpose (shared CI machines); they catch a return to
- * quadratic behaviour, not small slowdowns.
+ * quadratic behaviour, not small slowdowns. Budgets are in CPU time of this
+ * process, not wall time: the full suite runs many files in parallel, and
+ * waiting for a core must not count as a slow conversion.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -19,10 +21,16 @@ afterEach(() => roots.splice(0).forEach((root) => fs.rmSync(root, { recursive: t
 
 const paragraph = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
+/** CPU milliseconds (user + system) this process spent since `start`. */
+function cpuMs(start: NodeJS.CpuUsage) {
+  const used = process.cpuUsage(start);
+  return (used.user + used.system) / 1000;
+}
+
 function timed<T>(run: () => T): { value: T; ms: number } {
-  const start = performance.now();
+  const start = process.cpuUsage();
   const value = run();
-  return { value, ms: performance.now() - start };
+  return { value, ms: cpuMs(start) };
 }
 
 describe("conversion performance", () => {
@@ -60,9 +68,9 @@ describe("conversion performance", () => {
     ].join("\n");
     const source = path.join(root, "notes.html");
     fs.writeFileSync(source, `<!DOCTYPE html><html><head><title>Notes</title></head><body><h1>Notes</h1>${body}</body></html>`);
-    const start = performance.now();
+    const start = process.cpuUsage();
     const result = await convertViaLyceum({ sourcePath: source, sourceFormat: "html", targetFormat: "azw3", outputPath: path.join(root, "notes.azw3"), packageRoot: path.join(root, "pkg") });
     expect(result.outputPath).toBeTruthy();
-    expect(performance.now() - start).toBeLessThan(45_000);
-  }, 90_000);
+    expect(cpuMs(start)).toBeLessThan(45_000);
+  }, 180_000);
 });
