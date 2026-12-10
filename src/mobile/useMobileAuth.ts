@@ -4,7 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getSupabaseConfig, supabase as sharedSupabase } from "../lib/supabase";
 import { sendPasswordResetEmail } from "./passwordReset";
-import { getAuthErrorMessage, hasSupabaseConfig, subscribeAuth, validateSession } from "../lib/supabaseAuth";
+import { getAuthErrorMessage, getCurrentSession, hasSupabaseConfig, subscribeAuth, validateSession } from "../lib/supabaseAuth";
+
+function isNetworkError(error: unknown) {
+  const message = error instanceof Error ? error.message : String((error as { message?: unknown } | null)?.message ?? error ?? "");
+  return /fetch|network|timeout|offline|load failed/i.test(message) || (typeof navigator !== "undefined" && navigator.onLine === false);
+}
 
 /** The shared client, or null when this build has no usable Supabase configuration. */
 const accountClient = () => (hasSupabaseConfig() ? sharedSupabase : null);
@@ -28,15 +33,24 @@ export function useMobileAuth() {
 
   useEffect(() => {
     let cancelled = false;
+    // The session stored on the phone opens the app at once; the server check
+    // runs behind it (it used to hold the whole app on a network round trip).
+    getCurrentSession()
+      .then((session) => { if (!cancelled) setSessionEmail(session?.user?.email ?? null); })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
+      });
     validateSession()
       .then((session) => {
         if (!cancelled) setSessionEmail(session?.user?.email ?? null);
       })
       .catch((error) => {
-        if (!cancelled) {
-          setSessionEmail(null);
-          setAuthError(getAuthErrorMessage(error));
-        }
+        if (cancelled) return;
+        // Offline: keep the stored session. Rejected by the server: sign out.
+        if (isNetworkError(error)) return;
+        setSessionEmail(null);
+        setAuthError(getAuthErrorMessage(error));
       })
       .finally(() => {
         if (!cancelled) setAuthReady(true);

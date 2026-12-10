@@ -162,6 +162,7 @@ export default function MobileDashboardScreen({
           title={t("mobile:dashboard.gateTitle")}
           body={t("mobile:dashboard.gateBody")}
           onOpenProfile={onOpenProfile}
+          inline
         />
       </div>
     );

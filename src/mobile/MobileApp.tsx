@@ -231,7 +231,7 @@ function MobileApp() {
     search: "",
     scope: "all",
     fileType: "all",
-    sort: "title_asc",
+    sort: "recent_desc",
   });
   const [libraryView, setLibraryView] = useState<LibraryView>("grid");
   const [sourceFolderRefreshId, setSourceFolderRefreshId] = useState<string>();
@@ -572,7 +572,7 @@ function MobileApp() {
       const answer = await choose(t("mobile:m3.sources.accessBody"), [
         { value: "grant", label: t("mobile:m3.sources.accessButton") },
         { value: "picker", label: t("mobile:m3.sources.pickFolder") },
-      ]);
+      ], { title: t("mobile:m3.sources.addTitle"), list: true });
       if (answer === "picker") return "picker";
       if (answer !== "grant") return "cancel";
       access = { granted: await enableDeviceAccess().catch(() => false) };
@@ -588,7 +588,7 @@ function MobileApp() {
     const answer = await choose(t("mobile:m3.sources.suggested"), [
       ...options.map((option) => ({ value: option.path, label: "count" in option ? `${option.name} · ${t("mobile:m3.sources.suggestedCount", { count: option.count })}` : option.name })),
       { value: "picker", label: t("mobile:m3.sources.pickFolder") },
-    ]);
+    ], { title: t("mobile:m3.sources.addTitle"), list: true });
     if (!answer) return "cancel";
     if (answer === "picker") return "picker";
     return options.find((option) => option.path === answer) ?? "cancel";

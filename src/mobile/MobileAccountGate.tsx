@@ -6,16 +6,19 @@ export default function MobileAccountGate({
   title,
   body,
   onOpenProfile,
+  inline = false,
 }: {
   title: string;
   body: string;
   onOpenProfile: () => void;
+  /** Placed under other content: right after it, not centred in the whole screen. */
+  inline?: boolean;
 }) {
   const configured = hasSupabaseConfig();
   const { t } = useTranslation();
 
   return (
-    <section className="grid min-h-[calc(100dvh-140px)] place-items-center p-5 text-center">
+    <section className={inline ? "px-4 pb-4 pt-2 text-center" : "grid min-h-[calc(100dvh-140px)] place-items-center p-5 text-center"}>
       <div className="w-full rounded border border-border bg-surface p-5">
         <div className="mx-auto grid h-12 w-12 place-items-center rounded bg-primary-muted text-primary">
           {configured ? <UserCircle size={24} /> : <Lock size={24} />}
