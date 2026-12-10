@@ -8,7 +8,7 @@
 //   npm run check:ci -- --clean # also run `npm ci` first, exactly like CI
 //   npm run check:ci -- --list  # print the steps without running them
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -34,6 +34,16 @@ const steps = readSteps().filter((step) => args.has("--clean") || step !== "npm 
 if (args.has("--list")) {
   for (const step of steps) console.log(step);
   process.exit(0);
+}
+
+// Node resolves packages up the directory tree. In a checkout nested in
+// another one (e.g. a git worktree under the main clone), a package missing
+// from this package-lock can still load from the outer node_modules, so the
+// check passes here and fails on CI's clean install.
+for (let dir = path.dirname(root); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+  if (existsSync(path.join(dir, "node_modules"))) {
+    console.warn(`check:ci warning: ${path.join(dir, "node_modules")} exists above this checkout; packages missing from package-lock.json may resolve from it locally but not on CI.`);
+  }
 }
 
 const started = Date.now();
