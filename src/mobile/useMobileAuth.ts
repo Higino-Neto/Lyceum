@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { translate } from "../i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { supabase as sharedSupabase } from "../lib/supabase";
+import { getSupabaseConfig, supabase as sharedSupabase } from "../lib/supabase";
+import { sendPasswordResetEmail } from "./passwordReset";
 import { getAuthErrorMessage, hasSupabaseConfig, subscribeAuth, validateSession } from "../lib/supabaseAuth";
 
 /** The shared client, or null when this build has no usable Supabase configuration. */
@@ -142,12 +143,9 @@ export function useMobileAuth() {
     setAuthBusy(true);
     setAuthError(null);
     try {
-      const redirectBase = String(import.meta.env.VITE_AUTH_REDIRECT_BASE_URL || "").trim().replace(/\/$/, "");
-      const options = redirectBase.startsWith("https://")
-        ? { redirectTo: `${redirectBase}/reset-password` }
-        : undefined;
-      const { error } = await supabase.auth.resetPasswordForEmail(email, options);
-      if (error) throw error;
+      const config = getSupabaseConfig();
+      if (!config) throw new Error("Supabase is not configured");
+      await sendPasswordResetEmail(email, config);
       toast.success(translate("mobile:auth.recoverySent"));
     } catch (error) {
       const message = getAuthErrorMessage(error);

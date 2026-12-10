@@ -1134,6 +1134,14 @@
     },
     "profile": {
       "title": "Profil et paramètres"
+    },
+    "mismatch": {
+      "title_one": "{{count}} mot enregistré est classé en {{language}}",
+      "title_other": "{{count}} mots enregistrés sont classés en {{language}}",
+      "body": "{{overlap}} d’entre eux apparaissent dans ce livre, lu en {{current}}.",
+      "readAs": "Lire en {{language}}",
+      "keep": "Garder {{language}}",
+      "move": "Déplacer ces mots vers {{language}}"
     }
   }
 }

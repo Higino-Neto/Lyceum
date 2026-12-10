@@ -1134,6 +1134,14 @@
     },
     "profile": {
       "title": "Perfil y ajustes"
+    },
+    "mismatch": {
+      "title_one": "{{count}} palabra guardada está registrada en {{language}}",
+      "title_other": "{{count}} palabras guardadas están registradas en {{language}}",
+      "body": "{{overlap}} de ellas aparecen en este libro, que se está leyendo como {{current}}.",
+      "readAs": "Leer como {{language}}",
+      "keep": "Mantener {{language}}",
+      "move": "Mover esas palabras a {{language}}"
     }
   }
 }

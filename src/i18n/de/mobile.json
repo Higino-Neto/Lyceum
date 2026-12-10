@@ -1134,6 +1134,14 @@
     },
     "profile": {
       "title": "Profil und Einstellungen"
+    },
+    "mismatch": {
+      "title_one": "{{count}} gespeichertes Wort ist unter {{language}} abgelegt",
+      "title_other": "{{count}} gespeicherte Wörter sind unter {{language}} abgelegt",
+      "body": "{{overlap}} davon kommen in diesem Buch vor, das als {{current}} gelesen wird.",
+      "readAs": "Als {{language}} lesen",
+      "keep": "{{language}} behalten",
+      "move": "Diese Wörter nach {{language}} verschieben"
     }
   }
 }

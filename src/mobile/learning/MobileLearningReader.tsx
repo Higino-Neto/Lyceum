@@ -33,8 +33,9 @@ import { LOCAL_USER_ID } from "../../features/language-learning/learningClient";
 import { useLearningSessionCore, type LearningDocumentOpener } from "../../pages/ReadingPage/components/lyceum-reader/useLearningSessionCore";
 import { ReadingSurface, type ScrollTarget, type SurfaceDecorations } from "../../pages/ReadingPage/components/lyceum-reader/ReadingSurface";
 import { InspectorPanel, type InspectorSelection } from "../../pages/ReadingPage/components/lyceum-reader/InspectorPanel";
-import { RecoveryNotice, type LearningTab } from "../../pages/ReadingPage/components/lyceum-reader/LearningPanel";
+import { type LearningTab } from "../../pages/ReadingPage/components/lyceum-reader/LearningPanel";
 import { MobileLearningHub } from "./MobileLearningHub";
+import { LanguageMismatchCard } from "./LanguageMismatchCard";
 import { AnnotationComposer, type AnnotationDraftTarget } from "../../pages/ReadingPage/components/lyceum-reader/AnnotationComposer";
 import { useNarration } from "../../pages/ReadingPage/components/lyceum-reader/useNarration";
 import { DictionaryOfferContext, dynamicT, type DictionaryOfferValue } from "../../pages/ReadingPage/components/lyceum-reader/uiHelpers";
@@ -564,9 +565,7 @@ function LearningReader({ book, loadBytes, onBack, onOpenOriginal, userId }: Mob
           <div className="h-0.5 bg-surface-muted"><div className="h-full bg-primary/70" style={{ width: `${Math.round(chapterProgress * 100)}%` }} /></div>
         </header>
 
-        {session.strayBuckets.length > 0 && (
-          <div className="absolute inset-x-0 top-[calc(env(safe-area-inset-top)+3.75rem)] z-10"><RecoveryNotice session={session} /></div>
-        )}
+        {session.strayBuckets.length > 0 && <LanguageMismatchCard session={session} onReadAs={changeDocumentLanguage} />}
 
         <div className="min-h-0 flex-1">
           <ReadingSurface

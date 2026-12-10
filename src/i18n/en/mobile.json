@@ -1134,6 +1134,14 @@
     },
     "profile": {
       "title": "Profile and settings"
+    },
+    "mismatch": {
+      "title_one": "{{count}} saved word is filed under {{language}}",
+      "title_other": "{{count}} saved words are filed under {{language}}",
+      "body": "{{overlap}} of them appear in this book, which is being read as {{current}}.",
+      "readAs": "Read as {{language}}",
+      "keep": "Keep {{language}}",
+      "move": "Move those words to {{language}}"
     }
   }
 }
