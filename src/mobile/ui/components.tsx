@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { ArrowLeft, Minus, Plus, Search, X, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { haptic } from "./haptics";

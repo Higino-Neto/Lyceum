@@ -2,10 +2,11 @@ import { BookOpen, Clock, Flame, Pencil, Plus, Target, Trophy } from "lucide-rea
 import { lazy, Suspense, useMemo, useState } from "react";
 import { getActiveLocale, useTranslation } from "../../i18n";
 import { useMobileApp } from "../app/appContext";
-import { formatDay, SessionEditSheet } from "../progress/SessionEditSheet";
+import { SessionEditSheet } from "../progress/SessionEditSheet";
+import { formatDay } from "../progress/formatDay";
 import { ManualEntrySheet } from "../progress/ManualEntrySheet";
 import { readDailyGoal, saveDailyGoal, useReadingRecords } from "../progress/useReadingRecords";
-import { currentStreak, heatmap, localDate, longestStreak, startOfMonth, startOfWeek, summarize, visibleSessions, type ReadingSession } from "../sessions/sessionModel";
+import { currentStreak, heatmap, longestStreak, startOfMonth, startOfWeek, summarize, visibleSessions, type ReadingSession } from "../sessions/sessionModel";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button, EmptyState, Fab, SegmentedControl, Stepper, TopAppBar } from "../ui/components";
 

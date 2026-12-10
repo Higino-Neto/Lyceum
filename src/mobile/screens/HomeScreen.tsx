@@ -6,13 +6,9 @@ import { readDailyGoal, useReadingRecords } from "../progress/useReadingRecords"
 import { currentStreak, localDate } from "../sessions/sessionModel";
 import type { MobileBook } from "../types";
 import { BookCover } from "../ui/BookCover";
+import { bookProgress } from "../library/bookProgress";
 import { Button, EmptyState, ProgressBar, ProgressRing, SectionHeader } from "../ui/components";
 import { readDueReviewCount } from "./learnState";
-
-export function bookProgress(book: MobileBook) {
-  if (book.fileType === "pdf" && book.totalPages > 1) return Math.min(1, book.currentPage / book.totalPages);
-  return Math.min(1, (book.progressPercent ?? book.textScrollPercent ?? 0) / 100);
-}
 
 function greetingKey(hour: number) {
   if (hour < 5) return "mobile:m3.home.greetingNight" as const;

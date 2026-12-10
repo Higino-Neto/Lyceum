@@ -1,19 +1,11 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import { getActiveLocale, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { deleteSession, editSession } from "../sessions/sessionService";
 import { addDays, localDate, type ReadingSession } from "../sessions/sessionModel";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button, Chip, Stepper } from "../ui/components";
 import { haptic } from "../ui/haptics";
-
-export function formatDay(date: string) {
-  const today = localDate(new Date());
-  const yesterday = localDate(addDays(new Date(), -1));
-  if (date === today) return "today";
-  if (date === yesterday) return "yesterday";
-  return new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00`));
-}
 
 /** Edit pages, minutes and day of a session (steppers, no typing needed). */
 export function SessionEditSheet({ session, onClose, onDeleted }: { session: ReadingSession; onClose: () => void; onDeleted?: () => void }) {

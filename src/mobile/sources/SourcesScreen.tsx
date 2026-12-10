@@ -9,20 +9,7 @@ import type { MobileSourceFolder } from "../types";
 import { Button, IconButton, ListItem, SectionHeader, TopAppBar } from "../ui/components";
 import { humanizeError } from "../ui/humanError";
 import { onSourceScanFinished, rescanSourceFolders } from "./useSourceFolderSync";
-
-export function makeSourceFolder(name: string, extra: Partial<MobileSourceFolder>): MobileSourceFolder {
-  const now = new Date().toISOString();
-  return { id: `source_${Date.now()}_${Math.random().toString(16).slice(2)}`, name, createdAt: now, lastImportedAt: now, lastFileCount: 0, ...extra };
-}
-
-/** Requests All files access and, when granted, adds the Download folder (watched). */
-export async function enableDeviceAccess(): Promise<boolean> {
-  if (!supportsNativeFiles()) return false;
-  const current = await LyceumFiles.storageAccess();
-  if (current.granted) return true;
-  const result = await LyceumFiles.requestStorageAccess();
-  return result.granted;
-}
+import { enableDeviceAccess, makeSourceFolder } from "./sourceAccess";
 
 /**
  * Where books come from. With All files access, Lyceum reads folders in

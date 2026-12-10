@@ -2,7 +2,7 @@ import { BookOpen, Check, FolderSearch, Languages, UserRound } from "lucide-reac
 import { useState } from "react";
 import { useLanguage, useTranslation } from "../../i18n";
 import { useMobileApp } from "../app/appContext";
-import { enableDeviceAccess } from "../sources/SourcesScreen";
+import { enableDeviceAccess } from "../sources/sourceAccess";
 import { Button, Chip } from "../ui/components";
 import { completeOnboarding } from "./onboardingState";
 
