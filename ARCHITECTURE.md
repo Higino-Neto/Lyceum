@@ -16,7 +16,7 @@ Core capabilities:
 2. Tech Stack
 Layer	Technology
 Language	TypeScript (ES2020 target, "type": "module")
-Desktop Framework	Electron 30
+Desktop Framework	Electron 45 (Windows Legacy: Electron 22)
 UI Framework	React 18
 Mobile Framework	Capacitor 8 (Android + iOS scaffolding)
 Styling	Tailwind CSS 4 (with @tailwindcss/vite plugin)

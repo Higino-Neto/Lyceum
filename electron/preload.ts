@@ -323,7 +323,10 @@ const api = {
   },
 
   /** Absolute path of a File dropped from the OS file manager (File.path is gone in modern Electron). */
-  getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  // webUtils exists from Electron 29; the Windows Legacy build (Electron 22)
+  // still exposes the path on the File object.
+  getPathForFile: (file: File) =>
+    webUtils?.getPathForFile ? webUtils.getPathForFile(file) : ((file as File & { path?: string }).path ?? ""),
 
   pickToolFiles: (kind: ToolFileKind) =>
     invoke<ToolPickedFile[]>("tools:pick-files", kind),

@@ -9,7 +9,7 @@ export type Result<Value, Code extends string = string> =
   | Readonly<{ ok: false; error: DomainError<Code> }>;
 
 export class DomainException extends Error {
-  constructor(message: string, readonly cause?: unknown) {
+  constructor(message: string, override readonly cause?: unknown) {
     super(message);
     this.name = "DomainException";
   }

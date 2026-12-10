@@ -24,3 +24,34 @@ export function buildLinuxFileClipboardPayload(
         data: Buffer.from(`${uriList}\r\n`, "utf8"),
       };
 }
+
+/** The two clipboard APIs Lyceum runs on: Electron 44+ and the Legacy build (Electron 22). */
+export interface FileClipboardTarget {
+  write?: (items: unknown[]) => unknown;
+  writeBuffer?: (format: string, buffer: Buffer) => void;
+}
+
+type ClipboardItemConstructor = new (items: Record<string, string | Blob>) => unknown;
+
+/**
+ * Electron 44 replaced clipboard.writeBuffer with clipboard.write(ClipboardItem[]),
+ * where raw OS formats use the `electron application/osclipboard` key. The
+ * Windows Legacy build still runs Electron 22, so both paths are kept.
+ */
+export async function writeLinuxFileClipboard(
+  clipboard: FileClipboardTarget,
+  payload: LinuxFileClipboardPayload,
+  ClipboardItemClass?: ClipboardItemConstructor,
+): Promise<void> {
+  if (typeof clipboard.writeBuffer === "function") {
+    clipboard.writeBuffer(payload.format, payload.data);
+    return;
+  }
+  if (typeof clipboard.write !== "function" || !ClipboardItemClass) {
+    throw new Error("This Electron version has no clipboard API for files");
+  }
+  const item = new ClipboardItemClass({
+    [`electron application/osclipboard;format="${payload.format}"`]: new Blob([new Uint8Array(payload.data)]),
+  });
+  await clipboard.write([item]);
+}
