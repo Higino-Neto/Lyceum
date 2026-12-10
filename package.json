@@ -64,7 +64,7 @@
     "@capacitor/filesystem": "^8.0.0",
     "@capacitor/ios": "^8.6.3",
     "@capacitor/preferences": "^8.0.0",
-    "@capgo/capacitor-updater": "^8.46.1",
+    "@capgo/capacitor-updater": "^9.0.6",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-markdown": "^6.5.3",
