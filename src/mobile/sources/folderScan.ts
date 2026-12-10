@@ -66,3 +66,12 @@ export function diffFolder(books: MobileBook[], files: ScannedFile[], sourceFold
 export function alreadyKnown(books: MobileBook[], file: ScannedFile) {
   return books.some((book) => book.sourceUri === file.path || (book.fileSize === file.size && book.fileName === file.name));
 }
+
+/** A PDF or EPUB still showing a generated cover whose real one was never read. */
+export function needsCoverExtraction(book: MobileBook) {
+  return (book.fileType === "pdf" || book.fileType === "epub")
+    && !book.missing
+    && book.thumbnailSource !== "extracted"
+    && !book.thumbnailExtractAttempted
+    && Boolean(book.storagePath || book.sourceUri);
+}

@@ -1,7 +1,8 @@
 import { GraduationCap } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "../i18n";
 import { getBookProgress } from "./libraryModel";
+import { generatedCoverUrl } from "./thumbnailStorage";
 import type { MobileBook } from "./types";
 
 /**
@@ -30,9 +31,7 @@ export default function ContinueReadingRow({ books, onOpenBook }: { books: Mobil
               aria-label={book.title}
             >
               <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-surface-muted shadow-md">
-                {book.thumbnailUrl
-                  ? <img className="h-full w-full object-cover" src={book.thumbnailUrl} alt="" loading="lazy" />
-                  : <div className="grid h-full w-full place-items-center p-2 text-center text-[11px] font-semibold text-primary">{book.title}</div>}
+                <ContinueCover book={book} />
                 {book.lastReaderMode === "learning" && (
                   <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-surface/90 text-primary" title={t("mobile:learning.openForLearning")}>
                     <GraduationCap size={14} />
@@ -47,4 +46,11 @@ export default function ContinueReadingRow({ books, onOpenBook }: { books: Mobil
       </div>
     </section>
   );
+}
+
+/** The book's cover, or the library's generated cover when there is none or it fails to load: never an empty box. */
+function ContinueCover({ book }: { book: MobileBook }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const source = book.thumbnailUrl && book.thumbnailUrl !== failedUrl ? book.thumbnailUrl : generatedCoverUrl(book);
+  return <img className="h-full w-full object-cover" src={source} alt="" decoding="async" onError={() => setFailedUrl(book.thumbnailUrl)} />;
 }

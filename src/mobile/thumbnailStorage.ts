@@ -352,6 +352,11 @@ function svgDataUrl(svg: string) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/** The same generated cover the library uses, as an inline image (fallback when a cover file can't be shown). */
+export function generatedCoverUrl(book: MobileBook) {
+  return svgDataUrl(getCoverSvg(book));
+}
+
 async function writeNativeThumbnail(path: string, svg: string) {
   await Filesystem.mkdir({
     path: THUMBNAIL_DIR,

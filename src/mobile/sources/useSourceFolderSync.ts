@@ -5,7 +5,7 @@ import { runBookIntake } from "../library/bookIntake";
 import { bookFileUrl } from "../library/bookFiles";
 import { LyceumFiles, supportsNativeFiles } from "../platform/nativeFiles";
 import type { MobileBook, MobileLibraryState, MobileSourceFolder } from "../types";
-import { alreadyKnown, diffFolder, type ScannedFile } from "./folderScan";
+import { alreadyKnown, diffFolder, needsCoverExtraction, type ScannedFile } from "./folderScan";
 
 interface Options {
   ready: boolean;
@@ -118,6 +118,10 @@ export function useSourceFolderSync({ ready, stateRef, setState, notify }: Optio
     let handle: { remove: () => Promise<void> } | undefined;
     let timer: number | undefined;
     const start = window.setTimeout(async () => {
+      // Books that never got a real cover (added before covers were read, or
+      // while the file was unavailable) get one now, quietly, a few at a time.
+      const coverless = stateRef.current.books.filter(needsCoverExtraction).slice(0, 24);
+      if (coverless.length) void extractCovers(coverless);
       const access = await LyceumFiles.storageAccess().catch(() => ({ granted: false }));
       if (disposed || !access.granted) return;
       void rescan();
@@ -136,5 +140,5 @@ export function useSourceFolderSync({ ready, stateRef, setState, notify }: Optio
       window.clearTimeout(timer);
       void handle?.remove();
     };
-  }, [ready, rescan, stateRef]);
+  }, [extractCovers, ready, rescan, stateRef]);
 }
