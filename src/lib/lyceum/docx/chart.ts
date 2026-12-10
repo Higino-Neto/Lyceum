@@ -1,6 +1,7 @@
 import type { RenderScope } from "./context";
 import { attr, child, children, descendants, escapeHtml, firstDescendant, numAttr, path, val } from "./xml";
 import { applyTintShade, resolveDrawingColor, type DocxTheme } from "./theme";
+import { maxOf } from "../arrays";
 
 /**
  * DrawingML charts → SVG. Word stores charts as data (with cached values),
@@ -241,7 +242,7 @@ function renderAxes(
   let max = -Infinity;
   for (const group of cartesian) {
     if (group.grouping === "stacked" || group.grouping === "percentStacked") {
-      const length = Math.max(...group.series.map((series) => series.values.length));
+      const length = maxOf(group.series.map((series) => series.values.length));
       for (let index = 0; index < length; index += 1) {
         let positive = 0;
         let negative = 0;
@@ -298,14 +299,14 @@ function renderAxes(
 
   // Categories.
   const categories = cartesian.flatMap((group) => group.series).find((series) => series.categories.length)?.categories
-    ?? Array.from({ length: Math.max(...cartesian.flatMap((group) => group.series.map((series) => series.values.length))) }, (_, index) => String(index + 1));
+    ?? Array.from({ length: maxOf(cartesian.flatMap((group) => group.series.map((series) => series.values.length))) }, (_, index) => String(index + 1));
   const count = Math.max(1, ...cartesian.flatMap((group) => group.series.map((series) => series.values.length)), categories.length);
   const band = (horizontal ? plot.h : plot.w) / count;
   const baseline = valueToPos(Math.max(scale.min, Math.min(scale.max, 0)));
 
   if (scatter) {
     const xs = cartesian.flatMap((group) => group.series.flatMap((series) => series.xValues ?? [])).filter((value): value is number => value !== null);
-    const xScale = niceScale(Math.min(0, ...xs), Math.max(...xs, 1));
+    const xScale = niceScale(Math.min(0, ...xs), Math.max(maxOf(xs), 1));
     const xToPos = (value: number) => plot.x + ((value - xScale.min) / (xScale.max - xScale.min || 1)) * plot.w;
     for (let value = xScale.min; value <= xScale.max + xScale.step / 1000; value += xScale.step) {
       parts.push(text(xToPos(value), plot.y + plot.h + fontSize, formatNumber(value, undefined), fontSize));
@@ -410,8 +411,8 @@ function renderAxes(
 
 function renderRadar(group: ChartGroup, x: number, y: number, w: number, h: number, fontSize: number): string {
   const parts: string[] = [];
-  const count = Math.max(...group.series.map((series) => series.values.length));
-  const max = niceScale(0, Math.max(...group.series.flatMap((series) => series.values.map((value) => value ?? 0)))).max;
+  const count = maxOf(group.series.map((series) => series.values.length));
+  const max = niceScale(0, maxOf(group.series.flatMap((series) => series.values.map((value) => value ?? 0)))).max;
   const cx = x + w / 2;
   const cy = y + h / 2;
   const radius = Math.min(w, h) / 2 * 0.8;
@@ -470,7 +471,7 @@ export async function renderChart(partPath: string, widthPt: number, heightPt: n
   if (legendPosition && legendEntries.length) {
     const swatch = fontSize * 0.8;
     if (legendPosition === "r" || legendPosition === "l") {
-      const legendWidth = Math.min(W * 0.32, Math.max(...legendEntries.map((entry) => entry.label.length)) * fontSize * 0.55 + swatch + 16);
+      const legendWidth = Math.min(W * 0.32, maxOf(legendEntries.map((entry) => entry.label.length)) * fontSize * 0.55 + swatch + 16);
       const startY = plot.y + Math.max(0, (plot.h - legendEntries.length * fontSize * 1.5) / 2);
       const legendX = legendPosition === "r" ? W - legendWidth - 4 : 4;
       legendEntries.forEach((entry, index) => {

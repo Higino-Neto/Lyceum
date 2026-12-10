@@ -16,6 +16,7 @@ import { decodeHtmlBytes, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
 import { decodeTextBytes } from "../epub/containerParser";
 import { extractCssReferences } from "../epub/cssSanitizer";
 import { inferMediaType } from "../epub/resourceGraph";
+import { splitLargeChapters } from "../structure/splitChapters";
 
 const CHAPTER_HREF = "text/chapter-001.xhtml";
 
@@ -140,6 +141,9 @@ async function collectHtmlResources(sourcePath: string, rawHtml: string, warning
   return { html: document.documentElement.outerHTML, resources: [...resources.values()] };
 }
 
+/** Largest chapter file kept whole on HTML import (bytes of XHTML). */
+const HTML_IMPORT_MAX_BYTES = 512 * 1024;
+
 export class HtmlImporter implements LyceumImporter {
   inputFormat = "html" as const;
 
@@ -147,9 +151,18 @@ export class HtmlImporter implements LyceumImporter {
     const raw = decodeHtmlBytes(Uint8Array.from(await fs.promises.readFile(input.sourcePath)));
     const warnings: string[] = [];
     const collected = await collectHtmlResources(input.sourcePath, raw, warnings);
-    const inferredTitle = stripHtml(new JSDOM(raw, { contentType: "text/html" }).window.document.title);
+    const parsedDocument = new JSDOM(raw, { contentType: "text/html" }).window.document;
+    const inferredTitle = stripHtml(parsedDocument.title);
     const fallbackTitle = inferredTitle || path.basename(input.sourcePath, path.extname(input.sourcePath));
-    const metadata = mergeBookMetadata(fallbackTitle, input.metadata);
+    // <html lang> declares the language; otherwise the text decides.
+    const declaredLanguage = parsedDocument.documentElement.getAttribute("lang")?.trim()
+      || parsedDocument.documentElement.getAttribute("xml:lang")?.trim()
+      || undefined;
+    const metadata = mergeBookMetadata(
+      fallbackTitle,
+      { ...input.metadata, language: input.metadata?.language || declaredLanguage },
+      parsedDocument.body?.textContent ?? "",
+    );
     const sanitized = sanitizeHtmlDocument(collected.html, metadata.title);
     const chapters: LyceumTextualChapter[] = [{
       id: "chapter-001",
@@ -158,7 +171,15 @@ export class HtmlImporter implements LyceumImporter {
       xhtml: sanitized.xhtml,
       mediaType: "application/xhtml+xml",
     }];
-    const textual = buildTextualContent(chapters, { resources: collected.resources });
+    // A single-file book is split at its chapter headings (and at a size
+    // cap), with a TOC built from its headings nested by rank.
+    const split = splitLargeChapters(
+      buildTextualContent(chapters, { resources: collected.resources, toc: [] }),
+      { maxBytes: HTML_IMPORT_MAX_BYTES, splitAtHeadings: true, headingToc: true },
+    );
+    const textual = split.textual.toc.length > 0
+      ? split.textual
+      : { ...split.textual, toc: buildTextualContent(split.textual.chapters).toc };
     const manifest = createManifest({
       sourcePath: input.sourcePath,
       sourceFormat: "html",
@@ -181,7 +202,7 @@ export class HtmlImporter implements LyceumImporter {
         contentKinds: ["textual"],
         warnings,
         stats: {
-          chapterCount: 1,
+          chapterCount: textual.chapters.length,
           resourceCount: collected.resources.length,
           wordCount: textual.fulltext.split(/\s+/).filter(Boolean).length,
           preservedMarkup: true,

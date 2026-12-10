@@ -3,7 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/strict.tsbuildinfo"
   },
   "include": [
     "src/vite-env.d.ts",

@@ -1,5 +1,7 @@
 import { combineBBoxes, median, percentile, weightedAverage } from "./math";
 import type { BBox, DocumentStats, FontSizeAnalysis, FontSizeCluster, ImageCandidate, Line, PageModel, Token } from "./types";
+import { minOf, maxOf } from "../lyceum/arrays";
+import { fontStyleFromName } from "./fontAnalysis";
 
 export interface PdfJsTextItemLike {
   str: string;
@@ -18,6 +20,7 @@ export interface PdfJsPageLike {
     disableCombineTextItems?: boolean;
   }): Promise<{ items: unknown[] }>;
   getOperatorList?(): Promise<{ fnArray: number[]; argsArray: unknown[][] }>;
+  commonObjs?: { has(id: string): boolean; get(id: string): unknown };
 }
 
 export function tokenBBox(token: Token): BBox {
@@ -42,10 +45,38 @@ function isTextItem(item: unknown): item is PdfJsTextItemLike {
 }
 
 function inferFontFlags(fontName: string) {
-  return {
-    bold: /\b(bold|black|heavy|semibold|demi)\b/i.test(fontName),
-    italic: /\b(italic|oblique)\b/i.test(fontName),
-  };
+  return fontStyleFromName(fontName);
+}
+
+/**
+ * pdf.js names fonts by internal ids (g_d0_f1); once the page's operator
+ * list has been read, the real PostScript name is in commonObjs. Tokens get
+ * that name, and bold/italic from it, so style analysis sees real fonts.
+ */
+export function resolveTokenFontNames(page: PdfJsPageLike, tokens: Token[]) {
+  const objects = page.commonObjs;
+  if (!objects) return;
+  const names = new Map<string, string | null>();
+  for (const token of tokens) {
+    let name = names.get(token.fontName);
+    if (name === undefined) {
+      name = null;
+      try {
+        if (objects.has(token.fontName)) {
+          const font = objects.get(token.fontName) as { name?: string } | null;
+          if (font?.name) name = font.name;
+        }
+      } catch {
+        name = null;
+      }
+      names.set(token.fontName, name);
+    }
+    if (!name) continue;
+    token.fontName = name;
+    const flags = fontStyleFromName(name);
+    token.bold = flags.bold;
+    token.italic = flags.italic;
+  }
 }
 
 export async function extractTokensFromPdfJsPage(
@@ -123,10 +154,10 @@ function imageBBoxFromMatrix(matrix: number[], pageWidth: number, pageHeight: nu
     transformPoint(matrix, 0, 1),
     transformPoint(matrix, 1, 1),
   ];
-  const x0 = Math.max(0, Math.min(...points.map((point) => point.x)));
-  const x1 = Math.min(pageWidth, Math.max(...points.map((point) => point.x)));
-  const pdfY0 = Math.max(0, Math.min(...points.map((point) => point.y)));
-  const pdfY1 = Math.min(pageHeight, Math.max(...points.map((point) => point.y)));
+  const x0 = Math.max(0, minOf(points.map((point) => point.x)));
+  const x1 = Math.min(pageWidth, maxOf(points.map((point) => point.x)));
+  const pdfY0 = Math.max(0, minOf(points.map((point) => point.y)));
+  const pdfY1 = Math.min(pageHeight, maxOf(points.map((point) => point.y)));
   const y0 = Math.max(0, pageHeight - pdfY1);
   const y1 = Math.min(pageHeight, pageHeight - pdfY0);
   const width = x1 - x0;
@@ -263,6 +294,52 @@ export function createLine(tokens: Token[]): Line {
   };
 }
 
+/**
+ * The gutter of a two-column page: a vertical strip near the middle that
+ * almost no text crosses while both sides hold plenty of text. Tokens on
+ * one baseline on both sides of it belong to different columns, and must
+ * not be read as one line. Returns the strip's centre, or null.
+ */
+export function findColumnGutter(tokens: Token[]): number | null {
+  // Rotated text (a margin stamp) has no meaningful horizontal extent.
+  const upright = (token: Token) => !token.rawTransform || Math.abs(token.rawTransform[1] ?? 0) <= Math.abs(token.rawTransform[0] ?? 1) * 0.1;
+  const text = tokens.filter((token) => token.width > 0 && token.text.trim().length > 0 && upright(token));
+  if (text.length < 20) return null;
+  const right = maxOf(text.map((token) => token.x + token.width));
+  const left = minOf(text.map((token) => token.x));
+  const width = right - left;
+  if (width <= 0) return null;
+  const fontSize = median(text.map((token) => token.fontSize)) || 10;
+  const resolution = 1;
+  const cells = Math.ceil(width / resolution) + 1;
+  const coverage = new Uint16Array(cells);
+  for (const token of text) {
+    const from = Math.max(0, Math.floor((token.x - left) / resolution));
+    const to = Math.min(cells - 1, Math.ceil((token.x + token.width - left) / resolution));
+    for (let cell = from; cell < to; cell += 1) coverage[cell] += 1;
+  }
+  // Widest run of (almost) empty cells in the middle 30%-70% of the text block.
+  const limit = Math.max(1, Math.floor(text.length * 0.04));
+  let best: { start: number; end: number } | null = null;
+  let runStart = -1;
+  const from = Math.floor(cells * 0.3);
+  const to = Math.ceil(cells * 0.7);
+  for (let cell = from; cell <= to; cell += 1) {
+    const empty = cell < to && coverage[cell]! <= limit;
+    if (empty && runStart < 0) runStart = cell;
+    if (!empty && runStart >= 0) {
+      if (!best || cell - runStart > best.end - best.start) best = { start: runStart, end: cell };
+      runStart = -1;
+    }
+  }
+  if (!best || (best.end - best.start) * resolution < fontSize * 0.8) return null;
+  const centre = left + ((best.start + best.end) / 2) * resolution;
+  const leftCount = text.filter((token) => token.x + token.width <= centre).length;
+  const rightCount = text.filter((token) => token.x >= centre).length;
+  if (leftCount < text.length * 0.25 || rightCount < text.length * 0.25) return null;
+  return centre;
+}
+
 export function buildLines(
   tokens: Token[],
   options: { yToleranceRatio?: number; minTolerancePx?: number } = {},
@@ -298,7 +375,23 @@ export function buildLines(
     }
   }
 
-  return buckets
+  const gutters = new Map<number, number | null>();
+  const split: Token[][] = [];
+  for (const bucket of buckets) {
+    const pageNumber = bucket[0]!.pageNumber;
+    if (!gutters.has(pageNumber)) gutters.set(pageNumber, findColumnGutter(sorted.filter((token) => token.pageNumber === pageNumber)));
+    const gutter = gutters.get(pageNumber);
+    if (gutter == null) {
+      split.push(bucket);
+      continue;
+    }
+    const left = bucket.filter((token) => token.x + token.width <= gutter);
+    const right = bucket.filter((token) => token.x >= gutter);
+    if (left.length && right.length && left.length + right.length === bucket.length) split.push(left, right);
+    else split.push(bucket);
+  }
+
+  return split
     .map(createLine)
     .filter((line) => line.text.length > 0)
     .sort((a, b) => {
@@ -312,8 +405,8 @@ export function buildLines(
 function buildHistogram(tokenFontSizes: { size: number; weight: number }[], binSize = 0.5) {
   if (!tokenFontSizes.length) return { bins: [] as { center: number; totalWeight: number }[], binSize };
 
-  const min = Math.min(...tokenFontSizes.map((t) => t.size));
-  const max = Math.max(...tokenFontSizes.map((t) => t.size));
+  const min = minOf(tokenFontSizes.map((t) => t.size));
+  const max = maxOf(tokenFontSizes.map((t) => t.size));
   const binCount = Math.max(1, Math.ceil((max - min) / binSize));
   const bins: { center: number; totalWeight: number }[] = [];
 
@@ -358,7 +451,7 @@ function smoothHistogram(bins: { center: number; totalWeight: number }[], window
 function findPeaks(bins: { center: number; totalWeight: number }[], minWeightRatio = 0.08) {
   if (bins.length < 3) return bins.length ? [bins[0]] : [];
 
-  const maxWeight = Math.max(...bins.map((b) => b.totalWeight));
+  const maxWeight = maxOf(bins.map((b) => b.totalWeight));
   const threshold = maxWeight * minWeightRatio;
   const peaks: { center: number; totalWeight: number }[] = [];
 
@@ -395,6 +488,24 @@ function assignClusterLabel(
   return "body";
 }
 
+function dominantExactSize(sizes: { size: number; weight: number }[], center: number, radius: number) {
+  const weights = new Map<number, number>();
+  for (const { size, weight } of sizes) {
+    if (Math.abs(size - center) > radius) continue;
+    const key = Math.round(size * 100) / 100;
+    weights.set(key, (weights.get(key) ?? 0) + weight);
+  }
+  let best: number | undefined;
+  let bestWeight = 0;
+  for (const [size, weight] of weights) {
+    if (weight > bestWeight) {
+      best = size;
+      bestWeight = weight;
+    }
+  }
+  return best;
+}
+
 export function analyzeFontSizes(tokens: Token[]): FontSizeAnalysis {
   const tokenFontSizes = tokens.map((t) => ({
     size: t.fontSize,
@@ -427,20 +538,28 @@ export function analyzeFontSizes(tokens: Token[]): FontSizeAnalysis {
   const dominantPeak = peaks.reduce((a, b) =>
     a.totalWeight > b.totalWeight ? a : b,
   );
-  const bodyFontSize = dominantPeak.center;
+  // The peak is a histogram bin centre (up to a bin off after smoothing);
+  // body text compared against it at 1.08x must use the real size, so take
+  // the most common exact size near the peak.
+  const bodyFontSize = dominantExactSize(tokenFontSizes, dominantPeak.center, 0.75) ?? dominantPeak.center;
 
   const clusters: FontSizeCluster[] = [];
 
   for (const peak of peaks.sort((a, b) => a.center - b.center)) {
     const label = assignClusterLabel(peak.center, bodyFontSize, peak.totalWeight, peaks);
-    const binRange = smoothed.filter((b) => {
-      const minNeighbor = Math.min(...smoothed.map((s) => s.totalWeight));
-      const maxWeight = Math.max(...smoothed.map((s) => s.totalWeight));
-      return b.totalWeight >= minNeighbor + (maxWeight - minNeighbor) * 0.15;
-    });
-
-    const clusterMin = binRange.length ? Math.min(...binRange.map((b) => b.center)) : peak.center - 0.5;
-    const clusterMax = binRange.length ? Math.max(...binRange.map((b) => b.center)) : peak.center + 0.5;
+    // The cluster is the run of bins around its own peak that keep at least
+    // 15% of the peak's weight (a global cut gave every cluster the range
+    // of the whole document).
+    const peakIndex = smoothed.reduce((best, bin, index) => (
+      Math.abs(bin.center - peak.center) < Math.abs(smoothed[best]!.center - peak.center) ? index : best
+    ), 0);
+    const floor = (smoothed[peakIndex]?.totalWeight ?? 0) * 0.15;
+    let low = peakIndex;
+    let high = peakIndex;
+    while (low > 0 && smoothed[low - 1]!.totalWeight >= floor && smoothed[low - 1]!.totalWeight <= smoothed[low]!.totalWeight) low -= 1;
+    while (high < smoothed.length - 1 && smoothed[high + 1]!.totalWeight >= floor && smoothed[high + 1]!.totalWeight <= smoothed[high]!.totalWeight) high += 1;
+    const clusterMin = smoothed.length ? smoothed[low]!.center : peak.center - 0.5;
+    const clusterMax = smoothed.length ? smoothed[high]!.center : peak.center + 0.5;
 
     clusters.push({
       label,
@@ -455,9 +574,10 @@ export function analyzeFontSizes(tokens: Token[]): FontSizeAnalysis {
   const heading2Cluster = clusters.find((c) => c.label === "heading2");
   const heading3Cluster = clusters.find((c) => c.label === "heading3");
 
-  const h1Min = heading1Cluster ? heading1Cluster.minSize : bodyFontSize * 1.35;
-  const h2Min = heading2Cluster ? heading2Cluster.minSize : bodyFontSize * 1.18;
-  const h3Min = heading3Cluster ? heading3Cluster.minSize : bodyFontSize * 1.08;
+  // Body text is never heading-sized, whatever the clusters say.
+  const h3Min = Math.max(bodyFontSize * 1.05, heading3Cluster ? heading3Cluster.minSize : bodyFontSize * 1.08);
+  const h2Min = Math.max(h3Min, heading2Cluster ? heading2Cluster.minSize : bodyFontSize * 1.18);
+  const h1Min = Math.max(h2Min, heading1Cluster ? heading1Cluster.minSize : bodyFontSize * 1.35);
 
   return {
     bodyFontSize,

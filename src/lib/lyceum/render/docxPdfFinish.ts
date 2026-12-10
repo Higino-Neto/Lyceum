@@ -1,5 +1,5 @@
 /** Finishing touches for a Word document printed to PDF (pure: no Electron). */
-import type { DocxPrintPreparation } from "../../src/lib/lyceum/importers/docxImporter";
+import type { DocxPrintPreparation } from "../importers/docxImporter";
 
 /** Pages (0-based) that use a header/footer other than the default one. */
 export function variantPages(pageCount: number, preparation: Pick<DocxPrintPreparation, "templates">) {

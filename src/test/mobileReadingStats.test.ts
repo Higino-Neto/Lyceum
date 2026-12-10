@@ -1,3 +1,4 @@
+import "./helpers/testLanguage";
 import { describe, expect, it } from "vitest";
 import {
   buildCategoryTotals,

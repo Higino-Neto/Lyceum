@@ -45,9 +45,19 @@
   "directories": {
     "output": "release/${version}"
   },
+  // Command line (dist-cli, built by `npm run build:cli`): the bundle runs
+  // from app.asar on the app's Electron in Node mode; Linux packages get the
+  // /usr/bin/lyceum launcher, man pages and shell completions from resources/cli.
+  "extraResources": [
+    { "from": "resources/cli/lyceum", "to": "cli/lyceum" },
+    { "from": "dist-cli/man", "to": "cli/man" },
+    { "from": "dist-cli/completions", "to": "cli/completions" }
+  ],
   "files": [
     "dist/**",
     "dist-electron/**",
+    "dist-cli/lyceum.js",
+    "dist-cli/chunks/**",
     "resources/icons/icon_512.png",
     "resources/icons/pdf-icon_512.png",
     "resources/icons/epub-icon_512.png",

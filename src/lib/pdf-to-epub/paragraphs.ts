@@ -1,6 +1,7 @@
 import { combineBBoxes, median, percentile, weightedAverage } from "./math";
 import { joinParagraphLines } from "./text";
 import type { DocumentStats, Line, Paragraph } from "./types";
+import { minOf, maxOf } from "../lyceum/arrays";
 
 function isHeadingLike(line: Line, stats: DocumentStats) {
   const h3Threshold = stats.fontSizeAnalysis?.headingThresholds.h3Min ?? stats.bodyFontSize * 1.08;
@@ -55,7 +56,15 @@ function isTocLine(line: Line, stats: DocumentStats) {
   return score >= 0.55;
 }
 
-function shouldStartNewParagraph(previous: Line, current: Line, activeLines: Line[], stats: DocumentStats) {
+/**
+ * Left edge of a line relative to its page's (or column's) text block.
+ * Two-sided books shift the text block between even and odd pages, and a
+ * second column starts far to the right; comparing raw x positions across
+ * such a boundary looks like an indent and broke paragraphs there.
+ */
+type RelativeLeft = (line: Line) => number;
+
+export function shouldStartNewParagraph(previous: Line, current: Line, activeLines: Line[], stats: DocumentStats, relativeLeft: RelativeLeft = (line) => line.left) {
   const columnWidth = Math.max(1, stats.bodyRight - stats.bodyLeft);
 
   if (
@@ -66,8 +75,8 @@ function shouldStartNewParagraph(previous: Line, current: Line, activeLines: Lin
   }
 
   const verticalGap = current.bbox.y0 - previous.bbox.y1;
-  const activeLeft = percentile(activeLines.map((line) => line.left), 20);
-  const leftDelta = current.left - activeLeft;
+  const activeLeft = percentile(activeLines.map(relativeLeft), 20);
+  const leftDelta = relativeLeft(current) - activeLeft;
   const previousWidth = previous.right - previous.left;
   const currentWidth = current.right - current.left;
   const previousIsShort = previousWidth < columnWidth * 0.72;
@@ -77,7 +86,16 @@ function shouldStartNewParagraph(previous: Line, current: Line, activeLines: Lin
   if (isHeadingLike(previous, stats) && !isHeadingLike(current, stats)) return true;
   if (isHeadingLike(current, stats)) return true;
   if (isListStart(current.text) && !isDialogueStart(current.text)) return true;
-  if (isDialogueStart(current.text) && activeLines.length > 0 && regularGap) return true;
+  // An opening quote starts a paragraph unless it continues a sentence
+  // ("said he," / "if Time is ...") on an unindented line at the normal gap.
+  if (
+    isDialogueStart(current.text) &&
+    activeLines.length > 0 &&
+    regularGap &&
+    (endsStrongly(previous.text) || previousIsShort || leftDelta >= Math.max(6, columnWidth * 0.02) || verticalGap >= stats.medianLineGap * 1.45)
+  ) {
+    return true;
+  }
 
   if (
     activeLines.length === 1 &&
@@ -94,7 +112,7 @@ function shouldStartNewParagraph(previous: Line, current: Line, activeLines: Lin
     regularGap &&
     !previous.text.endsWith("-") &&
     (/^[A-ZÀ-Ý"'\u201c\u2018]/.test(current.text.trim()) || isDialogueStart(current.text)) &&
-    Math.abs(current.left - activeLeft) <= columnWidth * 0.08
+    Math.abs(relativeLeft(current) - activeLeft) <= columnWidth * 0.08
   ) {
     return true;
   }
@@ -143,12 +161,12 @@ function createParagraph(lines: Line[], stats: DocumentStats): Paragraph {
 
   return {
     lines,
-    text: joinParagraphLines(lines, columnRight, columnWidth),
+    text: joinParagraphLines(lines, columnRight, columnWidth, stats.vocabulary),
     bbox,
     indentation: lines[0].left - stats.bodyLeft,
     avgLineGap: median(gaps),
-    pageStart: Math.min(...lines.map((line) => line.pageNumber)),
-    pageEnd: Math.max(...lines.map((line) => line.pageNumber)),
+    pageStart: minOf(lines.map((line) => line.pageNumber)),
+    pageEnd: maxOf(lines.map((line) => line.pageNumber)),
     style: {
       avgFontSize: weightedAverage(
         lines,
@@ -162,11 +180,73 @@ function createParagraph(lines: Line[], stats: DocumentStats): Paragraph {
   };
 }
 
+/**
+ * Footnote lines: smaller than body text, below every body-size line of
+ * their page, in the lower part of it, and starting with a note mark.
+ */
+function footnoteLines(lines: Line[], stats: DocumentStats) {
+  const result = new Set<Line>();
+  const byPage = new Map<number, Line[]>();
+  for (const line of lines) {
+    const list = byPage.get(line.pageNumber) ?? [];
+    list.push(line);
+    byPage.set(line.pageNumber, list);
+  }
+  const small = (line: Line) => line.avgFontSize <= stats.bodyFontSize * 0.92;
+  for (const pageLines of byPage.values()) {
+    const lastBody = pageLines.reduce((max, line) => (small(line) ? max : Math.max(max, line.bbox.y1)), -Infinity);
+    if (!Number.isFinite(lastBody)) continue;
+    const below = pageLines.filter((line) => line.bbox.y0 >= lastBody && small(line) && line.bbox.y0 > stats.pageHeight * 0.5);
+    if (!below.length) continue;
+    const first = below.reduce((top, line) => (line.bbox.y0 < top.bbox.y0 ? line : top));
+    if (!/^\s*(?:\d{1,3}|[*\u2020\u2021\u00a7\u00b6])/.test(first.text)) continue;
+    for (const line of below) result.add(line);
+  }
+  return result;
+}
+
 export function buildParagraphs(lines: Line[], stats: DocumentStats) {
   const paragraphs: Paragraph[] = [];
   let active: Line[] = [];
+  // Text block left edge per page and column (20th percentile of line starts).
+  const lefts = new Map<string, number[]>();
+  const keyOf = (line: Line) => `${line.pageNumber}:${line.columnId ?? 0}`;
+  const fullWidth = Math.max(1, stats.bodyRight - stats.bodyLeft);
+  for (const line of lines) {
+    // Only body-size lines spanning most of the measure define the block;
+    // headings, centred lines and indented first lines do not.
+    if (isHeadingLike(line, stats) || line.right - line.left < fullWidth * 0.6) continue;
+    const list = lefts.get(keyOf(line)) ?? [];
+    list.push(line.left);
+    lefts.set(keyOf(line), list);
+  }
+  const blockLeft = new Map([...lefts].map(([key, values]) => [key, percentile(values, 20)]));
+  const relativeLeft: RelativeLeft = (line) => line.left - (blockLeft.get(keyOf(line)) ?? stats.bodyLeft);
+
+  // Footnotes at the bottom of a page wait until the paragraph they
+  // interrupt (one that continues on the next page) has ended.
+  const footnotes = footnoteLines(lines, stats);
+  let deferred: Line[] = [];
+  const flushDeferred = () => {
+    if (!deferred.length) return;
+    let group: Line[] = [];
+    for (const line of deferred) {
+      const previous = group[group.length - 1];
+      if (previous && (previous.pageNumber !== line.pageNumber || shouldStartNewParagraph(previous, line, group, stats, relativeLeft))) {
+        paragraphs.push(createParagraph(group, stats));
+        group = [];
+      }
+      group.push(line);
+    }
+    if (group.length) paragraphs.push(createParagraph(group, stats));
+    deferred = [];
+  };
 
   for (const line of lines) {
+    if (footnotes.has(line) && active.length) {
+      deferred.push(line);
+      continue;
+    }
     if (!active.length) {
       active = [line];
       continue;
@@ -174,8 +254,9 @@ export function buildParagraphs(lines: Line[], stats: DocumentStats) {
 
     const previous = active[active.length - 1];
 
-    if (shouldStartNewParagraph(previous, line, active, stats)) {
+    if (shouldStartNewParagraph(previous, line, active, stats, relativeLeft)) {
       paragraphs.push(createParagraph(active, stats));
+      flushDeferred();
       active = [line];
     } else {
       active.push(line);
@@ -185,6 +266,7 @@ export function buildParagraphs(lines: Line[], stats: DocumentStats) {
   if (active.length) {
     paragraphs.push(createParagraph(active, stats));
   }
+  flushDeferred();
 
   return paragraphs.filter((paragraph) => paragraph.text.length > 0);
 }

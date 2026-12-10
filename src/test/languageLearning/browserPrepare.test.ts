@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { readEpubChapters, readTextChapters, resolveZipPath } from "../../features/language-learning/browser/sourceChapters";

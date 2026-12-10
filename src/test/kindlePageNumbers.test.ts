@@ -121,7 +121,7 @@ describe("APNX writer", () => {
 describe("page start computation", () => {
   it("spreads a print page count over the text without getting stuck", () => {
     expect(computePageStarts(1000, { mode: "target-count", printPageCount: 4 })).toEqual([0, 250, 500, 750]);
-    // More pages than characters: Calibre's integer step would loop forever.
+    // More pages than characters: a naive integer step would loop forever.
     const tiny = computePageStarts(3, { mode: "target-count", printPageCount: 6 });
     expect(tiny).toHaveLength(6);
     expect(tiny.every((value, index) => index === 0 || value >= tiny[index - 1])).toBe(true);

@@ -13,7 +13,7 @@ import {
   writeBookMetadataInWorker,
 } from "../workers/processingClient";
 import { KindleEmailError, toKindleSendError, KindleEmailService } from "./kindle-email";
-import type { EditableBookMetadata } from "./book-file-metadata";
+import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import { copyFileToVolume, ensureLinuxMtpEreadersMounted } from "./linux-mtp";
 import { sendToMainWindow } from "../app/main-window";
 import crypto from "crypto";

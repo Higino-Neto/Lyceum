@@ -218,8 +218,13 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: "jsdom",
+    // Most suites are pure logic and run in plain Node. React components
+    // (*.tsx) get jsdom here; a .ts suite that needs a DOM opts in with a
+    // `// @vitest-environment jsdom` comment on its first line.
+    environment: "node",
+    environmentMatchGlobs: [["**/*.tsx", "jsdom"]],
     setupFiles: ["./src/test/setup.ts"],
+    pool: "forks",
     include: ["src/**/*.{test,spec}.{ts,tsx}", "electron/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
       provider: "v8",

@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { LyceumBookMetadata } from "../schema/types";
+import { findKfxlibRoot, KFXLIB_DEV_CHECKOUT, KFXLIB_PYTHON_PRELUDE } from "./kfxlibBridge";
+
+export { findKfxlibRoot };
 
 const execFileAsync = promisify(execFile);
 
@@ -31,26 +34,6 @@ export type KpfToKfxAssembler = (
   options?: KpfToKfxAssemblyOptions,
 ) => Promise<KpfToKfxAssemblyResult>;
 
-function hasKfxlib(rootPath: string) {
-  return fs.existsSync(path.join(rootPath, "kfxlib", "yj_book.py"));
-}
-
-export function findKfxlibRoot(explicitRoot?: string): string | null {
-  const candidates = [
-    explicitRoot,
-    process.env.LYCEUM_KFXLIB_PATH,
-    process.env.LYCEUM_KFX_OUTPUT_PLUGIN,
-    path.join(process.cwd(), ".tmp", "calibre-kfx-output"),
-  ].filter((candidate): candidate is string => Boolean(candidate));
-
-  for (const candidate of candidates) {
-    const rootPath = path.resolve(candidate);
-    if (hasKfxlib(rootPath)) return rootPath;
-  }
-
-  return null;
-}
-
 function metadataPayload(metadata?: Partial<LyceumBookMetadata>) {
   const author = metadata?.author?.trim();
   return {
@@ -75,14 +58,7 @@ import types
 import traceback
 
 payload = json.loads(sys.argv[1])
-
-calibre = types.ModuleType("calibre")
-constants = types.ModuleType("calibre.constants")
-constants.config_dir = payload["configDir"]
-sys.modules.setdefault("calibre", calibre)
-sys.modules["calibre.constants"] = constants
-
-sys.path.insert(0, payload["kfxlibRoot"])
+${KFXLIB_PYTHON_PRELUDE}
 
 from kfxlib import YJ_Book, YJ_Metadata, file_write_binary
 
@@ -143,7 +119,7 @@ export const assembleKfxFromKpf: KpfToKfxAssembler = async (inputKpfPath, output
   const kfxlibRoot = findKfxlibRoot(options.kfxlibRoot);
   if (!kfxlibRoot) {
     throw new Error(
-      "Montador KPF -> KFX nao encontrou kfxlib. Defina LYCEUM_KFXLIB_PATH para a raiz do plugin KFX Output ou mantenha .tmp/calibre-kfx-output disponivel.",
+      `Montador KPF -> KFX nao encontrou kfxlib. Defina LYCEUM_KFXLIB_PATH para a raiz do plugin KFX Output ou mantenha ${KFXLIB_DEV_CHECKOUT} disponivel.`,
     );
   }
 

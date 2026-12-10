@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { JSDOM } from "jsdom";
 import type { LyceumPackage } from "../schema/types";
 import { textualResourcePath } from "../package/paths";
 import { extractCssReferences } from "../epub/cssSanitizer";
-import { validateXhtmlDocument } from "../epub/htmlSanitizer";
+import { parseValidXhtml } from "../epub/htmlSanitizer";
+import { parseXmlDocument } from "../dom/sharedDom";
 
 export interface LyceumPackageValidation {
   valid: boolean;
@@ -116,20 +116,23 @@ export function validateLyceumPackage(pkg: LyceumPackage): LyceumPackageValidati
   const idsOf = (xhtml: string, key: string) => {
     let ids = idsByChapter.get(key);
     if (!ids) {
-      const parsed = new JSDOM(xhtml, { contentType: "application/xhtml+xml" }).window.document;
-      ids = new Set(Array.from(parsed.querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""));
+      try {
+        ids = new Set(Array.from(parseXmlDocument(xhtml).querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""));
+      } catch {
+        ids = new Set();
+      }
       idsByChapter.set(key, ids);
     }
     return ids;
   };
   for (const chapter of textual.chapters) {
-    const validation = validateXhtmlDocument(chapter.xhtml, chapter.href);
-    if (!validation.valid) {
-      errors.push(validation.error);
+    const { document, error } = parseValidXhtml(chapter.xhtml, chapter.href);
+    if (!document) {
+      errors.push(error);
       continue;
     }
-    const document = new JSDOM(chapter.xhtml, { contentType: "application/xhtml+xml" }).window.document;
     const ids = new Set(Array.from(document.querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""));
+    idsByChapter.set(canonicalPath(chapter.href).toLowerCase(), ids);
     for (const reference of chapterReferences(document)) {
       checkedReferenceCount += 1;
       if (!reference || isExternal(reference)) continue;

@@ -1,5 +1,8 @@
 import JSZip from "jszip";
-import { JSDOM } from "jsdom";
+import { deflateSync } from "node:zlib";
+import { looksLikeFont } from "../epub/fontObfuscation";
+import { parseXmlDocument, serializeXml } from "../dom/sharedDom";
+import { countWords } from "../epub/htmlSanitizer";
 import { renderDefaultCss } from "../../pdf-to-epub/html";
 import type { LyceumBookMetadata, LyceumTextualContent, LyceumTextualResource } from "../schema/types";
 import { renderKindleDefaultCss, sanitizeCss } from "../epub/cssSanitizer";
@@ -50,6 +53,8 @@ interface KindlePosition {
 interface Kf8BuildResult {
   textRecords: PdbRecord[];
   textLength: number;
+  /** Words of visible text in the KF8 flow (heads excluded), for the loss check. */
+  textWords: number;
   htmlLength: number;
   totalTextLength: number;
   extraDataFlags: number;
@@ -74,8 +79,11 @@ interface Kf8BuildResult {
 
 interface ImageResourceRecord {
   resource: LyceumTextualResource;
+  /** Record payload: the image bytes, or a FONT record. */
   data: Uint8Array;
   embedIndex: number;
+  /** MIME label of the kindle:embed reference ("image" or a font type). */
+  mime: string;
 }
 
 interface TextRecordPayload {
@@ -264,7 +272,7 @@ function generateStableIdentifier(seed: string): string {
 }
 
 function normalizeLanguage(language?: string): string {
-  return language || "pt-BR";
+  return language || "und";
 }
 
 function metadataString(value: string | string[] | number | undefined): string | undefined {
@@ -314,8 +322,45 @@ function buildChapterId(index: number): string {
 }
 
 /** KF8 resource reference; the index is 1-based and base-32 encoded (0010 = 32). */
-function kindleEmbedHref(index: number): string {
-  return `kindle:embed:${encodeBase32(index, 4)}?mime=image`;
+function kindleEmbedHref(index: number, mime = "image"): string {
+  return `kindle:embed:${encodeBase32(index, 4)}?mime=${mime}`;
+}
+
+const FONT_MEDIA_TYPES = new Set([
+  "font/ttf", "font/otf", "font/sfnt", "font/woff", "font/woff2", "application/x-font-ttf", "application/x-font-truetype",
+  "application/x-font-opentype", "application/font-sfnt", "application/vnd.ms-opentype", "application/font-woff", "application/x-font-otf",
+]);
+
+function isFontResource(resource: LyceumTextualResource) {
+  return FONT_MEDIA_TYPES.has(resource.mediaType.toLowerCase()) || /\.(?:ttf|otf|woff2?)$/i.test(resource.href);
+}
+
+function fontMime(resource: LyceumTextualResource) {
+  if (/woff2/i.test(resource.mediaType) || /\.woff2$/i.test(resource.href)) return "font/woff2";
+  if (/woff/i.test(resource.mediaType) || /\.woff$/i.test(resource.href)) return "font/woff";
+  if (/otf|opentype/i.test(resource.mediaType) || /\.otf$/i.test(resource.href)) return "font/otf";
+  return "font/ttf";
+}
+
+/**
+ * KF8 FONT record: "FONT", then big-endian uncompressed size, flags
+ * (bit 0: zlib-compressed, bit 1: XOR-obfuscated), data offset, XOR key
+ * length and key offset, then the data. Fonts are written compressed and
+ * not obfuscated.
+ */
+export function buildFontRecord(font: Uint8Array): Uint8Array {
+  const compressed = new Uint8Array(deflateSync(font, { level: 9 }));
+  const headerLength = 24;
+  const record = new Uint8Array(headerLength + compressed.length);
+  writeAscii(record, 0, "FONT");
+  const view = new DataView(record.buffer);
+  view.setUint32(4, font.length, false);
+  view.setUint32(8, 0b1, false);
+  view.setUint32(12, headerLength, false);
+  view.setUint32(16, 0, false);
+  view.setUint32(20, headerLength, false);
+  record.set(compressed, headerLength);
+  return record;
 }
 
 function encodeBase32(value: number, minDigits = 0): string {
@@ -396,7 +441,7 @@ function stripUnknownPrefixedAttributes(html: string): string {
 }
 
 /**
- * The cover wrapper Gutenberg and calibre emit, <svg><image xlink:href/></svg>,
+ * The cover wrapper Gutenberg and common converters emit, <svg><image xlink:href/></svg>,
  * becomes a plain <img>: KF8 renders it reliably and it fits the screen.
  */
 function unwrapSvgImages(html: string): string {
@@ -486,7 +531,14 @@ function buildImageResources(textual: LyceumTextualContent): ImageResourceRecord
       resource,
       data,
       embedIndex: images.length + 1,
+      mime: "image",
     });
+  }
+  // Embedded fonts follow the images as FONT records.
+  for (const resource of resources) {
+    const data = resourceBytes(resource);
+    if (!data || data.length === 0 || !isFontResource(resource) || !looksLikeFont(data)) continue;
+    images.push({ resource, data: buildFontRecord(data), embedIndex: images.length + 1, mime: fontMime(resource) });
   }
 
   return images;
@@ -500,10 +552,16 @@ function imageEmbedMap(images: ImageResourceRecord[]): Map<string, number> {
   return map;
 }
 
+function embedMimeMap(images: ImageResourceRecord[]): Map<number, string> {
+  return new Map(images.map((image) => [image.embedIndex, image.mime]));
+}
+
 function buildKf8Css(textual: LyceumTextualContent, fontSizes: "kindle" | "original" = "kindle"): string {
   const resources = textual.resources || [];
   const cssResources = new Map<string, string>();
-  const embeds = imageEmbedMap(buildImageResources(textual));
+  const embedResources = buildImageResources(textual);
+  const embeds = imageEmbedMap(embedResources);
+  const mimes = embedMimeMap(embedResources);
 
   for (const resource of resources) {
     if (resource.mediaType.toLowerCase() !== "text/css") continue;
@@ -521,7 +579,7 @@ function buildKf8Css(textual: LyceumTextualContent, fontSizes: "kindle" | "origi
       resolveImport: (href) => cssResources.get(resolveContentHref(resource.href, href).toLowerCase()),
       rewriteUrl: (href) => {
         const embed = embeds.get(resolveContentHref(resource.href, href).toLowerCase());
-        return embed ? kindleEmbedHref(embed) : undefined;
+        return embed ? kindleEmbedHref(embed, mimes.get(embed)) : undefined;
       },
     });
     if (sanitized.css) parts.push(sanitized.css);
@@ -550,11 +608,9 @@ function rewriteResourceReferences(
   let unresolved = 0;
   // Declare the prefixes EPUB bodies commonly use (epub:type on footnotes and
   // page breaks, xlink:href on SVG); without them the XML parse fails.
-  const dom = new JSDOM(
+  const document = parseXmlDocument(
     `<root xmlns="http://www.w3.org/1999/xhtml"${namespaceDeclarations(html, ["epub", "xlink"])}>${html}</root>`,
-    { contentType: "application/xhtml+xml" },
   );
-  const document = dom.window.document;
   const rewrite = (value: string) => {
     if (!value || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith("#")) return value;
     const resolved = resolveContentHref(chapterHref, value).toLowerCase();
@@ -602,13 +658,12 @@ function rewriteResourceReferences(
     element.setAttribute("srcset", candidates.join(", "));
   }
 
-  const serializer = new dom.window.XMLSerializer();
   const root = document.documentElement;
 
   // Serialize the wrapper as a whole so children inherit its namespace
   // declarations (per-node serialization renames epub:type to ns1:type),
   // then strip the wrapper tags.
-  const serializedRoot = serializer.serializeToString(root);
+  const serializedRoot = serializeXml(root);
   const innerStart = serializedRoot.indexOf(">") + 1;
   const innerEnd = serializedRoot.lastIndexOf("</root>");
   const rewrittenHtml = innerEnd >= innerStart && !serializedRoot.slice(0, innerStart).endsWith("/>")
@@ -653,8 +708,7 @@ ${bodyHtml}
 }
 
 function addAidAttributes(html: string, aidCounterRef: { value: number }): string {
-  const dom = new JSDOM(html, { contentType: "application/xhtml+xml" });
-  const document = dom.window.document;
+  const document = parseXmlDocument(html);
   const selector = "p,div,h1,h2,h3,h4,h5,h6,li,ul,ol,table,tr,td,th,section,article,aside,nav,header,footer,figure,figcaption,blockquote,span,a,em,strong,b,i,body";
   for (const element of Array.from(document.querySelectorAll(selector))) {
     if (element.hasAttribute("aid")) continue;
@@ -662,8 +716,7 @@ function addAidAttributes(html: string, aidCounterRef: { value: number }): strin
     aidCounterRef.value += 1;
     element.setAttribute("aid", aid);
   }
-  const serializer = new dom.window.XMLSerializer();
-  return `<?xml version="1.0" encoding="utf-8"?>\n${serializer.serializeToString(document.documentElement)}`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n${serializeXml(document.documentElement)}`;
 }
 
 interface BodySplit {
@@ -771,9 +824,8 @@ function resolveInternalLinksInText(
 ): { text: Uint8Array; unresolved: number } {
   if (internalLinks.length === 0) return { text, unresolved: 0 };
 
-  let html = decodeUtf8(text);
   let unresolved = 0;
-
+  const replacements = new Map<string, string>();
   for (const link of internalLinks) {
     const exact = targets.get(internalTargetKey(link.target.chapterHref, link.target.fragment));
     const chapterStart = targets.get(internalTargetKey(link.target.chapterHref, ""));
@@ -782,9 +834,11 @@ function resolveInternalLinksInText(
       unresolved += 1;
       position = { sequenceNumber: 0, offset: 0 };
     }
-    html = html.split(link.placeholder).join(kindlePosHref(position));
+    replacements.set(link.placeholder, kindlePosHref(position));
   }
-
+  // One pass over the text (a split/join per link was quadratic). The
+  // placeholders and the final hrefs have the same length, so offsets hold.
+  const html = decodeUtf8(text).replace(/kindle:pos:fid:0000:off:[0-9A-V]{10}/g, (placeholder) => replacements.get(placeholder) ?? placeholder);
   return { text: encodeUtf8(html), unresolved };
 }
 
@@ -1366,41 +1420,65 @@ function buildFdstRecord(htmlLength: number, totalLength: number): Uint8Array {
   return record;
 }
 
+/**
+ * CNCX strings live in records of at most 64 KiB, and readers address a
+ * string as recordIndex * 0x10000 + offsetInRecord, so a string must never
+ * cross a record boundary.
+ */
+const CNCX_RECORD_LIMIT = 0x10000 - 0x400;
+
 class CncxBuilder {
-  private chunks: Uint8Array[] = [];
+  private records: Uint8Array[][] = [[]];
+  private recordLength = 0;
   private offsets = new Map<string, number>();
-  private totalLength = 0;
 
   add(value: string): number {
     const existing = this.offsets.get(value);
     if (existing !== undefined) return existing;
 
     const bytes = encodeUtf8(value);
-    const prefix = encodeVwiInv(bytes.length);
-    const offset = this.totalLength;
-    const chunk = concatBytes([prefix, bytes]);
-
+    const chunk = concatBytes([encodeVwiInv(bytes.length), bytes]);
+    if (this.recordLength > 0 && this.recordLength + chunk.length > CNCX_RECORD_LIMIT) {
+      this.records.push([]);
+      this.recordLength = 0;
+    }
+    const offset = (this.records.length - 1) * 0x10000 + this.recordLength;
+    this.records[this.records.length - 1]!.push(chunk);
+    this.recordLength += chunk.length;
     this.offsets.set(value, offset);
-    this.chunks.push(chunk);
-    this.totalLength += chunk.length;
-
     return offset;
   }
 
-  recordCount(): number {
-    return this.totalLength === 0 ? 0 : Math.ceil(this.totalLength / TEXT_RECORD_SIZE);
-  }
-
   intoRecords(): Uint8Array[] {
-    const data = concatBytes(this.chunks);
-    if (data.length === 0) return [];
-
-    const records: Uint8Array[] = [];
-    for (let offset = 0; offset < data.length; offset += TEXT_RECORD_SIZE) {
-      records.push(padToFour(data.slice(offset, offset + TEXT_RECORD_SIZE)));
-    }
-    return records;
+    if (this.records.length === 1 && this.recordLength === 0) return [];
+    return this.records.filter((chunks) => chunks.length).map((chunks) => padToFour(concatBytes(chunks)));
   }
+}
+
+/**
+ * Index entries go into data records of at most 64 KiB (the IDXT offsets
+ * are 16-bit); the primary record's geometry lists the last label and the
+ * entry count of each.
+ */
+const INDX_RECORD_LIMIT = 0x10000 - 0x400;
+
+function buildIndxDataRecords(entries: Uint8Array[], labels: Uint8Array[]): { records: Uint8Array[]; geometry: [Uint8Array, number][] } {
+  const records: Uint8Array[] = [];
+  const geometry: [Uint8Array, number][] = [];
+  let start = 0;
+  while (start < entries.length || records.length === 0) {
+    let size = INDX_HEADER_LENGTH + 8;
+    let end = start;
+    while (end < entries.length && (end === start || size + entries[end]!.length + 2 <= INDX_RECORD_LIMIT)) {
+      size += entries[end]!.length + 2;
+      end += 1;
+    }
+    records.push(buildIndxDataRecord(entries.slice(start, end)));
+    if (end > start) geometry.push([labels[end - 1]!, end - start]);
+    if (end === start) break;
+    start = end;
+  }
+  return { records, geometry };
 }
 
 function maskShifts(mask: number): number {
@@ -1582,11 +1660,10 @@ function buildSkeletonIndx(skeletons: SkeletonEntry[]): Uint8Array[] {
     ],
   ));
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = encodeUtf8(skeletons[skeletons.length - 1].label);
-  const primary = buildIndxPrimary(tagx, 1, skeletons.length, 0, [[lastLabel, skeletons.length]]);
+  const { records, geometry } = buildIndxDataRecords(entries, skeletons.map((skeleton) => encodeUtf8(skeleton.label)));
+  const primary = buildIndxPrimary(tagx, records.length, skeletons.length, 0, geometry);
 
-  return [primary, dataRecord];
+  return [primary, ...records];
 }
 
 function buildFragmentIndxWithCncx(fragments: FragmentEntry[]): { indx: Uint8Array[]; cncx: Uint8Array[] } {
@@ -1613,12 +1690,12 @@ function buildFragmentIndxWithCncx(fragments: FragmentEntry[]): { indx: Uint8Arr
     ]);
   });
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = encodeUtf8(String(fragments[fragments.length - 1].insertPos).padStart(10, "0"));
+  const labels = fragments.map((fragment) => encodeUtf8(String(fragment.insertPos).padStart(10, "0")));
+  const { records, geometry } = buildIndxDataRecords(entries, labels);
   const cncxRecords = cncx.intoRecords();
-  const primary = buildIndxPrimary(tagx, 1, fragments.length, cncxRecords.length, [[lastLabel, fragments.length]]);
+  const primary = buildIndxPrimary(tagx, records.length, fragments.length, cncxRecords.length, geometry);
 
-  return { indx: [primary, dataRecord], cncx: cncxRecords };
+  return { indx: [primary, ...records], cncx: cncxRecords };
 }
 
 function resolveTocChapterIndex(itemHref: string, textual: LyceumTextualContent, fallbackIndex: number): number {
@@ -1761,12 +1838,12 @@ function buildNcxIndx(
     entry.posFid,
   ]));
 
-  const dataRecord = buildIndxDataRecord(entries);
-  const lastLabel = resolvedEntries[resolvedEntries.length - 1]?.labelBytes || encodeUtf8("00");
+  const { records, geometry } = buildIndxDataRecords(entries, resolvedEntries.map((entry) => entry.labelBytes));
+  // Same strings in the same order as buildNcxTreeEntries, so the same offsets.
   const cncxRecords = new CncxBuilder();
   for (const entry of resolvedEntries) cncxRecords.add(entry.title);
   const cncxRecordBytes = cncxRecords.intoRecords();
-  const primary = buildIndxPrimary(tagx, 1, entries.length, cncxRecordBytes.length, [[lastLabel, entries.length]]);
+  const primary = buildIndxPrimary(tagx, records.length, entries.length, cncxRecordBytes.length, geometry);
   const tbsEntries = resolvedEntries.map((entry) => ({
     index: entry.index,
     start: entry.start,
@@ -1778,7 +1855,7 @@ function buildNcxIndx(
     lastChild: entry.lastChild,
   }));
 
-  return { indx: [primary, dataRecord], cncx: cncxRecordBytes, tbsEntries };
+  return { indx: [primary, ...records], cncx: cncxRecordBytes, tbsEntries };
 }
 
 function buildDatpRecord(): Uint8Array {
@@ -1833,6 +1910,39 @@ function buildEofRecord(): Uint8Array {
   return new Uint8Array([0xe9, 0x8e, 0x0d, 0x0a]);
 }
 
+interface BookLayout {
+  writingMode?: "horizontal-lr" | "horizontal-rl" | "vertical-rl" | "vertical-lr";
+  pageProgression?: "ltr" | "rtl";
+  embeddedFonts?: boolean;
+}
+
+const RTL_LANGUAGES = new Set(["ar", "he", "iw", "fa", "ur", "yi", "ps", "sd", "ug", "dv", "ckb"]);
+
+/**
+ * Writing mode and page progression for EXTH 525/527: vertical text from
+ * the book's CSS (writing-mode on html/body), right-to-left from the
+ * package's page-progression-direction or the language.
+ */
+function bookLayout(metadata: LyceumBookMetadata, textual: LyceumTextualContent, embeddedFonts: boolean): BookLayout {
+  const css = (textual.resources || [])
+    .filter((resource) => resource.mediaType.toLowerCase() === "text/css")
+    .map((resource) => {
+      const data = resourceBytes(resource);
+      return data ? decodeUtf8(data) : "";
+    })
+    .join("\n");
+  const firstChapter = textual.chapters[0]?.xhtml.slice(0, 4000) ?? "";
+  const vertical = /(?:^|[}\s,])(?:html|body|:root)\b[^{]*\{[^}]*writing-mode\s*:\s*(vertical-(?:rl|lr))/i.exec(css)?.[1]
+    ?? /<(?:html|body)\b[^>]*style\s*=\s*["'][^"']*writing-mode\s*:\s*(vertical-(?:rl|lr))/i.exec(firstChapter)?.[1];
+  const language = (metadata.language || "").toLowerCase().split(/[-_]/)[0] ?? "";
+  const pageProgression = metadata.pageProgressionDirection
+    ?? (vertical === "vertical-rl" || RTL_LANGUAGES.has(language) ? "rtl" : undefined);
+  const writingMode = vertical
+    ? (vertical.toLowerCase() as BookLayout["writingMode"])
+    : pageProgression === "rtl" ? "horizontal-rl" : undefined;
+  return { writingMode, pageProgression, embeddedFonts };
+}
+
 function buildExthRecord(type: number, payload: Uint8Array): Uint8Array {
   const record = new Uint8Array(8 + payload.length);
   const view = new DataView(record.buffer);
@@ -1851,6 +1961,7 @@ function buildExth(
     thumbnailImageOffset?: number | null;
     kf8Boundary?: number;
     resourceCount?: number;
+    layout?: BookLayout;
   } = {},
 ): Uint8Array {
   const records: Uint8Array[] = [];
@@ -1870,7 +1981,7 @@ function buildExth(
   const asin = metadata.asin || stableIdentifier;
 
   // EXTH record types follow the MOBI/KF8 spec as written by kindlegen and
-  // calibre. Wrong types are not harmless: 115 marks a book as a sample, 503
+  // other common KF8 writers. Wrong types are not harmless: 115 marks a book as a sample, 503
   // and 524 must be strings (title, language) or the Kindle cannot open it.
   for (const author of splitAuthors(metadata.author)) pushString(100, author); // creator
   pushString(101, metadata.publisher);
@@ -1900,6 +2011,9 @@ function buildExth(
   pushString(503, metadata.title || "Untitled"); // updated title
   pushString(524, primaryLanguage(metadata.language)); // language
   pushString(535, "0730-890adc2"); // kindlegen build-rev
+  if (options.layout?.writingMode) pushString(525, options.layout.writingMode); // primary writing mode
+  if (options.layout?.pageProgression) pushString(527, options.layout.pageProgression); // page progression direction
+  if (options.layout?.embeddedFonts) pushString(528, "true"); // use the book's embedded fonts
   if (typeof options.kf8Boundary === "number" && options.kf8Boundary > 0) {
     pushUInt32(121, options.kf8Boundary); // only for joint MOBI/KF8 files
   }
@@ -1933,6 +2047,7 @@ function buildRecordZero(args: {
   skeletonIndexRecord: number;
   datpRecord: number;
   resourceCount?: number;
+  layout?: BookLayout;
 }): Uint8Array {
   const title = args.metadata.title || "Untitled";
   const fullName = encodeUtf8(title);
@@ -1940,6 +2055,7 @@ function buildRecordZero(args: {
     coverImageOffset: args.coverImageOffset,
     thumbnailImageOffset: args.thumbnailImageOffset,
     resourceCount: args.resourceCount,
+    layout: args.layout,
   });
   const fullNameOffset = PALMDOC_HEADER_LENGTH + MOBI_HEADER_LENGTH + exth.length;
   const recordLength = fullNameOffset + fullName.length + 2;
@@ -1984,7 +2100,7 @@ function buildRecordZero(args: {
   view.setUint32(MOBI_HEADER_OFFSET + 104, 0, false);
   view.setUint32(MOBI_HEADER_OFFSET + 108, 0, false);
 
-  view.setUint32(MOBI_HEADER_OFFSET + 112, MOBI_EXTH_FLAGS | 0x10, false); // EXTH present (0x40), KF8 flag 0x10 as kindlegen/calibre.
+  view.setUint32(MOBI_HEADER_OFFSET + 112, MOBI_EXTH_FLAGS | 0x10, false); // EXTH present (0x40), KF8 flag 0x10 as kindlegen writes it.
 
   view.setUint32(MOBI_HEADER_OFFSET + 148, NULL_INDEX, false);
   // DRM: offset NULL, count/size/flags 0 (no DRM).
@@ -2014,7 +2130,7 @@ function buildRecordZero(args: {
   view.setUint32(MOBI_HEADER_OFFSET + 228, args.ncxIndexRecord, false);
   view.setUint32(MOBI_HEADER_OFFSET + 232, args.fragmentIndexRecord, false);
   view.setUint32(MOBI_HEADER_OFFSET + 236, args.skeletonIndexRecord, false);
-  view.setUint32(MOBI_HEADER_OFFSET + 240, NULL_INDEX, false); // DATP index unused (calibre writes NULL)
+  view.setUint32(MOBI_HEADER_OFFSET + 240, NULL_INDEX, false); // DATP index unused (common writers leave it NULL)
   view.setUint32(MOBI_HEADER_OFFSET + 244, NULL_INDEX, false); // guide index
   view.setUint32(MOBI_HEADER_OFFSET + 248, NULL_INDEX, false);
   view.setUint32(MOBI_HEADER_OFFSET + 252, 0, false);
@@ -2124,6 +2240,13 @@ ${spineItems}
   return Uint8Array.from(generated);
 }
 
+function countFlowWords(html: Uint8Array) {
+  const text = new TextDecoder().decode(html)
+    .replace(/<head\b[\s\S]*?<\/head>/gi, " ")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ");
+  return countWords(stripHtml(text));
+}
+
 function buildSrcsRecord(sourceEpub: Uint8Array): Uint8Array {
   const header = new Uint8Array(16);
   const view = new DataView(header.buffer);
@@ -2166,6 +2289,7 @@ function buildKf8Section(
   return {
     textRecords,
     textLength: combinedText.length,
+    textWords: countFlowWords(combinedHtml),
     htmlLength,
     totalTextLength: combinedText.length,
     extraDataFlags: includeTbs ? 3 : 1,
@@ -2312,6 +2436,7 @@ function buildAzw3FromKf8(options: Azw3BuildOptions, kf8: Kf8BuildResult, embedS
     skeletonIndexRecord,
     datpRecord,
     resourceCount: imageResourceCount,
+    layout: bookLayout(options.metadata, options.textual, imageResources.some((resource) => resource.mime !== "image")),
   });
 
   const records: PdbRecord[] = [
@@ -2345,6 +2470,7 @@ function buildAzw3FromKf8(options: Azw3BuildOptions, kf8: Kf8BuildResult, embedS
       textRecordCount,
       recordCount: records.length,
       rawTextBytes: kf8.textLength,
+      textWords: kf8.textWords,
       extraDataFlags: kf8.extraDataFlags,
       compressedTextBytes: kf8.textRecords.reduce((sum, record) => sum + record.data.length, 0),
       textPaddingBytes,

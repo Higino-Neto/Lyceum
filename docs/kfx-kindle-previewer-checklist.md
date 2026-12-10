@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Adicionar uma rota opcional de conversao para KFX usando o Kindle Previewer como backend de composicao intermediaria, sem Calibre, sem `ebook-convert` e sem renomear KPF/EPUB como KFX.
+Adicionar uma rota opcional de conversao para KFX usando o Kindle Previewer como backend de composicao intermediaria, sem ferramentas externas de conversao e sem renomear KPF/EPUB como KFX.
 
 ## Estado atual
 
@@ -52,7 +52,7 @@ Adicionar uma rota opcional de conversao para KFX usando o Kindle Previewer como
 
 ### 4. Montagem KFX
 
-- [x] Implementar montagem KPF -> KFX por ponte Python isolada usando `kfxlib` quando `LYCEUM_KFXLIB_PATH` ou `.tmp/calibre-kfx-output` estiver disponivel.
+- [x] Implementar montagem KPF -> KFX por ponte Python isolada usando `kfxlib` quando `LYCEUM_KFXLIB_PATH` ou `.tmp/kfx-output` estiver disponivel.
 - [x] Escrever fragments/resources na ordem esperada por Kindle moderno pela rotina de container KFX validada contra KPF real.
 - [x] Gerar indices auxiliares e tabelas necessarias para sideload a partir dos fragments do KPF.
 - [x] Ajustar ASIN, CDEType, idioma, titulo, autor e publisher na montagem.

@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { JSDOM } from "jsdom";
-import type { ExportInput, ExportResult, LyceumConversionOptions, LyceumExporter, LyceumTextualResource } from "../schema/types";
+import type { ExportInput, ExportResult, LyceumConversionOptions, LyceumExporter, LyceumTextualResource, LyceumTocItem } from "../schema/types";
 import { mergeDefinedBookMetadata } from "../schema/manifest";
 import { escapeXml } from "../textual";
+import { countBodyWords } from "../epub/htmlSanitizer";
 import { textualResourcePath } from "../package/paths";
 
 function normalizeHref(value: string) {
@@ -58,6 +59,55 @@ function internalTarget(
     ? `#${target.anchorPrefix}--${safeDocumentId(decodeFragment(fragment))}`
     : `#${target.sectionId}`;
 }
+
+const TOC_TITLES: Record<string, string> = {
+  pt: "Sumário",
+  es: "Índice",
+  fr: "Table des matières",
+  de: "Inhaltsverzeichnis",
+  it: "Indice",
+};
+
+/** Localized heading of the generated table of contents. */
+export function tocTitleForLanguage(language: string | undefined) {
+  return TOC_TITLES[(language || "").toLowerCase().split(/[-_]/)[0] || ""] || "Contents";
+}
+
+/**
+ * A table of contents at the start of the document, linking to the rewritten
+ * chapter anchors. Levels nest through CSS indentation so a malformed TOC
+ * (level jumps) can never produce invalid list markup.
+ */
+function renderToc(
+  toc: LyceumTocItem[],
+  chapterTargets: Map<string, ChapterTarget>,
+  title: string,
+) {
+  const root: ChapterTarget = { sectionId: "", anchorPrefix: "" };
+  const items = toc
+    .map((item) => {
+      const href = internalTarget("", item.href, chapterTargets, root);
+      if (!href || href === "#") return "";
+      const level = Math.max(1, Math.min(6, Math.floor(item.level || 1)));
+      return `    <li class="lyceum-toc-level-${level}"><a href="${escapeXml(href)}">${escapeXml(item.title || "")}</a></li>`;
+    })
+    .filter(Boolean);
+  if (!items.length) return "";
+  return `<nav class="lyceum-toc" role="doc-toc" aria-label="${escapeXml(title)}">
+  <h1>${escapeXml(title)}</h1>
+  <ol>
+${items.join("\n")}
+  </ol>
+</nav>`;
+}
+
+const TOC_CSS = `
+    .lyceum-toc { break-after: page; }
+    .lyceum-toc ol { list-style: none; padding: 0; margin: 0; }
+    .lyceum-toc li { margin: 0.25em 0; }
+    .lyceum-toc a { color: inherit; text-decoration: none; }
+${[2, 3, 4, 5, 6].map((level) => `    .lyceum-toc-level-${level} { padding-left: ${(level - 1) * 1.5}em; }`).join("\n")}
+`;
 
 function resourceData(resource: LyceumTextualResource, rootPath: string) {
   if (resource.data instanceof ArrayBuffer) return Buffer.from(resource.data);
@@ -204,18 +254,21 @@ export class HtmlExporter implements LyceumExporter {
       .map((href) => `  <link rel="stylesheet" href="${escapeXml(href)}" />`)
       .join("\n");
     const inlineStyles = chapterDocuments.flatMap((item) => item.document.styles).join("\n");
-    const body = chapterDocuments
+    const tocHtml = options.htmlIncludeToc === true
+      ? renderToc(input.package.textual.toc, chapterTargets, tocTitleForLanguage(metadata.language))
+      : "";
+    const body = (tocHtml ? `${tocHtml}\n` : "") + chapterDocuments
       .map(({ chapter, document, target }) => `<section class="lyceum-chapter" id="${escapeXml(target.sectionId)}" data-lyceum-chapter="${escapeXml(chapter.id)}">\n${document.body}\n</section>`)
       .join("\n");
     const html = `<!doctype html>
-<html lang="${escapeXml(metadata.language || "pt-BR")}">
+<html lang="${escapeXml(metadata.language || "und")}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeXml(metadata.title)}</title>
 ${stylesheetLinks}
 ${inlineStyles}
   <style>
-${printCss(options)}
+${printCss(options)}${tocHtml ? TOC_CSS : ""}
   </style>
 </head>
 <body>
@@ -238,6 +291,8 @@ ${body}
           stylesheetCount: (input.package.textual.resources || []).filter((resource) => resource.mediaType === "text/css").length,
           printReady: true,
           tocItemCount: input.package.textual.toc.length,
+          tocIncluded: Boolean(tocHtml),
+          textWords: countBodyWords(body),
           internalLinkMapping: true,
         },
       },

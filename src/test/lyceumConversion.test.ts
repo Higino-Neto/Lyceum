@@ -553,6 +553,8 @@ describe("lyceum conversion core", () => {
       targetFormat: "azw3",
       packageRoot,
       outputPath,
+      // This checks the layout of a book without resources.
+      conversionOptions: { generateCover: false },
     });
     const validation = validateAzw3File(outputPath);
     const azw3Buffer = fs.readFileSync(outputPath);
@@ -643,7 +645,7 @@ describe("lyceum conversion core", () => {
     expect(result.exportReport.stats.backend).toBe("lyceum-manual");
   });
 
-  it("writes Calibre-like NCX hierarchy tags for nested AZW3 navigation", async () => {
+  it("writes conventional NCX hierarchy tags for nested AZW3 navigation", async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "lyceum-ncx-"));
     const sourcePath = path.join(tempDir, "rich.epub");
     const packageRoot = path.join(tempDir, "rich.lyceum");

@@ -21,6 +21,7 @@ release-mobile
 !scripts/release/
 !scripts/release/**
 dist-electron
+dist-cli
 /supabase
 coverage
 AGENTS.md

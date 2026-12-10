@@ -4,6 +4,19 @@
  * the CBZ ComicInfo.xml. Kept separate from the file plumbing so every
  * transformation can be unit tested on plain strings.
  */
+import {
+  LEGACY_AUTHOR_SORT_META,
+  LEGACY_RATING_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TITLE_SORT_META,
+  LEGACY_XMP_AUTHOR_SORT,
+  LEGACY_XMP_NAMESPACE_DECLARATIONS,
+  LEGACY_XMP_RATING,
+  LEGACY_XMP_SERIES,
+  LEGACY_XMP_SERIES_INDEX,
+  LEGACY_XMP_TITLE_SORT,
+} from "./interopKeys";
 
 export interface BookFileMetadataFields {
   title?: string;
@@ -20,6 +33,17 @@ export interface BookFileMetadataFields {
   seriesIndex?: string;
   authorSort?: string;
   titleSort?: string;
+  /**
+   * Rating on the 0-10 scale used by OPF/XMP metadata (stars x 2). Writers
+   * leave the stored rating alone when this is undefined; 0 removes it.
+   */
+  rating?: number;
+  /**
+   * Extra identifiers by scheme (lower case: "google", "doi", "uuid"...).
+   * ISBN and ASIN keep their own fields. Writers only touch the schemes
+   * listed; an empty value removes that scheme.
+   */
+  schemeIdentifiers?: Record<string, string>;
 }
 
 export function clean(value: string | null | undefined): string | undefined {
@@ -133,6 +157,34 @@ function isIsbnIdentifier(element: XmlElement) {
   return identifierScheme(element) === "isbn" || /^urn:isbn:/i.test(value);
 }
 
+const PREFIXED_IDENTIFIER = /^(?:urn:)?([a-z][a-z0-9._-]*):(.+)$/i;
+
+/** Scheme and bare value of a dc:identifier (opf:scheme attribute or a `scheme:` prefix). */
+function identifierParts(element: XmlElement): { scheme: string; value: string } | null {
+  const raw = textOf(element.inner);
+  if (!raw) return null;
+  const attribute = identifierScheme(element);
+  const prefixed = raw.match(PREFIXED_IDENTIFIER);
+  if (attribute) {
+    const value = prefixed && prefixed[1]!.toLowerCase() === attribute ? prefixed[2]!.trim() : raw;
+    return { scheme: attribute, value };
+  }
+  if (prefixed && !/^https?$/i.test(prefixed[1]!)) return { scheme: prefixed[1]!.toLowerCase(), value: prefixed[2]!.trim() };
+  return null;
+}
+
+export function normalizeIdentifierScheme(scheme: string) {
+  const lower = scheme.trim().toLowerCase();
+  if (lower === "mobi-asin" || lower === "asin") return "amazon";
+  return lower;
+}
+
+function parseRatingValue(value: string | undefined) {
+  if (!value) return undefined;
+  const rating = Number(value);
+  return Number.isFinite(rating) && rating > 0 ? Math.min(10, rating) : undefined;
+}
+
 function isAsinIdentifier(element: XmlElement) {
   const value = decodeXml(element.inner).trim();
   const scheme = identifierScheme(element);
@@ -188,13 +240,49 @@ export function readOpfMetadata(opf: string): BookFileMetadataFields {
     identifier: unique ? textOf(unique.inner) : undefined,
     isbn,
     asin,
-    series: metaName("calibre:series") || (collection ? textOf(collection.inner) : undefined),
-    seriesIndex: metaName("calibre:series_index") || (collectionId ? metaProperty("group-position", `#${collectionId}`) : undefined),
-    authorSort: metaName("calibre:author_sort")
+    series: metaName(LEGACY_SERIES_META) || (collection ? textOf(collection.inner) : undefined),
+    seriesIndex: metaName(LEGACY_SERIES_INDEX_META) || (collectionId ? metaProperty("group-position", `#${collectionId}`) : undefined),
+    authorSort: metaName(LEGACY_AUTHOR_SORT_META)
       || (creators[0] ? clean(readAttr(creators[0].attrs, "opf:file-as")) : undefined)
       || (firstAuthorId ? metaProperty("file-as", `#${firstAuthorId}`) : undefined),
-    titleSort: metaName("calibre:title_sort"),
+    titleSort: metaName(LEGACY_TITLE_SORT_META),
+    rating: parseRatingValue(metaName(LEGACY_RATING_META)),
+    schemeIdentifiers: otherIdentifiers(identifiers),
   };
+}
+
+/** Identifiers other than ISBN/ASIN, by scheme (first value of each scheme). */
+function otherIdentifiers(elements: XmlElement[]): Record<string, string> | undefined {
+  const result: Record<string, string> = {};
+  for (const element of elements) {
+    const parts = identifierParts(element);
+    if (!parts) continue;
+    const scheme = normalizeIdentifierScheme(parts.scheme);
+    if (scheme === "isbn" || scheme === "amazon" || result[scheme]) continue;
+    result[scheme] = parts.value;
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
+function upsertSchemeIdentifiers(block: string, version: number, identifiers: Record<string, string>, uniqueId: string | undefined) {
+  let next = block;
+  for (const [rawScheme, rawValue] of Object.entries(identifiers)) {
+    const scheme = normalizeIdentifierScheme(rawScheme);
+    if (!scheme || scheme === "isbn" || scheme === "amazon") continue;
+    const value = clean(rawValue);
+    const matches = findElements(next, "dc:identifier").filter((element) => {
+      if (uniqueId && readAttr(element.attrs, "id") === uniqueId) return false;
+      const parts = identifierParts(element);
+      return parts ? normalizeIdentifierScheme(parts.scheme) === scheme : false;
+    });
+    for (const element of matches.slice(value ? 1 : 0)) next = removeElement(next, element);
+    if (!value) continue;
+    const node = version >= 3
+      ? `<dc:identifier>${escapeXml(`${scheme}:${value}`)}</dc:identifier>`
+      : `<dc:identifier opf:scheme="${escapeXml(scheme.toUpperCase())}">${escapeXml(value)}</dc:identifier>`;
+    next = matches[0] ? next.replace(matches[0].full, () => node) : insertIntoMetadata(next, node);
+  }
+  return next;
 }
 
 function replaceInBlock(opf: string, transform: (block: string) => string) {
@@ -272,8 +360,41 @@ function isAuthorCreator(element: XmlElement, block: string) {
   return !refinedRole || textOf(refinedRole.inner) === "aut";
 }
 
+/** Element ids already used in the metadata block. */
+function usedIds(block: string) {
+  return new Set(Array.from(block.matchAll(/\bid\s*=\s*["']([^"']+)["']/g), (match) => match[1]!));
+}
+
+/**
+ * Keeps the first author's sort key in its own markup too (EPUB 3 file-as
+ * refinement, EPUB 2 opf:file-as), so readers that ignore the legacy meta
+ * agree with the ones that read it.
+ */
+function upsertFirstAuthorSort(block: string, version: number, authorSort: string | undefined) {
+  if (!authorSort) return block;
+  const first = findElements(block, "dc:creator").find((element) => isAuthorCreator(element, block));
+  if (!first) return block;
+  if (version < 3) {
+    const attrs = readAttr(first.attrs, "opf:file-as") !== undefined
+      ? first.attrs.replace(/\sopf:file-as\s*=\s*(["'])[\s\S]*?\1/, ` opf:file-as="${escapeXml(authorSort)}"`)
+      : `${first.attrs} opf:file-as="${escapeXml(authorSort)}"`;
+    return block.replace(first.full, () => first.full.replace(first.attrs, attrs));
+  }
+  let id = readAttr(first.attrs, "id");
+  let next = block;
+  if (!id) {
+    const ids = usedIds(block);
+    id = "lyceum-creator-1";
+    for (let index = 2; ids.has(id); index += 1) id = `lyceum-creator-${index}`;
+    next = next.replace(first.full, () => first.full.replace(/^<dc:creator/, `<dc:creator id="${id}"`));
+  }
+  const refinement = findMetas(next).find((meta) => readAttr(meta.attrs, "refines") === `#${id}` && readAttr(meta.attrs, "property") === "file-as");
+  const node = `<meta refines="#${escapeXml(id)}" property="file-as">${escapeXml(authorSort)}</meta>`;
+  return refinement ? next.replace(refinement.full, () => node) : insertIntoMetadata(next, node);
+}
+
 /** Maps authors onto the existing author creators, keeping their ids so EPUB 3 refinements stay valid. */
-function upsertCreators(block: string, value: string | undefined) {
+function upsertCreators(block: string, value: string | undefined, version = 2) {
   const authors = splitAuthors(value);
   if (authors.length === 0) return block;
   const existing = findElements(block, "dc:creator").filter((element) => isAuthorCreator(element, block));
@@ -287,15 +408,26 @@ function upsertCreators(block: string, value: string | undefined) {
     const id = readAttr(element.attrs, "id");
     if (id) next = removeMetaProperty(next, (meta) => readAttr(meta.attrs, "refines") === `#${id}`);
   });
+  // New authors carry an explicit author role: without one, EPUB 3 readers
+  // may take them for other contributors.
+  const ids = usedIds(next);
   for (const author of authors.slice(existing.length)) {
-    next = insertIntoMetadata(next, `<dc:creator>${escapeXml(author)}</dc:creator>`);
+    if (version < 3) {
+      next = insertIntoMetadata(next, `<dc:creator opf:role="aut">${escapeXml(author)}</dc:creator>`);
+      continue;
+    }
+    let id = "lyceum-creator-1";
+    for (let index = 2; ids.has(id); index += 1) id = `lyceum-creator-${index}`;
+    ids.add(id);
+    next = insertIntoMetadata(next, `<dc:creator id="${id}">${escapeXml(author)}</dc:creator>`);
+    next = insertIntoMetadata(next, `<meta refines="#${id}" property="role" scheme="marc:relators">aut</meta>`);
   }
   return next;
 }
 
 function upsertSeries(block: string, version: number, series: string | undefined, index: string | undefined) {
-  let next = upsertMetaName(block, "calibre:series", series);
-  next = upsertMetaName(next, "calibre:series_index", series ? index : undefined);
+  let next = upsertMetaName(block, LEGACY_SERIES_META, series);
+  next = upsertMetaName(next, LEGACY_SERIES_INDEX_META, series ? index : undefined);
   if (version < 3) return next;
 
   const collections = findMetas(next).filter((meta) => readAttr(meta.attrs, "property") === "belongs-to-collection");
@@ -321,8 +453,11 @@ function touchModified(block: string, version: number, now: Date) {
 }
 
 function ensureDcNamespace(opf: string) {
-  if (/xmlns:dc\s*=/.test(opf)) return opf;
-  return opf.replace(/<((?:opf:)?metadata)\b/i, `<$1 xmlns:dc="http://purl.org/dc/elements/1.1/"`);
+  let next = opf;
+  if (!/xmlns:dc\s*=/.test(next)) next = next.replace(/<((?:opf:)?metadata)\b/i, `<$1 xmlns:dc="http://purl.org/dc/elements/1.1/"`);
+  // opf:role / opf:scheme / opf:file-as attributes need the prefix declared.
+  if (!/xmlns:opf\s*=/.test(next)) next = next.replace(/<((?:opf:)?metadata)\b/i, `<$1 xmlns:opf="http://www.idpf.org/2007/opf"`);
+  return next;
 }
 
 export function writeOpfMetadata(opf: string, metadata: BookFileMetadataFields, now = new Date()): string {
@@ -337,7 +472,8 @@ export function writeOpfMetadata(opf: string, metadata: BookFileMetadataFields, 
     // they are only ever updated, never removed.
     block = upsertDc(block, "title", clean(metadata.title), true);
     block = upsertDc(block, "language", clean(metadata.language), true);
-    block = upsertCreators(block, metadata.author);
+    block = upsertCreators(block, metadata.author, version);
+    block = upsertFirstAuthorSort(block, version, clean(metadata.authorSort));
     block = upsertDc(block, "description", clean(metadata.description));
     block = upsertDc(block, "publisher", clean(metadata.publisher));
     block = upsertDc(block, "date", clean(metadata.publishDate));
@@ -354,8 +490,13 @@ export function writeOpfMetadata(opf: string, metadata: BookFileMetadataFields, 
     block = upsertMetaName(block, "amazon:asin", undefined);
 
     block = upsertSeries(block, version, clean(metadata.series), clean(metadata.seriesIndex));
-    block = upsertMetaName(block, "calibre:author_sort", clean(metadata.authorSort));
-    block = upsertMetaName(block, "calibre:title_sort", clean(metadata.titleSort));
+    block = upsertMetaName(block, LEGACY_AUTHOR_SORT_META, clean(metadata.authorSort));
+    block = upsertMetaName(block, LEGACY_TITLE_SORT_META, clean(metadata.titleSort));
+    if (metadata.rating !== undefined) {
+      const rating = Number.isFinite(metadata.rating) && metadata.rating > 0 ? String(Math.min(10, Math.round(metadata.rating * 10) / 10)) : undefined;
+      block = upsertMetaName(block, LEGACY_RATING_META, rating);
+    }
+    if (metadata.schemeIdentifiers) block = upsertSchemeIdentifiers(block, version, metadata.schemeIdentifiers, uniqueId);
     return touchModified(block, version, now);
   });
   return updated;
@@ -418,12 +559,15 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
     xmpSimple("pdfaid:part", clean(input.pdfaPart)),
     xmpSimple("pdfaid:conformance", clean(input.pdfaConformance)),
     series
-      ? `<calibre:series rdf:parseType="Resource"><rdf:value>${escapeXml(series)}</rdf:value>${
-          clean(input.seriesIndex) ? `<calibreSI:series_index>${escapeXml(clean(input.seriesIndex)!)}</calibreSI:series_index>` : ""
-        }</calibre:series>`
+      ? `<${LEGACY_XMP_SERIES} rdf:parseType="Resource"><rdf:value>${escapeXml(series)}</rdf:value>${
+          clean(input.seriesIndex) ? xmpSimple(LEGACY_XMP_SERIES_INDEX, clean(input.seriesIndex)) : ""
+        }</${LEGACY_XMP_SERIES}>`
       : "",
-    xmpSimple("calibre:author_sort", clean(input.authorSort)),
-    xmpSimple("calibre:title_sort", clean(input.titleSort)),
+    xmpSimple(LEGACY_XMP_AUTHOR_SORT, clean(input.authorSort)),
+    xmpSimple(LEGACY_XMP_TITLE_SORT, clean(input.titleSort)),
+    ...(input.rating && input.rating > 0
+      ? [xmpSimple(LEGACY_XMP_RATING, String(Math.min(10, input.rating))), xmpSimple("xmp:Rating", String(Math.round(Math.min(10, input.rating) / 2)))]
+      : []),
     xmpSimple("lyceum:asin", clean(input.asin)),
   ].filter(Boolean).join("\n      ");
 
@@ -436,8 +580,7 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
       xmlns:pdf="http://ns.adobe.com/pdf/1.3/"
       xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
       xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"
-      xmlns:calibre="http://calibre-ebook.com/xmp-namespace"
-      xmlns:calibreSI="http://calibre-ebook.com/xmp-namespace-series-index"
+      ${LEGACY_XMP_NAMESPACE_DECLARATIONS}
       xmlns:lyceum="https://lyceum.app/ns/xmp/1.0/">
       ${body}
     </rdf:Description>
@@ -464,8 +607,8 @@ export function readXmpMetadata(xmp: string): BookFileMetadataFields & { pdfaPar
   const first = (tag: string) => xmpValues(xmp, tag)[0];
   const identifier = first("dc:identifier");
   const isbn = first("prism:isbn") || first("xmp:Identifier");
-  const seriesElement = findElements(xmp, "calibre:series")[0];
-  const seriesIndexElement = seriesElement ? findElements(seriesElement.inner, "calibreSI:series_index")[0] : undefined;
+  const seriesElement = findElements(xmp, LEGACY_XMP_SERIES)[0];
+  const seriesIndexElement = seriesElement ? findElements(seriesElement.inner, LEGACY_XMP_SERIES_INDEX)[0] : undefined;
   const subjects = xmpValues(xmp, "dc:subject");
   const authors = xmpValues(xmp, "dc:creator");
   return {
@@ -478,10 +621,14 @@ export function readXmpMetadata(xmp: string): BookFileMetadataFields & { pdfaPar
     subject: subjects.length ? subjects.join(", ") : undefined,
     identifier: identifier && !/^urn:isbn:/i.test(identifier) ? identifier : undefined,
     isbn: normalizeIsbn(isbn) || normalizeIsbn(identifier) || clean(isbn),
-    series: seriesElement ? xmpValues(xmp, "calibre:series")[0] : undefined,
+    series: seriesElement ? xmpValues(xmp, LEGACY_XMP_SERIES)[0] : undefined,
     seriesIndex: seriesIndexElement ? textOf(seriesIndexElement.inner) : undefined,
-    authorSort: first("calibre:author_sort"),
-    titleSort: first("calibre:title_sort"),
+    authorSort: first(LEGACY_XMP_AUTHOR_SORT),
+    titleSort: first(LEGACY_XMP_TITLE_SORT),
+    rating: parseRatingValue(first(LEGACY_XMP_RATING)) ?? (() => {
+      const stars = Number(first("xmp:Rating"));
+      return Number.isFinite(stars) && stars > 0 ? Math.min(10, stars * 2) : undefined;
+    })(),
     asin: first("lyceum:asin"),
     pdfaPart: first("pdfaid:part"),
     pdfaConformance: first("pdfaid:conformance"),
@@ -588,5 +735,8 @@ export function readComicInfo(xml: string): BookFileMetadataFields {
 
 /** Drops empty fields so a partial read never overwrites stored values with blanks. */
 export function compactMetadata<T extends object>(fields: T): Partial<T> {
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => typeof value === "string" && value.trim())) as Partial<T>;
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) =>
+    (typeof value === "string" && value.trim())
+    || (typeof value === "number" && Number.isFinite(value) && value > 0)
+    || (value && typeof value === "object" && Object.keys(value).length > 0))) as Partial<T>;
 }

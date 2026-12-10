@@ -4,7 +4,7 @@ Lyceum (version 1.8.28, Beta) is a cross-platform ebook management and reading a
 Core capabilities:
 - Library Management: Import, organize, search, and manage ebooks (PDF, EPUB, CBZ, TXT, HTML, AZW3, KFX) in a local library with folders, collections, covers, and rich metadata.
 - Built-in Reader: Read PDF and EPUB files directly inside the app with persistent tabs, zoom, scroll, and chapter position restoration.
-- Format Conversion: Locally convert between common reading formats (e.g., EPUB to PDF, PDF to EPUB, anything to AZW3) without needing external tools like Calibre or Pandoc.
+- Format Conversion: Locally convert between common reading formats (e.g., EPUB to PDF, PDF to EPUB, anything to AZW3) without needing external conversion tools.
 - Kindle Send: Detect Kindle devices via USB (filesystem or Windows MTP), convert books if needed, and sideload them to Kindle e-readers.
 - Reading Statistics: GitHub-style heatmaps, streaks, charts (pages per day, time per week, books per month), and a ranking system.
 - Dictionary: In-reader word lookup using local bilingual dictionary packages with offline support.
@@ -80,7 +80,7 @@ Node.js	v20+ required
 |   |   |-- file-service.ts
 |   |   |-- folder-service.ts
 |   |   |-- update-service.ts
-|   |   |-- pdf-page-renderer.ts
+|   |   |-- pdf-tools.ts
 |   |   |-- pdfCache.ts
 |   |   |-- removable-volumes.ts       # USB device scanning (Linux/macOS/Windows)
 |   |   |-- linux-file-clipboard.ts    # Linux clipboard integration
@@ -88,7 +88,7 @@ Node.js	v20+ required
 |   |   |-- vocabulary-service.ts
 |   |   |-- desktop-release-resolver.ts
 |   |   |-- managed-folder-paths.ts
-|   |   |-- book-file-metadata.ts
+|   |   |-- conversion-service.ts
 |   |   |-- ... (and more)
 |   |-- workers/                # Background processing workers
 |   |   |-- processing.worker.ts
@@ -101,6 +101,7 @@ Node.js	v20+ required
 |   |-- App.tsx                 # Main app shell (routing, sidebar, auto-hide, backups)
 |   |-- index.css               # Global styles
 |   |-- vite-env.d.ts
+|   |-- cli/                    # `lyceum` command line (built to dist-cli/, see docs/cli.md)
 |   |-- api/                    # Supabase API helpers
 |   |   |-- database.ts
 |   |   |-- bookMetadataSearch.ts
@@ -121,7 +122,7 @@ Node.js	v20+ required
 |   |   |-- ConversionQueueContext.tsx
 |   |-- hooks/                  # Custom React hooks (13 files)
 |   |-- lib/                    # Core libraries
-|   |   |-- lyceum/             # Format conversion pipeline
+|   |   |-- lyceum/             # Format conversion pipeline (Node-only, no Electron; headless/, render/, metadata/)
 |   |   |-- epub-to-pdf/        # EPUB to PDF conversion
 |   |   |-- pdf-to-epub/        # PDF to EPUB conversion
 |   |   |-- supabase.ts         # Supabase client setup

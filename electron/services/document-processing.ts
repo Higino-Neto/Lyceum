@@ -1,4 +1,4 @@
-import type { EditableBookMetadata } from "./book-file-metadata";
+import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
@@ -6,7 +6,11 @@ import path from "node:path";
 import AdmZip from "adm-zip";
 import { PDFDocument } from "pdf-lib";
 import { extractFirstCbzImage, inspectCbzPageCount, parseCbzBuffer } from "../../src/lib/lyceum/importers/cbzImporter";
-import { renderPdfPageToPng } from "./pdf-page-renderer";
+import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
+import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../../src/lib/lyceum/kfx/kfxlibBridge";
+import { findDocxCoverImage } from "../../src/lib/lyceum/docx/coverImage";
+
+export { findDocxCoverImage };
 
 const require = createRequire(import.meta.url);
 
@@ -46,7 +50,7 @@ export async function extractBookMetadata(
   filePath: string,
   fileType: string | null | undefined,
 ): Promise<EmbeddedBookMetadata | null> {
-  const { readBookMetadataFromFile } = await import("./book-file-metadata");
+  const { readBookMetadataFromFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
   const fields = await readBookMetadataFromFile(filePath, fileType);
   if (Object.keys(fields).length === 0) return null;
   return { ...fields, producer: fields.publisher, creationDate: fields.publishDate };
@@ -490,27 +494,13 @@ async function generateAzw3Thumbnail(
   }
 }
 
-function findKfxlibRoot() {
-  const appRoot = process.env.APP_ROOT;
-  const candidates = [
-    process.env.LYCEUM_KFXLIB_PATH,
-    process.env.LYCEUM_KFX_OUTPUT_PLUGIN,
-    appRoot && !appRoot.includes("app.asar")
-      ? path.join(appRoot, ".tmp", "calibre-kfx-output")
-      : undefined,
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  return candidates.map((candidate) => path.resolve(candidate)).find((candidate) =>
-    fs.existsSync(path.join(candidate, "kfxlib", "yj_book.py")),
-  );
-}
-
 async function generateKfxThumbnail(
   filePath: string,
   fileHash: string,
   thumbnailsDir: string,
   logPrefix: string,
 ): Promise<string | null> {
-  const kfxlibRoot = findKfxlibRoot();
+  const kfxlibRoot = findKfxlibRoot(undefined, [process.env.APP_ROOT]);
   if (!kfxlibRoot) {
     console.error(`${logPrefix} kfxlib not found for KFX thumbnail extraction`);
     return null;
@@ -525,12 +515,7 @@ async function generateKfxThumbnail(
     await fs.promises.writeFile(scriptPath, String.raw`
 import json, sys, types
 payload=json.loads(sys.argv[1])
-calibre=types.ModuleType("calibre")
-constants=types.ModuleType("calibre.constants")
-constants.config_dir=payload["configDir"]
-sys.modules.setdefault("calibre", calibre)
-sys.modules["calibre.constants"]=constants
-sys.path.insert(0, payload["kfxlibRoot"])
+${KFXLIB_PYTHON_PRELUDE}
 from kfxlib import YJ_Book
 book=YJ_Book(payload["inputPath"])
 book.decode_book()
@@ -555,48 +540,6 @@ if md.cover_image_data:
   }
 }
 
-/**
- * Word's own preview (docProps/thumbnail, saved with "Save thumbnail"), or a
- * large picture that opens the document (a real cover). A picture found
- * after the text starts is usually a logo or a figure, so the book keeps the
- * typographic cover instead.
- */
-export async function findDocxCoverImage(filePath: string): Promise<Buffer | null> {
-  const zip = new AdmZip(filePath);
-  const entries = zip.getEntries();
-  const entry = (name: string) => entries.find((candidate) => candidate.entryName === name)
-    ?? entries.find((candidate) => candidate.entryName.toLowerCase() === name.toLowerCase()) ?? null;
-  for (const name of ["docProps/thumbnail.jpeg", "docProps/thumbnail.jpg", "docProps/thumbnail.png"]) {
-    const found = entry(name);
-    if (found) return found.getData();
-  }
-  const documentEntry = entry("word/document.xml");
-  if (!documentEntry) return null;
-  // The first ~200 KB are plenty to reach the first picture of a cover page.
-  const xml = documentEntry.getData().subarray(0, 200_000).toString("utf8");
-  const picture = /<a:blip\b[^>]*\br:embed="([^"]+)"|<v:imagedata\b[^>]*\br:id="([^"]+)"/.exec(xml);
-  if (!picture) return null;
-  const textBefore = Array.from(xml.slice(0, picture.index).matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g), (match) => match[1]).join("");
-  if (textBefore.replace(/\s+/g, "").length > 120) return null;
-  const relId = picture[1] ?? picture[2];
-  const rels = entry("word/_rels/document.xml.rels")?.getData().toString("utf8") ?? "";
-  const relationship = new RegExp(`<Relationship\\b[^>]*\\bId="${relId.replace(/[^\w-]/g, "")}"[^>]*>`).exec(rels)?.[0];
-  const target = relationship?.match(/Target="([^"]+)"/)?.[1];
-  if (!relationship || !target || /TargetMode="External"/.test(relationship)) return null;
-  const mediaPath = target.startsWith("/") ? target.slice(1) : path.posix.normalize(path.posix.join("word", target));
-  const media = entry(mediaPath);
-  if (!media || !/\.(png|jpe?g|gif|webp|bmp)$/i.test(media.entryName)) return null;
-  const data = media.getData();
-  try {
-    const sharp = require("sharp");
-    const { width = 0, height = 0 } = await sharp(data).metadata();
-    // A cover is big and taller than wide (or close to it).
-    if (width < 300 || height < 300 || height < width * 0.9) return null;
-  } catch {
-    return null;
-  }
-  return data;
-}
 
 async function generateDocxThumbnail(
   filePath: string,

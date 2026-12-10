@@ -9,7 +9,14 @@ import type {
   LyceumPackage,
 } from "../schema/types";
 import { createDefaultConversionRegistry } from "./registry";
+import { inferBookFormatFromPath } from "./formats";
+
+export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
+import { packageHasCover, withDefaultCover } from "../images/defaultCover";
+import { splitLargeChapters } from "../structure/splitChapters";
+import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
+import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
 export interface ConvertViaLyceumOptions {
@@ -29,33 +36,6 @@ export interface ConvertViaLyceumResult {
   outputPath: string;
   importReport: ImportReport;
   exportReport: ExportReport;
-}
-
-export function inferBookFormatFromPath(filePath: string): BookFormat | null {
-  const lowerPath = filePath.toLowerCase();
-  if (lowerPath.endsWith(".kepub.epub")) return "epub";
-  if (lowerPath.endsWith(".fb2.zip")) return "fb2";
-  if (lowerPath.endsWith(".htm")) return "html";
-  const extension = path.extname(lowerPath).replace(/^\./, "");
-  const known: BookFormat[] = [
-    "pdf",
-    "epub",
-    "docx",
-    "html",
-    "cbz",
-    "mobi",
-    "azw",
-    "azw3",
-    "azw4",
-    "kfx",
-    "prc",
-    "txt",
-    "fb2",
-    "cbr",
-    "lyceum",
-  ];
-
-  return known.includes(extension as BookFormat) ? extension as BookFormat : null;
 }
 
 export function listTargetsForSourceFormat(sourceFormat: BookFormat) {
@@ -81,7 +61,7 @@ export function listTargetsForSourceFormat(sourceFormat: BookFormat) {
     },
     metadata: {
       title: "Probe",
-      language: "pt-BR",
+      language: "und",
     },
     textual: {
       chapters: [],
@@ -115,7 +95,7 @@ export function preparePackageForExport(pkg: LyceumPackage, options?: LyceumConv
     && options.generateIndex !== false
   )) return pkg;
   const metadata: LyceumBookMetadata = options.preserveMetadata === false
-    ? { title: pkg.metadata.title, language: pkg.metadata.language || "pt-BR" }
+    ? { title: pkg.metadata.title, language: pkg.metadata.language || "und" }
     : { ...pkg.metadata };
   if (options.preserveCover === false) {
     delete metadata.coverResourceId;
@@ -174,6 +154,30 @@ export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promis
   imported.report.stats.validatedReferences = packageValidation.stats.checkedReferenceCount;
   imported.report.stats.packageValidated = true;
   let exportPackage = preparePackageForExport(pkg, options.conversionOptions);
+  const flowSize = options.conversionOptions?.epubFlowSize ?? DEFAULT_CONVERSION_OPTIONS.epubFlowSize;
+  if (options.targetFormat === "epub" && exportPackage.textual && flowSize > 0) {
+    // Huge chapter files are slow or refused on readers: split them.
+    const split = splitLargeChapters(exportPackage.textual, { maxBytes: flowSize * 1024 });
+    if (split.splitChapters > 0) {
+      exportPackage = { ...exportPackage, textual: split.textual };
+      imported.report.stats.splitChapters = split.splitChapters;
+      imported.report.stats.splitFiles = split.addedFiles;
+    }
+  }
+  if (
+    ["epub", "azw3", "kfx"].includes(options.targetFormat)
+    && options.conversionOptions?.generateCover !== false
+    && options.conversionOptions?.preserveCover !== false
+    && pkg.manifest.primaryContentKind === "textual"
+    && !packageHasCover(exportPackage)
+  ) {
+    try {
+      exportPackage = await withDefaultCover(exportPackage);
+      imported.report.stats.generatedCover = true;
+    } catch (error) {
+      imported.report.warnings.push(`Could not draw a default cover: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   if (imageSettings) {
     const optimized = await optimizePackageImages(exportPackage, imageSettings, (progress, message) => {
       options.onProgress?.(importShare + progress * (1 - importShare), message);
@@ -198,6 +202,22 @@ export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promis
       : options.metadata,
     conversionOptions: options.conversionOptions,
   });
+
+  // Text invariant: a conversion must never lose words silently. Importers
+  // that can count their source words report `sourceWordCount`; exporters
+  // report the words they wrote as `textWords`.
+  const packageWords = (pkg.textual?.chapters ?? []).reduce((sum, chapter) => sum + countBodyWords(chapter.xhtml), 0);
+  const sourceWords = Number(imported.report.stats.sourceWordCount);
+  if (Number.isFinite(sourceWords) && sourceWords > 0) {
+    const loss = wordLossWarning("import", sourceWords, packageWords);
+    if (loss) imported.report.warnings.unshift(loss);
+  }
+  imported.report.stats.packageWordCount = packageWords;
+  const outputWords = Number(exported.report.stats.textWords);
+  if (Number.isFinite(outputWords) && packageWords > 0) {
+    const loss = wordLossWarning(`${options.targetFormat.toUpperCase()} export`, packageWords, outputWords);
+    if (loss) exported.report.warnings.unshift(loss);
+  }
 
   return {
     packageRoot: imported.package.rootPath,

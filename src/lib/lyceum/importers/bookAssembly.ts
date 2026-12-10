@@ -116,6 +116,16 @@ function toXhtml(rawHtml: string, title: string, warnings: string[]) {
   }
 }
 
+/** Plain text from the first chapters, enough to tell the language. */
+function textSample(chapters: Array<{ html: string }>) {
+  let sample = "";
+  for (const chapter of chapters) {
+    sample += ` ${stripHtml(chapter.html)}`;
+    if (sample.length > 60_000) break;
+  }
+  return sample;
+}
+
 export async function writeAssembledBook(
   input: ImportInput,
   sourceFormat: BookFormat,
@@ -139,7 +149,7 @@ export async function writeAssembledBook(
     ...book.metadata,
     coverResourceId: cover?.id,
     coverHref: cover?.href,
-  });
+  }, textSample(chapters));
   const metadata = mergeDefinedBookMetadata(extracted, input.metadata);
 
   const anchorOwner = new Map<string, number>();

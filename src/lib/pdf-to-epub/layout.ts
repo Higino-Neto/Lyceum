@@ -1,5 +1,6 @@
 import { clamp, median, percentile } from "./math";
 import type { ColumnRegion, DocumentStats, Line, PageLayout, PageModel } from "./types";
+import { minOf, pushAll } from "../lyceum/arrays";
 
 function clusterCenters(lines: Line[], pageWidth: number) {
   const sorted = [...lines].sort((a, b) => a.center - b.center);
@@ -104,7 +105,7 @@ export function detectColumns(page: PageModel, stats: DocumentStats): PageLayout
   const confidence = clamp(
     0.45 +
       clamp(gutter / Math.max(1, page.width * 0.12)) * 0.35 +
-      clamp(Math.min(...clusters.map((cluster) => cluster.length)) / bodyCandidates.length / 0.35) * 0.2,
+      clamp(minOf(clusters.map((cluster) => cluster.length)) / bodyCandidates.length / 0.35) * 0.2,
   );
 
   return {
@@ -115,23 +116,20 @@ export function detectColumns(page: PageModel, stats: DocumentStats): PageLayout
   };
 }
 
-function lineBelongsToColumn(line: Line, column: ColumnRegion) {
-  const overlap = Math.min(line.right, column.x1) - Math.max(line.left, column.x0);
-  const lineWidth = Math.max(1, line.right - line.left);
-
-  return (
-    overlap / lineWidth > 0.35 ||
-    Math.abs(line.center - (column.x0 + column.x1) / 2) < (column.x1 - column.x0) * 0.75 ||
-    (line.left >= column.x0 - lineWidth * 0.25 && line.left <= column.x1 + lineWidth * 0.15)
-  );
-}
-
-function nearestColumn(line: Line, columns: ColumnRegion[]) {
-  return [...columns].sort((a, b) => {
-    const aCenter = (a.x0 + a.x1) / 2;
-    const bCenter = (b.x0 + b.x1) / 2;
-    return Math.abs(line.center - aCenter) - Math.abs(line.center - bCenter);
-  })[0];
+/** The column a line overlaps most; ties and no overlap go to the nearest centre. */
+function bestColumn<T extends ColumnRegion>(line: Line, columns: T[]): T {
+  let best = columns[0]!;
+  let bestScore = -Infinity;
+  for (const column of columns) {
+    const overlap = Math.min(line.right, column.x1) - Math.max(line.left, column.x0);
+    const distance = Math.abs(line.center - (column.x0 + column.x1) / 2);
+    const score = overlap > 0 ? overlap : -distance;
+    if (score > bestScore) {
+      best = column;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 function spansMultipleColumns(line: Line, columns: ColumnRegion[]) {
@@ -159,7 +157,6 @@ export function orderLinesForPage(page: PageModel, layout = page.layout ?? detec
     return [...page.lines].sort((a, b) => a.baseline - b.baseline || a.left - b.left);
   }
 
-  const assigned = new Set<Line>();
   const fullWidth: Line[] = [];
   const columnLines = layout.columns.map((column) => ({
     ...column,
@@ -167,70 +164,34 @@ export function orderLinesForPage(page: PageModel, layout = page.layout ?? detec
   }));
 
   for (const line of page.lines) {
-    const spansColumns = spansMultipleColumns(line, layout.columns);
-    const matchingColumn =
-      columnLines.find((column) => lineBelongsToColumn(line, column)) ||
-      (spansColumns ? null : nearestColumn(line, columnLines));
-
-    if (!matchingColumn || spansColumns) {
+    if (spansMultipleColumns(line, layout.columns)) {
       fullWidth.push(line);
-      assigned.add(line);
       continue;
     }
-
-    matchingColumn.lines.push({ ...line, columnId: matchingColumn.id });
-    assigned.add(line);
+    const column = bestColumn(line, columnLines);
+    column.lines.push({ ...line, columnId: column.id });
   }
 
-  for (const line of page.lines) {
-    if (!assigned.has(line)) {
-      fullWidth.push(line);
-    }
-  }
-
-  const ordered: Line[] = [];
-  const sortedFullWidth = fullWidth.sort((a, b) => a.baseline - b.baseline || a.left - b.left);
-
-  const baselineSortedColumns = columnLines
-    .map((column) => ({
-      ...column,
-      lines: column.lines.sort((a, b) => a.baseline - b.baseline || a.left - b.left),
-    }))
+  // Full-width lines (titles, wide figures' captions) cut the page into
+  // bands; inside a band the columns are read one after the other.
+  const byBaseline = (a: Line, b: Line) => a.baseline - b.baseline || a.left - b.left;
+  const sortedFullWidth = fullWidth.sort(byBaseline);
+  const columns = columnLines
+    .map((column) => ({ ...column, lines: column.lines.sort(byBaseline) }))
     .sort((a, b) => a.x0 - b.x0);
-
-  const columnMinY = Math.min(
-    ...baselineSortedColumns.flatMap((col) => col.lines.map((line) => line.bbox.y0)),
-  );
-  const columnMaxY = Math.max(
-    ...baselineSortedColumns.flatMap((col) => col.lines.map((line) => line.bbox.y1)),
-  );
-
-  const topFullWidth = sortedFullWidth.filter((line) => line.bbox.y1 < columnMinY - 1);
-  const bottomFullWidth = sortedFullWidth.filter((line) => line.bbox.y0 > columnMaxY + 1);
-  const betweenFullWidth = sortedFullWidth.filter(
-    (line) => line.bbox.y1 >= columnMinY - 1 && line.bbox.y0 <= columnMaxY + 1,
-  );
-
-  ordered.push(...topFullWidth);
-
-  for (const column of baselineSortedColumns) {
-    const columnLinesOrdered = [...column.lines];
-
-    for (const fw of betweenFullWidth) {
-      const insertIndex = columnLinesOrdered.findIndex(
-        (line) => line.baseline > fw.baseline,
-      );
-      if (insertIndex >= 0) {
-        columnLinesOrdered.splice(insertIndex, 0, fw);
-      } else {
-        columnLinesOrdered.push(fw);
-      }
+  const ordered: Line[] = [];
+  let bandTop = -Infinity;
+  const pushBand = (bottom: number) => {
+    for (const column of columns) {
+      pushAll(ordered, column.lines.filter((line) => line.baseline > bandTop && line.baseline <= bottom));
     }
-
-    ordered.push(...columnLinesOrdered);
+  };
+  for (const line of sortedFullWidth) {
+    pushBand(line.baseline);
+    ordered.push(line);
+    bandTop = line.baseline;
   }
-
-  ordered.push(...bottomFullWidth);
+  pushBand(Infinity);
 
   return ordered;
 }

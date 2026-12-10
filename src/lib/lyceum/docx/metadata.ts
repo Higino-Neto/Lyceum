@@ -112,11 +112,12 @@ export async function writeDocxCoreMetadata(
   setField(NS.dc, "dc:creator", fields.author);
   setField(NS.dc, "dc:description", fields.description);
   setField(NS.dc, "dc:subject", fields.subject);
-  setField(NS.cp, "cp:keywords", fields.keywords ? fields.keywords.join("; ") : undefined);
+  setField(NS.cp, "cp:keywords", fields.keywords ? fields.keywords.join(", ") : undefined);
   setField(NS.dc, "dc:language", fields.language);
   const modified = descendants(root, "modified")[0];
   if (modified) modified.textContent = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  opc.zip.file(corePath, serialize(document));
+  const xml = serialize(document);
+  opc.zip.file(corePath, xml.startsWith("<?xml") ? xml : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml}`);
   return opc.zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
 

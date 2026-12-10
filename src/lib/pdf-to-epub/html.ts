@@ -1,4 +1,5 @@
 import { escapeXml } from "./text";
+import { normalizeLigatures } from "./geometry";
 import type { Block, Paragraph, Section } from "./types";
 import { pageAnchorHtml, pageAnchorId } from "../lyceum/pagination/pageAnchors";
 import { headingLines } from "./structure";
@@ -64,30 +65,113 @@ function snapToWordStart(text: string, offset: number) {
  * Line text and the joined paragraph text differ slightly (de-hyphenation),
  * so the split point is the proportional position snapped to a word start.
  */
-function paragraphTextWithPageMarkers(paragraph: Paragraph, tracker?: PdfPageMarkerTracker): string {
-  if (!tracker || paragraph.pageEnd <= paragraph.pageStart) return escapeXml(paragraph.text);
-  const lineLengths = paragraph.lines.map((line) => line.text.length + 1);
-  const totalLineLength = Math.max(1, lineLengths.reduce((sum, value) => sum + value, 0));
-  const splits: { offset: number; page: number }[] = [];
-  let consumed = 0;
-  let currentPage = paragraph.lines[0]?.pageNumber ?? paragraph.pageStart;
-  paragraph.lines.forEach((line, index) => {
-    if (line.pageNumber > currentPage) {
-      const offset = snapToWordStart(paragraph.text, Math.round((consumed / totalLineLength) * paragraph.text.length));
-      splits.push({ offset, page: line.pageNumber });
-      currentPage = line.pageNumber;
-    }
-    consumed += lineLengths[index];
-  });
+const ITALIC = 1;
+const BOLD = 2;
 
-  let html = "";
-  let cursor = 0;
-  for (const split of splits) {
-    const offset = Math.max(cursor, split.offset);
-    html += escapeXml(paragraph.text.slice(cursor, offset)) + tracker.emitThrough(split.page);
-    cursor = offset;
+/**
+ * Style bits (italic, bold) for each character of the paragraph text, from
+ * the tokens it was built from. The joined text differs a little from the
+ * token stream (spaces, removed hyphens, ligatures), so the two are aligned
+ * on their non-space characters with a short resync window.
+ */
+export function paragraphCharStyles(paragraph: Paragraph): Uint8Array {
+  const stream: Array<{ char: string; style: number }> = [];
+  for (const line of paragraph.lines) {
+    for (const token of line.tokens) {
+      const style = (token.italic ? ITALIC : 0) | (token.bold ? BOLD : 0);
+      for (const char of normalizeLigatures(token.text)) if (!/\s/.test(char)) stream.push({ char, style });
+    }
   }
-  return html + escapeXml(paragraph.text.slice(cursor));
+  const text = paragraph.text;
+  const styles = new Uint8Array(text.length);
+  let pointer = 0;
+  let last = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (/\s/.test(char)) {
+      styles[index] = last;
+      continue;
+    }
+    let found = -1;
+    for (let look = pointer; look < Math.min(stream.length, pointer + 4); look += 1) {
+      if (stream[look]!.char === char) {
+        found = look;
+        break;
+      }
+    }
+    if (found >= 0) {
+      last = stream[found]!.style;
+      pointer = found + 1;
+    }
+    styles[index] = last;
+  }
+  return styles;
+}
+
+function openTags(style: number) {
+  return `${style & BOLD ? "<strong>" : ""}${style & ITALIC ? "<em>" : ""}`;
+}
+
+function closeTags(style: number) {
+  return `${style & ITALIC ? "</em>" : ""}${style & BOLD ? "</strong>" : ""}`;
+}
+
+/**
+ * Paragraph HTML: italic and bold runs from the fonts (a word takes the
+ * style of its first letter), and page markers at the line where each new
+ * page begins. Line text and the joined paragraph text differ slightly
+ * (de-hyphenation), so a split point is the proportional position snapped
+ * to a word start.
+ */
+function paragraphTextWithPageMarkers(paragraph: Paragraph, tracker?: PdfPageMarkerTracker, styled = true): string {
+  const splits: { offset: number; page: number }[] = [];
+  if (tracker && paragraph.pageEnd > paragraph.pageStart) {
+    const lineLengths = paragraph.lines.map((line) => line.text.length + 1);
+    const totalLineLength = Math.max(1, lineLengths.reduce((sum, value) => sum + value, 0));
+    let consumed = 0;
+    let currentPage = paragraph.lines[0]?.pageNumber ?? paragraph.pageStart;
+    paragraph.lines.forEach((line, index) => {
+      if (line.pageNumber > currentPage) {
+        const offset = snapToWordStart(paragraph.text, Math.round((consumed / totalLineLength) * paragraph.text.length));
+        splits.push({ offset, page: line.pageNumber });
+        currentPage = line.pageNumber;
+      }
+      consumed += lineLengths[index];
+    });
+  }
+
+  const text = paragraph.text;
+  const hasStyle = styled && (paragraph.style.italicRatio > 0 || paragraph.style.boldRatio > 0);
+  const styles = hasStyle ? paragraphCharStyles(paragraph) : null;
+  let html = "";
+  let open = 0;
+  let splitIndex = 0;
+  const pattern = /(\s+)|(\S+)/g;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    const start = match.index;
+    while (splitIndex < splits.length && splits[splitIndex]!.offset <= start) {
+      if (tracker) html += tracker.emitThrough(splits[splitIndex]!.page);
+      splitIndex += 1;
+    }
+    if (match[1]) {
+      html += match[1];
+      continue;
+    }
+    const style = styles ? styles[start]! : 0;
+    if (style !== open) {
+      // Keep spaces outside the tags.
+      const trailing = /\s+$/.exec(html)?.[0] ?? "";
+      html = html.slice(0, html.length - trailing.length) + closeTags(open) + trailing + openTags(style);
+      open = style;
+    }
+    html += escapeXml(match[2]!);
+  }
+  html += closeTags(open);
+  while (splitIndex < splits.length) {
+    if (tracker) html += tracker.emitThrough(splits[splitIndex]!.page);
+    splitIndex += 1;
+  }
+  return html;
 }
 
 function isParagraph(value: Block | Paragraph): value is Paragraph {
@@ -159,7 +243,7 @@ function renderBlockContent(block: Block, index: number, tracker?: PdfPageMarker
   }
 }
 
-export function renderSectionToXhtml(section: Section, index: number, tracker?: PdfPageMarkerTracker, documentTitle?: string) {
+export function renderSectionToXhtml(section: Section, index: number, tracker?: PdfPageMarkerTracker, documentTitle?: string, language = "und") {
   tracker?.setChapter(index);
   const body = section.children
     .map((block, blockIndex) => renderBlock(block, index * 10000 + blockIndex, tracker))
@@ -167,7 +251,7 @@ export function renderSectionToXhtml(section: Section, index: number, tracker?: 
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="pt-BR">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeXml(section.title || documentTitle || "")}</title>

@@ -16,8 +16,19 @@ import type {
 } from "../schema/types";
 import { escapeXml, isPlaceholderTitle } from "../textual";
 import { textualRelativePath, textualResourcePath } from "../package/paths";
-import { sanitizeHtmlDocument } from "../epub/htmlSanitizer";
+import { countBodyWords, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
+import { collectIds, documentNeedsRepair, repairContentDocument, repairStylesheet, type RepairTargets } from "../epub/repair";
 import { validateEpubBuffer } from "../epub/epubValidator";
+import {
+  LEGACY_AUTHOR_SORT_META,
+  LEGACY_RATING_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TIMESTAMP_META,
+  LEGACY_TITLE_SORT_META,
+  isLegacyMetaName,
+} from "../metadata/interopKeys";
+import { sniffImage } from "../docx/media";
 
 interface TocNode {
   item: LyceumTocItem;
@@ -131,11 +142,21 @@ function renderTocNodes(nodes: TocNode[], depth = 2): string {
     .join("\n");
 }
 
-function renderToc(metadata: LyceumBookMetadata, items: LyceumTocItem[]) {
+function renderToc(metadata: LyceumBookMetadata, items: LyceumTocItem[], nonLinear: Array<{ href: string; title: string; type: string }> = []) {
   const nodes = buildTocTree(items);
+  // Non-linear documents (cover, title page) must be reachable by a link;
+  // the landmarks nav provides it without adding them to the reading order.
+  const landmarks = nonLinear.length
+    ? `
+  <nav epub:type="landmarks" id="landmarks" hidden="">
+    <ol>
+${nonLinear.map((entry) => `      <li><a epub:type="${escapeXml(entry.type)}" href="${escapeXml(entry.href)}">${escapeXml(entry.title)}</a></li>`).join("\n")}
+    </ol>
+  </nav>`
+    : "";
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(metadata.language || "pt-BR")}">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(metadata.language || "und")}">
 <head>
   <meta charset="utf-8" />
   <title>Sumario</title>
@@ -146,9 +167,150 @@ function renderToc(metadata: LyceumBookMetadata, items: LyceumTocItem[]) {
     <ol>
 ${renderTocNodes(nodes, 3)}
     </ol>
-  </nav>
+  </nav>${landmarks}
 </body>
 </html>`;
+}
+
+/**
+ * Manifest properties EPUB 3 requires for a content document's features
+ * (svg, mathml, remote-resources), merged with the ones it already had.
+ * `scripted` never applies: scripts are removed on import.
+ */
+export function contentDocumentProperties(xhtml: string, existing?: string) {
+  const properties = new Set((existing || "").split(/\s+/).filter((property) => property && property !== "scripted"));
+  for (const computed of ["svg", "mathml", "remote-resources"]) properties.delete(computed);
+  if (/<(?:svg:)?svg\b/i.test(xhtml)) properties.add("svg");
+  if (/<(?:m:|mml:)?math\b/i.test(xhtml)) properties.add("mathml");
+  if (/<(?:img|audio|video|source|track|embed|object|image)\b[^>]*\s(?:src|data|xlink:href|href)\s*=\s*["']https?:/i.test(xhtml)) properties.add("remote-resources");
+  return properties.size ? [...properties].join(" ") : undefined;
+}
+
+/** The manifest item properties EPUB 3 defines; anything else is dropped. */
+const MANIFEST_PROPERTIES = new Set(["cover-image", "mathml", "nav", "remote-resources", "scripted", "svg", "switch"]);
+
+/** Primary identifier value, the one renderOpf marks as unique-identifier. */
+function primaryIdentifier(metadata: LyceumBookMetadata) {
+  const identifiers = metadata.identifiers?.filter((entry) => entry.value) ?? [];
+  if (!identifiers.length) return metadata.identifier || "";
+  return (identifiers.find((entry) => entry.value === metadata.identifier) ?? identifiers[0]!).value;
+}
+
+function relativeHref(fromFile: string, target: string) {
+  const from = fromFile.split("/").slice(0, -1);
+  const to = target.split("/");
+  let common = 0;
+  while (common < from.length && common < to.length - 1 && from[common] === to[common]) common += 1;
+  return [...from.slice(common).map(() => ".."), ...to.slice(common)].join("/");
+}
+
+/**
+ * EPUB 2 NCX regenerated from the exported table of contents. A copied NCX
+ * keeps the source's identifier, targets and play order, which no longer
+ * match the rewritten book.
+ */
+function renderNcx(metadata: LyceumBookMetadata, items: LyceumTocItem[], ncxHref: string) {
+  const playOrders = new Map<string, number>();
+  let navIndex = 0;
+  const depthOf = (nodes: TocNode[]): number => nodes.reduce((max, node) => Math.max(max, 1 + depthOf(node.children)), 0);
+  const render = (nodes: TocNode[], depth: number): string => nodes.map((node) => {
+    const target = relativeHref(ncxHref, node.item.href);
+    let order = playOrders.get(target);
+    if (order === undefined) {
+      order = playOrders.size + 1;
+      playOrders.set(target, order);
+    }
+    navIndex += 1;
+    const id = `navpoint-${navIndex}`;
+    const indent = "  ".repeat(depth);
+    const children = node.children.length ? `\n${render(node.children, depth + 1)}\n${indent}` : "";
+    return `${indent}<navPoint id="${id}" playOrder="${order}"><navLabel><text>${escapeXml(node.item.title || id)}</text></navLabel><content src="${escapeXml(target)}"/>${children}</navPoint>`;
+  }).join("\n");
+  const tree = buildTocTree(items);
+  const navMap = render(tree, 2);
+  return `<?xml version="1.0" encoding="utf-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head>
+    <meta name="dtb:uid" content="${escapeXml(primaryIdentifier(metadata))}"/>
+    <meta name="dtb:depth" content="${Math.max(1, depthOf(tree))}"/>
+    <meta name="dtb:totalPageCount" content="0"/>
+    <meta name="dtb:maxPageNumber" content="0"/>
+  </head>
+  <docTitle><text>${escapeXml(metadata.title || "")}</text></docTitle>
+  <navMap>
+${navMap}
+  </navMap>
+</ncx>`;
+}
+
+/** Prefixes EPUB 3 reserves (usable in properties without a declaration). */
+const RESERVED_PREFIXES = new Set(["a11y", "dcterms", "marc", "media", "onix", "rendition", "schema", "xsd", "msv", "prism"]);
+/** Unprefixed properties of the default meta vocabulary. */
+const DEFAULT_META_PROPERTIES = new Set(["alternate-script", "authority", "display-seq", "file-as", "group-position", "identifier-type", "meta-auth", "role", "source-of", "term", "title-type"]);
+
+/**
+ * Re-emits source metadata safely: properties from the default vocabulary or
+ * a reserved prefix stay `<meta property>`, anything else (undeclared
+ * prefixes, OPF 2 names) becomes an OPF 2 `<meta name content>` entry,
+ * which EPUB 3 still accepts.
+ */
+function renderCustomMeta(property: string, value: string) {
+  const prefix = property.includes(":") ? property.split(":", 1)[0]!.toLowerCase() : "";
+  const valid = prefix ? RESERVED_PREFIXES.has(prefix) : DEFAULT_META_PROPERTIES.has(property);
+  return valid
+    ? `    <meta property="${escapeXml(property)}">${escapeXml(value)}</meta>`
+    : `    <meta name="${escapeXml(property)}" content="${escapeXml(value)}" />`;
+}
+
+/** Properties this exporter writes itself from structured metadata. */
+const REGENERATED_META = new Set(["cover", "dcterms:modified", "modified", "belongs-to-collection", "collection-type", "group-position", "generator"]);
+
+function splitAuthorNames(value: string | undefined): string[] {
+  return (value || "").split(/\s*(?:&|;)\s*/).map((name) => name.trim()).filter(Boolean);
+}
+
+/** Adds ISBN/ASIN identifiers carried as plain fields when no identifier holds them yet. */
+function withBookNumberIdentifiers(identifiers: LyceumMetadataEntry[], metadata: LyceumBookMetadata): LyceumMetadataEntry[] {
+  const result = identifiers.filter((entry) => entry.value);
+  const has = (pattern: (value: string) => boolean) => result.some((entry) => pattern(entry.value));
+  const isbn = metadata.isbn?.replace(/[^0-9Xx]/g, "");
+  if (isbn && !has((value) => value.replace(/[^0-9Xx]/g, "").endsWith(isbn))) {
+    result.push({ value: `urn:isbn:${isbn}`, id: "lyceum-isbn" });
+  }
+  const asin = metadata.asin?.trim();
+  if (asin && !has((value) => value.toLowerCase().endsWith(asin.toLowerCase()))) {
+    result.push({ value: `amazon:${asin}`, id: "lyceum-asin" });
+  }
+  return result.length ? result : identifiers;
+}
+
+/**
+ * Series, sort keys and rating: the legacy `<meta name>` entries most readers
+ * and managers look for, plus EPUB 3 collection metadata for the series.
+ */
+function renderSeriesAndSortMeta(metadata: LyceumBookMetadata, reserveId: (candidate: string) => string): string[] {
+  const lines: string[] = [];
+  const meta = (name: string, value: string | number | undefined) => {
+    if (value === undefined || value === null || String(value).trim() === "") return;
+    lines.push(`    <meta name="${escapeXml(name)}" content="${escapeXml(String(value).trim())}" />`);
+  };
+  const series = metadata.series?.trim();
+  if (series) {
+    const index = metadata.seriesIndex?.trim() || metadata.groupPosition?.trim();
+    meta(LEGACY_SERIES_META, series);
+    meta(LEGACY_SERIES_INDEX_META, index || "1");
+    const id = reserveId("lyceum-series");
+    lines.push(`    <meta property="belongs-to-collection" id="${escapeXml(id)}">${escapeXml(series)}</meta>`);
+    lines.push(`    <meta refines="#${escapeXml(id)}" property="collection-type">series</meta>`);
+    if (index) lines.push(`    <meta refines="#${escapeXml(id)}" property="group-position">${escapeXml(index)}</meta>`);
+  }
+  meta(LEGACY_AUTHOR_SORT_META, metadata.authorSort);
+  meta(LEGACY_TITLE_SORT_META, metadata.titleSort);
+  if (typeof metadata.rating === "number" && Number.isFinite(metadata.rating) && metadata.rating > 0) {
+    meta(LEGACY_RATING_META, Math.max(0, Math.min(10, metadata.rating)));
+  }
+  if (metadata.timestamp && !Number.isNaN(Date.parse(metadata.timestamp))) meta(LEGACY_TIMESTAMP_META, metadata.timestamp);
+  return lines;
 }
 
 function renderOpf(args: {
@@ -159,7 +321,7 @@ function renderOpf(args: {
 }) {
   const opfProperties = (properties?: string) => (properties || "")
     .split(/\s+/)
-    .filter((property) => property && !["extra", "linear-no", "has-fallback", "kindle-thumbnail"].includes(property))
+    .filter((property) => MANIFEST_PROPERTIES.has(property))
     .join(" ");
   const modified = args.metadata.timestamp && !Number.isNaN(Date.parse(args.metadata.timestamp))
     ? new Date(args.metadata.timestamp).toISOString().replace(/\.\d{3}Z$/, "Z")
@@ -189,9 +351,10 @@ function renderOpf(args: {
     });
     return [...values, ...refinements].join("\n");
   };
-  const identifiers = args.metadata.identifiers?.length
+  const baseIdentifiers: LyceumMetadataEntry[] = args.metadata.identifiers?.length
     ? args.metadata.identifiers
     : [{ value: normalizeIdentifier(args.metadata.identifier || ""), id: "bookid" }];
+  const identifiers = withBookNumberIdentifiers(baseIdentifiers, args.metadata);
   const primaryIdentifierIndex = Math.max(0, identifiers.findIndex((entry) => entry.value === args.metadata.identifier));
   const normalizedIdentifiers = identifiers.map((entry, index) => ({
     ...entry,
@@ -200,23 +363,32 @@ function renderOpf(args: {
   const titles = args.metadata.titles?.length ? args.metadata.titles : [{ value: args.metadata.title, id: "title-1" }];
   const creators = args.metadata.creators?.length
     ? args.metadata.creators
-    : args.metadata.author ? [{ value: args.metadata.author, id: "creator-1", fileAs: args.metadata.authorSort }] : [];
+    : splitAuthorNames(args.metadata.author).map((value, index) => ({
+        value,
+        id: `creator-${index + 1}`,
+        role: "aut",
+        fileAs: index === 0 ? args.metadata.authorSort : undefined,
+      }));
   const contributors = args.metadata.contributors?.length
     ? args.metadata.contributors
     : args.metadata.contributor ? [{ value: args.metadata.contributor, id: "contributor-1" }] : [];
   const subjects = args.metadata.subjects?.length
     ? args.metadata.subjects
     : (Array.isArray(args.metadata.subject) ? args.metadata.subject : args.metadata.subject ? [args.metadata.subject] : []).map((value) => ({ value }));
-  const dates = args.metadata.dates?.length
+  // EPUB 3 allows a single dc:date (the publication date).
+  const dates = (args.metadata.dates?.length
     ? args.metadata.dates
-    : args.metadata.publishDate ? [{ value: args.metadata.publishDate }] : [];
-  const customMetadata = Object.entries(args.metadata.customMetadata || {})
-    .filter(([property]) => !["cover", "dcterms:modified", "modified"].includes(property.toLowerCase()))
-    .flatMap(([property, values]) => values.map((value) => `    <meta property="${escapeXml(property)}">${escapeXml(value)}</meta>`))
-    .join("\n");
+    : args.metadata.publishDate ? [{ value: args.metadata.publishDate }] : []).slice(0, 1);
+  const customMetadata = [
+    ...Object.entries(args.metadata.customMetadata || {})
+      .filter(([property]) => !REGENERATED_META.has(property.toLowerCase()) && !isLegacyMetaName(property))
+      .flatMap(([property, values]) => values.map((value) => renderCustomMeta(property, value))),
+    ...renderSeriesAndSortMeta(args.metadata, reserveMetadataId),
+  ].join("\n");
   const manifestChapters = args.chapters
     .map((chapter) => {
-      const properties = chapter.properties ? ` properties="${escapeXml(chapter.properties)}"` : "";
+      const normalizedProperties = opfProperties(chapter.properties);
+      const properties = normalizedProperties ? ` properties="${escapeXml(normalizedProperties)}"` : "";
       return `    <item id="${escapeXml(chapter.id)}" href="${escapeXml(chapter.href)}" media-type="${escapeXml(chapter.mediaType || XHTML_MEDIA_TYPE)}"${properties} />`;
     })
     .join("\n");
@@ -240,12 +412,17 @@ function renderOpf(args: {
     ...args.resources.filter((resource) => resource.linear === false).map((resource) => `    <itemref idref="${escapeXml(resource.id)}" linear="no" />`),
   ].join("\n");
 
+  // A copied EPUB 2 NCX must be named by the spine, or it is an orphan.
+  const ncx = args.resources.find((resource) => resource.mediaType === "application/x-dtbncx+xml");
+  const spineToc = (ncx ? ` toc="${escapeXml(ncx.id)}"` : "")
+    + (args.metadata.pageProgressionDirection ? ` page-progression-direction="${args.metadata.pageProgressionDirection}"` : "");
+
   return `<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 ${renderEntries("identifier", normalizedIdentifiers, "identifier")}
 ${renderEntries("title", titles, "title")}
-    <dc:language>${escapeXml(args.metadata.language || "pt-BR")}</dc:language>
+    <dc:language>${escapeXml(args.metadata.language || "und")}</dc:language>
 ${renderEntries("creator", creators, "creator")}
 ${renderEntries("contributor", contributors, "contributor")}
 ${renderEntries("subject", subjects, "subject")}
@@ -264,7 +441,7 @@ ${defaultCss}
 ${manifestChapters}
 ${manifestResources}
   </manifest>
-  <spine>
+  <spine${spineToc}>
 ${spine}
   </spine>
 </package>`;
@@ -313,7 +490,11 @@ async function createEpubArchive(
     throw new Error("O pacote .lyceum nao possui conteudo textual exportavel para EPUB.");
   }
 
-  const metadata = mergeDefinedBookMetadata(pkg.metadata, metadataOverrides);
+  const merged = mergeDefinedBookMetadata(pkg.metadata, metadataOverrides);
+  // Fix the identifier once so the OPF and the NCX agree on it.
+  const metadata = merged.identifiers?.some((entry) => entry.value) || merged.identifier
+    ? merged
+    : { ...merged, identifier: normalizeIdentifier("") };
   const zip = new JSZip();
   const warnings: string[] = [];
   const usedIds = new Set(["nav", "lyceum-css"]);
@@ -331,7 +512,55 @@ async function createEpubArchive(
   });
   const resources = loadResources(pkg, warnings, usedIds);
   const hasCssResource = resources.some((resource) => resource.mediaType === "text/css");
-  const toc = conversionOptions?.generateIndex === false ? [] : tocItems(pkg, chapterHrefs);
+
+  // Repairs instead of aborts: everything that will exist in the archive is
+  // known now, so broken references can be fixed before writing.
+  const targets: RepairTargets = {
+    files: new Set([
+      "oebps/toc.xhtml",
+      ...(hasCssResource ? [] : ["oebps/styles/book.css"]),
+      ...chapters.map((chapter) => `oebps/${chapter.href}`.toLowerCase()),
+      ...resources.map((resource) => `oebps/${resource.href}`.toLowerCase()),
+    ]),
+    idsByFile: new Map(chapters.map((chapter) => [`oebps/${chapter.href}`.toLowerCase(), collectIds(chapter.xhtml)])),
+  };
+  for (const chapter of chapters) {
+    const documentPath = `OEBPS/${chapter.href}`;
+    if (!documentNeedsRepair(chapter.xhtml, documentPath, targets)) continue;
+    const repaired = repairContentDocument(chapter.xhtml, documentPath, targets);
+    chapter.xhtml = repaired.markup;
+    warnings.push(...repaired.warnings);
+  }
+  for (const resource of resources) {
+    if (resource.mediaType !== "text/css") continue;
+    const cssPath = `OEBPS/${resource.href}`;
+    const repaired = repairStylesheet(Buffer.from(resource.data).toString("utf8"), cssPath, targets.files);
+    if (repaired.warnings.length) {
+      resource.data = Buffer.from(repaired.css, "utf8");
+      warnings.push(...repaired.warnings);
+    }
+  }
+  for (const chapter of chapters) chapter.properties = contentDocumentProperties(chapter.xhtml, chapter.properties);
+  for (const resource of resources) {
+    if (resource.mediaType === XHTML_MEDIA_TYPE) resource.properties = contentDocumentProperties(Buffer.from(resource.data).toString("utf8"), resource.properties);
+    // An image declared with the wrong type (a PNG named .jpg) is
+    // declared by what its bytes are.
+    if (resource.mediaType.startsWith("image/") && resource.data) {
+      const sniffed = sniffImage(resource.data);
+      if (sniffed && sniffed.displayable && sniffed.mediaType !== resource.mediaType && sniffed.mediaType !== "image/bmp") {
+        warnings.push(`${resource.href}: declared ${resource.mediaType}, content is ${sniffed.mediaType}; manifest corrected.`);
+        resource.mediaType = sniffed.mediaType;
+      }
+    }
+  }
+
+  const toc = (conversionOptions?.generateIndex === false ? [] : tocItems(pkg, chapterHrefs))
+    .filter((item) => targets.files.has(`oebps/${item.href.split("#")[0]}`.toLowerCase()))
+    .map((item) => {
+      const [file, fragment] = item.href.split("#");
+      const ids = targets.idsByFile.get(`oebps/${file}`.toLowerCase());
+      return fragment && ids && !ids.has(decodeURIComponent(fragment)) && !ids.has(fragment) ? { ...item, href: file! } : item;
+    });
 
   zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
   zip.file("META-INF/container.xml", renderContainerXml());
@@ -341,7 +570,21 @@ async function createEpubArchive(
     resources,
     defaultCss: !hasCssResource,
   }));
-  zip.file("OEBPS/toc.xhtml", renderToc(metadata, toc));
+  const linked = new Set(toc.map((item) => item.href.split("#")[0]!.toLowerCase()));
+  const nonLinear = resources
+    .filter((resource) => resource.linear === false && resource.mediaType === XHTML_MEDIA_TYPE && !linked.has(resource.href.toLowerCase()))
+    .map((resource) => {
+      const isCover = /cover/i.test(resource.href) || /cover/i.test(resource.id);
+      const isTitle = /title/i.test(resource.href);
+      return { href: resource.href, title: isCover ? "Cover" : isTitle ? "Title page" : resource.id, type: isCover ? "cover" : isTitle ? "titlepage" : "frontmatter" };
+    });
+  zip.file("OEBPS/toc.xhtml", renderToc(metadata, toc, nonLinear));
+  for (const resource of resources) {
+    if (resource.mediaType !== "application/x-dtbncx+xml") continue;
+    // An NCX needs at least one navPoint.
+    const ncxItems = toc.length ? toc : chapters.slice(0, 1).map((chapter) => ({ id: chapter.id, href: chapter.href, title: metadata.title || chapter.id, level: 1 }));
+    resource.data = Buffer.from(renderNcx(metadata, ncxItems, resource.href), "utf8");
+  }
 
   if (!hasCssResource) {
     zip.file("OEBPS/styles/book.css", renderDefaultCss());
@@ -365,7 +608,8 @@ async function createEpubArchive(
   if (!validation.valid) {
     throw new Error(`EPUB gerado e invalido:\n${validation.errors.join("\n")}`);
   }
-  warnings.push(...validation.warnings);
+  // Anything the repair pass could not fix is reported, never fatal.
+  warnings.push(...validation.repairable, ...validation.warnings);
 
   return {
     buffer,
@@ -376,6 +620,7 @@ async function createEpubArchive(
       imageCount: resources.filter((resource) => resource.mediaType.startsWith("image/")).length,
       stylesheetCount: resources.filter((resource) => resource.mediaType === "text/css").length + (hasCssResource ? 0 : 1),
       tocItemCount: toc.length,
+      textWords: chapters.reduce((sum, chapter) => sum + countBodyWords(chapter.xhtml), 0),
       validatedXhtmlCount: validation.stats.xhtmlCount,
       brokenReferenceCount: 0,
       fidelityMode: "reflowable-semantic",

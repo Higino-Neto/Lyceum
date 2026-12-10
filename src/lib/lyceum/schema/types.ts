@@ -21,6 +21,8 @@ export type LyceumContentKind = "textual" | "pdf" | "comic" | "audio";
 
 export interface LyceumConversionOptions {
   preserveCover?: boolean;
+  /** EPUB/AZW3/KFX: draw a title and author cover when the book has none. */
+  generateCover?: boolean;
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */
@@ -44,8 +46,14 @@ export interface LyceumConversionOptions {
   epubLayout?: "auto" | "reflow" | "fixed-layout";
   epubLineHeight?: number;
   epubParagraphSpacingEm?: number;
+  /** EPUB output: largest chapter file in KB; larger chapters are split (0 = never). */
+  epubFlowSize?: number;
   kindleProfile?: "legacy-paperwhite" | "kindle-compatible" | "modern-kindle" | "scribe";
   txtChapterHeadings?: boolean;
+  /** TXT input: paragraph layout ("auto" decides from line statistics). */
+  txtParagraphs?: "auto" | "block" | "single" | "print" | "unformatted" | "off";
+  /** TXT input: markup ("auto" detects Markdown and Textile). */
+  txtFormatting?: "auto" | "plain" | "markdown" | "textile";
   txtLineEnding?: "lf" | "crlf";
   htmlIncludeToc?: boolean;
   /**
@@ -88,6 +96,8 @@ export interface LyceumMetadataEntry {
 }
 
 export interface LyceumBookMetadata {
+  /** Reading direction of the spine (EPUB page-progression-direction). */
+  pageProgressionDirection?: "ltr" | "rtl";
   title: string;
   author?: string;
   language?: string;

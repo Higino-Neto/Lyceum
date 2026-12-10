@@ -25,11 +25,11 @@ import { cachePdfBuffer } from "../services/pdfCache";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
-import { renderPdfPageToPng } from "../services/pdf-page-renderer";
+import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
 import { USER_DATA_PATH, THUMBNAILS_DIR, generateFileHash, inferFileTypeFromPath, toReadableFileType } from "../services/file-service";
 import { processFile as processLibraryFile } from "../services/library-service";
-import { setBookCoverInFile, writeThumbnailFile, type EditableBookMetadata } from "../services/book-file-metadata";
+import { setBookCoverInFile, writeThumbnailFile, type EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import {
   applyBookCoverInWorker,
   extractVocabularyInWorker,

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import AdmZip from "adm-zip";
-import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import {
   buildXmpPacket,
   clean,
@@ -21,7 +21,9 @@ import {
   writeComicInfo,
   writeOpfMetadata,
   type BookFileMetadataFields,
-} from "./book-metadata-formats";
+} from "./formats";
+import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../kfx/kfxlibBridge";
+import { METADATA_READABLE_FORMATS } from "./capabilities";
 
 const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
@@ -34,7 +36,9 @@ export interface FileMetadataUpdateResult {
   error?: string;
 }
 
-function metadataValue(metadata: EditableBookMetadata, key: keyof EditableBookMetadata) {
+type TextField = { [K in keyof EditableBookMetadata]-?: NonNullable<EditableBookMetadata[K]> extends string ? K : never }[keyof EditableBookMetadata];
+
+function metadataValue(metadata: EditableBookMetadata, key: TextField) {
   return clean(metadata[key]);
 }
 
@@ -77,7 +81,7 @@ function readPdfInfo(pdfDoc: PDFDocument) {
   };
 }
 
-async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
+async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadata, options: MetadataWriteOptions = {}): Promise<FileMetadataUpdateResult> {
   const pdfDoc = await PDFDocument.load(await fs.promises.readFile(filePath), { ignoreEncryption: true, updateMetadata: false });
   if (pdfDoc.isEncrypted) {
     return { success: false, warnings: [], error: "PDF protegido por senha: os metadados nao podem ser gravados no arquivo." };
@@ -98,16 +102,29 @@ async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadat
   if (description) pdfDoc.setSubject(description);
   if (subjects.length > 0) pdfDoc.setKeywords(subjects);
   if (language) pdfDoc.setLanguage(language);
+  // An explicit empty string clears the Info entry (undefined leaves it alone).
+  const infoRef = pdfDoc.context.trailerInfo.Info;
+  const infoDict = infoRef ? pdfDoc.context.lookupMaybe(infoRef, PDFDict) : undefined;
+  const clearInfo: Array<[keyof EditableBookMetadata, string]> = [["title", "Title"], ["author", "Author"], ["description", "Subject"], ["subject", "Keywords"]];
+  for (const [field, key] of clearInfo) {
+    if (metadata[field] === "") infoDict?.delete(PDFName.of(key));
+  }
+  if (metadata.language === "") pdfDoc.catalog.delete(PDFName.of("Lang"));
+  if (options.producer) {
+    pdfDoc.setProducer(options.producer);
+    pdfDoc.setCreator(options.producer);
+  }
   pdfDoc.setModificationDate(new Date());
 
   // XMP packet: carries the fields the Info dictionary has no slot for
   // (publisher, ISBN, series, sort keys...).
   const xmp = buildXmpPacket({
     ...metadata,
-    producer: info.producer,
-    creatorTool: info.creator,
+    producer: options.producer ?? info.producer,
+    creatorTool: options.producer ?? info.creator,
     pdfaPart: previous.pdfaPart,
     pdfaConformance: previous.pdfaConformance,
+    rating: metadata.rating ?? previous.rating,
   });
   // XMP must be UTF-8: pdf-lib would encode a JS string as Latin-1.
   const stream = pdfDoc.context.stream(new Uint8Array(Buffer.from(xmp, "utf8")), { Type: "Metadata", Subtype: "XML" });
@@ -189,15 +206,42 @@ function buildPalmDb(original: PalmDbData, records: Buffer[], attributes: number
   return Buffer.concat([header, ...records]);
 }
 
+/** MOBI text encoding from the header: 65001 = UTF-8, 1252 = Windows-1252. */
+function mobiTextEncoding(recordZero: Buffer): "utf8" | "cp1252" {
+  try {
+    return recordZero.readUInt32BE(16 + 12) === 1252 ? "cp1252" : "utf8";
+  } catch {
+    return "utf8";
+  }
+}
+
+function decodeMobiText(bytes: Buffer, encoding: "utf8" | "cp1252") {
+  return encoding === "cp1252" ? new TextDecoder("windows-1252").decode(bytes) : bytes.toString("utf8");
+}
+
+/** Windows-1252 has no encoder in Node: map back from the decoder's table, "?" for the rest. */
+let cp1252Table: Map<string, number> | null = null;
+function encodeMobiText(value: string, encoding: "utf8" | "cp1252") {
+  if (encoding === "utf8") return Buffer.from(value, "utf8");
+  if (!cp1252Table) {
+    cp1252Table = new Map();
+    const decoder = new TextDecoder("windows-1252");
+    for (let byte = 0; byte < 256; byte += 1) cp1252Table.set(decoder.decode(Uint8Array.of(byte)), byte);
+  }
+  return Buffer.from(Array.from(value.normalize("NFC"), (char) => cp1252Table!.get(char) ?? 0x3f));
+}
+
 function parseExth(recordZero: Buffer) {
   const mobiOffset = 16;
+  if (recordZero.subarray(mobiOffset, mobiOffset + 4).toString("ascii") !== "MOBI") {
+    throw new Error("Cabecalho MOBI nao encontrado.");
+  }
   const mobiHeaderLength = recordZero.readUInt32BE(mobiOffset + 4);
   const exthOffset = mobiOffset + mobiHeaderLength;
-  if (recordZero.subarray(exthOffset, exthOffset + 4).toString("ascii") !== "EXTH") {
-    throw new Error("EXTH nao encontrado no AZW3.");
-  }
-  const exthLength = recordZero.readUInt32BE(exthOffset + 4);
+  const hasExth = recordZero.subarray(exthOffset, exthOffset + 4).toString("ascii") === "EXTH";
   const records: Array<{ type: number; payload: Buffer }> = [];
+  if (!hasExth) return { mobiOffset, exthOffset, exthLength: 0, records, hasExth };
+  const exthLength = recordZero.readUInt32BE(exthOffset + 4);
   let cursor = exthOffset + 12;
   const end = exthOffset + exthLength;
   while (cursor + 8 <= end) {
@@ -207,7 +251,20 @@ function parseExth(recordZero: Buffer) {
     records.push({ type, payload: Buffer.from(recordZero.subarray(cursor + 8, cursor + length)) });
     cursor += length;
   }
-  return { mobiOffset, exthOffset, exthLength, records };
+  return { mobiOffset, exthOffset, exthLength, records, hasExth };
+}
+
+function exthUInt(records: Array<{ type: number; payload: Buffer }>, type: number): number | undefined {
+  const record = records.find((entry) => entry.type === type);
+  return record && record.payload.length >= 4 ? record.payload.readUInt32BE(0) : undefined;
+}
+
+/** Record index of the KF8 header in a joint MOBI 6 + KF8 file, if any. */
+function kf8BoundaryRecord(records: Buffer[]): number | undefined {
+  const boundary = exthUInt(parseExth(records[0]!).records, 121);
+  if (boundary === undefined || boundary === 0xffffffff || boundary <= 0 || boundary >= records.length) return undefined;
+  const header = records[boundary]!;
+  return header.subarray(16, 20).toString("ascii") === "MOBI" ? boundary : undefined;
 }
 
 function readMobiFullName(recordZero: Buffer) {
@@ -215,18 +272,22 @@ function readMobiFullName(recordZero: Buffer) {
     const offset = recordZero.readUInt32BE(16 + 68);
     const length = recordZero.readUInt32BE(16 + 72);
     if (!length || offset + length > recordZero.length) return undefined;
-    return clean(recordZero.subarray(offset, offset + length).toString("utf8"));
+    return clean(decodeMobiText(recordZero.subarray(offset, offset + length), mobiTextEncoding(recordZero)));
   } catch {
     return undefined;
   }
 }
 
 function readAzw3Metadata(filePath: string): EditableBookMetadata {
-  const recordZero = readPalmDb(filePath).records[0];
+  const palm = readPalmDb(filePath);
+  const boundary = kf8BoundaryRecord(palm.records);
+  // Joint files carry the same metadata twice; the KF8 copy is the one current readers use.
+  const recordZero = boundary !== undefined ? palm.records[boundary]! : palm.records[0]!;
+  const encoding = mobiTextEncoding(recordZero);
   const { records } = parseExth(recordZero);
   const strings = (type: number) => records
     .filter((record) => record.type === type)
-    .map((record) => clean(record.payload.toString("utf8")))
+    .map((record) => clean(decodeMobiText(record.payload, encoding)))
     .filter((value): value is string => Boolean(value));
   const first = (type: number) => strings(type)[0];
   const authors = strings(100);
@@ -245,8 +306,31 @@ function readAzw3Metadata(filePath: string): EditableBookMetadata {
   };
 }
 
-function exthStringRecord(type: number, value: string | undefined) {
-  return value ? { type, payload: Buffer.from(value, "utf8") } : null;
+/** Cover image of a MOBI/AZW3 file: first image record + EXTH 201 offset. */
+function readMobiCover(filePath: string): { data: Buffer; mediaType: string } | null {
+  const palm = readPalmDb(filePath);
+  const recordZero = palm.records[0]!;
+  const { records } = parseExth(recordZero);
+  const firstImage = recordZero.readUInt32BE(16 + 92);
+  const coverOffset = exthUInt(records, 201);
+  if (coverOffset === undefined || coverOffset === 0xffffffff || firstImage === 0xffffffff) return null;
+  const record = palm.records[firstImage + coverOffset];
+  if (!record) return null;
+  const mediaType = imageMediaTypeFromBytes(record);
+  return mediaType ? { data: Buffer.from(record), mediaType } : null;
+}
+
+export function imageMediaTypeFromBytes(bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45) return "image/webp";
+  if (bytes[0] === 0x42 && bytes[1] === 0x4d) return "image/bmp";
+  return null;
+}
+
+function exthStringRecord(type: number, value: string | undefined, encoding: "utf8" | "cp1252" = "utf8") {
+  return value ? { type, payload: encodeMobiText(value, encoding) } : null;
 }
 
 function exthUIntRecord(type: number, value: number | undefined) {
@@ -305,26 +389,32 @@ function rebuildRecordZeroWithExth(recordZero: Buffer, metadata: EditableBookMet
     value !== undefined ? [exthUIntRecord(type, value)] : previous(type);
   const asin = metadataValue(metadata, "asin");
   const isbn = normalizeIsbn(metadata.isbn) || metadataValue(metadata, "isbn");
+  const encoding = mobiTextEncoding(recordZero);
+  const text = (type: number, value: string | undefined) => exthStringRecord(type, value, encoding);
   const nextRecords = [
     ...kept,
-    ...splitAuthors(metadata.author).map((author) => exthStringRecord(100, author)),
-    exthStringRecord(101, metadataValue(metadata, "publisher")),
-    exthStringRecord(103, metadataValue(metadata, "description")),
-    exthStringRecord(104, isbn),
-    ...splitSubjects(metadata.subject).map((subject) => exthStringRecord(105, subject)),
-    exthStringRecord(106, metadataValue(metadata, "publishDate")),
-    exthStringRecord(112, metadataValue(metadata, "identifier")),
-    exthStringRecord(113, asin),
-    exthStringRecord(504, asin),
+    ...splitAuthors(metadata.author).map((author) => text(100, author)),
+    text(101, metadataValue(metadata, "publisher")),
+    text(103, metadataValue(metadata, "description")),
+    text(104, isbn),
+    ...splitSubjects(metadata.subject).map((subject) => text(105, subject)),
+    text(106, metadataValue(metadata, "publishDate")),
+    text(112, metadataValue(metadata, "identifier")),
+    text(113, asin),
+    text(504, asin),
     ...keepOffset(201, coverOffset),
     ...keepOffset(202, thumbnailOffset),
-    exthStringRecord(503, metadataValue(metadata, "title")),
-    exthStringRecord(524, metadataValue(metadata, "language")),
+    text(503, metadataValue(metadata, "title")),
+    text(524, metadataValue(metadata, "language")),
   ].filter((record): record is { type: number; payload: Buffer } => Boolean(record));
   const exth = buildExth(nextRecords.sort((a, b) => a.type - b.type));
-  const fullName = Buffer.from(metadataValue(metadata, "title") || readMobiFullName(recordZero) || "Untitled", "utf8");
+  const fullName = encodeMobiText(metadataValue(metadata, "title") || readMobiFullName(recordZero) || "Untitled", encoding);
   const prefix = Buffer.from(recordZero.subarray(0, parsed.exthOffset));
   if (writtenByOldLyceum) repairOldLyceumHeader(prefix, parsed.mobiOffset);
+  // EXTH-present flag (MOBI header offset 0x70), for files that had none.
+  if (!parsed.hasExth && prefix.length >= parsed.mobiOffset + 0x74) {
+    prefix.writeUInt32BE(prefix.readUInt32BE(parsed.mobiOffset + 0x70) | 0x40, parsed.mobiOffset + 0x70);
+  }
   const rebuilt = Buffer.concat([prefix, exth, fullName, Buffer.from([0, 0])]);
   const padded = Buffer.concat([rebuilt, Buffer.alloc((4 - (rebuilt.length % 4)) % 4)]);
   padded.writeUInt32BE(parsed.exthOffset + exth.length, parsed.mobiOffset + 68);
@@ -335,7 +425,10 @@ function rebuildRecordZeroWithExth(recordZero: Buffer, metadata: EditableBookMet
 async function updateAzw3Metadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
   const palm = readPalmDb(filePath);
   const records = [...palm.records];
+  const boundary = kf8BoundaryRecord(records);
   records[0] = rebuildRecordZeroWithExth(records[0], metadata);
+  // Joint MOBI 6 + KF8 files: the KF8 header has its own EXTH copy.
+  if (boundary !== undefined) records[boundary] = rebuildRecordZeroWithExth(records[boundary]!, metadata);
   await atomicWrite(filePath, buildPalmDb(palm, records, palm.attributes));
   return { success: true, warnings: [] };
 }
@@ -405,6 +498,26 @@ async function setAzw3Cover(filePath: string, imagePath: string, metadata: Edita
   const records = [...palm.records];
   const attributes = [...palm.attributes];
   const recordZero = records[0];
+  const boundary = kf8BoundaryRecord(records);
+  const exthRecords = parseExth(recordZero).records;
+  const firstImage = recordZero.readUInt32BE(16 + 92);
+  const coverOffset = exthUInt(exthRecords, 201);
+  const thumbOffset = exthUInt(exthRecords, 202);
+  const valid = (offset: number | undefined) => offset !== undefined && offset !== 0xffffffff && firstImage !== 0xffffffff
+    && firstImage + offset < records.length && imageMediaTypeFromBytes(records[firstImage + offset]!) !== null;
+  if (valid(coverOffset)) {
+    // Replace the existing image records in place: no record moves, so every
+    // index (KF8 boundary, resources, fragments) stays valid.
+    records[firstImage + coverOffset!] = cover;
+    if (valid(thumbOffset) && thumbOffset !== coverOffset) records[firstImage + thumbOffset!] = thumbnail;
+    records[0] = rebuildRecordZeroWithExth(records[0], metadata);
+    if (boundary !== undefined) records[boundary] = rebuildRecordZeroWithExth(records[boundary]!, metadata);
+    await atomicWrite(filePath, buildPalmDb(palm, records, attributes));
+    return { success: true, warnings: [] };
+  }
+  if (boundary !== undefined) {
+    return { success: false, warnings: [], error: "Este MOBI duplo (MOBI 6 + KF8) nao tem capa; adicionar uma exigiria reindexar o arquivo. Converta para AZW3 antes." };
+  }
   const insertIndex = Math.max(1, recordZero.readUInt32BE(16 + 92) || recordZero.readUInt16BE(8) + 1);
   records.splice(insertIndex, 0, cover, thumbnail);
   attributes.splice(insertIndex, 0, 0, 0);
@@ -422,22 +535,8 @@ async function setAzw3Cover(filePath: string, imagePath: string, metadata: Edita
   return { success: true, warnings: [] };
 }
 
-function findKfxlibRoot() {
-  const appRoot = process.env.APP_ROOT;
-  const candidates = [
-    process.env.LYCEUM_KFXLIB_PATH,
-    process.env.LYCEUM_KFX_OUTPUT_PLUGIN,
-    appRoot && !appRoot.includes("app.asar")
-      ? path.join(appRoot, ".tmp", "calibre-kfx-output")
-      : undefined,
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  return candidates.map((candidate) => path.resolve(candidate)).find((candidate) =>
-    fs.existsSync(path.join(candidate, "kfxlib", "yj_book.py")),
-  );
-}
-
 async function runKfxBridge(filePath: string, metadata: EditableBookMetadata, imagePath?: string): Promise<FileMetadataUpdateResult> {
-  const kfxlibRoot = findKfxlibRoot();
+  const kfxlibRoot = findKfxlibRoot(undefined, [process.env.APP_ROOT]);
   if (!kfxlibRoot) {
     return { success: false, warnings: [], error: "kfxlib nao encontrado para editar KFX. Defina LYCEUM_KFXLIB_PATH." };
   }
@@ -447,12 +546,7 @@ async function runKfxBridge(filePath: string, metadata: EditableBookMetadata, im
   const script = String.raw`
 import json, sys, types, traceback
 payload = json.loads(sys.argv[1])
-calibre = types.ModuleType("calibre")
-constants = types.ModuleType("calibre.constants")
-constants.config_dir = payload["configDir"]
-sys.modules.setdefault("calibre", calibre)
-sys.modules["calibre.constants"] = constants
-sys.path.insert(0, payload["kfxlibRoot"])
+${KFXLIB_PYTHON_PRELUDE}
 from kfxlib import YJ_Book, YJ_Metadata, file_write_binary
 def author_sort(value): return value
 try:
@@ -502,32 +596,46 @@ except Exception as exc:
   };
 }
 
+export interface MetadataWriteOptions {
+  /** PDF only: replace the Producer/Creator entries (set when Lyceum generated the file). */
+  producer?: string;
+}
+
 export async function writeBookMetadataToFile(
   filePath: string,
   fileType: string | null | undefined,
   metadata: EditableBookMetadata,
+  options: MetadataWriteOptions = {},
 ): Promise<FileMetadataUpdateResult> {
   const type = (fileType || path.extname(filePath).slice(1)).toLowerCase();
-  if (type === "pdf") return updatePdfMetadata(filePath, metadata);
+  if (type === "pdf") return updatePdfMetadata(filePath, metadata, options);
   if (type === "epub") return updateEpubMetadata(filePath, metadata);
-  if (type === "azw3") return updateAzw3Metadata(filePath, metadata);
+  if (MOBI_FAMILY.has(type)) return updateAzw3Metadata(filePath, metadata);
   if (type === "cbz") return updateCbzMetadata(filePath, metadata);
   if (type === "kfx") return runKfxBridge(filePath, metadata);
   if (type === "docx") return updateDocxMetadata(filePath, metadata);
+  if (type === "fb2") return updateFb2Metadata(filePath, metadata);
   return { success: false, warnings: [], error: `Edicao de metadados nao suportada para ${type.toUpperCase()}.` };
 }
 
 /** Word keeps title, author, etc. in docProps/core.xml inside the zip. */
+function tagsAsKeywords(value: string | undefined): string[] | undefined {
+  if (value === undefined) return undefined;
+  return value.split(/[;,]/).map((tag) => tag.trim()).filter(Boolean);
+}
+
 async function updateDocxMetadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
   const [{ writeDocxCoreMetadata }, { nodeXmlParser, nodeXmlSerializer }] = await Promise.all([
-    import("../../src/lib/lyceum/docx"),
-    import("../../src/lib/lyceum/importers/docxImporter"),
+    import("../docx"),
+    import("../importers/docxImporter"),
   ]);
   const updated = await writeDocxCoreMetadata(await fs.promises.readFile(filePath), nodeXmlParser(), nodeXmlSerializer(), {
     title: metadataValue(metadata, "title"),
     author: metadataValue(metadata, "author"),
     description: metadataValue(metadata, "description"),
-    subject: metadataValue(metadata, "subject"),
+    // Tags are Word's "Keywords" (cp:keywords), which is also what the reader
+    // returns; dc:subject is a free-text field and is left alone.
+    keywords: tagsAsKeywords(metadataValue(metadata, "subject")),
     language: metadataValue(metadata, "language"),
   });
   await atomicWrite(filePath, updated);
@@ -536,8 +644,8 @@ async function updateDocxMetadata(filePath: string, metadata: EditableBookMetada
 
 async function docxFieldsFromFile(filePath: string): Promise<EditableBookMetadata> {
   const [{ readDocxMetadata }, { nodeXmlParser }] = await Promise.all([
-    import("../../src/lib/lyceum/docx"),
-    import("../../src/lib/lyceum/importers/docxImporter"),
+    import("../docx"),
+    import("../importers/docxImporter"),
   ]);
   const metadata = await readDocxMetadata(await fs.promises.readFile(filePath), nodeXmlParser());
   return {
@@ -580,6 +688,70 @@ async function pdfFieldsFromFile(filePath: string): Promise<EditableBookMetadata
   });
 }
 
+/** MOBI-container formats whose metadata lives in EXTH records. */
+const MOBI_FAMILY = new Set(["azw3", "mobi", "azw", "prc"]);
+
+async function fb2FieldsFromFile(filePath: string): Promise<EditableBookMetadata> {
+  const { loadFb2File, readFb2MetadataXml } = await import("./fb2Metadata");
+  return readFb2MetadataXml((await loadFb2File(filePath)).xml);
+}
+
+async function updateFb2Metadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
+  const { loadFb2File, saveFb2File, writeFb2MetadataXml } = await import("./fb2Metadata");
+  const file = await loadFb2File(filePath);
+  // FB2 has no slot for an empty value of these: undefined fields are left alone.
+  await atomicWrite(filePath, await saveFb2File(file, writeFb2MetadataXml(file.xml, {
+    title: metadata.title ?? "",
+    author: metadata.author ?? "",
+    description: metadata.description ?? "",
+    subject: metadata.subject ?? "",
+    publishDate: metadata.publishDate ?? "",
+    language: metadata.language,
+    series: metadata.series ?? "",
+    seriesIndex: metadata.seriesIndex ?? "",
+    publisher: metadata.publisher ?? "",
+    isbn: metadata.isbn ?? "",
+  })));
+  return { success: true, warnings: [] };
+}
+
+async function kfxFieldsFromFile(filePath: string): Promise<EditableBookMetadata> {
+  const { readKfxMetadata } = await import("../kfx/kfxMetadataReader");
+  const metadata = readKfxMetadata(await fs.promises.readFile(filePath));
+  return {
+    title: metadata.title,
+    author: metadata.authors?.length ? metadata.authors.join(" & ") : metadata.author,
+    publisher: metadata.publisher,
+    language: metadata.language,
+    publishDate: metadata.publishDate,
+    description: metadata.description,
+    asin: metadata.asin,
+  };
+}
+
+export {
+  COVER_READABLE_FORMATS,
+  COVER_WRITABLE_FORMATS,
+  METADATA_READABLE_FORMATS,
+  METADATA_WRITABLE_FORMATS,
+} from "./capabilities";
+
+/** Like {@link readBookMetadataFromFile} but throws on unreadable files and unsupported types. */
+export async function readBookMetadataFromFileStrict(
+  filePath: string,
+  fileType: string | null | undefined,
+): Promise<EditableBookMetadata> {
+  const type = (fileType || path.extname(filePath).slice(1)).toLowerCase();
+  if (type === "pdf") return compactMetadata(await pdfFieldsFromFile(filePath));
+  if (type === "epub") return compactMetadata(epubFieldsFromFile(filePath));
+  if (type === "cbz") return compactMetadata(cbzFieldsFromFile(filePath));
+  if (MOBI_FAMILY.has(type)) return compactMetadata(readAzw3Metadata(filePath));
+  if (type === "docx") return compactMetadata(await docxFieldsFromFile(filePath));
+  if (type === "fb2") return compactMetadata(await fb2FieldsFromFile(filePath));
+  if (type === "kfx") return compactMetadata(await kfxFieldsFromFile(filePath));
+  throw new Error(`Leitura de metadados nao suportada para ${type.toUpperCase()}.`);
+}
+
 /**
  * Reads every metadata field embedded in a book file. Missing fields are
  * omitted (never blank) so callers can merge the result over stored values.
@@ -589,16 +761,86 @@ export async function readBookMetadataFromFile(
   fileType: string | null | undefined,
 ): Promise<EditableBookMetadata> {
   const type = (fileType || path.extname(filePath).slice(1)).toLowerCase();
+  if (!(METADATA_READABLE_FORMATS as readonly string[]).includes(type)) return {};
   try {
-    if (type === "pdf") return compactMetadata(await pdfFieldsFromFile(filePath));
-    if (type === "epub") return compactMetadata(epubFieldsFromFile(filePath));
-    if (type === "cbz") return compactMetadata(cbzFieldsFromFile(filePath));
-    if (type === "azw3") return compactMetadata(readAzw3Metadata(filePath));
-    if (type === "docx") return compactMetadata(await docxFieldsFromFile(filePath));
+    return await readBookMetadataFromFileStrict(filePath, type);
   } catch (error) {
     console.warn(`[BookFileMetadata] Could not read embedded metadata from ${path.basename(filePath)}:`, error);
   }
   return {};
+}
+
+function epubCoverFromFile(filePath: string): { data: Buffer; mediaType: string } | null {
+  const zip = new AdmZip(filePath);
+  const opfEntry = findOpfEntry(zip);
+  if (!opfEntry) return null;
+  const opf = opfEntry.getData().toString("utf8");
+  const opfDir = path.posix.dirname(opfEntry.entryName);
+  const items = Array.from(opf.matchAll(/<(?:opf:)?item\b([^>]*)>/gi)).map((match) => match[1]!);
+  const coverId = opf.match(/<meta\b(?=[^>]*\bname\s*=\s*["']cover["'])[^>]*>/i)?.[0];
+  const coverMetaId = coverId ? readAttr(coverId, "content") : undefined;
+  const isImage = (attrs: string) => /^image\//i.test(readAttr(attrs, "media-type") || "");
+  const candidates = [
+    items.find((attrs) => (readAttr(attrs, "properties") || "").split(/\s+/).includes("cover-image")),
+    coverMetaId ? items.find((attrs) => readAttr(attrs, "id") === coverMetaId && isImage(attrs)) : undefined,
+    items.find((attrs) => isImage(attrs) && /cover/i.test(`${readAttr(attrs, "id")} ${readAttr(attrs, "href")}`)),
+  ];
+  for (const attrs of candidates) {
+    const href = attrs ? readAttr(attrs, "href") : undefined;
+    if (!href) continue;
+    let decoded = href;
+    try {
+      decoded = decodeURIComponent(href);
+    } catch {
+      // keep the raw href
+    }
+    const entryName = path.posix.normalize(path.posix.join(opfDir === "." ? "" : opfDir, decoded));
+    const entry = zip.getEntries().find((candidate) => candidate.entryName === entryName);
+    if (!entry) continue;
+    const data = entry.getData();
+    const mediaType = imageMediaTypeFromBytes(data) || readAttr(attrs!, "media-type") || "image/jpeg";
+    return { data, mediaType };
+  }
+  return null;
+}
+
+/**
+ * The cover image embedded in a book file, or null when it has none. PDF
+ * returns its first page rendered as PNG; CBZ its first page; DOCX its
+ * preview or opening picture.
+ */
+export async function readBookCover(
+  filePath: string,
+  fileType: string | null | undefined,
+): Promise<{ data: Buffer; mediaType: string } | null> {
+  const type = (fileType || path.extname(filePath).slice(1)).toLowerCase();
+  if (type === "epub") return epubCoverFromFile(filePath);
+  if (MOBI_FAMILY.has(type)) return readMobiCover(filePath);
+  if (type === "fb2") {
+    const { loadFb2File, readFb2CoverXml } = await import("./fb2Metadata");
+    return readFb2CoverXml((await loadFb2File(filePath)).xml);
+  }
+  if (type === "kfx") {
+    const { readKfxMetadata } = await import("../kfx/kfxMetadataReader");
+    const metadata = readKfxMetadata(await fs.promises.readFile(filePath));
+    return metadata.coverImage ? { data: Buffer.from(metadata.coverImage), mediaType: metadata.coverMediaType || imageMediaTypeFromBytes(metadata.coverImage) || "image/jpeg" } : null;
+  }
+  if (type === "cbz") {
+    const { extractFirstCbzImage } = await import("../importers/cbzImporter");
+    const first = await extractFirstCbzImage(filePath);
+    return first ? { data: Buffer.from(first.data), mediaType: first.mediaType } : null;
+  }
+  if (type === "docx") {
+    const { findDocxCoverImage } = await import("../docx/coverImage");
+    const data = await findDocxCoverImage(filePath);
+    return data ? { data, mediaType: imageMediaTypeFromBytes(data) || "image/jpeg" } : null;
+  }
+  if (type === "pdf") {
+    const { renderPdfPageToPng } = await import("../pdf/pageRenderer");
+    const rendered = await renderPdfPageToPng(filePath, 1, { scale: 2, maxDimension: 2400 });
+    return { data: rendered.data, mediaType: "image/png" };
+  }
+  throw new Error(`Extracao de capa nao suportada para ${type.toUpperCase()}.`);
 }
 
 export async function setBookCoverInFile(
@@ -609,7 +851,14 @@ export async function setBookCoverInFile(
 ): Promise<FileMetadataUpdateResult> {
   const type = (fileType || path.extname(filePath).slice(1)).toLowerCase();
   if (type === "epub") return setEpubCover(filePath, imagePath, metadata);
-  if (type === "azw3") return setAzw3Cover(filePath, imagePath, metadata);
+  if (MOBI_FAMILY.has(type)) return setAzw3Cover(filePath, imagePath, metadata);
+  if (type === "fb2") {
+    const { loadFb2File, saveFb2File, writeFb2CoverXml } = await import("./fb2Metadata");
+    const file = await loadFb2File(filePath);
+    const jpeg = await imageToJpegBuffer(imagePath, 1600);
+    await atomicWrite(filePath, await saveFb2File(file, writeFb2CoverXml(file.xml, jpeg, "image/jpeg")));
+    return { success: true, warnings: [] };
+  }
   if (type === "kfx") {
     const jpegPath = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-kfx-cover-")), "cover.jpg");
     await fs.promises.writeFile(jpegPath, await imageToJpegBuffer(imagePath, 1600));

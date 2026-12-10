@@ -12,6 +12,9 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
+    /* Repeated type checks reuse the previous run (cache lives in node_modules). */
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/app.tsbuildinfo",
     "jsx": "react-jsx",
 
     /* Linting */

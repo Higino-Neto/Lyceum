@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installZoomFeature } from "../../../resources/pdfjs-viewer/features/zoom/index.mjs";
 

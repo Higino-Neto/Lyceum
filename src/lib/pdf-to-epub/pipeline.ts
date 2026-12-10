@@ -1,3 +1,7 @@
+import { pushAll } from "../lyceum/arrays";
+import { buildVocabulary } from "./text";
+import { resolveBookLanguage } from "../lyceum/metadata/bookLanguage";
+import { buildSectionsFromOutline, readPdfOutline, type PdfJsOutlineSource, type PdfOutlineEntry } from "./outline";
 import { PDF_TO_EPUB_CHECKLIST } from "./checklist";
 import { packageEpub, buildChapterFiles } from "./epub";
 import { buildFontProfile, classifyTokenStyle } from "./fontAnalysis";
@@ -6,6 +10,7 @@ import {
   computeDocumentStats,
   extractImageCandidatesFromPdfJsPage,
   extractTokensFromPdfJsPage,
+  resolveTokenFontNames,
 } from "./geometry";
 import { repairPrivateUseGlyphs } from "./glyphRepair";
 import { PdfPageMarkerTracker, renderDefaultCss, renderSectionToXhtml } from "./html";
@@ -90,17 +95,38 @@ function inferTitle(sections: Section[], fallback = "Documento convertido") {
   return firstMeaningful?.title || fallback;
 }
 
+/**
+ * Book language: the caller's choice, then what the PDF declares (catalog
+ * /Lang, XMP dc:language), then the language of the extracted text; "und"
+ * when none of them tells.
+ */
+function bookLanguage(options: ConvertPdfToEpubOptions, declared: string | undefined, textSample: string) {
+  return resolveBookLanguage([options.language, declared], textSample);
+}
+
+function textSampleOf(pages: PageModel[]) {
+  let sample = "";
+  for (const page of pages) {
+    for (const line of page.lines) {
+      sample += ` ${line.text}`;
+      if (sample.length > 60_000) return sample;
+    }
+  }
+  return sample;
+}
+
 function buildMetadata(
   data: ArrayBuffer,
   sections: Section[],
   options: ConvertPdfToEpubOptions,
+  language: string,
 ): EpubMetadata {
   return {
     title: options.title || inferTitle(sections),
     author: options.author,
     publisher: options.publisher,
     description: options.description,
-    language: options.language || "pt-BR",
+    language,
     identifier: options.identifier || createIdentifier(data),
     modified: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
   };
@@ -150,7 +176,7 @@ function fixedLayoutCandidate(page: PageModel): import("./types").ImageCandidate
   };
 }
 
-function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset) {
+function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset, language: string) {
   const title = `Pagina ${page.pageNumber}`;
   const text = page.orderedLines.map((line) => line.text).filter(Boolean).join("\n");
   return {
@@ -159,7 +185,7 @@ function renderFixedLayoutChapter(page: PageModel, asset: import("./types").Epub
     title,
     xhtml: `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="pt-BR">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=${Math.round(page.width)},height=${Math.round(page.height)}" />
@@ -175,7 +201,7 @@ function renderFixedLayoutChapter(page: PageModel, asset: import("./types").Epub
   };
 }
 
-function renderCoverPage(title: string, imageHref: string, markers: string, language = "pt-BR") {
+function renderCoverPage(title: string, imageHref: string, markers: string, language: string) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXml(language)}">
@@ -250,10 +276,40 @@ function sortBlocksByPageGeometry(blocks: Block[]) {
   });
 }
 
+interface PdfMetadataSource {
+  getMetadata?(): Promise<{ info?: Record<string, unknown>; metadata?: { get(name: string): unknown } | null }>;
+}
+
+/** The language a PDF declares: XMP dc:language, else the catalog /Lang. */
+async function readDeclaredLanguage(pdf: PdfMetadataSource): Promise<string | undefined> {
+  try {
+    const data = await pdf.getMetadata?.();
+    const xmp = data?.metadata?.get("dc:language");
+    const fromXmp = Array.isArray(xmp) ? xmp.find((value) => typeof value === "string" && value.trim()) : xmp;
+    const candidates = [fromXmp, data?.info?.Language];
+    for (const value of candidates) {
+      if (typeof value === "string" && /^[a-z]{2,3}(?:[-_][a-z0-9]{1,8})*$/i.test(value.trim()) && value.trim().toLowerCase() !== "x-none") {
+        return value.trim().replace(/_/g, "-");
+      }
+    }
+  } catch {
+    // Unreadable metadata: fall back to the text.
+  }
+  return undefined;
+}
+
 export async function parsePdfToPages(
   pdfData: ArrayBuffer,
   options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
 ): Promise<PageModel[]> {
+  return (await parsePdfDocument(pdfData, options)).pages;
+}
+
+/** Pages plus document-level data: the outline (bookmarks). */
+export async function parsePdfDocument(
+  pdfData: ArrayBuffer,
+  options: Pick<ConvertPdfToEpubOptions, "minTextTokensPerPage"> = {},
+): Promise<{ pages: PageModel[]; outline: PdfOutlineEntry[]; declaredLanguage?: string }> {
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({
     data: new Uint8Array(pdfData),
@@ -268,7 +324,7 @@ export async function parsePdfToPages(
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const extracted = await extractTokensFromPdfJsPage(page as Parameters<typeof extractTokensFromPdfJsPage>[0], pageNumber);
-    allTokens.push(...extracted.tokens);
+    pushAll(allTokens, extracted.tokens);
 
     pages.push({
       pageNumber,
@@ -288,6 +344,8 @@ export async function parsePdfToPages(
         },
       ),
     });
+    // The operator list read above has loaded the page's fonts.
+    resolveTokenFontNames(page as Parameters<typeof resolveTokenFontNames>[0], extracted.tokens);
   }
 
   const fontProfile = buildFontProfile(allTokens);
@@ -303,22 +361,30 @@ export async function parsePdfToPages(
     page.orderedLines = page.lines;
   }
 
-  return pages;
+  const outline = await readPdfOutline(
+    pdf as PdfJsOutlineSource,
+    (pageNumber) => pages[pageNumber - 1]?.height ?? 0,
+  );
+
+  return { pages, outline, declaredLanguage: await readDeclaredLanguage(pdf as PdfMetadataSource) };
 }
 
 export function reconstructStructureFromPages(
   pages: PageModel[],
   imageBlocks: Block[] = [],
+  outline: PdfOutlineEntry[] = [],
 ) {
   const initialStats = computeDocumentStats(pages);
   const cleanedPages = removeNoiseLines(pages, initialStats);
   const stats = computeDocumentStats(cleanedPages);
   const orderedPages = applyReadingOrder(cleanedPages, stats);
   const orderedLines = orderedPages.flatMap((page) => page.orderedLines);
+  stats.vocabulary = buildVocabulary(orderedLines);
   const paragraphs = buildParagraphs(orderedLines, stats);
   const textBlocks = paragraphs.map((paragraph) => paragraphToBlock(paragraph, stats));
   const blocks = mergeHeadingRuns(groupListItems(sortBlocksByPageGeometry([...textBlocks, ...imageBlocks])));
-  const sections = buildOutlineSections(blocks);
+  // The author's bookmarks are the table of contents when they exist.
+  const sections = buildSectionsFromOutline(blocks, outline) ?? buildOutlineSections(blocks);
 
   return {
     stats,
@@ -367,7 +433,8 @@ export async function convertPdfToEpub(
 ) {
   // PDF.js may transfer and detach the supplied ArrayBuffer. Keep the original
   // available for deterministic identifiers and later integrity reporting.
-  const pages = await parsePdfToPages(pdfData.slice(0), options);
+  const { pages, outline, declaredLanguage } = await parsePdfDocument(pdfData.slice(0), options);
+  const language = bookLanguage(options, declaredLanguage, textSampleOf(pages));
   const repairedGlyphs = repairPrivateUseGlyphs(pages);
   options.onProgress?.(0.12, `${pages.length} paginas analisadas`);
   const mode = choosePdfEpubMode(pages, options);
@@ -393,8 +460,8 @@ export async function convertPdfToEpub(
     if (missingPages.length) throw new Error(`Falha ao preservar as paginas PDF: ${missingPages.join(", ")}.`);
     const completePages = renderedPages as Array<{ page: PageModel; asset: import("./types").EpubAsset }>;
     if (completePages[0]) completePages[0].asset.properties = "cover-image";
-    const metadata = buildMetadata(pdfData, [], options);
-    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset));
+    const metadata = buildMetadata(pdfData, [], options, language);
+    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset, metadata.language));
     const epub = await packageEpub({
       metadata,
       chapters,
@@ -471,8 +538,8 @@ export async function convertPdfToEpub(
   const pagesForText = coverIsArtOnly
     ? pages.map((page) => (page.pageNumber === 1 ? { ...page, lines: [], orderedLines: [], tokens: [] } : page))
     : pages;
-  const structure = reconstructStructureFromPages(pagesForText, imageBlocks);
-  const metadata = buildMetadata(pdfData, structure.sections, options);
+  const structure = reconstructStructureFromPages(pagesForText, imageBlocks, outline);
+  const metadata = buildMetadata(pdfData, structure.sections, options, language);
   const pageTracker = new PdfPageMarkerTracker(pages.length);
   let coverChapter: { id: string; href: string; title: string; xhtml: string } | null = null;
   if (coverAsset) {
@@ -486,7 +553,7 @@ export async function convertPdfToEpub(
   }
   const chapters = buildChapterFiles(
     structure.sections,
-    (section, index) => renderSectionToXhtml(section, index, pageTracker, metadata.title),
+    (section, index) => renderSectionToXhtml(section, index, pageTracker, metadata.title, metadata.language),
   ).map((chapter, index) => ({
     ...chapter,
     title: structure.sections[index].title || metadata.title,
@@ -506,7 +573,10 @@ export async function convertPdfToEpub(
   const toc: EpubTocEntry[] = structure.sections.flatMap((section, index) => (
     (section as OutlineSection).front || !section.title
       ? []
-      : [{ href: chapters[index].href, title: section.title, level: section.level }]
+      : [
+        ...((section as OutlineSection).leadingTocEntries ?? []).map((entry) => ({ href: chapters[index].href, title: entry.title, level: entry.level })),
+        { href: chapters[index].href, title: section.title, level: section.level },
+      ]
   ));
   const allChapters = coverChapter ? [coverChapter, ...chapters] : chapters;
   const epub = await packageEpub({

@@ -2,8 +2,8 @@ import { getTitleWithoutExtension } from "./folders";
 import { normalizeText } from "./search";
 
 /**
- * Near-duplicate detection for the library (the "Find Duplicates" idea from
- * Calibre's plugin, reimplemented). Exact copies cannot exist because files
+ * Near-duplicate detection for the library (a "find duplicates" pass, as in
+ * common ebook managers). Exact copies cannot exist because files
  * are keyed by SHA-256, so this looks for the same book under different
  * files: same ISBN, same normalized title with compatible authors, or a very
  * similar title by the same author.

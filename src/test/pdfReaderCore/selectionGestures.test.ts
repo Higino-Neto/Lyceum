@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStateStore } from "../../../resources/pdfjs-viewer/core/state.mjs";
 import { installSelectionFeature } from "../../../resources/pdfjs-viewer/features/selection/index.mjs";

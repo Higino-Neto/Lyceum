@@ -1,4 +1,4 @@
-import { JSDOM } from "jsdom";
+import { parseXmlDocument, serializeXhtmlDocument } from "../dom/sharedDom";
 import type {
   LyceumConversionOptions,
   LyceumPageMap,
@@ -25,10 +25,10 @@ export interface PaginateOptions {
 const SKIPPED_TEXT_PARENTS = new Set(["script", "style", "head", "title"]);
 const MAX_PAGES = 65535; // APNX stores the page count as u16.
 
+/** Text layout of a chapter; its DOM is dropped once measured. */
 interface ParsedChapter {
   chapter: LyceumTextualChapter;
-  dom: JSDOM | null;
-  textNodes: Text[];
+  parsable: boolean;
   /** Visible character count per text node (whitespace runs count as one). */
   nodeLengths: number[];
   start: number;
@@ -101,21 +101,23 @@ function removeGeneratedAnchors(document: Document) {
   }
 }
 
-function parseChapter(chapter: LyceumTextualChapter, start: number): ParsedChapter {
-  let dom: JSDOM | null = null;
+function parseForPagination(xhtml: string): { document: Document; textNodes: Text[] } | null {
+  let document: Document;
   try {
-    dom = new JSDOM(chapter.xhtml, { contentType: "application/xhtml+xml" });
-    if (dom.window.document.getElementsByTagName("parsererror").length > 0) dom = null;
+    document = parseXmlDocument(xhtml);
   } catch {
-    dom = null;
+    return null;
   }
-  if (!dom) return { chapter, dom: null, textNodes: [], nodeLengths: [], start, length: 0 };
+  removeGeneratedAnchors(document);
+  return { document, textNodes: collectTextNodes(document) };
+}
 
-  removeGeneratedAnchors(dom.window.document);
-  const textNodes = collectTextNodes(dom.window.document);
-  const nodeLengths = textNodes.map((node) => visibleLength(node.nodeValue || ""));
+function measureChapter(chapter: LyceumTextualChapter, start: number): ParsedChapter {
+  const parsed = parseForPagination(chapter.xhtml);
+  if (!parsed) return { chapter, parsable: false, nodeLengths: [], start, length: 0 };
+  const nodeLengths = parsed.textNodes.map((node) => visibleLength(node.nodeValue || ""));
   const length = nodeLengths.reduce((sum, value) => sum + value, 0);
-  return { chapter, dom, textNodes, nodeLengths, start, length };
+  return { chapter, parsable: true, nodeLengths, start, length };
 }
 
 function createAnchor(document: Document, label: string): Element {
@@ -128,14 +130,12 @@ function createAnchor(document: Document, label: string): Element {
   return span;
 }
 
-function serialize(dom: JSDOM): string {
-  const document = dom.window.document;
+function serialize(document: Document): string {
   const root = document.documentElement;
   if (!root.getAttribute("xmlns:epub")) {
     root.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:epub", EPUB_NS);
   }
-  const serialized = new dom.window.XMLSerializer().serializeToString(root);
-  return `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n${serialized}`;
+  return serializeXhtmlDocument(document);
 }
 
 /** Visible-character offsets (in book space) where each page starts. */
@@ -161,9 +161,11 @@ export function computePageStarts(totalLength: number, options: PaginateOptions)
  * run more than once. Returns the input untouched when there is no text.
  */
 export function paginateTextual(textual: LyceumTextualContent, options: PaginateOptions): LyceumTextualContent {
+  // Two passes keep one chapter DOM alive at a time: measure every chapter,
+  // then re-parse only the chapters that receive markers.
   let cursor = 0;
   const parsed = textual.chapters.map((chapter) => {
-    const result = parseChapter(chapter, cursor);
+    const result = measureChapter(chapter, cursor);
     cursor += result.length;
     return result;
   });
@@ -172,25 +174,30 @@ export function paginateTextual(textual: LyceumTextualContent, options: Paginate
 
   const pages: LyceumPageTarget[] = [];
   // Group insertions per text node so they can be applied back-to-front.
-  const insertions = new Map<ParsedChapter, Map<number, { offset: number; label: string }[]>>();
+  const insertions = new Map<ParsedChapter, Map<number, { local: number; label: string }[]>>();
+  const lastWithText = [...parsed].reverse().find((item) => item.parsable && item.length > 0);
+  let chapterIndex = 0;
 
   starts.forEach((start, index) => {
     const label = String(index + 1);
-    const chapter = parsed.find((item) => item.dom && start >= item.start && start < item.start + item.length)
-      || [...parsed].reverse().find((item) => item.dom && item.length > 0);
+    // Starts increase, so the chapter search only moves forward.
+    while (chapterIndex < parsed.length && !(parsed[chapterIndex]!.parsable && start >= parsed[chapterIndex]!.start && start < parsed[chapterIndex]!.start + parsed[chapterIndex]!.length)) {
+      if (parsed[chapterIndex]!.start > start) break;
+      chapterIndex += 1;
+    }
+    const found = parsed[chapterIndex];
+    const chapter = found && found.parsable && start >= found.start && start < found.start + found.length ? found : lastWithText;
     if (!chapter) return;
 
     let local = Math.max(0, start - chapter.start);
     let nodeIndex = 0;
-    while (nodeIndex < chapter.nodeLengths.length - 1 && local >= chapter.nodeLengths[nodeIndex]) {
-      local -= chapter.nodeLengths[nodeIndex];
+    while (nodeIndex < chapter.nodeLengths.length - 1 && local >= chapter.nodeLengths[nodeIndex]!) {
+      local -= chapter.nodeLengths[nodeIndex]!;
       nodeIndex += 1;
     }
-    const text = chapter.textNodes[nodeIndex]?.nodeValue || "";
-    const offset = rawOffsetForVisible(text, local);
     const byNode = insertions.get(chapter) || new Map();
     const list = byNode.get(nodeIndex) || [];
-    list.push({ offset, label });
+    list.push({ local, label });
     byNode.set(nodeIndex, list);
     insertions.set(chapter, byNode);
     pages.push({ label, href: chapter.chapter.href, anchorId: pageAnchorId(label) });
@@ -198,11 +205,16 @@ export function paginateTextual(textual: LyceumTextualContent, options: Paginate
 
   const updated = new Map<LyceumTextualChapter, string>();
   for (const [chapter, byNode] of insertions) {
-    const document = chapter.dom!.window.document;
+    const reparsed = parseForPagination(chapter.chapter.xhtml);
+    if (!reparsed) continue;
+    const { document, textNodes } = reparsed;
     for (const [nodeIndex, list] of byNode) {
-      const node = chapter.textNodes[nodeIndex];
+      const node = textNodes[nodeIndex];
+      if (!node) continue;
+      const text = node.nodeValue || "";
+      const placed = list.map(({ local, label }: { local: number; label: string }) => ({ offset: rawOffsetForVisible(text, local), label }));
       // Back-to-front keeps earlier offsets valid after each split.
-      const ordered = [...list].sort((a, b) => b.offset - a.offset);
+      const ordered = placed.sort((a: { offset: number }, b: { offset: number }) => b.offset - a.offset);
       for (const { offset, label } of ordered) {
         const anchor = createAnchor(document, label);
         const length = node.nodeValue?.length || 0;
@@ -211,7 +223,7 @@ export function paginateTextual(textual: LyceumTextualContent, options: Paginate
         else node.parentNode?.insertBefore(anchor, node.splitText(offset));
       }
     }
-    updated.set(chapter.chapter, serialize(chapter.dom!));
+    updated.set(chapter.chapter, serialize(document));
   }
 
   const pageMap: LyceumPageMap = {

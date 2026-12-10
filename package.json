@@ -17,7 +17,9 @@
     "clean:build": "node scripts/clean-build.mjs",
     "size:audit": "node scripts/size-audit.mjs",
     "prebuild": "node scripts/clean-build.mjs",
-    "build": "node scripts/prepare-pdfjs.mjs && node scripts/verify-pdfjs-assets.mjs && tsc && vite build && node scripts/verify-electron-imports.mjs && node scripts/verify-electron-workers.mjs",
+    "build": "node scripts/prepare-pdfjs.mjs && node scripts/verify-pdfjs-assets.mjs && tsc && vite build && node scripts/verify-electron-imports.mjs && node scripts/verify-electron-workers.mjs && npm run build:cli",
+    "build:cli": "vite build --config vite.cli.config.ts && node dist-cli/lyceum.js manpage --output-dir dist-cli/man && node scripts/cli-completions.mjs",
+    "cli": "node dist-cli/lyceum.js",
     "build:mobile": "tsc --noEmit && vite build --config vite.mobile.config.ts",
     "mobile:ota": "npm run build:mobile && node scripts/prepare-mobile-ota.mjs",
     "mobile:native-assets": "node scripts/prepare-native-mobile-assets.mjs",
@@ -141,6 +143,9 @@
     "vitest": "^1.4.0"
   },
   "main": "dist-electron/main.js",
+  "bin": {
+    "lyceum": "bin/lyceum.mjs"
+  },
   "overrides": {
     "epubjs": {
       "@xmldom/xmldom": "^0.8.15"

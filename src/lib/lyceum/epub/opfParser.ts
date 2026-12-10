@@ -1,6 +1,14 @@
 import type { LyceumBookMetadata, LyceumMetadataEntry } from "../schema/types";
 import { decodeHtmlEntities, stripHtml } from "../textual";
 import { parseXmlDocument } from "./containerParser";
+import {
+  LEGACY_AUTHOR_SORT_META,
+  LEGACY_RATING_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TIMESTAMP_META,
+  LEGACY_TITLE_SORT_META,
+} from "../metadata/interopKeys";
 
 export interface ParsedOpfManifestItem {
   id: string;
@@ -218,6 +226,11 @@ function parseRating(value?: string) {
   return Number.isFinite(rating) ? rating : undefined;
 }
 
+function pageProgressionDirection(packageElement: Element): "ltr" | "rtl" | undefined {
+  const value = firstDirectChild(packageElement, "spine")?.getAttribute("page-progression-direction")?.trim().toLowerCase();
+  return value === "rtl" || value === "ltr" ? value : undefined;
+}
+
 export function parseOpfDocument(opfXml: string): ParsedOpf {
   const document = parseXmlDocument(opfXml, "OPF");
   const packageElement = document.documentElement;
@@ -253,8 +266,8 @@ export function parseOpfDocument(opfXml: string): ParsedOpf {
   const dateElements = dcElements(metadataElement, "date");
   const titleId = attr(primaryTitle, "id");
   const creatorId = attr(firstCreator, "id");
-  const series = firstMeta(metadataElement, ["calibre:series", "belongs-to-collection"]);
-  const seriesIndex = firstMeta(metadataElement, ["calibre:series_index", "group-position"]);
+  const series = firstMeta(metadataElement, [LEGACY_SERIES_META, "belongs-to-collection"]);
+  const seriesIndex = firstMeta(metadataElement, [LEGACY_SERIES_INDEX_META, "group-position"]);
 
   const manifest = parseManifest(packageElement);
   const navItemIds = [...manifest.values()]
@@ -270,6 +283,7 @@ export function parseOpfDocument(opfXml: string): ParsedOpf {
   return {
     metadata: {
       title: cleanText(primaryTitle?.textContent) || undefined,
+      pageProgressionDirection: pageProgressionDirection(packageElement),
       author: joinValues(creatorElements.map((element) => cleanText(element.textContent)).filter(Boolean)),
       language: firstDc(metadataElement, "language"),
       identifier: primaryIdentifier,
@@ -283,12 +297,12 @@ export function parseOpfDocument(opfXml: string): ParsedOpf {
       seriesIndex,
       groupPosition: firstMeta(metadataElement, ["group-position"]) || seriesIndex,
       displaySeq: firstRefinement(refinements, titleId, "display-seq"),
-      authorSort: firstMeta(metadataElement, ["calibre:author_sort", "author_sort"]) || firstRefinement(refinements, creatorId, "file-as"),
-      titleSort: firstMeta(metadataElement, ["calibre:title_sort", "title_sort"]) || firstRefinement(refinements, titleId, "file-as"),
+      authorSort: firstMeta(metadataElement, [LEGACY_AUTHOR_SORT_META, "author_sort"]) || firstRefinement(refinements, creatorId, "file-as"),
+      titleSort: firstMeta(metadataElement, [LEGACY_TITLE_SORT_META, "title_sort"]) || firstRefinement(refinements, titleId, "file-as"),
       isbn,
       asin: firstMeta(metadataElement, ["amazon:asin", "mobi-asin"]),
-      rating: parseRating(firstMeta(metadataElement, ["calibre:rating"])),
-      timestamp: firstMeta(metadataElement, ["calibre:timestamp"]),
+      rating: parseRating(firstMeta(metadataElement, [LEGACY_RATING_META])),
+      timestamp: firstMeta(metadataElement, [LEGACY_TIMESTAMP_META]),
       titles: titleElements.map((element) => metadataEntry(element, refinements)),
       creators: creatorElements.map((element) => metadataEntry(element, refinements)),
       contributors: contributorElements.map((element) => metadataEntry(element, refinements)),

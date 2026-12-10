@@ -29,8 +29,9 @@ describe("EPUB XHTML validation", () => {
     zip.file("OEBPS/c.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Teste</title></head><body><img src="other.jpg" /></body></html>');
 
     const result = await validateEpubBuffer(await zip.generateAsync({ type: "uint8array" }));
-    expect(result.valid).toBe(false);
-    expect(result.errors).toEqual(expect.arrayContaining([
+    // Missing resources are repairable, not fatal.
+    expect(result.valid).toBe(true);
+    expect(result.repairable).toEqual(expect.arrayContaining([
       expect.stringContaining("missing.jpg"),
       expect.stringContaining("other.jpg"),
     ]));

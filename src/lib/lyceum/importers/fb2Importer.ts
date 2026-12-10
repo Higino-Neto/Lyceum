@@ -195,6 +195,9 @@ function readMetadata(root: Element, images: Map<string, AssembledResource>): Pa
   };
 }
 
+/** Text size above which a section made of sections is split into files. */
+const FB2_SPLIT_CHARACTERS = 120_000;
+
 export class Fb2Importer implements LyceumImporter {
   inputFormat = "fb2" as const;
 
@@ -214,6 +217,50 @@ export class Fb2Importer implements LyceumImporter {
     const metadata = readMetadata(root, images);
     const chapters: AssembledChapter[] = [];
     const toc: AssembledTocEntry[] = [];
+    let generatedIds = 0;
+    const sectionId = (section: Element) => {
+      let id = section.getAttribute("id");
+      if (!id) {
+        generatedIds += 1;
+        id = `fb2-section-${generatedIds}`;
+        section.setAttribute("id", id);
+      }
+      return id;
+    };
+    // Every titled section at any depth is in the TOC, nested by depth. A
+    // large section made of sections (a part) is split into its own opening
+    // and one file per child; smaller ones stay one file with anchors.
+    const addSection = (section: Element, level: number) => {
+      const title = titleText(firstChild(section, "title"));
+      const children = elementChildren(section, "section");
+      if (children.length > 0 && (section.textContent?.length ?? 0) > FB2_SPLIT_CHARACTERS) {
+        const opening = elementChildren(section).filter((child) => child.localName !== "section");
+        const chapterIndex = chapters.length;
+        chapters.push({
+          title: title || undefined,
+          html: `<div class="section"${idAttribute(section)}>${opening.map((child) => renderBlock(child, level, context)).join("\n")}</div>`,
+        });
+        if (title) toc.push({ title, chapterIndex, level });
+        for (const child of children) addSection(child, title ? level + 1 : level);
+        return;
+      }
+      const chapterIndex = chapters.length;
+      const anchors: AssembledTocEntry[] = [];
+      const collect = (parent: Element, depth: number) => {
+        for (const child of elementChildren(parent, "section")) {
+          const childTitle = titleText(firstChild(child, "title"));
+          if (childTitle) anchors.push({ title: childTitle, chapterIndex, anchor: sectionId(child), level: depth });
+          collect(child, childTitle ? depth + 1 : depth);
+        }
+      };
+      collect(section, title ? level + 1 : level);
+      chapters.push({
+        title: title || undefined,
+        html: `<div class="section"${idAttribute(section)}>${renderBlocks(section, level, context)}</div>`,
+      });
+      if (title) toc.push({ title, chapterIndex, level });
+      toc.push(...anchors);
+    };
     const bodies = elementChildren(root, "body");
     const mainBody = bodies.find((body) => !body.getAttribute("name")) || bodies[0];
 
@@ -224,28 +271,21 @@ export class Fb2Importer implements LyceumImporter {
       const leadingHtml = leading.map((child) => renderBlock(child, 1, context)).join("\n");
       if (!isMain || sections.length === 0) {
         const title = titleText(firstChild(body, "title")) || (isMain ? undefined : body.getAttribute("name") || undefined);
+        // Titled sections of a notes body are TOC entries under it (ids
+        // are assigned before rendering so the anchors exist).
+        const noteAnchors = isMain ? [] : sections.flatMap((section) => {
+          const sectionTitle = titleText(firstChild(section, "title"));
+          return sectionTitle ? [{ title: sectionTitle, chapterIndex: chapters.length, anchor: sectionId(section), level: 2 }] : [];
+        });
         const html = isMain ? leadingHtml : renderBlocks(body, 1, context);
         if (html.trim()) {
-          toc.push({ title: title || metadata.title || "", chapterIndex: chapters.length, level: 1 });
+          toc.push({ title: title || metadata.title || "", chapterIndex: chapters.length, level: 1 }, ...noteAnchors);
           chapters.push({ title, html });
         }
         continue;
       }
       if (leadingHtml.trim()) chapters.push({ title: titleText(firstChild(body, "title")) || undefined, html: leadingHtml });
-      for (const section of sections) {
-        const title = titleText(firstChild(section, "title"));
-        const chapterIndex = chapters.length;
-        chapters.push({
-          title: title || undefined,
-          html: `<div class="section"${idAttribute(section)}>${renderBlocks(section, 1, context)}</div>`,
-        });
-        if (title) toc.push({ title, chapterIndex, level: 1 });
-        for (const subsection of elementChildren(section, "section")) {
-          const subtitle = titleText(firstChild(subsection, "title"));
-          const id = subsection.getAttribute("id");
-          if (subtitle && id) toc.push({ title: subtitle, chapterIndex, anchor: id, level: 2 });
-        }
-      }
+      for (const section of sections) addSection(section, 1);
     }
     input.onProgress?.(0.6, "Montando capitulos");
 

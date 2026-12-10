@@ -4,6 +4,12 @@ import path from "node:path";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { convertViaLyceum, readLyceumPackage } from "../lib/lyceum";
+import {
+  LEGACY_RATING_META,
+  LEGACY_SERIES_INDEX_META,
+  LEGACY_SERIES_META,
+  LEGACY_TIMESTAMP_META,
+} from "../lib/lyceum/metadata/interopKeys";
 
 async function writeEpub(zip: JSZip, filePath: string) {
   fs.writeFileSync(filePath, Buffer.from(await zip.generateAsync({ type: "uint8array", mimeType: "application/epub+zip" })));
@@ -159,7 +165,7 @@ describe("EPUB parser phase 0", () => {
     expect(result.importReport.warnings.join("\n")).toMatch(/fallback/i);
   });
 
-  it("preserves OPF 3 refinements and Calibre metadata in canonical metadata", async () => {
+  it("preserves OPF 3 refinements and legacy series/sort metadata in canonical metadata", async () => {
     const zip = new JSZip();
     addContainer(zip);
     zip.file(
@@ -179,10 +185,10 @@ describe("EPUB parser phase 0", () => {
           <dc:subject>Assunto B</dc:subject>
           <dc:rights>Direitos reservados</dc:rights>
           <dc:contributor id="creator">Editor Teste</dc:contributor>
-          <meta name="calibre:series" content="Serie Lyceum"/>
-          <meta name="calibre:series_index" content="3"/>
-          <meta name="calibre:rating" content="4"/>
-          <meta name="calibre:timestamp" content="2024-01-02T03:04:05+00:00"/>
+          <meta name="${LEGACY_SERIES_META}" content="Serie Lyceum"/>
+          <meta name="${LEGACY_SERIES_INDEX_META}" content="3"/>
+          <meta name="${LEGACY_RATING_META}" content="4"/>
+          <meta name="${LEGACY_TIMESTAMP_META}" content="2024-01-02T03:04:05+00:00"/>
         </metadata>
         <manifest>
           <item id="chap" href="ch.xhtml" media-type="application/xhtml+xml"/>
@@ -216,8 +222,8 @@ describe("EPUB parser phase 0", () => {
     expect(pkg.metadata.identifiers?.[0]).toMatchObject({ value: "urn:uuid:phase0-refinements", id: "uid" });
     expect(pkg.metadata.subjects?.map((entry) => entry.value)).toEqual(["Assunto A", "Assunto B"]);
     expect(pkg.metadata.customMetadata).toMatchObject({
-      "calibre:series": ["Serie Lyceum"],
-      "calibre:series_index": ["3"],
+      [LEGACY_SERIES_META]: ["Serie Lyceum"],
+      [LEGACY_SERIES_INDEX_META]: ["3"],
     });
 
     const roundtripPath = path.join(imported.tempDir, "roundtrip.epub");

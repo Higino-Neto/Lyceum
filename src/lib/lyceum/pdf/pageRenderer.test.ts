@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderPdfPageToPng } from "./pdf-page-renderer";
+import { renderPdfPageToPng } from "./pageRenderer";
 
 let tempDir: string | null = null;
 

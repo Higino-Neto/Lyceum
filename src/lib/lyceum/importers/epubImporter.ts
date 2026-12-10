@@ -17,6 +17,7 @@ import type {
 import { buildTextualContent, isPlaceholderTitle, stripHtml } from "../textual";
 import { textualRelativePath } from "../package/paths";
 import { writeLyceumPackageAsync } from "../package/write";
+import { ADOBE_OBFUSCATION, IDPF_OBFUSCATION, deobfuscateFont, parseEncryptionXml } from "../epub/fontObfuscation";
 import { decodeTextBytes, parseContainerXml, parseXmlDocument } from "../epub/containerParser";
 import {
   hasManifestProperty,
@@ -36,7 +37,7 @@ import {
   splitHref,
   type EpubResourceGraphItem,
 } from "../epub/resourceGraph";
-import { hasMeaningfulHtmlContent, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
+import { hasMeaningfulHtmlContent, sanitizeHtmlDocument, sanitizeHtmlDocumentDetailed, wordLossWarning } from "../epub/htmlSanitizer";
 
 interface ParsedNavigation {
   titlesByPath: Map<string, string>;
@@ -68,6 +69,8 @@ interface ParsedEpub {
   metadata: Partial<LyceumBookMetadata>;
   textual: LyceumTextualContent;
   warnings: string[];
+  /** Words in the source content documents before sanitising (loss check). */
+  sourceWordCount: number;
 }
 
 const XHTML_MEDIA_TYPE = "application/xhtml+xml";
@@ -340,12 +343,16 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     readText: (zipPath) => getEntryText(zip, zipPath),
   });
   warnings.push(...graph.warnings);
+  const encryptionXml = await getEntryText(zip, "META-INF/encryption.xml");
+  const encrypted = new Map([...(encryptionXml ? parseEncryptionXml(encryptionXml) : new Map<string, string>())].map(([entryPath, algorithm]) => [normalizeZipPath(entryPath).toLowerCase(), algorithm]));
+  const identifierCandidates = [...new Set([parsedOpf.primaryIdentifier, ...parsedOpf.identifiers.map((identifier) => identifier.value)].filter((value): value is string => Boolean(value)))];
 
   const graphItems = [...graph.items.values()];
   const navigation = await parseNavigation(zip, baseDirectory, graphItems);
   const chapters: LyceumTextualChapter[] = [];
   const resources: LyceumTextualResource[] = [];
   const chapterZipPaths = new Set<string>();
+  let sourceWordCount = 0;
 
   const addChapter = async (item: EpubResourceGraphItem) => {
     if (!isContentDocument(item) || isNavigationDocument(item)) return;
@@ -358,15 +365,17 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     }
 
     const index = chapters.length + 1;
-    const provisional = sanitizeHtmlDocument(rawChapter, `Capitulo ${index}`);
     const navTitle = navigation.titlesByPath.get(item.zipPath.toLowerCase());
-    const title = chooseChapterTitle({
-      index,
-      htmlTitle: provisional.title,
-      headingTitle: provisional.headingTitle,
-      navTitle,
+    const sanitized = sanitizeHtmlDocumentDetailed(rawChapter, `Capitulo ${index}`, {
+      chooseTitle: (found) => chooseChapterTitle({ index, htmlTitle: found.title, headingTitle: found.headingTitle, navTitle }),
     });
-    const sanitized = sanitizeHtmlDocument(rawChapter, title);
+    const title = sanitized.finalTitle;
+    if (sanitized.mode === "html" && sanitized.xmlError) {
+      warnings.push(`${item.zipPath} is not well-formed XHTML (${sanitized.xmlError}); recovered with the HTML parser.`);
+    }
+    const loss = wordLossWarning(item.zipPath, sanitized.inputWords, sanitized.outputWords);
+    if (loss) warnings.push(loss);
+    sourceWordCount += sanitized.inputWords;
 
     if (!hasMeaningfulHtmlContent(sanitized.xhtml)) {
       warnings.push(`Capitulo sem conteudo exportavel: ${item.zipPath}`);
@@ -401,6 +410,16 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
 
     const data = await readItemBytesWithFallback(zip, item, graph.items, warnings);
     if (!data) continue;
+    const algorithm = encrypted.get(data.item.zipPath.toLowerCase());
+    if (algorithm) {
+      // Obfuscated fonts are stored plain; anything else that is encrypted
+      // (DRM) is kept as it is, with a warning.
+      const plain = algorithm === IDPF_OBFUSCATION || algorithm === ADOBE_OBFUSCATION
+        ? deobfuscateFont(data.data, algorithm, identifierCandidates)
+        : null;
+      if (plain) data.data = plain;
+      else warnings.push(`${data.item.zipPath} is encrypted (${algorithm}) and could not be decoded; kept as is.`);
+    }
 
     const resolvedItem = data.item;
     const isCover = parsedOpf.metaCoverId === item.id || hasManifestProperty(item, "cover-image");
@@ -458,6 +477,7 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     },
     textual,
     warnings,
+    sourceWordCount,
   };
 }
 
@@ -470,7 +490,7 @@ export class EpubImporter implements LyceumImporter {
     const metadata = mergeBookMetadata(fallbackTitle, {
       ...parsed.metadata,
       ...input.metadata,
-    });
+    }, parsed.textual.fulltext);
     const manifest = createManifest({
       sourcePath: input.sourcePath,
       sourceFormat: "epub",
@@ -498,6 +518,7 @@ export class EpubImporter implements LyceumImporter {
           imageCount: parsed.textual.resources?.filter((resource) => resource.mediaType.startsWith("image/")).length || 0,
           stylesheetCount: parsed.textual.resources?.filter((resource) => resource.mediaType === "text/css").length || 0,
           wordCount: parsed.textual.fulltext.split(/\s+/).filter(Boolean).length,
+          sourceWordCount: parsed.sourceWordCount,
         },
       },
     };

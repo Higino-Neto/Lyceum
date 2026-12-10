@@ -2,8 +2,7 @@ import { parentPort, threadId } from "node:worker_threads";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
-import type { ImageCandidate } from "../../src/lib/pdf-to-epub/types";
+import { createPdfImageAssetRenderer } from "../../src/lib/lyceum/pdf/imageAssetRenderer";
 import type {
   FileConversionWorkerResult,
   HashFileResult,
@@ -18,7 +17,6 @@ import type {
 
 if (!parentPort) throw new Error("Lyceum processing worker must run inside worker_threads.");
 const workerPort = parentPort;
-const require = createRequire(import.meta.url);
 
 async function hashStream(filePath: string, hash: ReturnType<typeof crypto.createHash>) {
   let fileSize = 0;
@@ -125,56 +123,6 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
     : Promise.resolve(null);
   const [metadata, numPages, thumbnailPath] = await Promise.all([metadataPromise, pageCountPromise, thumbnailPromise]);
   return { ...base, metadata: metadata || undefined, numPages, thumbnailPath: thumbnailPath || undefined };
-}
-
-function createPdfImageAssetRenderer(pdfPath: string, tempDir: string) {
-  const renderedPages = new Map<number, Promise<{ path: string; width: number; height: number } | null>>();
-  const renderPage = (pageNumber: number) => {
-    if (!renderedPages.has(pageNumber)) {
-      renderedPages.set(pageNumber, (async () => {
-        const { renderPdfPageToPng } = await import("../services/pdf-page-renderer");
-        await fs.promises.mkdir(tempDir, { recursive: true });
-        const renderedPath = path.join(tempDir, `page-hq-${pageNumber}.png`);
-        const rendered = await renderPdfPageToPng(pdfPath, pageNumber, {
-          scale: 2,
-          maxDimension: 3200,
-        });
-        await fs.promises.writeFile(renderedPath, rendered.data);
-        return { path: renderedPath, width: rendered.width, height: rendered.height };
-      })());
-    }
-    return renderedPages.get(pageNumber)!;
-  };
-
-  return async (candidate: ImageCandidate) => {
-    const rendered = await renderPage(candidate.pageNumber);
-    if (!rendered) return null;
-    const sharp = require("sharp");
-    const scaleX = rendered.width / Math.max(1, candidate.pageWidth);
-    const scaleY = rendered.height / Math.max(1, candidate.pageHeight);
-    const padding = Math.max(4, Math.round(Math.min(rendered.width, rendered.height) * 0.006));
-    const left = Math.max(0, Math.floor(candidate.bbox.x0 * scaleX) - padding);
-    const top = Math.max(0, Math.floor(candidate.bbox.y0 * scaleY) - padding);
-    const right = Math.min(rendered.width, Math.ceil(candidate.bbox.x1 * scaleX) + padding);
-    const bottom = Math.min(rendered.height, Math.ceil(candidate.bbox.y1 * scaleY) + padding);
-    const width = right - left;
-    const height = bottom - top;
-    if (width < 24 || height < 24) return null;
-    const fullPage = left === 0 && top === 0 && right === rendered.width && bottom === rendered.height;
-    const extension = fullPage ? "png" : "jpg";
-    const outputName = `asset-p${candidate.pageNumber}-${left}-${top}-${width}-${height}.${extension}`;
-    const outputPath = path.join(tempDir, outputName);
-    const extracted = sharp(rendered.path).extract({ left, top, width, height });
-    if (fullPage) await extracted.png({ compressionLevel: 9 }).toFile(outputPath);
-    else await extracted.jpeg({ quality: 90, mozjpeg: true }).toFile(outputPath);
-    return {
-      href: `images/${candidate.id || path.parse(outputName).name}.${extension}`,
-      mediaType: fullPage ? "image/png" : "image/jpeg",
-      data: Uint8Array.from(await fs.promises.readFile(outputPath)),
-      width,
-      height,
-    };
-  };
 }
 
 type ConversionProgress = (progress: number, message: string) => void;
@@ -318,7 +266,7 @@ async function applyPdfCover(payload: WorkerTaskPayloads["apply-book-cover"]): P
 async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): Promise<MetadataMutationWorkerResult> {
   const fileType = (payload.fileType || path.extname(payload.filePath).slice(1)).toLowerCase();
   if (fileType === "pdf") return applyPdfCover(payload);
-  const { setBookCoverInFile, writeThumbnailFile } = await import("../services/book-file-metadata");
+  const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
   const fileResult = await setBookCoverInFile(payload.filePath, fileType, payload.imagePath, payload.metadata);
   const hashed = fileResult.success ? await hashPath(payload.filePath) : undefined;
   const thumbnailHash = hashed?.fileHash || payload.currentFileHash || crypto.createHash("sha256").update(payload.filePath).digest("hex");
@@ -375,7 +323,7 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
     }
     case "write-book-metadata": {
       const input = payload as WorkerTaskPayloads["write-book-metadata"];
-      const { writeBookMetadataToFile } = await import("../services/book-file-metadata");
+      const { writeBookMetadataToFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
       const fileResult = await writeBookMetadataToFile(input.filePath, input.fileType, input.metadata);
       const hashed = fileResult.success ? await hashPath(input.filePath) : undefined;
       return { fileResult, ...(hashed || {}) } as WorkerTaskResults[K];
@@ -383,7 +331,7 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
     case "apply-book-cover": return await applyBookCover(payload as WorkerTaskPayloads["apply-book-cover"]) as WorkerTaskResults[K];
     case "prepare-cover-image": {
       const input = payload as WorkerTaskPayloads["prepare-cover-image"];
-      const { writeCoverImageFile } = await import("../services/book-file-metadata");
+      const { writeCoverImageFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
       await writeCoverImageFile(input.sourcePath, input.outputPath);
       return { outputPath: input.outputPath } as WorkerTaskResults[K];
     }

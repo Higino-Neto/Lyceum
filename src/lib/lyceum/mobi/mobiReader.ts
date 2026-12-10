@@ -767,17 +767,26 @@ function assembleKf8(pdb: PdbFile, header: MobiHeader, mobi6Header: MobiHeader):
 /* MOBI 6                                                               */
 /* ------------------------------------------------------------------ */
 
-function insertAnchors(text: string, positions: Set<number>): string {
-  const sorted = [...positions].filter((position) => position >= 0 && position <= text.length).sort((a, b) => b - a);
-  let result = text;
-  for (const original of sorted) {
-    let position = original;
-    const lastOpen = result.lastIndexOf("<", position - 1);
-    const lastClose = result.lastIndexOf(">", position - 1);
-    if (lastOpen > lastClose) position = lastOpen;
-    result = `${result.slice(0, position)}<a id="filepos${original}"></a>${result.slice(position)}`;
+export function insertAnchors(text: string, positions: Set<number>): string {
+  // A position inside a tag moves to the tag's start. Anchors are placed in
+  // one ascending pass (slicing the whole text per anchor was quadratic: a
+  // 67k-entry dictionary has that many link targets).
+  const placed = [...positions]
+    .filter((position) => position >= 0 && position <= text.length)
+    .map((original) => {
+      const lastOpen = text.lastIndexOf("<", original - 1);
+      const lastClose = text.lastIndexOf(">", original - 1);
+      return { original, position: lastOpen > lastClose ? lastOpen : original };
+    })
+    .sort((a, b) => a.position - b.position || a.original - b.original);
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const { original, position } of placed) {
+    parts.push(text.slice(cursor, position), `<a id="filepos${original}"></a>`);
+    cursor = position;
   }
-  return result;
+  parts.push(text.slice(cursor));
+  return parts.join("");
 }
 
 function assembleMobi6(pdb: PdbFile, header: MobiHeader): AssembledBook {

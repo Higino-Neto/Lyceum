@@ -6,7 +6,7 @@ import {
   type ExerciseOutlineEntry,
   type ExercisePageText,
 } from "../../src/core/pdf/exercise-detection";
-import { loadPdfJs } from "./pdf-page-renderer";
+import { loadPdfJs } from "../../src/lib/lyceum/pdf/pageRenderer";
 
 type Progress = (progress: number, message?: string) => void;
 

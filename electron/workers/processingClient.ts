@@ -16,7 +16,7 @@ import {
   type PdfMetadata,
 } from "../services/document-processing";
 import { generateFileHashFromBuffer } from "../services/file-service";
-import type { EditableBookMetadata } from "../services/book-file-metadata";
+import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import type {
   FileConversionWorkerResult,
   HashFileResult,
