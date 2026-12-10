@@ -137,7 +137,7 @@
     "recharts": "^3.8.0",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.2.2",
-    "vite": "^5.1.6",
+    "vite": "^8.4.1",
     "vite-plugin-electron": "^0.28.6",
     "vite-plugin-electron-renderer": "^0.14.5",
     "vitest": "^1.4.0"
