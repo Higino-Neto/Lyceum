@@ -8,7 +8,7 @@ export default tseslint.config(
   {
     // Only TypeScript is linted (as with the former `--ext ts,tsx`); build
     // output, the vendored PDF.js sources and plain JS scripts are not.
-    ignores: ["dist/**", "dist-*/**", "release/**", "vendor/**", "**/*.{js,mjs,cjs}"],
+    ignores: [".claude/**", "dist/**", "dist-*/**", "release/**", "vendor/**", "**/*.{js,mjs,cjs}"],
   },
   {
     files: ["**/*.{ts,tsx}"],
