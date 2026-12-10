@@ -77,3 +77,22 @@ npm run dist:linux
 ```
 
 Local packages are written below `release/<version>/`. Electron Builder must always run with `--publish never` outside the final GitHub Actions publisher.
+
+## Dry run before a risky release
+
+To build and validate every package (Windows x64/ARM64, Windows Legacy, Linux, Android, artifact set and mobile OTA signature) from a branch without publishing anything:
+
+```bash
+gh workflow run Release --ref <branch> -f dry_run=true
+```
+
+The final job only validates; it creates no tag, draft or release. Use it before upgrading Electron, electron-builder or native modules.
+
+## Windows code signing
+
+Windows packages are signed with [Azure Trusted Signing](https://learn.microsoft.com/azure/trusted-signing/) when it is configured, and stay unsigned otherwise. `scripts/release/windows-signing-config.mjs` decides per build, and fails if only some of the values are set.
+
+1. Create a Trusted Signing account and a public-trust certificate profile (identity validation is done by Microsoft).
+2. Create an Entra ID app registration with the "Trusted Signing Certificate Profile Signer" role on the account.
+3. Add the repository secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`, and the variables `AZURE_SIGNING_ENDPOINT` (for example `https://eus.codesigning.azure.net/`), `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE` and `AZURE_SIGNING_PUBLISHER` (the certificate's subject name).
+4. Run a dry run and check the installers' digital signature before the next tagged release.

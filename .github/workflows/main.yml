@@ -7,15 +7,20 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag (vX.Y.Z)"
-        required: true
+        description: "Existing release tag (vX.Y.Z); ignored for a dry run"
+        required: false
         type: string
+      dry_run:
+        description: "Build and validate every package from the selected branch without publishing"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: lyceum-release-${{ inputs.tag || github.ref_name }}
+  group: lyceum-release-${{ inputs.dry_run && format('dry-run-{0}', github.ref_name) || inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -28,27 +33,47 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      ref: ${{ steps.ref.outputs.ref }}
       android_version_code: ${{ steps.version.outputs.android_version_code }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ (!inputs.dry_run && inputs.tag) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - id: version
         name: Require tag and package.json to match
-        run: node scripts/release/validate-version.mjs "${{ inputs.tag || github.ref_name }}"
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/release/validate-version.mjs "v$(node -p "require('./package.json').version")"
+          else
+            node scripts/release/validate-version.mjs "${{ inputs.tag || github.ref_name }}"
+          fi
       - name: Ensure the manual tag resolves to this commit
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
         run: git show-ref --verify --quiet "refs/tags/${{ inputs.tag }}"
+      - id: ref
+        name: Choose the commit every package is built from
+        run: echo "ref=${{ inputs.dry_run && github.sha || steps.version.outputs.tag }}" >> "$GITHUB_OUTPUT"
 
   build-windows:
     name: Windows 10/11 (x64 + ARM64)
     needs: validate-release
     runs-on: windows-latest
     env:
+      # Azure Trusted Signing (optional): when all are set, Windows packages are
+      # code-signed; see scripts/release/windows-signing-config.mjs.
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+      AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+      AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+      AZURE_SIGNING_PUBLISHER: ${{ vars.AZURE_SIGNING_PUBLISHER }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
       # "Sign in with Google" for Send to Kindle by Gmail; without it users need an app password.
@@ -57,7 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.validate-release.outputs.tag }}
+          ref: ${{ needs.validate-release.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -74,12 +99,14 @@ jobs:
           }
       - run: npx vitest run src/test/desktopReleaseResolver.test.ts
       - run: npm run build
+      - name: Configure Windows code signing
+        run: node scripts/release/windows-signing-config.mjs electron-builder.json5
       - name: Package x64 without publishing
-        run: npx electron-builder --config electron-builder.json5 --win nsis --x64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-x64
+        run: npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --x64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-x64
       - name: Package ARM64 with an architecture-specific update feed
         shell: pwsh
         run: |
-          npx electron-builder --config electron-builder.json5 --win nsis --arm64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-arm64
+          npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --arm64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-arm64
           Move-Item "release/${{ needs.validate-release.outputs.version }}/windows-arm64/latest.yml" "release/${{ needs.validate-release.outputs.version }}/windows-arm64/latest-arm64.yml"
       - uses: actions/upload-artifact@v4
         with:
@@ -100,6 +127,15 @@ jobs:
     runs-on: windows-2022
     env:
       LYCEUM_LEGACY_WINDOWS: "1"
+      # Azure Trusted Signing (optional): when all are set, Windows packages are
+      # code-signed; see scripts/release/windows-signing-config.mjs.
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+      AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+      AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+      AZURE_SIGNING_PUBLISHER: ${{ vars.AZURE_SIGNING_PUBLISHER }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
       # "Sign in with Google" for Send to Kindle by Gmail; without it users need an app password.
@@ -108,7 +144,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.validate-release.outputs.tag }}
+          ref: ${{ needs.validate-release.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -128,8 +164,10 @@ jobs:
       - name: Install Node 16-compatible runtime dependencies
         run: node scripts/release/prepare-legacy-dependencies.mjs
       - run: npm run release:verify-legacy
+      - name: Configure Windows code signing
+        run: node scripts/release/windows-signing-config.mjs electron-builder.legacy.json5
       - name: Package Electron 22 without updater metadata
-        run: npx electron-builder --config electron-builder.legacy.json5 --win nsis --x64 --publish never
+        run: npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --x64 --publish never
       - name: Validate installed Legacy package and native modules
         shell: powershell
         run: |
@@ -155,7 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.validate-release.outputs.tag }}
+          ref: ${{ needs.validate-release.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -201,7 +239,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.validate-release.outputs.tag }}
+          ref: ${{ needs.validate-release.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -261,7 +299,7 @@ jobs:
           path: release-mobile
 
   publish-release:
-    name: Publish one atomic GitHub Release
+    name: ${{ inputs.dry_run && 'Validate the complete artifact set (dry run, nothing published)' || 'Publish one atomic GitHub Release' }}
     needs: [validate-release, build-windows, build-windows-legacy, build-linux, build-android]
     runs-on: ubuntu-22.04
     permissions:
@@ -273,7 +311,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.validate-release.outputs.tag }}
+          ref: ${{ needs.validate-release.outputs.ref }}
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
@@ -284,11 +322,13 @@ jobs:
       - name: Validate complete artifact set
         run: node scripts/release/validate-artifacts.mjs release-assets "$RELEASE_VERSION"
       - name: Generate checksums and centralized release notes
+        if: ${{ !inputs.dry_run }}
         run: |
           node scripts/release/generate-checksums.mjs release-assets
           gh api --method POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="$RELEASE_TAG" --jq .body > generated-changelog.md
           node scripts/release/generate-notes.mjs "$RELEASE_VERSION" release-notes.md generated-changelog.md
       - name: Create draft, upload every asset, then publish as Latest
+        if: ${{ !inputs.dry_run }}
         run: |
           gh release create "$RELEASE_TAG" --verify-tag --draft --title "Lyceum ${RELEASE_VERSION}" --notes-file release-notes.md
           gh release upload "$RELEASE_TAG" release-assets/*

@@ -19,9 +19,6 @@ const snapshotDir = path.join(root, ".lyceum-run");
 const fresh = process.argv.includes("--fresh");
 
 const rootPackage = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-const electronVersion = JSON.parse(
-  readFileSync(path.join(root, "node_modules", "electron", "package.json"), "utf8"),
-).version;
 
 function buildCurrentCode() {
   console.log("[run-snapshot] Building the current code (no type checks)...");
@@ -60,26 +57,15 @@ function copySnapshot() {
 }
 
 function ensureElectronSqlite() {
+  // better-sqlite3 13+ ships N-API prebuilds that load in Electron as-is.
   const source = path.join(root, "node_modules", "better-sqlite3");
   const target = path.join(snapshotDir, "node_modules", "better-sqlite3");
-  const marker = path.join(target, ".electron-version");
-  const sourceVersion = JSON.parse(readFileSync(path.join(source, "package.json"), "utf8")).version;
-  const expectedMarker = `${electronVersion}:${sourceVersion}:${process.platform}-${process.arch}`;
-  if (existsSync(marker) && readFileSync(marker, "utf8") === expectedMarker) return;
-
-  console.log("[run-snapshot] Preparing better-sqlite3 for the Electron ABI (first run only)...");
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
-  cpSync(path.join(source, "package.json"), path.join(target, "package.json"));
-  cpSync(path.join(source, "lib"), path.join(target, "lib"), { recursive: true });
-  run(localBin("prebuild-install"), [
-    "--runtime", "electron",
-    "--target", electronVersion,
-    "--platform", process.platform,
-    "--arch", process.arch,
-    "--force",
-  ], { cwd: target });
-  writeFileSync(marker, expectedMarker);
+  for (const entry of ["package.json", "lib", "prebuilds", "build"]) {
+    const from = path.join(source, entry);
+    if (existsSync(from)) cpSync(from, path.join(target, entry), { recursive: true });
+  }
 }
 
 if (fresh) buildCurrentCode();

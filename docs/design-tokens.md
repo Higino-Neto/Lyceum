@@ -390,7 +390,7 @@ npm run check:tokens
   follows the OS, not an explicit in-app preference. The page itself is correct
   pre-paint; only the OS-drawn backing color can differ briefly.
 - **Color function support**: tokens use `color-mix(...)`. Supported Chromium
-  versions (Electron 30 and current mobile WebViews) handle it; very old
+  versions (Electron 45 and current mobile WebViews) handle it; very old
   embedders would need fallbacks.
 - **PDF viewer snapshot**: the viewer receives resolved values, not palette
   ids. A future theme change must always re-send `CMD_SET_THEME`; there is no
