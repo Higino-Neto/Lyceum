@@ -1,6 +1,6 @@
 import JSZip, { type JSZipObject } from "jszip";
 import { translate } from "../i18n";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { loadPdfJs, sharedPdfWorker } from "./reader/pdf/sharedPdfWorker";
 import type { MobileFileType } from "./types";
 
 const THUMBNAIL_WIDTH = 420;
@@ -110,10 +110,10 @@ async function fitImageToThumbnail(dataUrl: string) {
 }
 
 async function extractPdfThumbnail(buffer: ArrayBuffer) {
-  const pdfjs = await import("pdfjs-dist/build/pdf.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+  const pdfjs = await loadPdfJs();
 
   const loadingTask = pdfjs.getDocument({
+    worker: await sharedPdfWorker(),
     data: new Uint8Array(buffer),
     cMapPacked: true,
     disableFontFace: true,

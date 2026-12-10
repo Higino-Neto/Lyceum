@@ -10,17 +10,6 @@ export function clampRatio(currentScale: number, ratio: number, min = 0.5, max =
   return target / currentScale;
 }
 
-/**
- * Where the content point under the fingers ends up after scaling by `ratio`
- * around that point: the scroll offsets that keep it fixed on screen.
- */
-export function scrollAfterZoom(scrollLeft: number, scrollTop: number, focusX: number, focusY: number, ratio: number) {
-  return {
-    left: Math.max(0, (scrollLeft + focusX) * ratio - focusX),
-    top: Math.max(0, (scrollTop + focusY) * ratio - focusY),
-  };
-}
-
 interface PinchOptions {
   viewport: HTMLElement;
   content: HTMLElement;

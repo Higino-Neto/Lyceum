@@ -60,6 +60,7 @@ import { normalizeCase, translate, useTranslation, type TranslationKey } from ".
 import { startDeviceSync } from "../features/device-sync/syncController";
 import { useQueryClient } from "@tanstack/react-query";
 import { onQueueSynced, setReadingLogApiProvider } from "./sessions/sessionService";
+import { preloadPdfEngine } from "./reader/pdf/sharedPdfWorker";
 import { useMobileChoice } from "./MobileConfirmDialog";
 import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/nativeFiles";
 import { importBookNative } from "./library/importBooks";
@@ -236,6 +237,9 @@ function MobileApp() {
   const auth = useMobileAuth();
   const { sessionEmail } = auth;
   const queryClient = useQueryClient();
+
+  // The PDF engine starts while the app is idle so opening a book does not wait for it.
+  useEffect(() => { if (repositoryReady) preloadPdfEngine(); }, [repositoryReady]);
 
   // Reading-log entries saved offline are sent once signed in and online.
   useEffect(() => {

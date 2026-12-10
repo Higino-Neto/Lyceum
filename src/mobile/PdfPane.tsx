@@ -41,12 +41,14 @@ import type {
   PDFLinkService,
   PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { loadPdfJs, sharedPdfWorker } from "./reader/pdf/sharedPdfWorker";
+import { createPdfSource } from "./reader/pdf/rangeTransport";
 import { ReadingModeSwitch } from "./ReadingModeSwitch";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "./PdfPane.css";
 import { deviceCanvasBudget } from "./reader/pdf/canvasBudget";
-import { attachPinchZoom, scrollAfterZoom } from "./reader/pdf/pinchZoom";
+import { attachPinchZoom } from "./reader/pdf/pinchZoom";
+import { zoomKeepingAnchor } from "./reader/pdf/zoomAnchor";
 import { isInteractiveTarget, tapAction } from "./reader/tapZones";
 import {
   DEFAULT_PDF_READER_PREFERENCES,
@@ -270,9 +272,14 @@ export default function PdfPane({
     }
   }, [addAnnotation, annotationsReady, bookId, bookmarks, readerData.annotations]);
 
+  // Only jumps requested from outside move the viewer. Pages the viewer itself
+  // reported (scrolling, zooming) come back here late through the parent's
+  // state and must not pull the document back to an older page.
+  const reportedPagesRef = useRef(new Set<number>());
   useEffect(() => {
     const runtime = runtimeRef.current;
     if (!runtime?.viewer || !pageCount) return;
+    if (reportedPagesRef.current.has(currentPage)) return;
     const nextPage = clampPdfValue(currentPage || 1, 1, pageCount);
     if (Math.abs(nextPage - runtime.viewer.currentPageNumber) > 1) runtime.viewer.currentPageNumber = nextPage;
   }, [currentPage, pageCount]);
@@ -300,10 +307,12 @@ export default function PdfPane({
         // pdf_viewer.mjs reads globalThis.pdfjsLib while the module is being
         // evaluated. Import the core first so slow Android WebViews cannot win
         // the race and initialize the viewer before that global exists.
-        const pdfjs = await import("pdfjs-dist/build/pdf.mjs");
+        performance.mark("pdf:load-start");
+        const pdfjs = await loadPdfJs();
         const viewerModule = await import("pdfjs-dist/web/pdf_viewer.mjs");
         if (disposed) return;
-        pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        performance.mark("pdf:modules");
+        const worker = await sharedPdfWorker();
 
         const eventBus = new viewerModule.EventBus();
         const linkService = new viewerModule.PDFLinkService({
@@ -333,6 +342,7 @@ export default function PdfPane({
         eventBus.on("pagechanging", ({ pageNumber: nextPage }: { pageNumber: number }) => {
           if (disposed) return;
           setPageNumber(nextPage);
+          reportedPagesRef.current.add(nextPage);
           onPageChangeRef.current(nextPage);
         });
         eventBus.on("scalechanging", ({ scale: nextScale }: { scale: number }) => {
@@ -354,11 +364,16 @@ export default function PdfPane({
         runtimeRef.current = { pdf: null, viewer, eventBus, linkService, findController };
         // Local file URLs (Capacitor file server) are streamed with range requests, so a
         // large PDF opens without first copying the whole file into JS memory.
+        const local = dataUrl.startsWith("data:") ? null : await createPdfSource(dataUrl).catch(() => null);
+        if (disposed) return;
         const source = dataUrl.startsWith("data:")
           ? { data: dataUrlToUint8Array(dataUrl) }
-          : { url: dataUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 16 };
+          : local
+            ? { ...local, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 17 }
+            : { url: dataUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 1 << 18 };
         const loadingTask = pdfjs.getDocument({
           ...source,
+          worker,
           isEvalSupported: false,
           enableXfa: true,
           useWorkerFetch: false,
@@ -375,6 +390,7 @@ export default function PdfPane({
         };
 
         loadedPdf = await loadingTask.promise;
+        performance.mark("pdf:document");
         if (disposed) {
           await loadedPdf.destroy();
           return;
@@ -385,6 +401,7 @@ export default function PdfPane({
 
         eventBus.on("pagesinit", () => {
           if (disposed) return;
+          performance.mark("pdf:pagesinit");
           viewer.scrollMode = preferences.layout === "page" ? viewerModule.ScrollMode.PAGE : viewerModule.ScrollMode.VERTICAL;
           viewer.currentScaleValue = initialZoom > 1.02 ? String(clampPdfValue(initialZoom, 0.5, 5)) : "page-width";
           viewer.pagesRotation = initialRotation;
@@ -475,12 +492,11 @@ export default function PdfPane({
       commit: (ratio, focus) => {
         const runtime = runtimeRef.current;
         if (!runtime) { settle(); return; }
-        const target = scrollAfterZoom(viewport.scrollLeft, viewport.scrollTop, focus.x, focus.y, ratio);
         const onRendered = () => { runtime.eventBus.off("pagerendered", onRendered); settle(); };
         runtime.eventBus.on("pagerendered", onRendered);
         window.setTimeout(onRendered, 1200);
-        runtime.viewer.updateScale({ scaleFactor: ratio });
-        viewport.scrollTo(target.left, target.top);
+        const rect = viewport.getBoundingClientRect();
+        zoomKeepingAnchor(runtime.viewer, viewport, ratio, { x: rect.left + focus.x, y: rect.top + focus.y });
       },
     });
   }, []);
@@ -539,9 +555,7 @@ export default function PdfPane({
     if (!viewer) return;
     const factor = direction > 0 ? 1.2 : 1 / 1.2;
     const viewport = viewportRef.current;
-    const anchor = viewport ? capturePdfAnchor(viewport) : undefined;
-    viewer.updateScale({ scaleFactor: clampPdfValue(viewer.currentScale * factor, 0.5, 5) / viewer.currentScale });
-    if (viewport) restorePdfAnchor(viewport, anchor);
+    if (viewport) zoomKeepingAnchor(viewer, viewport, clampPdfValue(viewer.currentScale * factor, 0.5, 5) / viewer.currentScale);
     showControls();
   }, [showControls]);
 

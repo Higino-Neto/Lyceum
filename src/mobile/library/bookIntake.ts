@@ -1,4 +1,4 @@
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { loadPdfJs, sharedPdfWorker } from "../reader/pdf/sharedPdfWorker";
 import { cleanPdfMetadata, titleFromFileName } from "../../core/metadata/pdfInfoText";
 import { extractMobileMetadata } from "../mobileMetadata";
 import { extractThumbnailFromDataUrl } from "../thumbnailExtractor";
@@ -41,9 +41,8 @@ async function saveCover(bookId: string, base64: string): Promise<Partial<Mobile
 }
 
 async function pdfIntake(url: string, book: MobileBook): Promise<Partial<MobileBook>> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-  const task = pdfjs.getDocument({ url, isEvalSupported: false, disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 });
+  const pdfjs = await loadPdfJs();
+  const task = pdfjs.getDocument({ worker: await sharedPdfWorker(), url, isEvalSupported: false, disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 });
   task.onPassword = () => { void task.destroy(); };
   const patch: Partial<MobileBook> = { thumbnailExtractAttempted: true };
   try {

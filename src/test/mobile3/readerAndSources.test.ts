@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diffFolder, alreadyKnown } from "../../mobile/sources/folderScan";
 import { tapAction } from "../../mobile/reader/tapZones";
-import { clampRatio, scrollAfterZoom } from "../../mobile/reader/pdf/pinchZoom";
+import { clampRatio } from "../../mobile/reader/pdf/pinchZoom";
 import { maxCanvasPixelsFor } from "../../mobile/reader/pdf/canvasBudget";
 import type { MobileBook } from "../../mobile/types";
 
@@ -50,8 +50,7 @@ describe("reader gestures", () => {
     expect(tapAction(200, 400, { pagedEdges: true })).toBe("toggle");
     expect(tapAction(10, 400, { pagedEdges: false })).toBe("toggle");
   });
-  it("keeps the pinch focus fixed and clamps the zoom", () => {
-    expect(scrollAfterZoom(100, 200, 50, 50, 2)).toEqual({ left: 250, top: 450 });
+  it("clamps the pinch zoom", () => {
     expect(clampRatio(4, 2)).toBeCloseTo(1.25);
     expect(clampRatio(1, 0.1)).toBeCloseTo(0.5);
   });

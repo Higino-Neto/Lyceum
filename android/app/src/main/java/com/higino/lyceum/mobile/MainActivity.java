@@ -39,9 +39,10 @@ public class MainActivity extends BridgeActivity {
                     moveTaskToBack(true);
                     return;
                 }
-                webView.evaluateJavascript("(window.lyceumHandleBack ? window.lyceumHandleBack() : false)", (result) -> {
+                webView.evaluateJavascript("(window.lyceumHandleBack ? window.lyceumHandleBack() : null)", (result) -> {
                     if ("true".equals(result)) return;
-                    if (webView.canGoBack()) webView.goBack();
+                    // Only a page without the handler falls back to WebView history.
+                    if ("null".equals(result) && webView.canGoBack()) webView.goBack();
                     else moveTaskToBack(true);
                 });
             }

@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
+import { loadPdfJs, sharedPdfWorker } from "./reader/pdf/sharedPdfWorker";
 import type { MobileBook } from "./types";
 import { LEGACY_SERIES_INDEX_META, LEGACY_SERIES_META } from "../lib/lyceum/metadata/interopKeys";
 export async function extractMobileMetadata(file: File, type: MobileBook["fileType"]): Promise<Partial<MobileBook>> {
@@ -17,8 +17,8 @@ export async function extractMobileMetadata(file: File, type: MobileBook["fileTy
     return { ...(values("title")[0] ? { title: values("title")[0] } : {}), author: values("creator").join(", ") || undefined, language: values("language")[0], publisher: values("publisher")[0], description: values("description")[0], publishDate: values("date")[0], isbn: values("identifier").find(id => /^(?:urn:isbn:)?[\dX-]{10,17}$/i.test(id))?.replace(/^urn:isbn:/i, ""), seriesName, seriesIndex: index && Number.isFinite(Number(index)) ? Number(index) : undefined };
   }
   if (type === "pdf") {
-    const pdfjs = await import("pdfjs-dist"); pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-    const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+    const pdfjs = await loadPdfJs();
+    const task = pdfjs.getDocument({ worker: await sharedPdfWorker(), data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
     task.onPassword = () => { void task.destroy(); };
     try { const doc = await task.promise; const result = await doc.getMetadata(); const info = result.info as Record<string, unknown>; return { ...(typeof info.Title === "string" && info.Title.trim() ? { title: info.Title.trim() } : {}), author: typeof info.Author === "string" ? info.Author : undefined, totalPages: doc.numPages }; } finally { await task.destroy(); }
   }

@@ -488,6 +488,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
         const target = currentCfiRef.current || location || undefined;
         lastDisplayedRef.current = target;
         await rendition.display(target);
+        performance.mark("epub:displayed");
         const current = rendition.currentLocation?.();
         const cfi = current?.start?.cfi;
         if (cfi && book.locations?.percentageFromCfi) {
