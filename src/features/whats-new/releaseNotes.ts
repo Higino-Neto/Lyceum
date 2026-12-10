@@ -32,6 +32,79 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.22.0",
+    date: "2026-12-09",
+    title: {
+      en: "Sturdier conversions, web pages and a command line",
+      "pt-BR": "Conversões mais robustas, páginas web e linha de comando",
+    },
+    items: [
+      {
+        kind: "fixed",
+        text: {
+          en: "Conversions no longer drop text silently, and you are warned if words go missing.",
+          "pt-BR": "As conversões não perdem mais texto em silêncio, e você é avisado se faltar alguma palavra.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Damaged EPUBs are repaired instead of failing, and converted books pass validation far more often.",
+          "pt-BR": "EPUBs danificados são reparados em vez de falhar, e os livros convertidos passam na validação com muito mais frequência.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "PDF to EPUB and Kindle: bookmarks become the table of contents, paragraphs stay whole across pages, running heads are removed and italics are kept.",
+          "pt-BR": "PDF para EPUB e Kindle: os marcadores viram o sumário, os parágrafos não quebram entre páginas, os cabeçalhos repetidos somem e o itálico é mantido.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Plain text files keep all their text, with real paragraphs, Markdown and old encodings recognised.",
+          "pt-BR": "Arquivos de texto mantêm todo o conteúdo, com parágrafos de verdade, Markdown e codificações antigas reconhecidos.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Kindle files open in more readers, carry the book's fonts, support right-to-left and vertical books, and coverless books get a cover.",
+          "pt-BR": "Arquivos para Kindle abrem em mais leitores, levam as fontes do livro, suportam livros da direita para a esquerda e verticais, e livros sem capa ganham uma.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Large books convert about twice as fast and with much less memory; huge chapters and single-file HTML are split with a nested table of contents.",
+          "pt-BR": "Livros grandes convertem cerca de duas vezes mais rápido e com muito menos memória; capítulos enormes e HTML de arquivo único são divididos com sumário em níveis.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Live Page mode for web tabs, with dictionary lookup.",
+          "pt-BR": "Modo Página ao vivo nas abas web, com consulta ao dicionário.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Precise text selection in PDFs, with word, sentence and keyboard gestures, and the same selection look in every reader.",
+          "pt-BR": "Seleção de texto precisa nos PDFs, com gestos de palavra, frase e teclado, e o mesmo visual de seleção em todos os leitores.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "A `lyceum` command line for converting books and editing metadata (installed with the Linux packages).",
+          "pt-BR": "Linha de comando `lyceum` para converter livros e editar metadados (instalada com os pacotes Linux).",
+        },
+      },
+    ],
+  },
+  {
     version: "1.21.0",
     date: "2026-12-05",
     title: {
