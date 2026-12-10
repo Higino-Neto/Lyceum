@@ -1142,6 +1142,14 @@
       "readAs": "Als {{language}} lesen",
       "keep": "{{language}} behalten",
       "move": "Diese Wörter nach {{language}} verschieben"
+    },
+    "entry": {
+      "decrease": "{{field}}: minus {{step}}",
+      "increase": "{{field}}: plus {{step}}",
+      "rangeHint": "Optional: von welcher bis zu welcher Seite? Die Anzahl wird für dich ausgefüllt.",
+      "fromPage": "Von Seite",
+      "toPage": "bis",
+      "queued": "Keine Verbindung: auf dem Handy gespeichert und später automatisch gesendet."
     }
   }
 }

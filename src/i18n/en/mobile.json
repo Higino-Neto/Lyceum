@@ -1142,6 +1142,14 @@
       "readAs": "Read as {{language}}",
       "keep": "Keep {{language}}",
       "move": "Move those words to {{language}}"
+    },
+    "entry": {
+      "decrease": "{{field}}: minus {{step}}",
+      "increase": "{{field}}: plus {{step}}",
+      "rangeHint": "Optional: from which page to which page? The count is filled in for you.",
+      "fromPage": "From page",
+      "toPage": "to",
+      "queued": "No connection: saved on this phone and sent automatically later."
     }
   }
 }

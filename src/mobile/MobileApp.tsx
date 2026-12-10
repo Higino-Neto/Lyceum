@@ -58,6 +58,8 @@ import type { MobileBook, MobileLibraryState, MobileTab } from "./types";
 import { MobileFieldFrame, MobileSelect } from "./MobileControls";
 import { normalizeCase, translate, useTranslation, type TranslationKey } from "../i18n";
 import { startDeviceSync } from "../features/device-sync/syncController";
+import { useQueryClient } from "@tanstack/react-query";
+import { onQueueSynced, setReadingLogApiProvider } from "./sessions/sessionService";
 import { useMobileChoice } from "./MobileConfirmDialog";
 import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/nativeFiles";
 import { importBookNative } from "./library/importBooks";
@@ -233,6 +235,28 @@ function MobileApp() {
   const [sourceFolderRefreshId, setSourceFolderRefreshId] = useState<string>();
   const auth = useMobileAuth();
   const { sessionEmail } = auth;
+  const queryClient = useQueryClient();
+
+  // Reading-log entries saved offline are sent once signed in and online.
+  useEffect(() => {
+    if (!sessionEmail) {
+      setReadingLogApiProvider(null);
+      return undefined;
+    }
+    setReadingLogApiProvider(async () => {
+      const api = await import("../api/database");
+      return {
+        categories: () => api.getCategories(),
+        readings: () => api.getUserReadings(),
+        create: (input) => api.createReadingEntry(input.title, input.pages, input.date, input.minutes, input.categoryId, null),
+        update: (id, input) => api.updateReadingEntry(id, input.title, input.pages, input.date, input.minutes, input.categoryId),
+        remove: (id) => api.deleteReadingEntry(id),
+      };
+    });
+    return onQueueSynced(() => {
+      for (const key of ["mobile-readings", "mobile-reading-stats", "mobile-ranking", "mobile-heatmap"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    });
+  }, [queryClient, sessionEmail]);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine !== false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const { selectedBook, selectedBookDataUrl, isEbookReader, setReaderDataUrls, readerFileLoading, selectBook } = useMobileReaderState(state, setState, setActiveTab);

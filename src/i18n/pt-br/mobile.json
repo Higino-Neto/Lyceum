@@ -1142,6 +1142,14 @@
       "readAs": "Ler como {{language}}",
       "keep": "Manter {{language}}",
       "move": "Mover essas palavras para {{language}}"
+    },
+    "entry": {
+      "decrease": "{{field}}: menos {{step}}",
+      "increase": "{{field}}: mais {{step}}",
+      "rangeHint": "Opcional: de qual página até qual? O total é preenchido para você.",
+      "fromPage": "Da página",
+      "toPage": "até",
+      "queued": "Sem conexão: salvo no aparelho e enviado automaticamente depois."
     }
   }
 }
