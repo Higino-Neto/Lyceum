@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22 (the version CI uses)
 - npm
 - Supabase project for authenticated cloud features
 
@@ -60,6 +60,20 @@ Use focused tests for utility and hook behavior. For Electron IPC changes, verif
 ```bash
 npm run lint
 ```
+
+## Checks before pushing
+
+```bash
+npm run check      # typecheck, strict typecheck, lint, architecture/token checks, tests
+npm run check:ci   # exactly the steps of the CI "Quality" workflow, builds included
+npm run check:ci -- --clean   # same, starting with `npm ci` like CI does
+```
+
+`check:ci` reads its steps from `.github/workflows/quality.yml`, so it always
+runs the same commands, in the same order, as GitHub. The `pre-push` hook in
+`.githooks/` (enabled by `npm install`) runs `check:ci` when pushing to `main`
+and `check` for other branches. Skip it only in an emergency with
+`git push --no-verify`.
 
 ## Common Development Notes
 

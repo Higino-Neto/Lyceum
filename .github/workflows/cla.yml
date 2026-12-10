@@ -7,14 +7,20 @@ on:
     types: [opened, closed, synchronize]
 
 permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   cla:
+    # Bots are allowlisted anyway. Dependabot-triggered runs get a restricted
+    # token and requesting write scopes for them made every run end in
+    # startup_failure, so the job is skipped for Dependabot instead.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - name: CLA Assistant
         if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the Lyceum CLA and I agree to its terms.') || github.event_name == 'pull_request_target'

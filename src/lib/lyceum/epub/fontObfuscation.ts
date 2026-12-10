@@ -43,7 +43,7 @@ function xorPrefix(data: Uint8Array, key: Uint8Array, length: number) {
 }
 
 function idpfKey(identifier: string) {
-  return new Uint8Array(createHash("sha1").update(identifier.replace(/[\u0020\u0009\u000d\u000a]/g, ""), "utf8").digest());
+  return new Uint8Array(createHash("sha1").update(identifier.replace(/[ \t\r\n]/g, ""), "utf8").digest());
 }
 
 function adobeKey(identifier: string): Uint8Array | null {

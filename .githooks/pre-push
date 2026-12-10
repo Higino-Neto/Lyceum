@@ -1,0 +1,22 @@
+#!/bin/sh
+# Runs the CI "Quality" workflow steps locally before a push, so a push that
+# would fail on GitHub fails here first.
+#   - pushing to main: the full workflow (`npm run check:ci`, about 2-3 min)
+#   - any other branch: typecheck, lint, architecture/token checks and tests
+#     (`npm run check`, the same steps minus the two builds)
+# Skip in an emergency with `git push --no-verify` or LYCEUM_SKIP_PREPUSH=1.
+# Enabled per clone with: git config core.hooksPath .githooks (npm install does it).
+[ "${LYCEUM_SKIP_PREPUSH:-}" = "1" ] && exit 0
+
+full=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  [ "$remote_ref" = "refs/heads/main" ] && full=1
+done
+
+if [ "$full" = "1" ]; then
+  echo "pre-push: pushing to main, running the full CI quality workflow (npm run check:ci)..."
+  exec npm run --silent check:ci
+fi
+echo "pre-push: running npm run check (CI quality steps without the builds)..."
+exec npm run --silent check
