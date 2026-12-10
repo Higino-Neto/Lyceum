@@ -41,6 +41,8 @@ export interface NativeApkUpdateState {
   checkedAt?: string;
   progress?: AppUpdaterDownloadProgress;
   error?: string;
+  /** The failure is temporary; the app retries on its own. */
+  retryable?: boolean;
 }
 
 const NATIVE_APK_MANIFEST_URL =
@@ -103,7 +105,7 @@ export async function fetchNativeApkUpdateManifest() {
     throw new Error(translate("mobile:updater.manifestHttpsRequired"));
   }
   const response = await fetchWithTimeout(`${NATIVE_APK_MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Manifesto de APK retornou HTTP ${response.status}`);
+  if (!response.ok) throw new MobileReleaseError(translate("mobile:updater.checkFailed"), "HTTP");
   return parseNativeApkManifest(await response.json());
 }
 
@@ -146,9 +148,29 @@ export async function checkNativeApkUpdate(): Promise<NativeApkUpdateState> {
     return {
       status: "error",
       checkedAt: new Date().toISOString(),
-      error: error instanceof Error ? error.message : String(error),
+      error: describeUpdateError(error),
+      retryable: isRetryableUpdateError(error),
     };
   }
+}
+
+/** True for failures that fix themselves (no network, DNS, timeouts, rate limits). */
+export function isRetryableUpdateError(error: unknown) {
+  return error instanceof MobileReleaseError
+    ? ["OFFLINE", "NETWORK", "TIMEOUT", "RATE_LIMIT", "HTTP"].includes(error.code)
+    : error instanceof TypeError;
+}
+
+/** A sentence for people, never a raw "Failed to fetch". */
+export function describeUpdateError(error: unknown) {
+  if (error instanceof MobileReleaseError) {
+    if (error.code === "OFFLINE" || error.code === "NETWORK") return translate("mobile:m3.errors.updateOffline");
+    if (error.code === "TIMEOUT") return translate("mobile:m3.errors.updateSlow");
+    if (error.code === "RATE_LIMIT" || error.code === "HTTP") return translate("mobile:m3.errors.updateBusy");
+    return error.message;
+  }
+  if (error instanceof TypeError) return translate("mobile:m3.errors.updateOffline");
+  return translate("mobile:updater.checkFailed");
 }
 
 export async function installNativeApkUpdate(
@@ -183,7 +205,7 @@ export async function installNativeApkUpdate(
     return {
       status: "error",
       manifest,
-      error: error instanceof Error ? error.message : String(error),
+      error: error instanceof TypeError || /failed to fetch|network/i.test(String(error)) ? describeUpdateError(error) : error instanceof Error ? error.message : String(error),
     };
   }
 }

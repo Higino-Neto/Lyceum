@@ -45,6 +45,9 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import { ReadingModeSwitch } from "./ReadingModeSwitch";
 import "pdfjs-dist/web/pdf_viewer.css";
 import "./PdfPane.css";
+import { deviceCanvasBudget } from "./reader/pdf/canvasBudget";
+import { attachPinchZoom, scrollAfterZoom } from "./reader/pdf/pinchZoom";
+import { isInteractiveTarget, tapAction } from "./reader/tapZones";
 import {
   DEFAULT_PDF_READER_PREFERENCES,
   clampPdfValue,
@@ -321,7 +324,7 @@ export default function PdfPane({
           enablePermissions: true,
           enableHWA: true,
           supportsPinchToZoom: true,
-          maxCanvasPixels: 24 * 1024 * 1024,
+          maxCanvasPixels: deviceCanvasBudget(),
           abortSignal: abortController.signal,
         } as ConstructorParameters<typeof viewerModule.PDFViewer>[0] & { abortSignal: AbortSignal };
         const viewer = new viewerModule.PDFViewer(viewerOptions);
@@ -455,27 +458,31 @@ export default function PdfPane({
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
-    let distance = 0;
-    const pinch = (event: TouchEvent) => {
-      if (event.touches.length !== 2) { distance = 0; return; }
-      event.preventDefault();
-      const [a, b] = Array.from(event.touches);
-      const next = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      const viewer = runtimeRef.current?.viewer;
-      if (distance && viewer) {
-        const anchor = capturePdfAnchor(viewport, { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
-        viewer.updateScale({ scaleFactor: clampPdfValue(viewer.currentScale * next / distance, 0.5, 5) / viewer.currentScale, drawingDelay: 120 });
-        restorePdfAnchor(viewport, anchor);
-      }
-      distance = next;
+    const content = viewerElementRef.current;
+    const root = rootRef.current;
+    if (!viewport || !content || !root) return;
+    let settleTimer: number | undefined;
+    root.dataset.zoomSettled = "1";
+    const settle = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => { root.dataset.zoomSettled = "1"; }, 60);
     };
-    const end = () => { distance = 0; };
-    viewport.addEventListener("touchstart", pinch, { passive: false });
-    viewport.addEventListener("touchmove", pinch, { passive: false });
-    viewport.addEventListener("touchend", end);
-    viewport.addEventListener("touchcancel", end);
-    return () => { viewport.removeEventListener("touchstart", pinch); viewport.removeEventListener("touchmove", pinch); viewport.removeEventListener("touchend", end); viewport.removeEventListener("touchcancel", end); };
+    return attachPinchZoom({
+      viewport,
+      content,
+      getScale: () => runtimeRef.current?.viewer.currentScale ?? 1,
+      onStart: () => { root.dataset.zoomSettled = "0"; },
+      commit: (ratio, focus) => {
+        const runtime = runtimeRef.current;
+        if (!runtime) { settle(); return; }
+        const target = scrollAfterZoom(viewport.scrollLeft, viewport.scrollTop, focus.x, focus.y, ratio);
+        const onRendered = () => { runtime.eventBus.off("pagerendered", onRendered); settle(); };
+        runtime.eventBus.on("pagerendered", onRendered);
+        window.setTimeout(onRendered, 1200);
+        runtime.viewer.updateScale({ scaleFactor: ratio });
+        viewport.scrollTo(target.left, target.top);
+      },
+    });
   }, []);
 
   useEffect(() => {
@@ -619,11 +626,16 @@ export default function PdfPane({
     callback(password);
   };
 
+  // Same tap grammar as the EPUB reader: text and the top area toggle the
+  // menu too (the text layer used to swallow every tap on a page).
   const handleReaderTap = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
-    if (target.closest("a, button, input, textarea, select, .textLayer, .annotationLayer")) return;
+    if (isInteractiveTarget(target)) return;
     if (window.getSelection()?.toString().trim()) return;
-    setControlsVisible((visible) => !visible);
+    const bounds = rootRef.current?.getBoundingClientRect();
+    const action = tapAction(event.clientX - (bounds?.left ?? 0), bounds?.width ?? window.innerWidth, { pagedEdges: preferences.layout === "page" || scale < 1.3 });
+    if (action === "toggle") setControlsVisible((visible) => !visible);
+    else goToPage(pageNumber + (action === "next" ? 1 : -1));
   };
 
   const closeOverlays = () => {
@@ -644,6 +656,9 @@ export default function PdfPane({
       className="lyceum-pdf-reader relative isolate h-full min-h-[100dvh] overflow-hidden"
       data-controls={controlsVisible ? "visible" : "hidden"}
       data-theme={preferences.theme}
+      data-page-effects={preferences.theme !== "paper" || preferences.brightness !== 100 || contrast !== 100 ? "on" : "off"}
+      data-page-crop={crop > 0 ? "on" : "off"}
+      data-testid={pageCount && !isLoading ? "reader-ready" : "reader-loading"}
       style={themeStyle}
       onClick={handleReaderTap}
     >
@@ -656,7 +671,7 @@ export default function PdfPane({
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-background px-8">
           <div className="lyceum-pdf-reader__skeleton-page" />
           <div className="absolute inset-x-0 top-[42%] flex flex-col items-center gap-3">
-            <div className="rounded-2xl bg-backdrop px-5 py-4 text-center shadow-2xl backdrop-blur-xl">
+            <div className="rounded-2xl border border-border bg-surface px-5 py-4 text-center">
               <p className="text-sm font-semibold text-foreground">{t("mobile:pdf.preparingTitle")}</p>
               <p className="mt-1 text-xs text-foreground-muted">{t("mobile:pdf.preparingBody")}</p>
               <div className="lyceum-pdf-reader__loading-track mt-4"><div className="lyceum-pdf-reader__loading-value" style={{ width: `${Math.max(5, loadingProgress)}%` }} /></div>

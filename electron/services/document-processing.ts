@@ -9,6 +9,7 @@ import { extractFirstCbzImage, inspectCbzPageCount, parseCbzBuffer } from "../..
 import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
 import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../../src/lib/lyceum/kfx/kfxlibBridge";
 import { findDocxCoverImage } from "../../src/lib/lyceum/docx/coverImage";
+import { decodePdfInfoString, isJunkPdfAuthor, isUnhelpfulPdfTitle } from "../../src/core/metadata/pdfInfoText";
 
 export { findDocxCoverImage };
 
@@ -116,8 +117,12 @@ export async function extractPdfMetadata(
             }
           };
 
-          metadata.title = getStr("Title");
-          metadata.author = getStr("Author");
+          // pdf-lib returns raw PDF syntax ("(Impress\\343o)"); decode it and
+          // drop generator defaults so the file name can be used instead.
+          const title = decodePdfInfoString(getStr("Title"));
+          const author = decodePdfInfoString(getStr("Author"));
+          metadata.title = title && !isUnhelpfulPdfTitle(title, path.basename(filePath)) ? title : undefined;
+          metadata.author = author && !isJunkPdfAuthor(author) ? author : undefined;
           metadata.subject = getStr("Subject");
           metadata.keywords = getStr("Keywords");
           metadata.creator = getStr("Creator");

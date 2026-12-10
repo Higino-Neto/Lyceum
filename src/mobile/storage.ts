@@ -10,9 +10,9 @@ import type {
 } from "./types";
 
 export const MOBILE_SCHEMA_VERSION = 5;
-const STORAGE_KEY = "lyceum_mobile_library_state";
-const STORAGE_BACKUP_KEY = "lyceum_mobile_library_state_backup";
-const LEGACY_STORAGE_KEY = "lyceum_mobile_mvp_state";
+export const STORAGE_KEY = "lyceum_mobile_library_state";
+export const STORAGE_BACKUP_KEY = "lyceum_mobile_library_state_backup";
+export const LEGACY_STORAGE_KEY = "lyceum_mobile_mvp_state";
 const DEFAULT_CATEGORIES = ["Geral", "Ficcao", "Tecnologia", "Filosofia", "Idiomas", "Academico"];
 
 export function makeMobileId(prefix: string) {
@@ -51,8 +51,12 @@ function normalizeBook(value: Partial<MobileBook>): MobileBook | null {
     publishDate: value.publishDate,
     fileName: value.fileName,
     fileType,
-    dataUrl: value.storagePath ? undefined : value.dataUrl,
+    dataUrl: value.storagePath || value.sourceUri ? undefined : value.dataUrl,
     storagePath: value.storagePath,
+    sourceUri: typeof value.sourceUri === "string" ? value.sourceUri : undefined,
+    sourceModifiedAt: Number.isFinite(value.sourceModifiedAt) ? value.sourceModifiedAt : undefined,
+    textQuality: value.textQuality === "low" || value.textQuality === "ok" ? value.textQuality : undefined,
+    missing: value.missing ? true : undefined,
     mimeType: value.mimeType,
     fileSize: value.fileSize,
     folderId: value.folderId,

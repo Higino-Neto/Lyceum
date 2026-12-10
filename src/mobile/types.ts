@@ -39,6 +39,17 @@ export interface MobileBook {
   fileType: MobileFileType;
   dataUrl?: string;
   storagePath?: string;
+  /**
+   * Where the original lives when the book is read in place (library by
+   * reference): an absolute path on shared storage or a content:// URI.
+   * `storagePath` is then only set for an optional offline copy.
+   */
+  sourceUri?: string;
+  sourceModifiedAt?: number;
+  /** "low" for scanned/image-only PDFs, which never open in the learning reader by themselves. */
+  textQuality?: "ok" | "low";
+  /** The file could not be found at its last known location. */
+  missing?: boolean;
   mimeType?: string;
   fileSize?: number;
   folderId?: string;
@@ -83,6 +94,10 @@ export interface MobileSourceFolder {
   lastImportedAt: string;
   lastFileCount: number;
   nativeUri?: string;
+  /** Absolute folder path, for folders read with All files access. */
+  path?: string;
+  /** Watched for new books (Download is by default). */
+  watch?: boolean;
   note?: string;
 }
 

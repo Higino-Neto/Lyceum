@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(IncomingBooksPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(ReaderControlsPlugin.class);
+        registerPlugin(LyceumFilesPlugin.class);
         if (BuildConfig.WEBVIEW_DEBUGGING) {
             // Only the side-by-side ".dev" build exposes the WebView to DevTools.
             WebView.setWebContentsDebuggingEnabled(true);
@@ -25,22 +26,24 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * The web app keeps one history entry per open layer (reader, sheet, tab),
-     * so the system back gesture closes the top layer instead of leaving the
-     * app. With no web history left, back behaves as usual (app goes to the background).
+     * Back asks the web app first (window.lyceumHandleBack closes the top sheet,
+     * leaves the reader, or walks the navigation stack). When the app has
+     * nothing left to close, Lyceum goes to the background like any app.
      */
     private void registerBackNavigation() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-                if (webView != null && webView.canGoBack()) {
-                    webView.goBack();
+                if (webView == null) {
+                    moveTaskToBack(true);
                     return;
                 }
-                setEnabled(false);
-                getOnBackPressedDispatcher().onBackPressed();
-                setEnabled(true);
+                webView.evaluateJavascript("(window.lyceumHandleBack ? window.lyceumHandleBack() : false)", (result) -> {
+                    if ("true".equals(result)) return;
+                    if (webView.canGoBack()) webView.goBack();
+                    else moveTaskToBack(true);
+                });
             }
         });
     }

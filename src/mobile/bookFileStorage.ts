@@ -123,6 +123,10 @@ export async function resolveMobileBookDataUrl(book?: MobileBook | null) {
 export async function resolveMobileBookUrl(book?: MobileBook | null): Promise<string | undefined> {
   if (!book) return undefined;
   if (book.dataUrl) return book.dataUrl;
+  if (!book.storagePath && book.sourceUri && Capacitor.isNativePlatform()) {
+    const { webUrlFor } = await import("./platform/nativeFiles");
+    return webUrlFor(book.sourceUri);
+  }
   if (!book.storagePath) return undefined;
   if (Capacitor.isNativePlatform()) {
     try {
