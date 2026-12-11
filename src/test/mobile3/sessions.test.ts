@@ -26,20 +26,22 @@ function fakeApi(existing: Array<{ id: string; source_name: string; pages: numbe
 }
 
 describe("session sync", () => {
-  it("creates, updates and deletes remotely", async () => {
+  it("sends typed entries and never edits or deletes the account's log", async () => {
     const storage = new Map<string, string>();
     const repo = createLocalSessionRepository({ getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => { storage.set(key, value); } });
     await repo.put(session("new"));
     await repo.put(session("edited", { remoteId: "r9", syncState: "dirty" }));
     await repo.put(session("gone", { remoteId: "r8", syncState: "deleting", deleted: true }));
+    await repo.put(session("tracked", { source: "auto" as "manual", pages: 900 }));
     await repo.put(session("timeonly", { pages: 0 }));
     const api = fakeApi();
     const report = await syncSessions(repo, api);
-    expect(report).toEqual({ created: 1, updated: 1, deleted: 1, failed: 0 });
-    expect(api.calls).toEqual(expect.arrayContaining(["create:Dom Quixote:c-geral", "update:r9", "remove:r8"]));
+    expect(report).toEqual({ created: 1, updated: 0, deleted: 0, failed: 0 });
+    expect(api.calls).toEqual(["create:Dom Quixote:c-geral"]);
     const after = await repo.list();
     expect(after.find((item) => item.id === "new")).toMatchObject({ syncState: "synced", remoteId: "r1" });
-    expect(after.find((item) => item.id === "gone")).toBeUndefined();
+    // Old tracker leftovers vanish from the phone only.
+    expect(after.map((item) => item.id).sort()).toEqual(["new", "timeonly"]);
     expect(after.find((item) => item.id === "timeonly")?.syncState).toBe("local");
   });
 

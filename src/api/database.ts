@@ -139,9 +139,19 @@ export interface FriendProfile {
 
 export async function getUserReadings(): Promise<ReadingEntry[]> {
   await ensureSignedIn();
-  const { data, error } = await supabase.rpc("get_user_readings");
-  if (error) throw error;
-  return data || [];
+  // The API returns at most 1000 rows per request: read every page, or a long
+  // history silently loses its oldest entries.
+  const pageSize = 1000;
+  const all: ReadingEntry[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const query = supabase.rpc("get_user_readings");
+    const paged = typeof query.range === "function";
+    const { data, error } = await (paged ? query.range(from, from + pageSize - 1) : query);
+    if (error) throw error;
+    const rows = (data || []) as ReadingEntry[];
+    all.push(...rows);
+    if (!paged || rows.length < pageSize) return all;
+  }
 }
 
 export async function createReadingEntry(

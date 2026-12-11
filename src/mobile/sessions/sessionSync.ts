@@ -5,9 +5,11 @@ import type { SessionRepository } from "./sessionRepository";
  * Uploads local reading sessions to the account's reading log.
  *  - pending  -> created remotely (after checking the log for the same entry,
  *                so a retry after a lost response never duplicates it)
- *  - dirty    -> updated remotely
- *  - deleting -> deleted remotely, then purged locally
  *  - local    -> never uploaded (no pages: the log needs at least one page)
+ * Only entries the user typed are ever sent, and this queue never edits or
+ * deletes anything in the account's log. Rows left on the phone by the old
+ * automatic tracker (source "auto", or edit/delete states) are dropped on the
+ * phone without touching the server.
  * Failures leave the state untouched; the next run retries.
  */
 export interface ReadingLogApi {
@@ -39,7 +41,12 @@ export function pickCategoryId(categories: Array<{ id: string; name: string }>, 
 export async function syncSessions(repository: SessionRepository, api: ReadingLogApi, now = () => new Date()): Promise<SyncReport> {
   const report: SyncReport = { created: 0, updated: 0, deleted: 0, failed: 0 };
   const sessions = await repository.list();
-  const work = sessions.filter((session) => ["pending", "dirty", "deleting"].includes(session.syncState));
+  // Leftovers from the removed automatic tracker: delete them on the phone only.
+  for (const session of sessions) {
+    const typed = (session as { source?: string }).source === "manual";
+    if (!typed || session.syncState === "deleting" || session.syncState === "dirty") await repository.purge(session.id);
+  }
+  const work = sessions.filter((session) => (session as { source?: string }).source === "manual" && session.syncState === "pending");
   if (!work.length) return report;
   let categories: Array<{ id: string; name: string }> | null = null;
   let remote: Awaited<ReturnType<ReadingLogApi["readings"]>> | null = null;
@@ -47,12 +54,6 @@ export async function syncSessions(repository: SessionRepository, api: ReadingLo
 
   for (const session of work) {
     try {
-      if (session.syncState === "deleting") {
-        if (session.remoteId) await api.remove(session.remoteId);
-        await repository.purge(session.id);
-        report.deleted += 1;
-        continue;
-      }
       if (session.pages < 1) {
         await save(session, { syncState: "local" });
         continue;
@@ -61,12 +62,6 @@ export async function syncSessions(repository: SessionRepository, api: ReadingLo
       const categoryId = pickCategoryId(categories, session.category);
       if (!categoryId) throw new Error("NO_CATEGORY");
       const input = { title: session.bookTitle, pages: session.pages, date: session.readingDate, minutes: session.minutes, categoryId };
-      if (session.syncState === "dirty" && session.remoteId) {
-        await api.update(session.remoteId, input);
-        await save(session, { syncState: "synced" });
-        report.updated += 1;
-        continue;
-      }
       remote ??= await api.readings();
       const claimed = new Set(sessions.map((item) => item.remoteId).filter(Boolean));
       const existing = remote.find((entry) => !claimed.has(entry.id)
