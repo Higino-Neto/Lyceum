@@ -20,7 +20,11 @@
     "missingCategory": "Set a category for this book in /readings",
     "missingPages": "Enter the pages read",
     "missingReadingTime": "Enter the reading time",
-    "bookRemoved": "Book removed from quick reading"
+    "bookRemoved": "Book removed from quick reading",
+    "readingsRemoved_one": "{{count}} reading removed",
+    "readingsRemoved_other": "{{count}} readings removed",
+    "readingsRemoveFailed_one": "{{count}} reading could not be removed",
+    "readingsRemoveFailed_other": "{{count}} readings could not be removed"
   },
   "table": {
     "work": "Title",
@@ -29,7 +33,18 @@
     "date": "Date",
     "deleteTitle": "Delete reading",
     "deleteMessage": "Are you sure you want to delete \"{{book}}\"?",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "selectRow": "Select “{{book}}”",
+    "selectPage": "Select all on this page",
+    "selectedCount_one": "{{count}} reading selected",
+    "selectedCount_other": "{{count}} readings selected",
+    "clearSelection": "Clear selection",
+    "deleteSelected_one": "Delete {{count}}",
+    "deleteSelected_other": "Delete {{count}}",
+    "deleteSelectedTitle_one": "Delete {{count}} reading",
+    "deleteSelectedTitle_other": "Delete {{count}} readings",
+    "deleteSelectedMessage_one": "The selected reading will be removed from your history.",
+    "deleteSelectedMessage_other": "The {{count}} selected readings will be removed from your history."
   },
   "heatmap": {
     "noData": "No data",

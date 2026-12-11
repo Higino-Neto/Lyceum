@@ -32,6 +32,86 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.23.0",
+    date: "2026-12-11",
+    title: {
+      en: "A fluid PDF reader on the phone and quicker reading logs",
+      "pt-BR": "Leitor de PDF fluido no celular e registro de leitura mais rápido",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "The phone's PDF reader draws pages with Android's own engine: zoom and pan stay smooth while you pinch, move and pinch again, and the page fills the screen when the phone is turned sideways.",
+          "pt-BR": "O leitor de PDF do celular desenha as páginas com o motor do próprio Android: o zoom e o movimento continuam fluidos enquanto você faz pinça, arrasta e faz pinça de novo, e a página ocupa a tela toda com o celular deitado.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Logging a reading on the phone is pages, minutes, send: the keyboard's send key saves it, and date, category and page range are folded away.",
+          "pt-BR": "Registrar leitura no celular é páginas, minutos e enviar: a tecla de enviar do teclado já salva, e data, categoria e intervalo de páginas ficam recolhidos.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Deleting a reading on the phone is instant, with Undo.",
+          "pt-BR": "Excluir uma leitura no celular é instantâneo, com opção de desfazer.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Select several readings in the desktop table and delete them at once.",
+          "pt-BR": "Selecione várias leituras na tabela do computador e exclua todas de uma vez.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The phone app opens without waiting for the network, and the library lists recently opened books first.",
+          "pt-BR": "O app do celular abre sem esperar a internet, e a biblioteca mostra primeiro os livros abertos recentemente.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Adding a source folder on the phone suggests folders that have books, including Download.",
+          "pt-BR": "Adicionar uma pasta-fonte no celular sugere as pastas que têm livros, incluindo Download.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Faster and more secure desktop app on a newer Electron.",
+          "pt-BR": "App do computador mais rápido e seguro, com uma versão mais nova do Electron.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Reading histories with more than 1000 entries show every entry again.",
+          "pt-BR": "Históricos com mais de 1000 leituras voltam a mostrar todas as entradas.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "The phone never sends readings you did not type, and never edits or deletes entries in your log by itself.",
+          "pt-BR": "O celular nunca envia leituras que você não digitou, nem edita ou apaga sozinho entradas do seu histórico.",
+        },
+      },
+      {
+        kind: "removed",
+        text: {
+          en: "The daily readings copy button.",
+          "pt-BR": "O botão de copiar as leituras do dia.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-09",
     title: {

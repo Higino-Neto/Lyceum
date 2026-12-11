@@ -1150,6 +1150,9 @@
       "rangeHint": "Optional: from which page to which page? The count is filled in for you.",
       "fromPage": "From page",
       "toPage": "to",
+      "moreDetails": "Date, category and pages",
+      "deleted": "Removed the reading of “{{name}}”",
+      "savedToast": "Reading saved: {{pages}} p. · {{minutes}}",
       "queued": "No connection: saved on this phone and sent automatically later."
     }
   }

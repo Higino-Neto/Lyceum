@@ -685,7 +685,6 @@ export function AccountSettingsPanel({
 export function GeneralSettingsPanel() {
   const {
     settings,
-    setCopyYesterdayReadings,
     setAutoHideEnabled,
     setAutoHideOverlay,
   } = useAppSettings();
@@ -756,34 +755,6 @@ export function GeneralSettingsPanel() {
         </div>
       </SettingsSection>
 
-      <SettingsSection
-        title={t("settings:general.dashboard.title")}
-        description={t("settings:general.dashboard.description")}
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-foreground">
-              {t("settings:general.copyYesterdayReadings.title")}
-            </p>
-            <p className="mt-1 text-xs text-foreground-subtle">
-              {t("settings:general.copyYesterdayReadings.description")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCopyYesterdayReadings(!settings.copyYesterdayReadings)}
-            className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
-              settings.copyYesterdayReadings ? "bg-primary" : "bg-border-strong"
-            }`}
-          >
-            <span
-              className={`h-4 w-4 rounded-full bg-primary-foreground transition-transform ${
-                settings.copyYesterdayReadings ? "translate-x-4" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-      </SettingsSection>
     </div>
   );
 }

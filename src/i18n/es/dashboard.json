@@ -20,7 +20,11 @@
     "missingCategory": "Define una categoría para este libro en /readings",
     "missingPages": "Escribe las páginas leídas",
     "missingReadingTime": "Escribe el tiempo de lectura",
-    "bookRemoved": "Libro quitado de la lectura rápida"
+    "bookRemoved": "Libro quitado de la lectura rápida",
+    "readingsRemoved_one": "{{count}} lectura eliminada",
+    "readingsRemoved_other": "{{count}} lecturas eliminadas",
+    "readingsRemoveFailed_one": "No se pudo eliminar {{count}} lectura",
+    "readingsRemoveFailed_other": "No se pudieron eliminar {{count}} lecturas"
   },
   "table": {
     "work": "Título",
@@ -29,7 +33,18 @@
     "date": "Fecha",
     "deleteTitle": "Eliminar lectura",
     "deleteMessage": "¿Seguro que quieres eliminar \"{{book}}\"?",
-    "deleteConfirm": "Eliminar"
+    "deleteConfirm": "Eliminar",
+    "selectRow": "Seleccionar «{{book}}»",
+    "selectPage": "Seleccionar todas en esta página",
+    "selectedCount_one": "{{count}} lectura seleccionada",
+    "selectedCount_other": "{{count}} lecturas seleccionadas",
+    "clearSelection": "Quitar selección",
+    "deleteSelected_one": "Eliminar {{count}}",
+    "deleteSelected_other": "Eliminar {{count}}",
+    "deleteSelectedTitle_one": "Eliminar {{count}} lectura",
+    "deleteSelectedTitle_other": "Eliminar {{count}} lecturas",
+    "deleteSelectedMessage_one": "La lectura seleccionada se eliminará de tu historial.",
+    "deleteSelectedMessage_other": "Las {{count}} lecturas seleccionadas se eliminarán de tu historial."
   },
   "heatmap": {
     "noData": "Sin datos",

@@ -4,13 +4,11 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
-  Copy,
   Flame,
   Loader2,
   Plus,
   Trophy,
 } from "lucide-react";
-import toast from "react-hot-toast";
 import {
   Bar,
   BarChart,
@@ -24,7 +22,7 @@ import {
 } from "recharts";
 import MobileAccountGate from "./MobileAccountGate";
 import ContinueReadingRow from "./ContinueReadingRow";
-import { formatNumber, getActiveLocale, translate, useTranslation } from "../i18n";
+import { formatNumber, getActiveLocale, useTranslation } from "../i18n";
 import MobileQueryError from "./MobileQueryError";
 import {
   getCategories,
@@ -99,14 +97,6 @@ function dateLabelForHeatmap(value: string) {
   }).format(date);
 }
 
-function getTodayReadingsText(readings: Array<{ source_name: string; pages: number; reading_date: string }>) {
-  const today = toLocalIsoDate(new Date());
-  const todayReadings = readings.filter((reading) => reading.reading_date === today);
-  if (todayReadings.length === 0) return "";
-  const total = todayReadings.reduce((sum, reading) => sum + reading.pages, 0);
-  return `${todayReadings.map((reading) => `${reading.source_name}: ${reading.pages}`).join("\n")}\n\n${translate("mobile:dashboard.total")}: ${total}`;
-}
-
 export default function MobileDashboardScreen({
   sessionEmail,
   onOpenProfile,
@@ -168,20 +158,6 @@ export default function MobileDashboardScreen({
     );
   }
 
-  const copyDailyReadings = async () => {
-    const text = getTodayReadingsText(readings);
-    if (!text) {
-      toast.error(t("mobile:dashboard.noReadingsToday"));
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(t("mobile:dashboard.readingsCopied"));
-    } catch {
-      toast.error(t("mobile:dashboard.copyFailed"));
-    }
-  };
-
   return (
     <section className="space-y-4 p-4">
       <ContinueReadingRow books={books} onOpenBook={onOpenBook} />
@@ -207,22 +183,14 @@ export default function MobileDashboardScreen({
           {isLoading && <Loader2 className="mt-1 animate-spin text-foreground-subtle" size={20} />}
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4">
           <button
-            className="flex h-12 items-center justify-center gap-2 rounded bg-primary text-sm font-semibold text-primary-foreground"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded bg-primary text-sm font-semibold text-primary-foreground"
             onClick={onOpenRegister}
             type="button"
           >
             <Plus size={18} />
             {t("mobile:dashboard.log")}
-          </button>
-          <button
-            className="flex h-12 items-center justify-center gap-2 rounded border border-border bg-background text-sm font-semibold text-foreground"
-            onClick={copyDailyReadings}
-            type="button"
-          >
-            <Copy size={17} />
-            {t("mobile:dashboard.copyToday")}
           </button>
         </div>
       </div>

@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   createReadingEntry: vi.fn(), updateReadingEntry: vi.fn(), deleteReadingEntry: vi.fn(),
 }));
 vi.mock("../api/database", () => ({ ...api, isAccountQueryEnabled: () => true }));
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock("react-hot-toast", () => ({ default: Object.assign(vi.fn(), { success: toastSuccess, error: vi.fn(), dismiss: vi.fn() }) }));
 
 function renderScreen() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -35,7 +37,7 @@ describe("mobile reading entry", () => {
     expect(api.createReadingEntry).not.toHaveBeenCalled();
   });
 
-  it("registers a manual book and keeps a visible receipt", async () => {
+  it("registers a manual book with pages and minutes, then confirms with a toast", async () => {
     renderScreen();
     await screen.findByRole("option", { name: "Ficção" });
     fireEvent.click(screen.getByRole("button", { name: /Escolher livro ou digitar título/ }));
@@ -49,7 +51,7 @@ describe("mobile reading entry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar leitura" }));
     await waitFor(() => expect(api.getOrCreateBookRecord).toHaveBeenCalledWith(expect.objectContaining({ title: "Livro manual", categoryId: "fiction" })));
     await waitFor(() => expect(api.createReadingEntry).toHaveBeenCalledWith("Livro manual", 24, expect.any(String), 30, "fiction", "remote-book"));
-    expect(await screen.findByText("Leitura salva")).toBeInTheDocument();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining("24"), expect.anything()));
   });
 
   it("edits a past reading with the shared validation", async () => {

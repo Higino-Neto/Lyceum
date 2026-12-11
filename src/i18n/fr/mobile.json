@@ -1150,6 +1150,9 @@
       "rangeHint": "Facultatif : de quelle page à quelle page ? Le total est rempli pour vous.",
       "fromPage": "De la page",
       "toPage": "à",
+      "moreDetails": "Date, catégorie et pages",
+      "deleted": "Lecture de « {{name}} » supprimée",
+      "savedToast": "Lecture enregistrée : {{pages}} p. · {{minutes}}",
       "queued": "Pas de connexion : enregistré sur le téléphone et envoyé automatiquement plus tard."
     }
   }

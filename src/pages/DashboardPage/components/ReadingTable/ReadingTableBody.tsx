@@ -17,9 +17,12 @@ interface ReadingTableBodyProps {
   currentPage?: number;
   itemsPerPage?: number;
   onTotalPagesChange?: (total: number) => void;
+  selected?: ReadonlySet<string>;
+  onToggleSelected?: (id: string) => void;
+  onPageIdsChange?: (ids: string[]) => void;
 }
 
-export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, currentPage = 1, itemsPerPage = 10, onTotalPagesChange }: ReadingTableBodyProps) {
+export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, currentPage = 1, itemsPerPage = 10, onTotalPagesChange, selected, onToggleSelected, onPageIdsChange }: ReadingTableBodyProps) {
   const { t } = useTranslation();
   const { data: readings, isLoading } = useGetReadings();
 
@@ -46,6 +49,11 @@ export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, 
     return sortedReadings.slice(start, start + itemsPerPage);
   }, [sortedReadings, currentPage, itemsPerPage]);
 
+  const pageIds = paginatedReadings.map((reading) => reading.id).join(",");
+  useEffect(() => {
+    onPageIdsChange?.(pageIds ? pageIds.split(",") : []);
+  }, [pageIds, onPageIdsChange]);
+
   if (isLoading) {
     return onlyTable ? <TableSkeleton rows={5} /> : null;
   }
@@ -56,8 +64,19 @@ export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, 
         {paginatedReadings.map((reading: TableReading) => (
           <tr
             key={reading.id}
-            className="border-t border-border hover:bg-surface-muted/40 transition"
+            className={`border-t border-border transition hover:bg-surface-muted/40 ${selected?.has(reading.id) ? "bg-primary-muted/40" : ""}`}
           >
+            {onToggleSelected && (
+              <td className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 cursor-pointer accent-primary"
+                  checked={selected?.has(reading.id) ?? false}
+                  onChange={() => onToggleSelected(reading.id)}
+                  aria-label={t("dashboard:table.selectRow", { book: reading.source_name })}
+                />
+              </td>
+            )}
             <td className="px-4 py-3">{reading.source_name}</td>
             <td className="px-4 py-3">{reading.pages}</td>
             <td className="px-4 py-3">

@@ -1150,6 +1150,9 @@
       "rangeHint": "Optional: von welcher bis zu welcher Seite? Die Anzahl wird für dich ausgefüllt.",
       "fromPage": "Von Seite",
       "toPage": "bis",
+      "moreDetails": "Datum, Kategorie und Seiten",
+      "deleted": "Lesung von „{{name}}“ entfernt",
+      "savedToast": "Lesung gespeichert: {{pages}} S. · {{minutes}}",
       "queued": "Keine Verbindung: auf dem Handy gespeichert und später automatisch gesendet."
     }
   }

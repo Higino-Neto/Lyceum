@@ -1,7 +1,7 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useRef, useState, useEffect, type ReactNode } from "react";
+import toast from "react-hot-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CalendarDays, Check, ChevronDown, Clock3, Edit3, Loader2, Minus, Plus, Search, Tags, Trash2, X } from "lucide-react";
-import { useMobileConfirm } from "./MobileConfirmDialog";
 import MobileAccountGate from "./MobileAccountGate";
 import MobileQueryError from "./MobileQueryError";
 import { MobileFieldFrame, MobileInput, MobileSelect } from "./MobileControls";
@@ -82,8 +82,15 @@ function ReadingForm({ draft, onChange, books, readings, categories, pending, er
     const id = item.localBook ? categoryForBook(item.localBook, categories) || item.reading?.category_id || "" : item.reading?.category_id || "";
     change("categoryId", categories.some((category) => category.id === id) ? id : ""); onChange("fromPage", suggestedStartPage(bookKey(item.title)) ?? ""); onChange("toPage", ""); setPickerOpen(false); setSearch("");
   };
+  const formRef = useRef<HTMLFormElement>(null);
   const chooseManual = () => { change("sourceName", search.trim()); onChange("localBookId", ""); onChange("remoteBookId", ""); change("categoryId", ""); setPickerOpen(false); };
-  return <form className="space-y-5" noValidate onSubmit={(event) => { event.preventDefault(); const next = validate(draft); setErrors(next); if (Object.keys(next).length === 0) onSubmit(); }}>
+  const submitButton = <button className="mobile-primary-button" disabled={pending} type="submit">{pending ? <Loader2 size={18} className="animate-spin" /> : editing ? <Check size={18} /> : <Plus size={18} />}{pending ? t("mobile:readingEntry.saving") : editing ? t("mobile:readingEntry.saveChanges") : t("mobile:readingEntry.saveReading")}</button>;
+  // Quick entry: pages, minutes, save. Everything else is folded away.
+  const secondary = (children: ReactNode) => editing ? children : <details className="group rounded-2xl border border-border bg-surface-muted/40 p-3 [&_summary::-webkit-details-marker]:hidden">
+    <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between text-sm font-semibold text-foreground-muted">{t("mobile:m3.entry.moreDetails")}<ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary>
+    <div className="mt-3 space-y-5">{children}</div>
+  </details>;
+  return <form ref={formRef} className="space-y-5" noValidate onSubmit={(event) => { event.preventDefault(); const next = validate(draft); setErrors(next); if (Object.keys(next).length === 0) onSubmit(); }}>
     <div><label className="mb-2 block text-sm font-semibold text-foreground" htmlFor={editing ? "reading-book" : "reading-book-trigger"}>{t("mobile:readingEntry.bookLabel")}</label>
       {editing ? <input id="reading-book" className="mobile-field" value={draft.sourceName} onChange={(event) => change("sourceName", event.target.value)} /> : <>
         <button id="reading-book-trigger" className="mobile-field mobile-book-trigger text-left" onClick={() => setPickerOpen((value) => !value)} type="button" aria-label={
@@ -96,15 +103,18 @@ function ReadingForm({ draft, onChange, books, readings, categories, pending, er
     </div>
     <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
       <MobileFieldFrame label={t("mobile:readingEntry.pagesReadLabel")} htmlFor="reading-pages" error={errors.pages}>
-        <div className="relative"><MobileInput id="reading-pages" icon={BookOpen} className="pr-16" type="text" inputMode="numeric" pattern="[0-9]*" value={draft.pages} onChange={(event) => change("pages", event.target.value)} placeholder={t("mobile:readingEntry.pagesPlaceholder")} /><span className="pointer-events-none absolute right-4 top-3.5 text-sm text-foreground-subtle">{t("mobile:readingEntry.pagesUnit")}</span></div>
+        <div className="relative"><MobileInput id="reading-pages" icon={BookOpen} className="pr-16" type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" value={draft.pages} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); formRef.current?.querySelector<HTMLInputElement>("#reading-minutes")?.focus(); } }} onChange={(event) => change("pages", event.target.value)} placeholder={t("mobile:readingEntry.pagesPlaceholder")} /><span className="pointer-events-none absolute right-4 top-3.5 text-sm text-foreground-subtle">{t("mobile:readingEntry.pagesUnit")}</span></div>
         <StepButtons value={draft.pages} step={1} min={1} onChange={(value) => change("pages", value)} label={t("mobile:readingEntry.pagesReadLabel")} />
       </MobileFieldFrame>
       <MobileFieldFrame label={t("mobile:readingEntry.readingTimeLabel")} htmlFor="reading-minutes" error={errors.minutes}>
-        <div className="relative"><MobileInput id="reading-minutes" icon={Clock3} className="pr-16" type="text" inputMode="numeric" pattern="[0-9]*" value={draft.minutes} onChange={(event) => change("minutes", event.target.value)} placeholder={t("mobile:readingEntry.minutesPlaceholder")} /><span className="pointer-events-none absolute right-4 top-3.5 text-sm text-foreground-subtle">{t("mobile:readingEntry.minutesUnit")}</span></div>
+        <div className="relative"><MobileInput id="reading-minutes" icon={Clock3} className="pr-16" type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint={editing ? "done" : "send"} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); (event.target as HTMLInputElement).blur(); formRef.current?.requestSubmit(); } }} value={draft.minutes} onChange={(event) => change("minutes", event.target.value)} placeholder={t("mobile:readingEntry.minutesPlaceholder")} /><span className="pointer-events-none absolute right-4 top-3.5 text-sm text-foreground-subtle">{t("mobile:readingEntry.minutesUnit")}</span></div>
         <StepButtons value={draft.minutes} step={5} min={1} onChange={(value) => change("minutes", value)} label={t("mobile:readingEntry.readingTimeLabel")} />
       </MobileFieldFrame>
     </div>
-    {!editing && <div className="rounded-2xl border border-border bg-surface-muted/40 p-3">
+    {error && <p className="rounded-xl border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" role="alert">{error}</p>}
+    {!editing && submitButton}
+    {secondary(<>
+    {!editing && <div>
       <p className="text-xs text-foreground-muted">{t("mobile:m3.entry.rangeHint")}</p>
       <div className="mt-2 flex items-center gap-2 text-sm">
         <span className="text-foreground-muted">{t("mobile:m3.entry.fromPage")}</span>
@@ -117,14 +127,13 @@ function ReadingForm({ draft, onChange, books, readings, categories, pending, er
     <MobileFieldFrame label={t("mobile:readingEntry.categoryLabel")} htmlFor="reading-category" error={errors.categoryId} hint={t("mobile:readingEntry.categoryHint")}>
       <MobileSelect id="reading-category" icon={Tags} value={draft.categoryId} onChange={(event) => change("categoryId", event.target.value)}><option value="">{t("mobile:readingEntry.chooseCategory")}</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</MobileSelect>
     </MobileFieldFrame>
-    {error && <p className="rounded-xl border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" role="alert">{error}</p>}
-    <button className="mobile-primary-button" disabled={pending} type="submit">{pending ? <Loader2 size={18} className="animate-spin" /> : editing ? <Check size={18} /> : <Plus size={18} />}{pending ? t("mobile:readingEntry.saving") : editing ? t("mobile:readingEntry.saveChanges") : t("mobile:readingEntry.saveReading")}</button>
+    </>)}
+    {editing && submitButton}
   </form>;
 }
 
 export default function MobileReadingEntryScreen({ books, sessionEmail, selectedBook, onOpenProfile }: Props) {
   const { t } = useTranslation();
-  const confirm = useMobileConfirm();
   const queryClient = useQueryClient();
   const enabled = isAccountQueryEnabled(sessionEmail);
   const [view, setView] = useState<"register" | "history">("register");
@@ -132,7 +141,6 @@ export default function MobileReadingEntryScreen({ books, sessionEmail, selected
   const [editDraft, setEditDraft] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<ReadingEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<Draft | null>(null);
   const [historySearch, setHistorySearch] = useState("");
   const { data: categories = [], isLoading: categoriesLoading, error: categoriesError, refetch: refetchCategories } = useQuery({ queryKey: ["mobile-categories"], queryFn: getCategories, enabled });
   const { data: readings = [], isLoading: readingsLoading, error: readingsError, refetch: refetchReadings } = useQuery({ queryKey: ["mobile-readings"], queryFn: getUserReadings, enabled });
@@ -141,9 +149,8 @@ export default function MobileReadingEntryScreen({ books, sessionEmail, selected
   const sorted = useMemo(() => [...readings].sort((a, b) => b.reading_date.localeCompare(a.reading_date) || String(b.created_at || "").localeCompare(String(a.created_at || ""))), [readings]);
   const grouped = new Map<string, ReadingEntry[]>();
   for (const reading of sorted.filter((item) => item.source_name.toLocaleLowerCase(getActiveLocale()).includes(historySearch.toLocaleLowerCase(getActiveLocale())))) grouped.set(reading.reading_date, [...(grouped.get(reading.reading_date) || []), reading]);
-  const change = (field: Field, value: string) => { setDraft((current) => ({ ...current, [field]: value })); setError(null); setSaved(null); };
+  const change = (field: Field, value: string) => { setDraft((current) => ({ ...current, [field]: value })); setError(null); };
   const changeEdit = (field: Field, value: string) => { setEditDraft((current) => current && ({ ...current, [field]: value })); setError(null); };
-  const [queued, setQueued] = useState(false);
   const submit = useMutation({
     mutationFn: async (input: Draft) => {
       const localBook = books.find((book) => book.id === input.localBookId) || null;
@@ -168,26 +175,37 @@ export default function MobileReadingEntryScreen({ books, sessionEmail, selected
     onSuccess: ({ input, categoryId, queued: wasQueued }) => {
       rememberEntry(bookKey(input.sourceName), { categoryId, endPage: input.toPage ? Number(input.toPage) : undefined });
       invalidate(queryClient);
-      setQueued(wasQueued);
-      setSaved(input);
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      toast.success(`${t("mobile:m3.entry.savedToast", { pages: input.pages, minutes: formatReadingMinutes(Number(input.minutes)) })}${wasQueued ? `\n${t("mobile:m3.entry.queued")}` : ""}`, { id: "reading-saved" });
       setDraft((current) => ({ ...current, pages: "", minutes: "", date: today(), fromPage: input.toPage || current.fromPage, toPage: "" }));
       setError(null);
     },
     onError: (cause: Error) => setError(cause.message),
   });
   const update = useMutation({ mutationFn: async (input: Draft) => { if (!editing) return; if (navigator.onLine === false) throw new Error(translate("mobile:readingEntry.offlineUpdateError")); await updateReadingEntry(editing.id, input.sourceName.trim(), Number(input.pages), input.date, Number(input.minutes), input.categoryId); }, onSuccess: () => { invalidate(queryClient); setEditing(null); setEditDraft(null); setError(null); }, onError: (cause: Error) => setError(cause.message) });
-  const remove = useMutation({ mutationFn: deleteReadingEntry, onSuccess: () => invalidate(queryClient), onError: (cause: Error) => setError(cause.message) });
+  // Deleting is instant: the entry leaves the list at once and is removed on
+  // the server a few seconds later, unless the user taps Undo.
+  const pendingDeletes = useRef(new Map<string, number>());
+  useEffect(() => () => { for (const [id, timer] of pendingDeletes.current) { window.clearTimeout(timer); void deleteReadingEntry(id).catch(() => undefined); } }, []);
+  const removeReading = (reading: ReadingEntry) => {
+    queryClient.setQueryData<ReadingEntry[]>(["mobile-readings"], (current = []) => current.filter((item) => item.id !== reading.id));
+    const timer = window.setTimeout(() => {
+      pendingDeletes.current.delete(reading.id);
+      deleteReadingEntry(reading.id).then(() => invalidate(queryClient)).catch((cause: Error) => { setError(cause.message); invalidate(queryClient); });
+    }, 5000);
+    pendingDeletes.current.set(reading.id, timer);
+    toast((item) => <span className="flex items-center gap-3"><span className="min-w-0 flex-1">{t("mobile:m3.entry.deleted", { name: reading.source_name })}</span><button type="button" className="shrink-0 font-semibold text-primary" onClick={() => {
+      window.clearTimeout(pendingDeletes.current.get(reading.id));
+      pendingDeletes.current.delete(reading.id);
+      invalidate(queryClient);
+      toast.dismiss(item.id);
+    }}>{t("mobile:m3.actions.undo")}</button></span>, { duration: 5000 });
+  };
   if (!enabled) return <MobileAccountGate title={t("mobile:readingEntry.gateTitle")} body={t("mobile:readingEntry.gateBody")} onOpenProfile={onOpenProfile} />;
   return <section className="space-y-4 px-4 py-5">
     <MobileQueryError error={categoriesError || readingsError} onRetry={() => { void Promise.all([refetchCategories(), refetchReadings()]); }} />
     <div className="rounded-3xl border border-border/[0.07] bg-gradient-to-br from-surface to-background p-5"><p className="text-xs font-semibold uppercase tracking-widest text-primary">{t("mobile:readingEntry.diaryKicker")}</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{view === "register" ? t("mobile:readingEntry.registerReadingTitle") : t("mobile:readingEntry.historyTitle")}</h2><p className="mt-1 text-sm leading-6 text-foreground-muted">{view === "register" ? t("mobile:readingEntry.registerSubtitle") : t("mobile:readingEntry.historySubtitle")}</p><div className="mt-5 grid grid-cols-2 rounded-2xl bg-background p-1" role="tablist" aria-label={t("mobile:readingEntry.tabsAriaLabel")}><button className={`min-h-11 rounded-xl text-sm font-semibold ${view === "register" ? "bg-surface-muted text-foreground" : "text-foreground-subtle"}`} onClick={() => setView("register")} role="tab" aria-selected={view === "register"} type="button">{t("mobile:readingEntry.registerTab")}</button><button className={`min-h-11 rounded-xl text-sm font-semibold ${view === "history" ? "bg-surface-muted text-foreground" : "text-foreground-subtle"}`} onClick={() => setView("history")} role="tab" aria-selected={view === "history"} type="button">{t("mobile:readingEntry.historyTab")}</button></div></div>
-    {view === "register" ? <div className="rounded-3xl border border-border/[0.07] bg-surface p-5">{saved && <div className="mb-5 rounded-2xl border border-primary/30 bg-primary-muted p-4" role="status"><div className="flex items-center gap-2 text-sm font-semibold text-primary"><Check size={18} />{t("mobile:readingEntry.savedTitle")}</div>{queued && <p className="mt-1 text-xs text-foreground-muted">{t("mobile:m3.entry.queued")}</p>}<p className="mt-2 text-sm text-foreground">{t("mobile:readingEntry.savedSummary", {
-          name: saved.sourceName,
-          pages: saved.pages,
-          minutes: formatReadingMinutes(Number(saved.minutes)),
-          date: dateLabel(saved.date),
-        })}
-      </p><button className="mt-3 min-h-11 text-sm font-semibold text-primary" onClick={() => { setView("history"); setSaved(null); }} type="button">{t("mobile:readingEntry.viewHistory")}</button></div>}{categoriesLoading && <p className="mb-4 flex items-center gap-2 text-sm text-foreground-muted"><Loader2 className="animate-spin" size={16} />{t("mobile:readingEntry.loadingCategories")}</p>}<ReadingForm draft={draft} onChange={change} books={books} readings={readings} categories={categories} pending={submit.isPending} error={error} onSubmit={() => submit.mutate(draft)} />{!categoriesLoading && categories.length === 0 && <p className="mt-3 text-sm text-warning">{t("mobile:readingEntry.noCategoriesWarning")}</p>}</div> : <div className="space-y-4"><MobileInput icon={Search} aria-label={t("mobile:readingEntry.searchHistoryAriaLabel")} value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder={t("mobile:readingEntry.searchHistoryPlaceholder")} />{error && <p className="rounded-xl border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" role="alert">{error}</p>}{readingsLoading && <p className="flex items-center gap-2 text-sm text-foreground-muted"><Loader2 size={17} className="animate-spin" />{t("mobile:readingEntry.loadingHistory")}</p>}{!readingsLoading && grouped.size === 0 && <div className="rounded-3xl border border-border/[0.07] bg-surface p-8 text-center"><CalendarDays className="mx-auto text-foreground-subtle" size={28} /><p className="mt-3 text-sm font-semibold">{historySearch ? t("mobile:readingEntry.noBooksFoundTitle") : t("mobile:readingEntry.historyEmptyTitle")}</p><p className="mt-1 text-sm text-foreground-subtle">{historySearch ? t("mobile:readingEntry.noBooksFoundHint") : t("mobile:readingEntry.historyEmptyHint")}</p></div>}{[...grouped.entries()].map(([date, entries]) => <div key={date}><h3 className="mb-2 px-1 text-sm font-semibold capitalize text-foreground-muted">{dateLabel(date)}</h3><div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/[0.07] bg-surface">{entries.map((reading) => <article key={reading.id} className="p-4"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-muted text-primary"><BookOpen size={19} /></div><div className="min-w-0 flex-1"><p className="font-semibold text-foreground">{reading.source_name}</p><p className="mt-1 flex items-center gap-2 text-sm text-foreground-muted"><span>{reading.pages} páginas</span><span aria-hidden="true">·</span><Clock3 size={14} />{formatReadingMinutes(Number(reading.reading_time || 0))}</p></div></div><div className="mt-3 flex justify-end gap-2"><button className="min-h-11 rounded-xl bg-surface-muted px-4 text-sm font-semibold text-foreground" onClick={() => { setEditing(reading); setEditDraft({ sourceName: reading.source_name, localBookId: "", remoteBookId: reading.book_id || "", pages: String(reading.pages), minutes: String(reading.reading_time), date: reading.reading_date, categoryId: reading.category_id || "", fromPage: "", toPage: "" }); setError(null); }} type="button"><Edit3 size={15} className="mr-2 inline" />{t("mobile:readingEntry.editButton")}</button><button className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground" disabled={remove.isPending} onClick={async () => { if (await confirm(`Remover leitura de “${reading.source_name}”?`)) remove.mutate(reading.id); }} type="button"><Trash2 size={15} className="mr-2 inline" />{t("mobile:readingEntry.deleteButton")}</button></div></article>)}</div></div>)}</div>}
+    {view === "register" ? <div className="rounded-3xl border border-border/[0.07] bg-surface p-5">{categoriesLoading && <p className="mb-4 flex items-center gap-2 text-sm text-foreground-muted"><Loader2 className="animate-spin" size={16} />{t("mobile:readingEntry.loadingCategories")}</p>}<ReadingForm draft={draft} onChange={change} books={books} readings={readings} categories={categories} pending={submit.isPending} error={error} onSubmit={() => submit.mutate(draft)} />{!categoriesLoading && categories.length === 0 && <p className="mt-3 text-sm text-warning">{t("mobile:readingEntry.noCategoriesWarning")}</p>}</div> : <div className="space-y-4"><MobileInput icon={Search} aria-label={t("mobile:readingEntry.searchHistoryAriaLabel")} value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder={t("mobile:readingEntry.searchHistoryPlaceholder")} />{error && <p className="rounded-xl border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" role="alert">{error}</p>}{readingsLoading && <p className="flex items-center gap-2 text-sm text-foreground-muted"><Loader2 size={17} className="animate-spin" />{t("mobile:readingEntry.loadingHistory")}</p>}{!readingsLoading && grouped.size === 0 && <div className="rounded-3xl border border-border/[0.07] bg-surface p-8 text-center"><CalendarDays className="mx-auto text-foreground-subtle" size={28} /><p className="mt-3 text-sm font-semibold">{historySearch ? t("mobile:readingEntry.noBooksFoundTitle") : t("mobile:readingEntry.historyEmptyTitle")}</p><p className="mt-1 text-sm text-foreground-subtle">{historySearch ? t("mobile:readingEntry.noBooksFoundHint") : t("mobile:readingEntry.historyEmptyHint")}</p></div>}{[...grouped.entries()].map(([date, entries]) => <div key={date}><h3 className="mb-2 px-1 text-sm font-semibold capitalize text-foreground-muted">{dateLabel(date)}</h3><div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/[0.07] bg-surface">{entries.map((reading) => <article key={reading.id} className="p-4"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-muted text-primary"><BookOpen size={19} /></div><div className="min-w-0 flex-1"><p className="font-semibold text-foreground">{reading.source_name}</p><p className="mt-1 flex items-center gap-2 text-sm text-foreground-muted"><span>{reading.pages} páginas</span><span aria-hidden="true">·</span><Clock3 size={14} />{formatReadingMinutes(Number(reading.reading_time || 0))}</p></div></div><div className="mt-3 flex justify-end gap-2"><button className="min-h-11 rounded-xl bg-surface-muted px-4 text-sm font-semibold text-foreground" onClick={() => { setEditing(reading); setEditDraft({ sourceName: reading.source_name, localBookId: "", remoteBookId: reading.book_id || "", pages: String(reading.pages), minutes: String(reading.reading_time), date: reading.reading_date, categoryId: reading.category_id || "", fromPage: "", toPage: "" }); setError(null); }} type="button"><Edit3 size={15} className="mr-2 inline" />{t("mobile:readingEntry.editButton")}</button><button className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-semibold text-destructive-foreground" onClick={() => removeReading(reading)} type="button"><Trash2 size={15} className="mr-2 inline" />{t("mobile:readingEntry.deleteButton")}</button></div></article>)}</div></div>)}</div>}
     {editing && editDraft && <div className="fixed inset-0 z-[90] flex items-end bg-backdrop" role="presentation"><div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border-strong bg-background p-5 pb-[max(24px,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label={t("mobile:readingEntry.editDialogAriaLabel")}><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-primary">{t("mobile:readingEntry.fixEntryKicker")}</p><h2 className="mt-1 text-xl font-semibold">{t("mobile:readingEntry.editReadingTitle")}</h2></div><button className="grid h-11 w-11 place-items-center rounded-full bg-surface" onClick={() => { setEditing(null); setEditDraft(null); }} aria-label={t("mobile:readingEntry.closeEditAriaLabel")} type="button"><X size={19} /></button></div><ReadingForm draft={editDraft} onChange={changeEdit} books={books} readings={readings} categories={categories} pending={update.isPending} error={error} onSubmit={() => update.mutate(editDraft)} editing /></div></div>}
   </section>;
 }

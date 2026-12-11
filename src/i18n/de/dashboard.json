@@ -20,7 +20,11 @@
     "missingCategory": "Lege unter /readings eine Kategorie für dieses Buch fest",
     "missingPages": "Gib die gelesenen Seiten ein",
     "missingReadingTime": "Gib die Lesezeit ein",
-    "bookRemoved": "Buch aus dem Schnelllesen entfernt"
+    "bookRemoved": "Buch aus dem Schnelllesen entfernt",
+    "readingsRemoved_one": "{{count}} Lesung entfernt",
+    "readingsRemoved_other": "{{count}} Lesungen entfernt",
+    "readingsRemoveFailed_one": "{{count}} Lesung konnte nicht entfernt werden",
+    "readingsRemoveFailed_other": "{{count}} Lesungen konnten nicht entfernt werden"
   },
   "table": {
     "work": "Titel",
@@ -29,7 +33,18 @@
     "date": "Datum",
     "deleteTitle": "Lesesitzung löschen",
     "deleteMessage": "Möchtest du „{{book}}“ wirklich löschen?",
-    "deleteConfirm": "Löschen"
+    "deleteConfirm": "Löschen",
+    "selectRow": "„{{book}}“ auswählen",
+    "selectPage": "Alle auf dieser Seite auswählen",
+    "selectedCount_one": "{{count}} Lesung ausgewählt",
+    "selectedCount_other": "{{count}} Lesungen ausgewählt",
+    "clearSelection": "Auswahl aufheben",
+    "deleteSelected_one": "{{count}} löschen",
+    "deleteSelected_other": "{{count}} löschen",
+    "deleteSelectedTitle_one": "{{count}} Lesung löschen",
+    "deleteSelectedTitle_other": "{{count}} Lesungen löschen",
+    "deleteSelectedMessage_one": "Die ausgewählte Lesung wird aus deinem Verlauf entfernt.",
+    "deleteSelectedMessage_other": "Die {{count}} ausgewählten Lesungen werden aus deinem Verlauf entfernt."
   },
   "heatmap": {
     "noData": "Keine Daten",

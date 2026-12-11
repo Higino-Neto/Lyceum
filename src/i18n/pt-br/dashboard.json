@@ -20,7 +20,11 @@
     "missingCategory": "Defina uma categoria para este livro em /readings",
     "missingPages": "Informe as páginas lidas",
     "missingReadingTime": "Informe o tempo de leitura",
-    "bookRemoved": "Livro removido da leitura rápida"
+    "bookRemoved": "Livro removido da leitura rápida",
+    "readingsRemoved_one": "{{count}} leitura removida",
+    "readingsRemoved_other": "{{count}} leituras removidas",
+    "readingsRemoveFailed_one": "{{count}} leitura não pôde ser removida",
+    "readingsRemoveFailed_other": "{{count}} leituras não puderam ser removidas"
   },
   "table": {
     "work": "Obra",
@@ -29,7 +33,18 @@
     "date": "Data",
     "deleteTitle": "Excluir Leitura",
     "deleteMessage": "Tem certeza que deseja excluir \"{{book}}\"?",
-    "deleteConfirm": "Excluir"
+    "deleteConfirm": "Excluir",
+    "selectRow": "Selecionar “{{book}}”",
+    "selectPage": "Selecionar todas desta página",
+    "selectedCount_one": "{{count}} leitura selecionada",
+    "selectedCount_other": "{{count}} leituras selecionadas",
+    "clearSelection": "Limpar seleção",
+    "deleteSelected_one": "Excluir {{count}}",
+    "deleteSelected_other": "Excluir {{count}}",
+    "deleteSelectedTitle_one": "Excluir {{count}} leitura",
+    "deleteSelectedTitle_other": "Excluir {{count}} leituras",
+    "deleteSelectedMessage_one": "A leitura selecionada será removida do seu histórico.",
+    "deleteSelectedMessage_other": "As {{count}} leituras selecionadas serão removidas do seu histórico."
   },
   "heatmap": {
     "noData": "Sem dados",
