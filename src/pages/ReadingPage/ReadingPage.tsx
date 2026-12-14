@@ -21,13 +21,13 @@ import type { PdfRenderer } from "./components/pdf-reader/pdfRenderer";
 import { TabProvider, useTabContext } from "../../contexts/TabContext";
 import TabStrip, { TabDragPreview } from "./components/browser/TabStrip";
 import BrowserToolbar from "./components/browser/BrowserToolbar";
-import { WebTabToolbar } from "./components/browser/live/WebTabToolbar";
 import { navigateLiveHistory } from "./components/browser/live/liveSupport";
 import ReaderStage from "./components/browser/ReaderStage";
 import type { OmniboxHandle } from "./components/browser/Omnibox";
 import type { PaneSession } from "./components/browser/ReaderPane";
 import { resolveDropTarget, type DropTarget, type Point } from "../../features/reader-tabs/model/dropZones";
-import { bookLocation, NOTES_LOCATION } from "../../features/reader-tabs/model/locations";
+import { bookLocation, NOTES_LOCATION, webLocation } from "../../features/reader-tabs/model/locations";
+import { OPEN_WEB_TAB_EVENT, type OpenWebTabDetail } from "../../features/reader-tabs/web/openInApp";
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
 import { useNotebookControls } from "../../features/notes/useNotebookControls";
@@ -46,6 +46,8 @@ export interface ReadingLaunchState {
   navigationId?: string;
   /** Open the Caderno beside the book (e.g. "notes" in the library). */
   openNotebook?: boolean;
+  /** Open a web page instead of a book (e.g. a note taken on an article). */
+  webUrl?: string;
 }
 
 const processedNavigationIds = new Set<string>();
@@ -108,7 +110,7 @@ export function ReadingWorkspace({
   const [totalBookPages, setTotalBookPages] = useState(0);
   const canFocus = scope !== "preview";
   const canDetach = scope !== "preview" && Boolean(window.api?.openInNewWindow);
-  const { focusMode, peek, setPeek, toggleFocusMode, exitFocusMode } = useReaderFocusMode(canFocus);
+  const { focusMode, autoHide, fullscreen, peek, setPeek, reveal, scheduleHide, clearHide, toggleAutoHide, toggleFocusMode, exitFocusMode } = useReaderFocusMode(canFocus);
   const omniboxRef = useRef<OmniboxHandle | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +121,19 @@ export function ReadingWorkspace({
   const dragOriginRef = useRef<Point | null>(null);
   const dropTargetRef = useRef<DropTarget | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  // "Open in Google Translate" and similar links from popovers open as a tab here.
+  useEffect(() => {
+    if (scope === "preview") return;
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<OpenWebTabDetail>).detail;
+      if (!detail?.url) return;
+      event.preventDefault();
+      openLocation(webLocation(detail.url, detail.title), { disposition: "new" });
+    };
+    window.addEventListener(OPEN_WEB_TAB_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_WEB_TAB_EVENT, onOpen);
+  }, [openLocation, scope]);
 
   useEffect(() => {
     setTotalBookPages(0);
@@ -154,7 +169,10 @@ export function ReadingWorkspace({
 
     const current = getTabById(activeTabId ?? "");
     const reuseBlankTab = current?.kind === "newtab" && current.back.length === 0;
-    const openedId = openLocation(
+    const openedId = incomingTab.webUrl ? openLocation(
+      webLocation(incomingTab.webUrl, incomingTab.fileName),
+      { disposition: reuseBlankTab ? "current" : "new" },
+    ) : openLocation(
       bookLocation(
         incomingTab.fileHash,
         incomingTab.fileName || t("reading:unnamedBook"),
@@ -221,7 +239,7 @@ export function ReadingWorkspace({
       if (scope !== "preview") toggleNotebook();
     },
     escape: () => {
-      if (!focusMode) return false;
+      if (!fullscreen) return false;
       exitFocusMode();
       return true;
     },
@@ -318,15 +336,19 @@ export function ReadingWorkspace({
                 animate={{ y: 0, opacity: 1 }}
                 exit={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : { opacity: 1 }}
                 transition={reduceMotion ? { duration: 0 } : springFast}
+                onPointerEnter={focusMode ? clearHide : undefined}
+                onPointerLeave={focusMode ? scheduleHide : undefined}
               >
                 <TabStrip ref={stripRef} canDetach={canDetach} />
                 <BrowserToolbar
                   ref={omniboxRef}
-                  focusMode={focusMode}
+                  autoHide={autoHide}
+                  fullscreen={fullscreen}
                   canFocus={canFocus}
-                  onToggleFocus={toggleFocusMode}
+                  onToggleAutoHide={toggleAutoHide}
+                  onToggleFullscreen={toggleFocusMode}
                   onOpenFile={() => void handleOpenFile()}
-                  trailing={activeTab?.kind === "web" && activeTab.url ? <WebTabToolbar tab={activeTab} /> : null}
+                  webTab={activeTab?.kind === "web" && activeTab.url ? activeTab : null}
                 />
                 <div className="h-px bg-border" />
               </motion.header>
@@ -352,6 +374,10 @@ export function ReadingWorkspace({
         </DndContext>
 
         {focusMode && !peek && (
+          // Hot strip: reveals the hidden chrome even over live pages and the PDF frame.
+          <div aria-hidden className="absolute inset-x-0 top-0 z-[45] h-1.5" onPointerEnter={reveal} />
+        )}
+        {fullscreen && !peek && (
           <motion.p
             className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-sm bg-surface-muted px-3 py-1 text-xs text-foreground-muted"
             initial={{ opacity: 0 }}

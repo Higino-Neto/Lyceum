@@ -784,7 +784,6 @@
     "scanning": "Analyse de votre bibliothèque…",
     "summary_one": "{{count}} groupe · {{books}} livres",
     "summary_other": "{{count}} groupes · {{books}} livres",
-    "hint": "Sélectionnez les copies inutiles et retirez-les, ou fusionnez les fichiers comme formats du même livre.",
     "empty": "Aucun doublon trouvé.",
     "emptyHint": "Les livres sont comparés par ISBN, titre et auteur, sans tenir compte du format, des accents ni des sous-titres.",
     "groupCount_one": "{{count}} fichier",

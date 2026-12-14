@@ -1,3 +1,4 @@
+import { InfoHint } from "../ui/Tip";
 import {
   useCallback,
   useEffect,
@@ -192,9 +193,11 @@ export function LibraryPickerDialog({
           <h2 id="library-picker-title" className="text-sm font-semibold text-foreground">
             {title || t("library:picker.title")}
           </h2>
-          <p className="mt-1 text-xs text-foreground-subtle">
-            {description || t("library:picker.count", { count: filtered.length, total: books.length })}
-            {multiple && <span className="ml-2 hidden sm:inline">· {t("library:picker.multiHint")}</span>}
+          <p className="mt-1 flex items-center gap-1 text-xs text-foreground-subtle">
+            {t("library:picker.count", { count: filtered.length, total: books.length })}
+            {(description || multiple) && (
+              <InfoHint text={[description, multiple ? t("library:picker.multiHint") : ""].filter(Boolean).join(" · ")} />
+            )}
           </p>
         </div>
         <button

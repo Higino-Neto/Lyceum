@@ -26,13 +26,11 @@ export default function DropActionMenu({
       <button
         type="button"
         onClick={onMerge}
+        title={t("library:dropMenu.mergeBooksHint")}
         className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm text-foreground hover:bg-border-strong"
       >
         <GitMerge size={14} className="mt-0.5 shrink-0" />
-        <span>
-          <span className="block">{t("library:dropMenu.mergeBooks")}</span>
-          <span className="block text-xs text-foreground-subtle">{t("library:dropMenu.mergeBooksHint")}</span>
-        </span>
+        <span>{t("library:dropMenu.mergeBooks")}</span>
       </button>
     </div>
   );

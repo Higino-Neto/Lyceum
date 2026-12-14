@@ -369,78 +369,170 @@ body {
   display: none !important;
 }
 
-/* BookEdge: page grain, proportional chapter cuts, and an opening in the mass. */
+/* BookEdge: the book seen from the side, in the app's greys. Colour is kept
+   for what the reader made: notes and highlights in their note colours. */
+/* The edge replaces the vertical scrollbar (the horizontal one stays for wide zooms). */
+body.lyceumHasBookEdge #viewerContainer { right: 30px; scrollbar-color: auto; }
+body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar { width: 0; height: 10px; background: transparent; }
+body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-thumb { border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; background-color: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 45%, transparent); }
+body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: transparent; }
 #lyceumBookEdge {
-  position: fixed; z-index: 80; right: 18px; top: 74px; bottom: 28px;
-  width: 22px; padding: 0; border: 1px solid color-mix(in srgb, var(--lyceum-primary, #4ade80) 25%, var(--lyceum-border, #27272a)); border-radius: 3px;
-  background: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--lyceum-surface, #18181b) 55%, transparent) 3px 4px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--lyceum-foreground-muted, #a1a1aa) 70%, transparent) 0 var(--opened), color-mix(in srgb, var(--lyceum-surface, #18181b) 85%, var(--lyceum-primary, #4ade80) 15%) var(--opened) 100%);
-  box-shadow: 3px 0 0 color-mix(in srgb, var(--lyceum-border-strong, #3f3f46) 70%, transparent), 6px 0 0 color-mix(in srgb, var(--lyceum-border, #27272a) 50%, transparent); cursor: pointer;
-  transition: width 160ms, box-shadow 160ms; opacity: .8;
+  --edge-bg: color-mix(in srgb, var(--lyceum-surface-muted, #27272a) 70%, var(--lyceum-background, #09090b));
+  position: fixed; z-index: 80; right: 7px; top: calc(var(--toolbar-height, 32px) + 12px); bottom: 12px;
+  width: 16px; padding: 0; margin: 0; border: 0; border-radius: 3px; cursor: pointer;
+  background: var(--edge-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lyceum-border, #27272a) 80%, transparent);
+  transition: width 140ms ease, background 140ms ease;
 }
 #lyceumBookEdge[hidden] { display: none; }
-#lyceumBookEdge:hover, #lyceumBookEdge:focus-visible, #lyceumBookEdge.isExpanded { width: 38px; opacity: 1; }
-#lyceumBookEdge:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--lyceum-focus-ring, #4ade80) 70%, transparent); outline-offset: -1.5px; }
-.bookEdgeSection { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--lyceum-border-strong, #3f3f46) 80%, transparent); box-sizing: border-box; }
-.bookEdgeNotch { position: absolute; top: var(--opened); left: -5px; right: -5px; height: 5px; background: color-mix(in srgb, var(--lyceum-background, #09090b) 90%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--lyceum-primary, #4ade80) 70%, transparent); transform: translateY(-50%); box-shadow: 0 2px 4px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); }
-.bookEdgeBookmark { position: absolute; right: -9px; width: 14px; height: 5px; background: color-mix(in srgb, var(--lyceum-primary, #4ade80) 70%, var(--lyceum-foreground, #f4f4f5)); border-radius: 0 2px 2px 0; }
+#lyceumBookEdge:hover, #lyceumBookEdge.isExpanded, #lyceumBookEdge.isZoomed, #lyceumBookEdge.isPeeking { width: 28px; }
+/* While the card is out, the edge takes the card's surface: one shape, the card grows out of it. */
+#lyceumBookEdge.isPeeking { background: var(--lyceum-overlay, #18181b); box-shadow: inset 0 0 0 1px var(--lyceum-border-strong, #3f3f46); border-radius: 0 4px 4px 0; }
+#lyceumBookEdge:focus-visible { outline: 1.5px solid var(--lyceum-focus-ring, #4ade80); outline-offset: 2px; }
+.bookEdgeTrack { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.bookEdgeRead { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 22%, transparent); }
+.bookEdgeSection { position: absolute; left: 0; right: 0; height: 1px; background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 45%, transparent); }
+.bookEdgeLeaf { position: absolute; left: 3px; right: 3px; height: 1px; background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 22%, transparent); }
+#lyceumBookEdge.isZoomed { background: color-mix(in srgb, var(--lyceum-surface-muted, #27272a) 90%, var(--lyceum-foreground-subtle, #82828c) 10%); }
+.bookEdgeNow { position: absolute; left: -1px; right: -1px; height: 2px; transform: translateY(-50%); border-radius: 1px; background: var(--lyceum-foreground, #f4f4f5); box-shadow: 0 0 0 1px var(--lyceum-background, #09090b); }
+.bookEdgeLandmark { position: absolute; transform: translateY(-50%); pointer-events: none; }
+.bookEdgeLandmark.highlight { left: 1px; right: 1px; height: 3px; border-radius: 1px; background: var(--mark, var(--lyceum-primary, #4ade80)); opacity: .9; }
+.bookEdgeLandmark.note { left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--mark, var(--lyceum-primary, #4ade80)); box-shadow: 0 0 0 1.5px var(--edge-bg); }
+.bookEdgeLandmark.bookmark { left: 50%; width: 8px; height: 11px; margin-left: -4px; transform: none; background: var(--lyceum-foreground, #f4f4f5); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); }
+.peekDot.bookmark, .riffleTileDot.bookmark { width: 6px; height: 8px; border-radius: 0; background: var(--lyceum-foreground-muted, #a1a1aa); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%); }
+.bookEdgePicked { position: absolute; right: 0; width: 2px; background: var(--lyceum-primary, #4ade80); }
+.bookEdgeScrub { position: absolute; left: 0; right: 0; pointer-events: none; border-radius: 2px; background: color-mix(in srgb, var(--lyceum-foreground, #f4f4f5) 16%, transparent); border-top: 2px solid var(--lyceum-foreground-muted, #a1a1aa); box-sizing: border-box; }
+.bookEdgeMinimap { position: absolute; right: -6px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: transparent; pointer-events: none; }
+#lyceumBookEdge.isZoomed .bookEdgeMinimap { background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 25%, transparent); }
+.bookEdgeMinimapWindow { position: absolute; left: 0; right: 0; border-radius: 1px; background: var(--lyceum-foreground-muted, #a1a1aa); opacity: 0; }
+#lyceumBookEdge.isZoomed .bookEdgeMinimapWindow { opacity: 1; }
+
+/* Pointer bubble: the page under the pointer (or the note it snapped to). */
+#lyceumEdgeBubble {
+  position: fixed; z-index: 82; right: 21px; transform: translate(50%, -50%); pointer-events: none;
+  display: flex; align-items: center; gap: 5px; max-width: 220px; padding: 2px 7px; border-radius: 999px;
+  background: var(--lyceum-foreground, #f4f4f5); color: var(--lyceum-background, #09090b);
+  font: 600 11px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px var(--lyceum-shadow, rgb(0 0 0 / .4));
+}
+#lyceumEdgeBubble[hidden] { display: none; }
+#lyceumEdgeBubble.isMark { right: 44px; transform: translateY(-50%); background: var(--lyceum-overlay, #18181b); color: var(--lyceum-foreground, #f4f4f5); border: 1px solid var(--lyceum-border-strong, #3f3f46); font-weight: 500; }
+#lyceumEdgeBubble.isMark svg { color: var(--mark); flex-shrink: 0; }
+#lyceumEdgeBubble span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Peek: slides out of the edge like the tab of a hanging folder. */
+#lyceumEdgePeek {
+  position: fixed; z-index: 81; right: 35px; width: 176px; box-sizing: border-box;
+  padding: 10px 8px 8px; border-radius: 8px 0 0 8px;
+  background: var(--lyceum-overlay, #18181b); color: var(--lyceum-foreground, #f4f4f5);
+  border: 1px solid var(--lyceum-border-strong, #3f3f46); border-right: 0;
+  box-shadow: -8px 10px 28px var(--lyceum-shadow, rgb(0 0 0 / .4));
+  font: 400 12px/1.4 Inter, ui-sans-serif, system-ui, sans-serif;
+  animation: lyceumPeekIn 140ms cubic-bezier(.2,.8,.2,1);
+}
+#lyceumEdgePeek[hidden] { display: none; }
+/* Covers the edge's border where they meet, so card and edge read as one piece. */
+#lyceumEdgePeek::after { content: ""; position: absolute; top: -1px; bottom: -1px; right: -2px; width: 3px; background: var(--lyceum-overlay, #18181b); border-block: 1px solid var(--lyceum-border-strong, #3f3f46); box-sizing: border-box; }
+@keyframes lyceumPeekIn { from { opacity: 0; clip-path: inset(0 0 0 70%); transform: translateX(14px); } to { opacity: 1; clip-path: inset(0 -20px 0 -40px); transform: none; } }
+#lyceumEdgePeek .peekChapter { margin: 0 2px 8px; font-weight: 600; font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#lyceumEdgePeek .peekSheet { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 120px; padding: 0; border: 0; border-radius: 3px; background: var(--lyceum-background, #09090b); cursor: pointer; overflow: hidden; }
+#lyceumEdgePeek .peekSheet canvas { display: block; width: 100%; height: auto; }
+#lyceumEdgePeek .peekSheet:hover { outline: 1px solid var(--lyceum-foreground-subtle, #82828c); }
+#lyceumEdgePeek .peekFoot { display: flex; align-items: center; gap: 6px; margin-top: 7px; padding: 0 2px; }
+#lyceumEdgePeek .peekPage { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--lyceum-foreground, #f4f4f5); }
+#lyceumEdgePeek .peekMarks { display: flex; flex: 1; min-width: 0; align-items: center; gap: 3px; overflow: hidden; }
+.peekDot, .riffleTileDot { flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--mark, var(--lyceum-primary, #4ade80)); }
+.peekDot.highlight, .riffleTileDot.highlight { width: 8px; height: 3px; border-radius: 1px; }
+.peekMore { font-size: 10px; color: var(--lyceum-foreground-subtle, #82828c); }
+#lyceumEdgePeek .peekRiffle { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--lyceum-foreground-muted, #a1a1aa); cursor: pointer; }
+#lyceumEdgePeek .peekRiffle:hover { background: var(--lyceum-surface-muted, #27272a); color: var(--lyceum-foreground, #f4f4f5); }
+#lyceumEdgePeek .peekHint { display: flex; align-items: center; gap: 4px; margin: 6px 2px 0; font-size: 10.5px; color: var(--lyceum-foreground-subtle, #82828c); }
+#lyceumEdgePeek .peekHint[hidden] { display: none; }
+
+/* The way back: a small tab beside the edge, pointing at where you were. */
+#lyceumEdgeBack {
+  position: fixed; z-index: 83; right: 25px; display: flex; align-items: stretch; height: 26px;
+  border-radius: 6px 0 0 6px; overflow: hidden;
+  background: var(--lyceum-surface-muted, #27272a); border: 1px solid var(--lyceum-border-strong, #3f3f46); border-right: 0;
+  box-shadow: -4px 4px 14px var(--lyceum-shadow, rgb(0 0 0 / .4));
+  font: 600 11px/1 Inter, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  transition: top 160ms ease, right 160ms ease, opacity 400ms ease, transform 400ms ease;
+}
+/* Resting: out of the way of the text until the edge is used again. */
+#lyceumBookEdge:is(:hover, .isPeeking, .isZoomed) ~ #lyceumEdgeBack { right: 35px; }
+/* Docked on the card: same surface, no seam on the side that touches it. */
+#lyceumEdgeBack.isDocked { background: var(--lyceum-overlay, #18181b); box-shadow: -6px 6px 16px var(--lyceum-shadow, rgb(0 0 0 / .35)); transition: top 160ms ease, opacity 400ms ease, transform 400ms ease; }
+#lyceumEdgeBack.isResting { opacity: 0; transform: translateX(8px); pointer-events: none; }
+#lyceumEdgeBack[hidden] { display: none; }
+#lyceumEdgeBack button { display: flex; align-items: center; gap: 4px; padding: 0 7px; border: 0; background: transparent; color: var(--lyceum-foreground, #f4f4f5); font: inherit; cursor: pointer; }
+#lyceumEdgeBack button:hover { background: color-mix(in srgb, var(--lyceum-foreground, #f4f4f5) 10%, transparent); }
+#lyceumEdgeBack .backCount { padding: 1px 4px; border-radius: 999px; background: var(--lyceum-background, #09090b); color: var(--lyceum-foreground-muted, #a1a1aa); font-size: 10px; }
+#lyceumEdgeBack .backCount[hidden] { display: none; }
+#lyceumEdgeBack .backDismiss { padding: 0 5px; color: var(--lyceum-foreground-subtle, #82828c); width: 0; overflow: hidden; transition: width 120ms ease; }
+#lyceumEdgeBack:hover .backDismiss, #lyceumEdgeBack .backDismiss:focus-visible { width: 22px; }
+
 /* Riffle dialog: same surface, border, radius and type scale as the app's modals. */
-#lyceumRiffle { color-scheme: inherit; position: fixed; inset: 58px 64px 16px auto; margin: 0; width: min(1160px, calc(100vw - 88px)); height: calc(100vh - 100px); max-height: none; max-width: none; padding: 0; box-sizing: border-box; border: 1px solid var(--lyceum-border-strong, #3f3f46); border-radius: 4px; background: var(--lyceum-surface, #18181b); color: var(--lyceum-foreground, #f4f4f5); box-shadow: 0 24px 64px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); font: 400 13px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
-#lyceumRiffle[open] { display: flex; flex-direction: column; gap: 0; animation: lyceumRiffleIn 160ms cubic-bezier(.2,.8,.2,1); }
-@keyframes lyceumRiffleIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+#lyceumRiffle { color-scheme: inherit; position: fixed; inset: 52px 40px 14px auto; margin: 0; width: min(1120px, calc(100vw - 56px)); height: calc(100vh - 66px); max-height: none; max-width: none; padding: 0; box-sizing: border-box; border: 1px solid var(--lyceum-border-strong, #3f3f46); border-radius: 8px; background: var(--lyceum-surface, #18181b); color: var(--lyceum-foreground, #f4f4f5); box-shadow: 0 24px 64px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); font: 400 13px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+#lyceumRiffle[open] { display: flex; flex-direction: column; animation: lyceumRiffleIn 160ms cubic-bezier(.2,.8,.2,1); }
+@keyframes lyceumRiffleIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 #lyceumRiffle::backdrop { background: var(--lyceum-backdrop, rgb(15 23 42 / 0.4)); }
-#lyceumRiffle header, #lyceumRiffle footer, .riffleActions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#lyceumRiffle header { min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--lyceum-border, #27272a); box-sizing: border-box; }
-#lyceumRiffle footer { padding: 10px 16px; border-top: 1px solid var(--lyceum-border, #27272a); }
-#lyceumRiffle h2 { margin: 0; font-size: 15px; font-weight: 600; }
-#lyceumRiffle p { margin: 2px 0 0; font-size: 12px; color: var(--lyceum-foreground-subtle, #82828c); }
-#lyceumRiffle button { font: inherit; font-size: 13px; color: var(--lyceum-foreground-muted, #a1a1aa); border: 1px solid var(--lyceum-border, #27272a); background: transparent; border-radius: 4px; padding: 6px 12px; cursor: pointer; transition: background 120ms ease, color 120ms ease, border-color 120ms ease; }
+#lyceumRiffle header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--lyceum-border, #27272a); box-sizing: border-box; }
+.riffleHeading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.riffleHeadingIcon { display: flex; color: var(--lyceum-foreground-subtle, #82828c); flex-shrink: 0; }
+.riffleHeadingText { min-width: 0; }
+#lyceumRiffle h2 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lyceumRiffle .riffleContext { margin: 0; font-size: 11.5px; color: var(--lyceum-foreground-subtle, #82828c); font-variant-numeric: tabular-nums; }
+.riffleTools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.riffleRange { min-width: 64px; text-align: center; font-size: 12px; color: var(--lyceum-foreground-muted, #a1a1aa); font-variant-numeric: tabular-nums; }
+.riffleDivider { width: 1px; height: 18px; margin: 0 6px; background: var(--lyceum-border, #27272a); }
+#lyceumRiffle button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; color: var(--lyceum-foreground-muted, #a1a1aa); border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 6px 12px; cursor: pointer; transition: background 120ms ease, color 120ms ease, border-color 120ms ease; }
+#lyceumRiffle button.iconButton { width: 32px; height: 32px; padding: 0; }
 #lyceumRiffle button:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--lyceum-focus-ring, #4ade80) 70%, transparent); outline-offset: -1.5px; }
 #lyceumRiffle button:hover { background: var(--lyceum-surface-muted, #27272a); color: var(--lyceum-foreground, #f4f4f5); }
-#lyceumRiffle button:disabled { opacity: .4; cursor: default; }
-.riffleBody { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; min-height: 0; flex: 1; padding: 16px; }
-.riffleGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; min-height: 0; touch-action: pan-y; }
-#lyceumRiffle .riffleTile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px; min-height: 0; border-color: transparent; font-size: 11px; color: var(--lyceum-foreground-muted, #a1a1aa); }
-#lyceumRiffle .riffleTile[aria-pressed="true"] { background: var(--lyceum-primary-muted, rgb(74 222 128 / 0.18)); border-color: var(--lyceum-primary-border, rgb(74 222 128 / 0.42)); color: var(--lyceum-foreground, #f4f4f5); }
-.riffleSheet { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; color: var(--lyceum-foreground-muted, #a1a1aa); }
-.riffleSheet canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 4px 16px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); border-radius: 2px; }
-.riffleLook { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.rifflePreview { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--lyceum-background, #09090b); padding: 12px; border-radius: 4px; overflow: auto; border: 1px solid var(--lyceum-border, #27272a); color: var(--lyceum-foreground-subtle, #82828c); }
-.rifflePreview canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 12px 40px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); }
-#lyceumRiffle [data-action="open"] { background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); border-color: var(--lyceum-primary-border, rgb(74 222 128 / 0.42)); }
-#lyceumRiffle [data-action="open"]:hover { background: var(--lyceum-primary-hover, #86efac); }
-#lyceumRiffle .riffleHelp { margin: 0; padding: 0 16px 10px; font-size: 11px; text-align: center; color: var(--lyceum-foreground-subtle, #82828c); }
-/* Page picking: picked tiles keep a solid primary outline and a check badge. */
-.bookEdgePicked { position: absolute; left: -3px; width: 3px; background: var(--lyceum-primary, #4ade80); border-radius: 2px; }
-#lyceumRiffle .riffleTile { position: relative; user-select: none; }
-#lyceumRiffle .riffleTile.isPicked { border-color: var(--lyceum-primary, #4ade80); box-shadow: inset 0 0 0 1px var(--lyceum-primary, #4ade80); color: var(--lyceum-foreground, #f4f4f5); }
-#lyceumRiffle .riffleTile.isPicked .riffleSheet canvas { outline: 2px solid var(--lyceum-primary, #4ade80); outline-offset: 1px; }
-.rifflePickCheck { display: none; position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); font-size: 12px; font-weight: 700; box-shadow: 0 2px 6px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); pointer-events: none; }
-.riffleTile.isPicked .rifflePickCheck { display: flex; }
-.rifflePickBar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--lyceum-border, #27272a); background: color-mix(in srgb, var(--lyceum-primary-muted, rgb(74 222 128 / 0.18)) 60%, transparent); }
-.rifflePickBar[data-empty="true"] { background: transparent; }
-#lyceumRiffle .rifflePickSummary { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--lyceum-foreground, #f4f4f5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rifflePickBar[data-empty="true"] .rifflePickSummary { color: var(--lyceum-foreground-subtle, #82828c) !important; }
-.rifflePickActions { display: flex; gap: 8px; flex-shrink: 0; }
-#lyceumRiffle [data-action="pick-export"]:not(:disabled) { background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); border-color: var(--lyceum-primary-border, rgb(74 222 128 / 0.42)); }
-#lyceumRiffle [data-action="pick-export"]:not(:disabled):hover { background: var(--lyceum-primary-hover, #86efac); }
-#lyceumRiffle [data-action="pick"][aria-pressed="true"] { border-color: var(--lyceum-primary, #4ade80); color: var(--lyceum-foreground, #f4f4f5); }
+#lyceumRiffle button:disabled { opacity: .35; cursor: default; background: transparent; }
+#lyceumRiffle button[aria-pressed="true"]:not(.riffleTile) { color: var(--lyceum-foreground, #f4f4f5); background: var(--lyceum-surface-muted, #27272a); }
+#lyceumRiffle button[data-action="bookmark"][aria-pressed="true"] svg { fill: currentColor; }
+/* The one main action (open) in the app's accent; secondary ones stay grey. */
+#lyceumRiffle button.primary { background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); font-weight: 600; }
+#lyceumRiffle button.primary:hover { background: color-mix(in srgb, var(--lyceum-primary, #4ade80) 85%, var(--lyceum-foreground, #f4f4f5)); color: var(--lyceum-primary-foreground, #052e16); }
+#lyceumRiffle button.secondary { background: var(--lyceum-surface-muted, #27272a); color: var(--lyceum-foreground, #f4f4f5); border-color: var(--lyceum-border-strong, #3f3f46); }
+#lyceumRiffle button.secondary:hover { background: color-mix(in srgb, var(--lyceum-surface-muted, #27272a) 70%, var(--lyceum-foreground, #f4f4f5) 12%); }
 #lyceumRiffle button[hidden] { display: none; }
-@media (max-width: 1100px) { .riffleGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .riffleBody { gap: 12px; } }
-@media (max-width: 640px) {
-  #lyceumBookEdge { right: 10px; width: 18px; }
-  #lyceumRiffle { inset: 48px 36px 8px 6px; width: auto; height: auto; }
-  #lyceumRiffle header, #lyceumRiffle footer, .riffleBody { padding: 8px; }
-  #lyceumRiffle header { align-items: start; } #lyceumRiffle h2 { font-size: 16px; }
-  .riffleBody { grid-template-columns: 1fr; grid-template-rows: 1fr 1.2fr; }
-  .riffleGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .riffleActions { justify-content: center; } #lyceumRiffle .riffleHelp { display: none; }
-  .rifflePickBar { flex-wrap: wrap; padding: 8px; } .rifflePickActions { width: 100%; justify-content: flex-end; }
-}
-@media (prefers-reduced-motion: reduce) { #lyceumBookEdge { transition: none; } #lyceumRiffle[open] { animation: none; } }
-.bookEdgeLandmark { position: absolute; left: 1px; pointer-events: none; }
-.bookEdgeLandmark.highlight { width: 65%; height: 1px; background: color-mix(in srgb, var(--lyceum-primary, #4ade80) 50%, transparent); }
-.bookEdgeLandmark.note { left: -3px; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--lyceum-info, #3b82f6) 80%, var(--lyceum-foreground, #f4f4f5)); }
+.riffleBody { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 16px; min-height: 0; flex: 1; padding: 14px 16px 16px; }
+.riffleGrid { display: grid; gap: 10px; min-height: 0; touch-action: pan-y; }
+#lyceumRiffle .riffleTile { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 5px; min-height: 0; min-width: 0; border-radius: 6px; font-size: 11px; color: var(--lyceum-foreground-muted, #a1a1aa); user-select: none; }
+#lyceumRiffle .riffleTile[aria-pressed="true"] { background: var(--lyceum-surface-muted, #27272a); border-color: var(--lyceum-border-strong, #3f3f46); color: var(--lyceum-foreground, #f4f4f5); }
+.riffleSheet { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; }
+.riffleSheet canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 3px 12px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); border-radius: 2px; }
+.riffleTileMeta { display: flex; align-items: center; justify-content: center; gap: 4px; height: 14px; font-variant-numeric: tabular-nums; }
+.riffleTileBookmark { display: flex; color: var(--lyceum-foreground-muted, #a1a1aa); }
+.riffleTileBookmark svg { fill: currentColor; }
+.riffleLook { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.rifflePreview { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--lyceum-background, #09090b); padding: 10px; border-radius: 6px; overflow: auto; color: var(--lyceum-foreground-subtle, #82828c); }
+.rifflePreview canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 12px 40px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); }
+.riffleActions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.riffleIconRow { display: flex; gap: 2px; }
+/* Page picking: picked tiles keep a solid outline and a check badge. */
+#lyceumRiffle .riffleTile.isPicked .riffleSheet canvas { outline: 2px solid var(--lyceum-primary, #4ade80); outline-offset: 1px; }
+.rifflePickCheck { display: none; position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); box-shadow: 0 2px 6px var(--lyceum-shadow, rgb(0 0 0 / 0.4)); pointer-events: none; }
+.riffleTile.isPicked .rifflePickCheck { display: flex; }
+.rifflePickBar { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--lyceum-border, #27272a); }
+.rifflePickBar[hidden] { display: none; }
+.rifflePickCount { min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center; background: var(--lyceum-primary, #4ade80); color: var(--lyceum-primary-foreground, #052e16); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rifflePickCount:empty { display: none; }
+#lyceumRiffle .rifflePickSummary { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--lyceum-foreground-muted, #a1a1aa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rifflePickActions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+/* Narrow (split pane, half a screen): one big page with a filmstrip under it. */
+#lyceumRiffle.isFilm { inset: 44px 30px 8px 8px; width: auto; height: auto; }
+#lyceumRiffle.isFilm .riffleBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 10px; gap: 10px; }
+#lyceumRiffle.isFilm .riffleLook { order: -1; }
+#lyceumRiffle.isFilm .riffleGrid { display: flex; gap: 6px; height: 128px; overflow: hidden; }
+#lyceumRiffle.isFilm .riffleTile { flex: 1 1 0; max-width: 96px; }
+#lyceumRiffle.isFilm .riffleRange, #lyceumRiffle.isFilm .riffleDivider { display: none; }
+#lyceumRiffle.isFilm header { padding-left: 12px; }
+@media (max-width: 480px) { .riffleHeadingIcon { display: none; } }
+@media (prefers-reduced-motion: reduce) { #lyceumBookEdge, #lyceumEdgeBack { transition: none; } #lyceumRiffle[open], #lyceumEdgePeek { animation: none; } }
 
 /* Reader focus mode (CMD_SET_CHROME): only the pages remain. */
 :root[data-lyceum-chrome="hidden"] {

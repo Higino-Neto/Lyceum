@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useRanking from "../../../../hooks/useRanking";
@@ -154,11 +155,9 @@ export default function RankingTable() {
                     <UserPlus size={18} className="text-foreground-subtle" />
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">
+                    <p className="flex items-center gap-1 font-medium text-foreground">
                       {t("dashboard:ranking.addFriendsTitle")}
-                    </p>
-                    <p className="mt-1 text-xs text-foreground-subtle">
-                      {t("dashboard:ranking.addFriendsDescription")}
+                      <InfoHint text={t("dashboard:ranking.addFriendsDescription")} />
                     </p>
                   </div>
                   <button

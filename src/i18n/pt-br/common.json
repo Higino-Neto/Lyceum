@@ -161,5 +161,58 @@
       "settings": "Configurações",
       "actions": "Ações"
     }
+  },
+  "zoom": {
+    "value": "{{percent}}%",
+    "reset": "Zoom da interface — clique para voltar a 100% (Ctrl+0)"
+  },
+  "shortcuts": {
+    "title": "Atalhos de teclado",
+    "open": "Atalhos de teclado",
+    "sections": {
+      "general": "Geral",
+      "reader": "Leitor e abas",
+      "notes": "Notas",
+      "lists": "Seleção em listas",
+      "riffle": "Borda do livro e Folhear"
+    },
+    "items": {
+      "sheet": "Mostrar esta lista",
+      "focusNav": "Ir para a barra lateral",
+      "routes": "Abrir uma seção",
+      "zoomIn": "Aumentar zoom",
+      "zoomOut": "Diminuir zoom",
+      "zoomReset": "Zoom padrão",
+      "omnibox": "Buscar ou abrir um link",
+      "newTab": "Nova aba",
+      "split": "Dividir a tela",
+      "focus": "Modo foco",
+      "openHere": "Abrir aqui (barra de endereço)",
+      "openNewTab": "Abrir em nova aba",
+      "openSplit": "Abrir ao lado",
+      "noteSave": "Salvar nota rápida",
+      "noteNewLine": "Nova linha",
+      "noteOpen": "Abrir no caderno",
+      "noteLink": "Ligar outra nota",
+      "noteSearch": "Buscar notas",
+      "noteAttach": "Adicionar a seleção à nota aberta",
+      "noteGraphLink": "Ligar notas no grafo",
+      "range": "Selecionar um intervalo",
+      "toggle": "Adicionar ou tirar um",
+      "delete": "Apagar selecionados",
+      "confirm": "Adicionar a seleção",
+      "edgeGo": "Ir para a página",
+      "edgeRiffle": "Folhear a partir dali",
+      "edgeZoom": "Aproximar a borda",
+      "riffleMove": "Folhear página a página",
+      "riffleJump": "Saltar uma tela",
+      "rifflePick": "Selecionar página para exportar"
+    },
+    "keys": {
+      "click": "clique",
+      "rightClick": "botão direito",
+      "wheel": "roda",
+      "arrows": "setas"
+    }
   }
 }

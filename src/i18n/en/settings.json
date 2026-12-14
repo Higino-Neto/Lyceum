@@ -51,13 +51,11 @@
   },
   "language": {
     "title": "Language",
-    "description": "Choose the language of the application",
     "label": "Application language"
   },
   "general": {
     "interface": {
-      "title": "Interface",
-      "description": "Title bar and sidebar settings."
+      "title": "Interface"
     },
     "autoHide": {
       "title": "Auto-hide",
@@ -128,8 +126,7 @@
   },
   "library": {
     "folders": {
-      "title": "Folders",
-      "description": "Control how books appear when you browse the library tree."
+      "title": "Folders"
     },
     "showSubfolderBooks": {
       "title": "Show books from subfolders",
@@ -186,8 +183,7 @@
   },
   "account": {
     "personal": {
-      "title": "Personal information",
-      "description": "Data used to identify your account inside Lyceum."
+      "title": "Personal information"
     },
     "changeAvatar": "Change avatar",
     "avatarAlt": "Avatar",
@@ -203,8 +199,7 @@
     "imageTooLarge": "The image must be at most 5MB",
     "uploadFailed": "Error while uploading the image",
     "security": {
-      "title": "Security",
-      "description": "Update your access password."
+      "title": "Security"
     },
     "newPassword": "New password",
     "confirmPassword": "Confirm password",
@@ -213,8 +208,7 @@
     "passwordUpdated": "Password updated successfully!",
     "passwordsDoNotMatch": "The passwords do not match",
     "session": {
-      "title": "Session",
-      "description": "End this user's access to the application."
+      "title": "Session"
     },
     "signOut": "Sign out",
     "signOutConfirmTitle": "Sign out",
@@ -227,21 +221,17 @@
   },
   "appearance": {
     "theme": {
-      "title": "Theme",
-      "description": "Choose between light and dark, or let Lyceum follow the system."
+      "title": "Theme"
     },
     "themeOptions": {
       "light": {
-        "label": "Light",
-        "description": "Light interface in every environment."
+        "label": "Light"
       },
       "dark": {
-        "label": "Dark",
-        "description": "Always dark interface."
+        "label": "Dark"
       },
       "system": {
-        "label": "System",
-        "description": "Follows the operating system theme."
+        "label": "System"
       }
     },
     "activeTheme": "Active theme now: {{theme}}.",

@@ -80,7 +80,8 @@ export default function Select({
           sideOffset={4}
           className="
             z-[9999] min-w-[var(--radix-select-trigger-width)]
-            overflow-hidden rounded-md
+            max-h-[min(360px,var(--radix-select-content-available-height))]
+            overflow-y-auto rounded-md
             border border-border-strong
             bg-surface
             p-1 shadow-xl

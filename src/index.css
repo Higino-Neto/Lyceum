@@ -550,8 +550,13 @@ input[type="date"] {
   border-color: color-mix(in srgb, var(--accent-500) 55%, var(--border-strong, transparent));
 }
 
-[data-reduced-effects="false"] .lyceum-app button:hover > svg:only-child {
+/* Icon-only buttons: a small lift on hover. Buttons with a label keep their
+   text in an element, so their icon is not :only-child and stays still. */
+[data-reduced-effects="false"] .lyceum-app button > svg:only-child {
   transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reduced-effects="false"] .lyceum-app button:hover > svg:only-child {
   transform: scale(1.06);
 }
 

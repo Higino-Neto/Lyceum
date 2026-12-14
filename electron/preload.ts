@@ -39,6 +39,7 @@ import type { BookCategory } from "../src/core/library/category";
 import type { LanguageSummary, LibrarySummary } from "../src/types/StatsTypes";
 import type { WebResolveResult, WebSaveResult } from "./handlers/web.handler";
 import type { WebLiveCommand, WebLiveHostEvent } from "../src/features/reader-tabs/web/liveHostEvents";
+import type { GoogleTranslation } from "../src/features/language-learning/googleTranslate";
 import type {
   FormKnowledgeRecord,
   KnowledgeRecord,
@@ -800,6 +801,9 @@ openInNewWindow: (data: {
 
   languageLearningTranslateOnline: (text: string, source: string, target: string) =>
     invoke<{ success: true; translation: string } | { success: false; error: string }>("language-learning:translate-online", text, source, target),
+
+  languageLearningTranslateGoogle: (text: string, source: string, target: string, uiLanguage?: string) =>
+    invoke<{ success: true; result: GoogleTranslation } | { success: false; error: string }>("language-learning:translate-google", text, source, target, uiLanguage),
 
   languageLearningLoadKnowledge: (userId: string, language: string) =>
     invoke<KnowledgeSnapshot>("language-learning:load-knowledge", userId, language),

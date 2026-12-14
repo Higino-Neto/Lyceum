@@ -180,13 +180,11 @@
       "grayscale": "Convertir en niveaux de gris",
       "grayscaleHint": "Les Kindle noir et blanc n’affichent pas la couleur de toute façon, et les pages en niveaux de gris sont bien plus légères.",
       "colorDeviceWarning": "Le Colorsoft affiche la couleur. Les niveaux de gris supprimeront les couleurs de ce livre.",
-      "originalHint": "Les images sont conservées telles quelles dans le fichier source.",
       "textOptionsHidden": "Les options de mise en page du texte ne s’appliquent pas aux livres en images et ont été masquées."
     }
   },
   "libraryPanel": {
     "title": "Ajouter des livres",
-    "description": "Depuis la bibliothèque ou depuis des fichiers de votre ordinateur (PDF, EPUB, CBZ, TXT, HTML).",
     "open": "Rechercher des livres",
     "close": "Fermer la recherche",
     "desktopOnly": "La recherche dans la bibliothèque n’est disponible que dans l’application de bureau.",
@@ -265,7 +263,6 @@
   },
   "dialog": {
     "title": "Conversion",
-    "description": "Choisissez livres, formats et destination sans quitter l’écran actuel.",
     "closeTitle": "Fermer",
     "closeAriaLabel": "Fermer la conversion"
   },
@@ -276,7 +273,6 @@
     "title": "Aperçu de la sortie",
     "description": "Le rendu final du {{format}}, avec toutes les options actuelles appliquées.",
     "generate": "Générer l’aperçu",
-    "firstRunHint": "Le premier aperçu prépare le livre et peut prendre quelques secondes.",
     "refresh": "Actualiser l’aperçu",
     "generating": "Préparation du livre et rendu de la page...",
     "updating": "Mise à jour...",
@@ -317,8 +313,6 @@
       "metadata": "Métadonnées"
     },
     "images": {
-      "pdfDescription": "Document universel",
-      "cbzDescription": "BD et manga",
       "pageSizes": {
         "image": "Original",
         "A4": "A4",
@@ -387,7 +381,6 @@
       "onlyExercises": "Pages d’exercices uniquement",
       "findIn": "Trouver des exercices dans {{name}}",
       "analyzing": "Lecture du livre et recherche d’exercices…",
-      "analyzingHint": "La table des matières, les titres de section, les en-têtes courants et la forme des questions sont analysés.",
       "failed": "Impossible d’analyser le PDF : {{message}}",
       "noText": "Ce PDF n’a pas de couche de texte (c’est une numérisation). Seule sa table des matières a pu être utilisée, la détection est donc limitée.",
       "partialText": "Certaines pages n’ont pas de texte (numérisées). Les exercices de ces pages ne sont trouvés que par la table des matières.",
@@ -505,5 +498,16 @@
     "azw3MissingTbs": "Flux KF8 sans TBS dans les enregistrements de texte ; les vrais Kindle peuvent calculer peu d’emplacements ou une progression erronée.",
     "azw3UnconvertedLinks": "{{a}} lien(s) XHTML internes n’ont pas été convertis en kindle:pos:fid.",
     "unknownError": "erreur inconnue"
+  },
+  "welcome": {
+    "title": "Convertissez vos livres d'un format à l'autre",
+    "fromLibrary": "Choisir des livres de la bibliothèque",
+    "step1Title": "Choisissez les livres",
+    "step1Body": "Depuis votre bibliothèque ou n'importe quel dossier. Plusieurs à la fois, c'est possible.",
+    "step2Title": "Choisissez le format de sortie",
+    "step2Body": "PDF, EPUB, Kindle et plus. Des mises en page prêtes ; réglages fins seulement si vous le souhaitez.",
+    "step3Title": "Convertissez",
+    "step3Body": "Suivez l'avancement dans la file et ouvrez le nouveau fichier dès qu'il est prêt.",
+    "formats": "Lit EPUB, PDF, MOBI, AZW3, DOCX, CBZ, FB2 et TXT"
   }
 }

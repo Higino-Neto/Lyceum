@@ -105,7 +105,15 @@ export function isNavigateState(value: unknown): value is NavigateState {
 }
 // Additive BookEdge landmark command; existing version-1 clients remain compatible.
 export const CMD_SET_BOOK_LANDMARKS = "lyceum-pdfjs:book-landmarks";
-export interface BookLandmark { page: number; kind: "highlight" | "note" }
+export interface BookLandmark {
+  page: number;
+  kind: "highlight" | "note";
+  /** Optional extras (older viewers ignore them): which note, its colour, a short label and where on the page (0..1). */
+  noteId?: string;
+  color?: string;
+  label?: string;
+  offset?: number;
+}
 export function isBookLandmark(value: unknown): value is BookLandmark {
   return isRecord(value) && Number.isInteger(value.page) && (value.page as number) > 0 &&
     (value.kind === "highlight" || value.kind === "note");
@@ -268,7 +276,7 @@ export const EVT_NOTE_ACTIVATE = "lyceum-pdfjs:note-activate";
 export const CMD_FLASH_NOTE = "lyceum-pdfjs:cmd-flash-note";
 export const CMD_SET_NOTE_CONTEXT = "lyceum-pdfjs:cmd-note-context";
 
-export type PdfNoteAction = "highlight" | "note" | "attach";
+export type PdfNoteAction = "highlight" | "note" | "attach" | "translate";
 
 export interface PdfFrameRect {
   left: number;
@@ -307,6 +315,8 @@ export interface PdfNoteContext {
   attachTitle: string | null;
   colors: Array<{ id: string; swatch: string; label: string }>;
   lastColor: string;
+  /** Offer "Translate" (Google Translate) in the selection toolbar. */
+  translate?: boolean;
 }
 
 export function isPdfFrameRect(value: unknown): value is PdfFrameRect {
@@ -315,7 +325,7 @@ export function isPdfFrameRect(value: unknown): value is PdfFrameRect {
 
 export function isPdfNoteSelectionEvent(value: unknown): value is PdfNoteSelectionEvent {
   return isRecord(value) &&
-    (value.action === "highlight" || value.action === "note" || value.action === "attach") &&
+    (value.action === "highlight" || value.action === "note" || value.action === "attach" || value.action === "translate") &&
     (value.color === undefined || typeof value.color === "string") &&
     isPdfSelectionPayload(value.selection) && isPdfFrameRect(value.rect);
 }

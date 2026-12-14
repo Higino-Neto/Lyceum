@@ -161,5 +161,58 @@
       "settings": "Einstellungen",
       "actions": "Aktionen"
     }
+  },
+  "zoom": {
+    "value": "{{percent}} %",
+    "reset": "Oberflächenzoom — klicken für 100 % (Strg+0)"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "open": "Tastenkürzel",
+    "sections": {
+      "general": "Allgemein",
+      "reader": "Leser und Tabs",
+      "notes": "Notizen",
+      "lists": "Auswahl in Listen",
+      "riffle": "Buchkante und Blättern"
+    },
+    "items": {
+      "sheet": "Diese Liste zeigen",
+      "focusNav": "Zur Seitenleiste",
+      "routes": "Bereich öffnen",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomReset": "Zoom zurücksetzen",
+      "omnibox": "Suchen oder Link öffnen",
+      "newTab": "Neuer Tab",
+      "split": "Geteilte Ansicht",
+      "focus": "Fokusmodus",
+      "openHere": "Hier öffnen (Adressleiste)",
+      "openNewTab": "In neuem Tab öffnen",
+      "openSplit": "Daneben öffnen",
+      "noteSave": "Schnellnotiz speichern",
+      "noteNewLine": "Neue Zeile",
+      "noteOpen": "Im Notizbuch öffnen",
+      "noteLink": "Andere Notiz verknüpfen",
+      "noteSearch": "Notizen suchen",
+      "noteAttach": "Auswahl zur offenen Notiz hinzufügen",
+      "noteGraphLink": "Notizen im Graphen verknüpfen",
+      "range": "Bereich auswählen",
+      "toggle": "Einzeln hinzufügen/entfernen",
+      "delete": "Auswahl löschen",
+      "confirm": "Auswahl hinzufügen",
+      "edgeGo": "Zur Seite springen",
+      "edgeRiffle": "Von dort durchblättern",
+      "edgeZoom": "Kante vergrößern",
+      "riffleMove": "Seitenweise blättern",
+      "riffleJump": "Bildschirmweise springen",
+      "rifflePick": "Seite für Export wählen"
+    },
+    "keys": {
+      "click": "Klick",
+      "rightClick": "Rechtsklick",
+      "wheel": "Mausrad",
+      "arrows": "Pfeile"
+    }
   }
 }

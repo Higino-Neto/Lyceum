@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../components/ui/Tip";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
@@ -268,6 +269,7 @@ export function QuickNotePopover({ rect, draft, noteId, onClose, onOpenInNoteboo
 
       <div className="flex items-center gap-1 border-t border-border px-1.5 py-1">
         <NoteColorDots size="sm" value={color} onChange={changeColor} />
+        {!note && !attaching && <InfoHint text={t("notes:quick.hint")} />}
         <div className="ml-auto flex items-center">
           {!note && draft && (
             <button
@@ -303,9 +305,6 @@ export function QuickNotePopover({ rect, draft, noteId, onClose, onOpenInNoteboo
           </button>
         </div>
       </div>
-      {!note && !attaching && (
-        <p className="border-t border-border bg-surface-muted/50 px-3 py-1 text-[11px] text-foreground-subtle">{t("notes:quick.hint")}</p>
-      )}
     </div>,
     document.body,
   );

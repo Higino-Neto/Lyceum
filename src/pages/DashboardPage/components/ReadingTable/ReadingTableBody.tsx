@@ -64,13 +64,18 @@ export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, 
         {paginatedReadings.map((reading: TableReading) => (
           <tr
             key={reading.id}
-            className={`border-t border-border transition hover:bg-surface-muted/40 ${selected?.has(reading.id) ? "bg-primary-muted/40" : ""}`}
+            onContextMenu={onToggleSelected ? (event) => {
+              // Right-click anywhere on the row selects it (like the library).
+              event.preventDefault();
+              onToggleSelected(reading.id);
+            } : undefined}
+            className={`group border-t border-border transition hover:bg-surface-muted/40 ${selected?.has(reading.id) ? "bg-primary-muted/40" : ""}`}
           >
             {onToggleSelected && (
               <td className="w-10 px-4 py-3">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 cursor-pointer accent-primary"
+                  className={`h-4 w-4 cursor-pointer accent-primary transition-opacity focus-visible:opacity-100 ${selected && selected.size > 0 ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
                   checked={selected?.has(reading.id) ?? false}
                   onChange={() => onToggleSelected(reading.id)}
                   aria-label={t("dashboard:table.selectRow", { book: reading.source_name })}

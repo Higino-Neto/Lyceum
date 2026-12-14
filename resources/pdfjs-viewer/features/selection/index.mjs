@@ -38,9 +38,11 @@ const DEFAULT_NOTE_STRINGS = {
   note: "Note",
   attach: "Add to",
   copy: "Copy",
+  translate: "Translate",
 };
 const ICON_NOTE = "M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z";
 const ICON_ATTACH = "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7";
+const ICON_TRANSLATE = "m5 8 6 6 M4 14l6-6 2-3 M2 5h12 M7 2h1 m14 20-5-10-5 10 M14 18h6";
 const ICON_COPY = "M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M4 17H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h11";
 
 const HIT_TEST_PADDING = 1.5;
@@ -57,7 +59,7 @@ const BOX_RADIUS = 3;
 export function installSelectionFeature({ bus, facade, state }) {
   let modelCache = new WeakMap();
   let noteStrings = { ...DEFAULT_NOTE_STRINGS };
-  let noteContext = { attachTitle: null, colors: [], lastColor: "yellow" };
+  let noteContext = { attachTitle: null, colors: [], lastColor: "yellow", translate: false };
   /** True while any overlay box is in the DOM; lets idle renders bail out. */
   let overlayShown = false;
   let lastPointerDown = { time: 0, x: 0, y: 0, count: 0 };
@@ -78,6 +80,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         ? data.colors.filter(color => color && typeof color.id === "string" && typeof color.swatch === "string")
         : [],
       lastColor: typeof data?.lastColor === "string" ? data.lastColor : "yellow",
+      translate: data?.translate === true,
     };
     const payload = state.get("currentSelectionPayload");
     if (payload && document.getElementById(SELECTION_TOOLBAR_ID)) renderSelectionToolbar(payload);
@@ -719,6 +722,11 @@ export function installSelectionFeature({ bus, facade, state }) {
         className: "lyceumSelectionAttach",
       }));
     }
+    if (noteContext.translate) {
+      toolbar.append(createAction(noteStrings.translate, ICON_TRANSLATE, () => emitNoteAction("translate"), {
+        title: `${noteStrings.translate} (T)`,
+      }));
+    }
     toolbar.append(createAction(noteStrings.copy, ICON_COPY, () => copySelection(), { text: "", title: noteStrings.copy }));
     toolbar.addEventListener("pointerdown", event => event.stopPropagation());
     document.body.append(toolbar);
@@ -1142,6 +1150,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         if (key === "h") emitNoteAction("highlight", noteContext.lastColor);
         else if (key === "n") emitNoteAction("note");
         else if (key === "a" && noteContext.attachTitle) emitNoteAction("attach");
+        else if (key === "t" && noteContext.translate) emitNoteAction("translate");
         else return;
         stopSelectionEvent(event);
       },

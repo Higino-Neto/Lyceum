@@ -16,6 +16,7 @@ import {
 } from "../../src/core/reader/webNavigationPolicy";
 import {
   buildLiveBridgeScript,
+  buildGotoHeadingScript,
   buildRestoreScript,
   CLEAR_SELECTION_SCRIPT,
   createBridgeNonce,
@@ -229,6 +230,7 @@ export async function runWebLiveCommand(sender: WebContents, guestId: unknown, c
   let code: string | null = null;
   if (value?.type === "restore" && value.target && typeof value.target === "object") code = buildRestoreScript(value.target);
   else if (value?.type === "clear-selection") code = CLEAR_SELECTION_SCRIPT;
+  else if (value?.type === "goto-heading" && typeof value.index === "number") code = buildGotoHeadingScript(value.index, typeof value.label === "string" ? value.label : "");
   if (!code) return false;
   try {
     return Boolean(await guest.executeJavaScriptInIsolatedWorld(LIVE_BRIDGE_WORLD_ID, [{ code }]));

@@ -24,7 +24,15 @@
     "focus": "Fokusmodus (F11)",
     "exitFocus": "Fokusmodus verlassen (Esc)",
     "openInBrowser": "Im Browser öffnen",
-    "saveToLibrary": "In der Bibliothek speichern"
+    "saveToLibrary": "In der Bibliothek speichern",
+    "more": "Weitere Aktionen",
+    "pin": "In der Leiste anheften",
+    "unpin": "Aus der Leiste entfernen",
+    "zoom": "Zoom",
+    "autoHide": "Obere Leiste automatisch ausblenden",
+    "showChrome": "Obere Leiste immer anzeigen",
+    "fullscreen": "Vollbild (F11)",
+    "exitFullscreen": "Vollbild verlassen (Esc)"
   },
   "omnibox": {
     "placeholder": "Bibliothek durchsuchen oder Link, DOI oder arXiv-ID einfügen",
@@ -47,8 +55,7 @@
     "title": "Neuer Tab",
     "continueReading": "Weiterlesen",
     "recent": "Zuletzt geöffnet",
-    "empty": "Deine Bibliothek ist leer. Öffne eine Datei oder füge einen Link ein, um mit dem Lesen zu beginnen.",
-    "shortcuts": "Strg+L suchen · Strg+T neuer Tab · Strg+\\ teilen · F11 Fokus"
+    "empty": "Deine Bibliothek ist leer. Öffne eine Datei oder füge einen Link ein, um mit dem Lesen zu beginnen."
   },
   "drop": {
     "left": "Links öffnen",
@@ -61,7 +68,7 @@
     "swap": "Seiten tauschen"
   },
   "focus": {
-    "hint": "Drücke Esc, um den Fokusmodus zu verlassen"
+    "hint": "Esc beendet den Vollbildmodus"
   },
   "web": {
     "loading": "{{url}} wird geöffnet…",
@@ -122,6 +129,11 @@
         "phrase": "Ausdruck",
         "close": "Schließen"
       }
+    },
+    "chapters": {
+      "toggle": "Kapitel",
+      "toggleHint": "Zeigt die Abschnitte der Seite und markiert die gelesenen",
+      "empty": "Diese Seite hat keine Überschriften, die als Kapitel dienen können."
     }
   },
   "errors": {

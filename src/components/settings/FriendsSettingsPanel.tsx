@@ -31,6 +31,7 @@ import type {
   FriendSummary,
 } from "../../api/database";
 import Skeleton from "../Skeleton";
+import { InfoHint } from "../ui/Tip";
 import { useLanguage, useTranslation } from "../../i18n";
 
 const ICON_SIZE = 16;
@@ -46,11 +47,11 @@ function SettingsSection({
 }) {
   return (
     <section className="border-b border-border/80 py-6 first:pt-0 last:border-b-0 last:pb-0">
-      <div className="mb-4">
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description && (
-          <p className="mt-1 text-sm leading-6 text-foreground-subtle">{description}</p>
-        )}
+      <div className="mb-3">
+        <h3 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+          {title}
+          {description && <InfoHint text={description} />}
+        </h3>
       </div>
       {children}
     </section>
@@ -761,9 +762,6 @@ export default function FriendsSettingsPanel({
               <Users className="mx-auto mb-3 text-foreground-subtle" size={24} />
               <p className="text-sm font-medium text-foreground">
                 {t("friends:list.emptyTitle")}
-              </p>
-              <p className="mt-1 text-xs text-foreground-subtle">
-                {t("friends:list.emptyDescription")}
               </p>
             </div>
           ) : (

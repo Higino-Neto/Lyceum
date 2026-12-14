@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
-import { AppWindow, BookOpen, ExternalLink, Minus, Palette, Plus, RotateCw, Save, X } from "lucide-react";
+import { AppWindow, BookOpen, ExternalLink, ListTree, Minus, Palette, Plus, RotateCw, Save, Search, X } from "lucide-react";
 import { LIVE_ZOOM } from "../../../../../features/reader-tabs/web/liveProgress";
 import { LIVE_THEMES } from "../../../../../features/reader-tabs/web/liveTheme";
 import { getCachedArticle } from "../../../../../features/reader-tabs/web/webArticle";
 import type { WebViewMode } from "../../../../../features/reader-tabs/web/webMode";
 import { useTranslation } from "../../../../../i18n";
 import type { DocumentTab } from "../../../../../types/DocumentTab";
-import { ToolbarButton } from "../BrowserToolbar";
-import { useWebTabEntry } from "./liveSupport";
+import { ToolbarButton } from "../ToolbarButton";
+import type { ToolbarAction } from "../toolbarActions";
+import { useWebChaptersOpen, useWebTabEntry } from "./liveSupport";
 
 function ModeSwitch({ mode, onChange }: { mode: WebViewMode | null; onChange: (mode: WebViewMode) => void }) {
   const { t } = useTranslation();
@@ -40,13 +41,15 @@ function ModeSwitch({ mode, onChange }: { mode: WebViewMode | null; onChange: (m
   );
 }
 
-/** Actions of a web tab in the browser toolbar: mode, page controls, save, open outside. */
-export function WebTabToolbar({ tab }: { tab: DocumentTab }) {
+/** Actions of a web tab for the browser toolbar: the mode switch plus pinnable actions. */
+export function useWebTabActions(tab: DocumentTab | null): { modeSwitch: ReactNode; actions: ToolbarAction[] } {
   const { t } = useTranslation();
-  const entry = useWebTabEntry(tab.id);
+  const entry = useWebTabEntry(tab?.id ?? null);
   const [saving, setSaving] = useState(false);
+  const [chaptersOpen, setChaptersOpen] = useWebChaptersOpen();
+  if (!tab || !entry) return { modeSwitch: null, actions: [] };
   const url = tab.url ?? "";
-  const live = entry?.mode === "live" ? entry.live : null;
+  const live = entry.mode === "live" ? entry.live : null;
 
   const save = async () => {
     const article = getCachedArticle(url);
@@ -61,55 +64,77 @@ export function WebTabToolbar({ tab }: { tab: DocumentTab }) {
     }
   };
 
-  const nextTheme = live ? LIVE_THEMES[(LIVE_THEMES.indexOf(live.theme) + 1) % LIVE_THEMES.length]! : "none";
-
-  return (
-    <>
-      {entry?.liveAvailable && <ModeSwitch mode={entry.mode} onChange={entry.setMode} />}
-
-      {live && (
-        <>
-          <ToolbarButton
-            label={live.loading ? t("tabs:web.live.stop") : t("tabs:web.live.reload")}
-            onClick={() => (live.loading ? live.controls.stop() : live.controls.reload())}
-          >
-            {live.loading ? <X size={16} /> : <RotateCw size={15} />}
-          </ToolbarButton>
-          <div className="flex flex-shrink-0 items-center">
-            <ToolbarButton label={t("tabs:web.live.zoomOut")} disabled={live.zoom <= LIVE_ZOOM.min} onClick={() => live.controls.setZoom(live.zoom - LIVE_ZOOM.step)}>
-              <Minus size={14} />
-            </ToolbarButton>
-            <button
-              type="button"
-              title={t("tabs:web.live.zoomReset")}
-              aria-label={t("tabs:web.live.zoomReset")}
-              onClick={() => live.controls.setZoom(LIVE_ZOOM.default)}
-              className="h-8 min-w-[3rem] rounded-md px-1 text-xs tabular-nums text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-            >
-              {Math.round(live.zoom * 100)}%
-            </button>
-            <ToolbarButton label={t("tabs:web.live.zoomIn")} disabled={live.zoom >= LIVE_ZOOM.max} onClick={() => live.controls.setZoom(live.zoom + LIVE_ZOOM.step)}>
-              <Plus size={14} />
-            </ToolbarButton>
-          </div>
-          <ToolbarButton
-            label={`${t("tabs:web.live.theme")}: ${t(`tabs:web.live.themes.${live.theme}`)} — ${t("tabs:web.live.themeHint")}`}
-            active={live.theme !== "none"}
-            onClick={() => live.controls.setTheme(nextTheme)}
-          >
-            <Palette size={15} />
-          </ToolbarButton>
-        </>
-      )}
-
-      {entry?.mode === "reader" && (
-        <ToolbarButton label={t("tabs:toolbar.saveToLibrary")} disabled={saving} onClick={() => void save()}>
-          <Save size={16} />
+  const actions: ToolbarAction[] = [];
+  if (entry.mode) {
+    actions.push({
+      id: "web-chapters",
+      label: t("tabs:web.chapters.toggle"),
+      icon: <ListTree size={15} />,
+      active: chaptersOpen,
+      onClick: () => setChaptersOpen(!chaptersOpen),
+      pinnedByDefault: true,
+    });
+  }
+  if (live) {
+    const nextTheme = LIVE_THEMES[(LIVE_THEMES.indexOf(live.theme) + 1) % LIVE_THEMES.length]!;
+    const zoomControls = (
+      <div className="flex flex-shrink-0 items-center">
+        <ToolbarButton label={t("tabs:web.live.zoomOut")} disabled={live.zoom <= LIVE_ZOOM.min} onClick={() => live.controls.setZoom(live.zoom - LIVE_ZOOM.step)}>
+          <Minus size={14} />
         </ToolbarButton>
-      )}
-      <ToolbarButton label={t("tabs:toolbar.openInBrowser")} onClick={() => void window.api?.webOpenExternal(url)}>
-        <ExternalLink size={16} />
-      </ToolbarButton>
-    </>
-  );
+        <button
+          type="button"
+          title={t("tabs:web.live.zoomReset")}
+          aria-label={t("tabs:web.live.zoomReset")}
+          onClick={() => live.controls.setZoom(LIVE_ZOOM.default)}
+          className="h-8 min-w-[3rem] rounded-md px-1 text-xs tabular-nums text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+        >
+          {Math.round(live.zoom * 100)}%
+        </button>
+        <ToolbarButton label={t("tabs:web.live.zoomIn")} disabled={live.zoom >= LIVE_ZOOM.max} onClick={() => live.controls.setZoom(live.zoom + LIVE_ZOOM.step)}>
+          <Plus size={14} />
+        </ToolbarButton>
+      </div>
+    );
+    actions.push(
+      {
+        id: "web-reload",
+        label: live.loading ? t("tabs:web.live.stop") : t("tabs:web.live.reload"),
+        icon: live.loading ? <X size={15} /> : <RotateCw size={15} />,
+        onClick: () => (live.loading ? live.controls.stop() : live.controls.reload()),
+        pinnedByDefault: true,
+      },
+      {
+        id: "web-zoom",
+        label: t("tabs:web.live.zoomReset"),
+        icon: <Search size={15} />,
+        pinnedByDefault: false,
+        inline: zoomControls,
+        menuRow: (
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-0.5 text-sm text-foreground">
+            <span className="flex w-4 flex-shrink-0 justify-center text-foreground-muted"><Search size={15} /></span>
+            <span className="flex-1 truncate">{t("tabs:toolbar.zoom")}</span>
+            {zoomControls}
+          </div>
+        ),
+      },
+      {
+        id: "web-theme",
+        label: `${t("tabs:web.live.theme")}: ${t(`tabs:web.live.themes.${live.theme}`)}`,
+        icon: <Palette size={15} />,
+        active: live.theme !== "none",
+        onClick: () => live.controls.setTheme(nextTheme),
+        pinnedByDefault: false,
+      },
+    );
+  }
+  if (entry.mode === "reader") {
+    actions.push({ id: "web-save", label: t("tabs:toolbar.saveToLibrary"), icon: <Save size={15} />, disabled: saving, onClick: () => void save(), pinnedByDefault: false });
+  }
+  actions.push({ id: "web-external", label: t("tabs:toolbar.openInBrowser"), icon: <ExternalLink size={15} />, onClick: () => void window.api?.webOpenExternal(url), pinnedByDefault: false });
+
+  return {
+    modeSwitch: entry.liveAvailable ? <ModeSwitch mode={entry.mode} onChange={entry.setMode} /> : null,
+    actions,
+  };
 }

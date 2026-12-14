@@ -35,7 +35,7 @@ document.addEventListener(
     installThemeFeature({ bus });
     installSelectionFeature({ bus, facade: fac, state });
     const toolbarHandle = installToolbarFeature({ bus, facade: fac, title });
-    installAnnotationsFeature({ bus, state });
+    const annotationsHandle = installAnnotationsFeature({ bus, state });
     const navigationHandle = installNavigationFeature({ bus, facade: fac });
     installOutlineFeature({ bus, facade: fac });
     installZoomFeature({ facade: fac });
@@ -50,7 +50,7 @@ document.addEventListener(
 
     onViewerBooted(app => {
       toolbarHandle.onAppReady(app);
-      installBookEdgeFeature({ facade: fac, app, bus });
+      installBookEdgeFeature({ facade: fac, app, bus, flashNote: annotationsHandle.flash });
       installAnnotationsFeature({ bus, state, app });
       installStateEventsFeature({ bus, facade: fac, app });
     });

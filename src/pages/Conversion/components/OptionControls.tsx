@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { InfoHint } from "../../../components/ui/Tip";
 
 interface ToggleProps {
   checked: boolean;
@@ -96,10 +97,12 @@ export function ToggleOption({
   return (
     <div className="space-y-1">
       <div className="flex min-h-8 items-center justify-between gap-3 text-sm text-foreground">
-        <span>{label}</span>
+        <span className="inline-flex items-center gap-1">
+          {label}
+          {hint && <InfoHint text={hint} label={label} />}
+        </span>
         <Toggle checked={checked} onChange={onChange} label={label} />
       </div>
-      {hint && <p className="text-[11px] leading-snug text-foreground-subtle">{hint}</p>}
     </div>
   );
 }
@@ -126,7 +129,10 @@ export function RangeOption({
   return (
     <label className="block space-y-1 text-xs text-foreground-muted">
       <span className="flex items-center justify-between">
-        <span>{label}</span>
+        <span className="inline-flex items-center gap-1">
+          {label}
+          {hint && <InfoHint text={hint} label={label} />}
+        </span>
         <span className="font-semibold tabular-nums text-foreground">{value}{suffix && <span className="ml-0.5 font-normal text-foreground-subtle">{suffix}</span>}</span>
       </span>
       <input
@@ -138,7 +144,6 @@ export function RangeOption({
         onChange={(event) => onChange(Number(event.target.value))}
         className="w-full accent-primary"
       />
-      {hint && <span className="block text-[11px] leading-snug text-foreground-subtle">{hint}</span>}
     </label>
   );
 }

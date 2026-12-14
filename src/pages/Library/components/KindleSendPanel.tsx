@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../components/ui/Tip";
 import { useFeatureFlag } from "../../../features/feature-flags/featureFlags";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -168,8 +169,10 @@ function OptionRow({ label, hint, children }: { label: string; hint?: string; ch
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm text-foreground">{label}</p>
-        {hint && <p className="text-xs leading-4 text-foreground-subtle">{hint}</p>}
+        <p className="flex items-center gap-1 text-sm text-foreground">
+          {label}
+          {hint && <InfoHint text={hint} label={label} />}
+        </p>
       </div>
       {children}
     </div>
@@ -195,12 +198,14 @@ function SelectRow({ label, hint, value, items, disabled, onChange }: {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-foreground">{label}</p>
+        <p className="flex min-w-0 items-center gap-1 text-sm text-foreground">
+          {label}
+          {hint && <InfoHint text={hint} label={label} />}
+        </p>
         <div className="w-44 flex-shrink-0">
           <Select value={value} onChange={onChange} disabled={disabled} ariaLabel={label} items={items} className="h-8 w-full text-xs" />
         </div>
       </div>
-      {hint && <p className="text-xs leading-4 text-foreground-subtle">{hint}</p>}
     </div>
   );
 }
@@ -648,7 +653,10 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
                 <ToggleRow label={t("library:kindle.options.compressImages")} hint={t("library:kindle.options.compressImagesHint")} checked={prefs.compressImages} disabled={sending} onChange={() => setPrefs({ compressImages: !prefs.compressImages })} />
                 <ToggleRow label={t("library:kindle.preserveMetadata")} hint={t("library:kindle.preserveMetadataHint")} checked={prefs.preserveMetadata} disabled={sending} onChange={() => setPrefs({ preserveMetadata: !prefs.preserveMetadata })} />
               </div>
-              <p className="mt-3 text-[11px] leading-4 text-foreground-subtle">{t("library:kindle.email.limitHint", { size: Math.floor(toMb(maxEmailBytes)) })}</p>
+              <p className="mt-3 flex items-center gap-1 text-[11px] tabular-nums text-foreground-subtle">
+                ≤ {Math.floor(toMb(maxEmailBytes))} MB
+                <InfoHint text={t("library:kindle.email.limitHint", { size: Math.floor(toMb(maxEmailBytes)) })} />
+              </p>
             </Section>
 
             {lastEmailRun && finished && sentCount > 0 && emailConfig && (

@@ -26,6 +26,7 @@ import { useDesktopDeviceSync } from "./features/device-sync/useDesktopDeviceSyn
 import { useNavigationBootstrap } from "./features/navigation/useNavigationBootstrap";
 import { useTranslation } from "./i18n";
 import AppToaster from "./components/AppToaster";
+import ZoomIndicator from "./components/ZoomIndicator";
 import { navigateToReader } from "./features/reader-tabs/readerLaunch";
 import { isEconomyMode } from "./lib/performanceProfile";
 
@@ -39,12 +40,14 @@ const Dashboard = lazy(loadDashboard);
 const ReadingPage = lazy(loadReadingPage);
 const Library = lazy(loadLibrary);
 const PdfBuilderPage = lazy(() => import("./pages/PdfBuilder/PdfBuilderPage"));
+const NotesPage = lazy(() => import("./pages/Notes/NotesPage"));
 const SignIn = lazy(() => import("./pages/SignInPage"));
 const SignUp = lazy(() => import("./pages/SignUpPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const ReaderWindowPage = lazy(() => import("./pages/ReadingPage/ReaderWindowPage"));
 const SettingsDialog = lazy(() => import("./components/settings/SettingsDialog"));
+import ShortcutSheet, { OPEN_SHORTCUTS_EVENT } from "./components/ShortcutSheet";
 const ConversionDialog = lazy(() =>
   import("./pages/Conversion/ConversionPage").then((module) => ({ default: module.ConversionDialog })),
 );
@@ -112,6 +115,12 @@ function AppShell() {
   );
   const [panelsVisible, setPanelsVisible] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setShortcutsOpen(true);
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
+    return () => window.removeEventListener(OPEN_SHORTCUTS_EVENT, open);
+  }, []);
   const [conversionOpen, setConversionOpen] = useState(false);
   const [settingsMounted, setSettingsMounted] = useState(false);
   const [conversionMounted, setConversionMounted] = useState(false);
@@ -445,6 +454,12 @@ function AppShell() {
         return;
       }
 
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen(true);
+        return;
+      }
+
       const binding = Object.entries(bindings).find(
         ([, key]) => key === event.key,
       );
@@ -492,6 +507,7 @@ function AppShell() {
       )}
       <div className="relative flex h-full w-full flex-col overflow-hidden rounded bg-background text-foreground">
         <AppToaster />
+        {isElectron && <ZoomIndicator />}
         {isElectron && !immersive && (
           <TitleBar
             collapsed={sidebarCollapsed}
@@ -581,6 +597,8 @@ function AppShell() {
                     element={<Dashboard />}
                   />
 
+                  <Route path="/notes" element={<NotesPage />} />
+
                   <Route
                     path="/pdf-builder"
                     element={
@@ -614,6 +632,7 @@ function AppShell() {
                     />
                   </Suspense>
                 )}
+                <ShortcutSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
                 {settingsMounted && (
                   <Suspense fallback={null}>
                     <SettingsDialog

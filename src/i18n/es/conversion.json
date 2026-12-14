@@ -180,13 +180,11 @@
       "grayscale": "Convertir a escala de grises",
       "grayscaleHint": "Los Kindle en blanco y negro no muestran color de todos modos, y las páginas en escala de grises pesan mucho menos.",
       "colorDeviceWarning": "El Colorsoft muestra color. La escala de grises quitará los colores de este libro.",
-      "originalHint": "Las imágenes se conservan exactamente como están en el archivo de origen.",
       "textOptionsHidden": "Las opciones de diseño de texto no se aplican a libros basados en imágenes y se ocultaron."
     }
   },
   "libraryPanel": {
     "title": "Añadir libros",
-    "description": "Desde la biblioteca o desde archivos de tu computadora (PDF, EPUB, CBZ, TXT, HTML).",
     "open": "Buscar libros",
     "close": "Cerrar la búsqueda",
     "desktopOnly": "La búsqueda en la biblioteca solo está disponible en la aplicación de escritorio.",
@@ -265,7 +263,6 @@
   },
   "dialog": {
     "title": "Conversión",
-    "description": "Elige libros, formatos y destino sin salir de la pantalla actual.",
     "closeTitle": "Cerrar",
     "closeAriaLabel": "Cerrar la conversión"
   },
@@ -276,7 +273,6 @@
     "title": "Vista previa de la salida",
     "description": "Cómo se verá el {{format}} final, con todas las opciones actuales aplicadas.",
     "generate": "Generar vista previa",
-    "firstRunHint": "La primera vista previa prepara el libro y puede tardar unos segundos.",
     "refresh": "Actualizar la vista previa",
     "generating": "Preparando el libro y renderizando la página...",
     "updating": "Actualizando...",
@@ -317,8 +313,6 @@
       "metadata": "Metadatos"
     },
     "images": {
-      "pdfDescription": "Documento universal",
-      "cbzDescription": "Cómics y manga",
       "pageSizes": {
         "image": "Original",
         "A4": "A4",
@@ -387,7 +381,6 @@
       "onlyExercises": "Solo páginas de ejercicios",
       "findIn": "Buscar ejercicios en {{name}}",
       "analyzing": "Leyendo el libro y buscando ejercicios…",
-      "analyzingHint": "Se analizan el índice, los títulos de sección, los encabezados de página y la forma de las preguntas.",
       "failed": "No se pudo analizar el PDF: {{message}}",
       "noText": "Este PDF no tiene capa de texto (es un escaneo). Solo se pudo usar su índice, así que la detección es limitada.",
       "partialText": "Algunas páginas no tienen texto (escaneadas). Los ejercicios de esas páginas solo se encuentran mediante el índice.",
@@ -505,5 +498,16 @@
     "azw3MissingTbs": "Flujo KF8 sin TBS en los registros de texto; los Kindle reales pueden calcular pocas ubicaciones o un progreso incorrecto.",
     "azw3UnconvertedLinks": "{{a}} enlace(s) XHTML internos no se convirtieron a kindle:pos:fid.",
     "unknownError": "error desconocido"
+  },
+  "welcome": {
+    "title": "Convierte libros entre formatos",
+    "fromLibrary": "Elegir libros de la biblioteca",
+    "step1Title": "Elige los libros",
+    "step1Body": "De tu biblioteca o de cualquier carpeta del equipo. Puedes elegir varios a la vez.",
+    "step2Title": "Elige el formato de salida",
+    "step2Body": "PDF, EPUB, Kindle y más. Diseños listos; ajustes finos solo si quieres.",
+    "step3Title": "Convierte",
+    "step3Body": "Sigue el progreso en la cola y abre el archivo nuevo cuando esté listo.",
+    "formats": "Lee EPUB, PDF, MOBI, AZW3, DOCX, CBZ, FB2 y TXT"
   }
 }

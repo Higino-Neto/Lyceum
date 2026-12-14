@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useState } from "react";
 import { FolderSearch, HardDrive, LoaderCircle, ShieldCheck, Sparkles, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -118,9 +119,9 @@ export default function SourceFolderSuggestionsDialog({
       {consent !== "granted" ? (
         <div className="space-y-4 p-4">
           <p className="text-sm leading-6 text-foreground-muted">{t("library:smartSearch.consentMessage")}</p>
-          <p className="flex items-start gap-2 rounded-sm bg-surface-muted px-3 py-2 text-xs leading-5 text-foreground-muted">
-            <ShieldCheck size={14} className="mt-0.5 flex-shrink-0 text-primary" />
-            {t("library:smartSearch.privacy")}
+          <p className="flex items-center gap-1.5 text-xs text-foreground-subtle">
+            <ShieldCheck size={14} className="flex-shrink-0 text-primary" />
+            <InfoHint text={t("library:smartSearch.privacy")} />
           </p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={decline} className="h-9 rounded-sm px-3 text-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground">

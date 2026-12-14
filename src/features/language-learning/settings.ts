@@ -18,6 +18,8 @@ export interface LearningReaderSettings {
   theme: LearningTheme;
   /** Opt-in: allow sending text to the online translation service. */
   onlineTranslation: boolean;
+  /** Google Translate panel next to the dictionaries (text is sent to Google). */
+  googleTranslate: boolean;
   speechRate: number;
   inspectorOpen: boolean;
   progressPanelOpen: boolean;
@@ -41,6 +43,7 @@ export const DEFAULT_LEARNING_SETTINGS: LearningReaderSettings = {
   contentWidth: 680,
   theme: "app",
   onlineTranslation: false,
+  googleTranslate: true,
   speechRate: 1,
   inspectorOpen: true,
   progressPanelOpen: false,
@@ -72,6 +75,7 @@ export function sanitizeSettings(raw: unknown, fallbackNative: string): Learning
     contentWidth: clamp(value.contentWidth, 420, 1100, defaults.contentWidth),
     theme,
     onlineTranslation: bool("onlineTranslation"),
+    googleTranslate: bool("googleTranslate"),
     speechRate: clamp(value.speechRate, 0.5, 1.75, defaults.speechRate),
     inspectorOpen: bool("inspectorOpen"),
     progressPanelOpen: bool("progressPanelOpen"),

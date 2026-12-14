@@ -49,7 +49,8 @@ describe("Sidebar", () => {
 
   it("renders with expanded state", () => {
     const { container } = renderSidebar(false);
-    expect(container.querySelector("aside")).toHaveClass("w-42");
+    // Expanded width follows the longest label; 168px is the floor.
+    expect(container.querySelector("aside")).toHaveStyle({ width: "168px" });
   });
 
   it("renders navigation icons", () => {

@@ -161,5 +161,58 @@
       "settings": "Settings",
       "actions": "Actions"
     }
+  },
+  "zoom": {
+    "value": "{{percent}}%",
+    "reset": "Interface zoom — click to go back to 100% (Ctrl+0)"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "open": "Keyboard shortcuts",
+    "sections": {
+      "general": "General",
+      "reader": "Reader and tabs",
+      "notes": "Notes",
+      "lists": "Selecting in lists",
+      "riffle": "Book edge and riffle"
+    },
+    "items": {
+      "sheet": "Show this list",
+      "focusNav": "Go to the sidebar",
+      "routes": "Open a section",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset zoom",
+      "omnibox": "Search or open a link",
+      "newTab": "New tab",
+      "split": "Split view",
+      "focus": "Focus mode",
+      "openHere": "Open here (address bar)",
+      "openNewTab": "Open in a new tab",
+      "openSplit": "Open beside",
+      "noteSave": "Save quick note",
+      "noteNewLine": "New line",
+      "noteOpen": "Open in the notebook",
+      "noteLink": "Link another note",
+      "noteSearch": "Search notes",
+      "noteAttach": "Add the selection to the open note",
+      "noteGraphLink": "Link notes in the graph",
+      "range": "Select a range",
+      "toggle": "Add or remove one",
+      "delete": "Delete selected",
+      "confirm": "Add the selection",
+      "edgeGo": "Go to that page",
+      "edgeRiffle": "Riffle from there",
+      "edgeZoom": "Zoom into the edge",
+      "riffleMove": "Riffle page by page",
+      "riffleJump": "Jump a screenful",
+      "rifflePick": "Pick a page for export"
+    },
+    "keys": {
+      "click": "click",
+      "rightClick": "right-click",
+      "wheel": "wheel",
+      "arrows": "arrows"
+    }
   }
 }

@@ -13,14 +13,26 @@ const SIDEBAR_WIDTH_KEY = "lyceum:pdf-chapters-width";
 interface ChapterSidebarProps {
   tracker: ChapterTracker;
   onClose: () => void;
+  /** Page numbers next to the titles (PDFs); web pages have none. */
+  showPages?: boolean;
+  /** Chapter the reader is in, marked in the list. */
+  currentId?: string | null;
+  /** Text when the document has no chapters. */
+  emptyLabel?: string;
+  /** Width preference key (PDF and web panels keep their own). */
+  widthKey?: string;
 }
 
 function ChapterRow({
   node,
   tracker,
+  showPages,
+  currentId,
 }: {
   node: ChapterNode;
   tracker: ChapterTracker;
+  showPages: boolean;
+  currentId: string | null;
 }) {
   const { t } = useTranslation();
   const isRead = !!tracker.readMap[node.id];
@@ -58,7 +70,8 @@ function ChapterRow({
   return (
     <li>
       <div
-        className="group flex items-center gap-1.5 py-1 pr-2 text-[12px] leading-tight hover:bg-surface-muted/60"
+        aria-current={currentId === node.id ? "location" : undefined}
+        className={`group flex items-center gap-1.5 py-1 pr-2 text-[12px] leading-tight hover:bg-surface-muted/60 ${currentId === node.id ? "bg-surface-muted shadow-[inset_2px_0_0_var(--color-primary,currentColor)]" : ""}`}
         style={{ paddingLeft: `${8 + node.depth * 14}px` }}
       >
         <button
@@ -118,9 +131,11 @@ function ChapterRow({
             onClick={handleNavigate}
             disabled={!node.page}
             title={
-              node.page
-                ? t("pdf:chapters.goToPageTitle", { page: node.page })
-                : t("pdf:chapters.unknownPage")
+              !showPages
+                ? node.title
+                : node.page
+                  ? t("pdf:chapters.goToPageTitle", { page: node.page })
+                  : t("pdf:chapters.unknownPage")
             }
             className={`min-w-0 flex-1 truncate text-left transition-colors ${
               isRead ? "text-foreground-subtle line-through" : "text-foreground"
@@ -131,14 +146,14 @@ function ChapterRow({
               // eslint-disable-next-line no-control-regex -- strips control characters from PDF outline titles
               .replace(/[\u0000-\u001F\u007F]/g, "")}
           </button>
-          <div className="flex justify-end">{node.page}</div>
+          {showPages && <div className="flex justify-end tabular-nums text-foreground-subtle">{node.page}</div>}
         </div>
       </div>
 
       {node.hasChildren && isExpanded && (
         <ul>
           {node.children.map((child) => (
-            <ChapterRow key={child.id} node={child} tracker={tracker} />
+            <ChapterRow key={child.id} node={child} tracker={tracker} showPages={showPages} currentId={currentId} />
           ))}
         </ul>
       )}
@@ -149,6 +164,10 @@ function ChapterRow({
 export default function ChapterSidebar({
   tracker,
   onClose,
+  showPages = true,
+  currentId = null,
+  emptyLabel,
+  widthKey = SIDEBAR_WIDTH_KEY,
 }: ChapterSidebarProps) {
   const { t } = useTranslation();
   const {
@@ -162,7 +181,7 @@ export default function ChapterSidebar({
   } = tracker;
 
   const resize = useResizablePanel({
-    storageKey: SIDEBAR_WIDTH_KEY,
+    storageKey: widthKey,
     defaultWidth: DEFAULT_SIDEBAR_WIDTH,
     minWidth: MIN_SIDEBAR_WIDTH,
     maxWidth: MAX_SIDEBAR_WIDTH,
@@ -231,14 +250,14 @@ export default function ChapterSidebar({
 
         {!loading && !error && !hasOutline && (
           <p className="px-3 py-4 text-xs text-foreground-subtle">
-            {t("pdf:chapters.empty")}
+            {emptyLabel ?? t("pdf:chapters.empty")}
           </p>
         )}
 
         {!loading && hasOutline && outline && (
           <ul>
             {outline.map((node) => (
-              <ChapterRow key={node.id} node={node} tracker={tracker} />
+              <ChapterRow key={node.id} node={node} tracker={tracker} showPages={showPages} currentId={currentId} />
             ))}
           </ul>
         )}

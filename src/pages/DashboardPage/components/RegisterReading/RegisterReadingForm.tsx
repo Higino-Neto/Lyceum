@@ -28,8 +28,9 @@ function emptyEntry(): ReadingEntry {
   return { id: crypto.randomUUID(), bookTitle: "", bookId: null, numPages: "", category_id: "", readingTime: "", date: today() };
 }
 
-const INPUT_CLASS =
-  "w-full rounded-sm border border-border-strong bg-surface-muted/50 px-2 py-2 text-sm text-foreground placeholder:text-input-placeholder focus:outline-none focus:border-primary";
+/** One look for every field of a row: the same surface, border and height as the Select. */
+export const INPUT_CLASS =
+  "h-9 w-full rounded-md border border-border bg-surface px-2.5 text-sm text-foreground placeholder:text-input-placeholder transition-colors hover:border-border-strong focus:outline-none focus:border-primary [color-scheme:inherit]";
 
 /**
  * Multi-row reading log (formerly the /add_reading screen). Rows stay as a
@@ -175,7 +176,7 @@ export default function RegisterReadingForm() {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="mb-2 hidden grid-cols-12 gap-3 px-2 text-xs font-medium uppercase tracking-wider text-foreground-subtle md:grid">
+        <div className="mb-2 hidden grid-cols-12 gap-3 px-2 text-xs font-medium uppercase tracking-wider text-foreground-subtle lg:grid">
           <div className="col-span-4">{t("reading:add.columns.work")}</div>
           <div className="col-span-1">{t("reading:add.columns.pagesShort")}</div>
           <div className="col-span-1">{t("reading:add.columns.time")}</div>
@@ -187,16 +188,16 @@ export default function RegisterReadingForm() {
           {entries.map((entry) => (
             <div
               key={entry.id}
-              className="grid grid-cols-2 items-center gap-2 rounded-sm border border-border p-2 transition hover:border-border-strong md:grid-cols-12 md:gap-3"
+              className="grid grid-cols-2 items-center gap-2 rounded-md px-1 py-1 sm:grid-cols-4 lg:grid-cols-12 lg:gap-3"
             >
-              <div className="col-span-2 md:col-span-4">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-4">
                 <BookSearch
                   value={entry.bookTitle}
                   onChange={(value) => updateEntry(entry.id, { bookTitle: value })}
                   onBookSelect={(book, categoryId) => handleBookSelect(entry.id, book, categoryId)}
                 />
               </div>
-              <div className="md:col-span-1">
+              <div className="lg:col-span-1">
                 <input
                   type="number"
                   value={entry.numPages}
@@ -207,7 +208,7 @@ export default function RegisterReadingForm() {
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="md:col-span-1">
+              <div className="lg:col-span-1">
                 <input
                   type="number"
                   value={entry.readingTime}
@@ -218,16 +219,16 @@ export default function RegisterReadingForm() {
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="lg:col-span-2">
                 <Select
                   value={entry.category_id || ""}
                   onChange={(value) => updateEntry(entry.id, { category_id: value })}
                   placeholder={t("reading:add.selectCategory")}
-                  className="h-10 w-full text-sm"
+                  className="!h-9 w-full !min-w-0 text-sm"
                   items={(categories ?? []).map((category) => ({ value: category.id, label: `${category.name} (${category.points_per_page}x)` }))}
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="lg:col-span-2">
                 <input
                   type="date"
                   value={entry.date}
@@ -236,7 +237,7 @@ export default function RegisterReadingForm() {
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="col-span-2 flex items-center justify-end gap-4 px-2">
+              <div className="col-span-2 flex items-center justify-end gap-4 px-2 sm:col-span-4 lg:col-span-2">
                 <button
                   type="button"
                   onClick={() => duplicateEntry(entry.id)}
@@ -269,7 +270,7 @@ export default function RegisterReadingForm() {
                 key={book.key}
                 type="button"
                 onClick={() => fillWithRecentBook(book)}
-                className="max-w-56 cursor-pointer truncate rounded-sm border border-border bg-surface-muted px-2 py-1 text-foreground-muted transition hover:border-border-strong hover:text-foreground"
+                className="max-w-56 cursor-pointer truncate rounded-full border border-border px-2.5 py-1 text-foreground-muted transition hover:border-border-strong hover:bg-surface-muted hover:text-foreground"
                 title={t("dashboard:register.fillRow", { book: book.title })}
               >
                 {book.title}

@@ -1,3 +1,4 @@
+import { InfoHint, Tip } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -16,6 +17,7 @@ import {
   Search,
   ShieldCheck,
   X,
+  FolderOpen,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../../components/ui/AnimatedModal";
@@ -222,11 +224,15 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
               <p className="text-xs text-foreground-subtle">{t("library:drive.connectSubtitle")}</p>
             </div>
           </div>
-          <ul className="mb-5 space-y-2 text-sm text-foreground-muted">
-            {(["browse", "download", "backup"] as const).map((key) => (
-              <li key={key} className="flex gap-2">
-                <Check size={15} className="mt-0.5 flex-shrink-0 text-primary" />
-                {t(`library:drive.benefits.${key}`)}
+          {/* What connecting gives, as three icons; the sentence for each lives in its tip. */}
+          <ul className="mb-5 flex items-center justify-center gap-3">
+            {([["browse", FolderOpen], ["download", Download], ["backup", CloudUpload]] as const).map(([key, Icon]) => (
+              <li key={key}>
+                <Tip content={t(`library:drive.benefits.${key}`)}>
+                  <span tabIndex={0} aria-label={t(`library:drive.benefits.${key}`)} className="grid h-11 w-11 place-items-center rounded-md bg-surface-muted text-foreground-muted outline-none focus-visible:ring-1 focus-visible:ring-focus-ring">
+                    <Icon size={18} />
+                  </span>
+                </Tip>
               </li>
             ))}
           </ul>
@@ -257,10 +263,13 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
           ) : (
             <p className="rounded-sm bg-surface-muted px-3 py-2 text-xs text-foreground-subtle">{t("library:drive.unavailable")}</p>
           )}
-          <p className="mt-4 flex gap-2 text-[11px] leading-4 text-foreground-subtle">
-            <ShieldCheck size={13} className="mt-0.5 flex-shrink-0" />
-            {t("library:drive.privacy")}
-          </p>
+          <div className="mt-4 flex justify-center">
+            <Tip content={t("library:drive.privacy")}>
+              <span tabIndex={0} aria-label={t("library:drive.privacy")} className="grid h-7 w-7 place-items-center rounded-full text-foreground-subtle outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-focus-ring">
+                <ShieldCheck size={15} />
+              </span>
+            </Tip>
+          </div>
         </div>
       </Centered>
     );
@@ -748,13 +757,15 @@ function BackupDialog({ open, onCancel, onConfirm }: { open: boolean; onCancel: 
         <div className="mb-3 flex items-center gap-2">
           <CloudUpload size={18} className="text-primary" />
           <h2 className="text-base font-semibold">{t("library:drive.backupDialog.title")}</h2>
+          <InfoHint
+            text={[
+              t("library:drive.backupDialog.structure"),
+              t("library:drive.backupDialog.incremental"),
+              t("library:drive.backupDialog.metadata"),
+            ].join(" ")}
+          />
         </div>
-        <p className="mb-3 text-sm text-foreground-muted">{t("library:drive.backupDialog.body")}</p>
-        <ul className="mb-4 space-y-1.5 text-xs text-foreground-subtle">
-          <li>• {t("library:drive.backupDialog.structure")}</li>
-          <li>• {t("library:drive.backupDialog.incremental")}</li>
-          <li>• {t("library:drive.backupDialog.metadata")}</li>
-        </ul>
+        <p className="mb-4 text-sm text-foreground-muted">{t("library:drive.backupDialog.body")}</p>
         <label className="mb-5 flex cursor-pointer items-start gap-2 text-sm">
           <input
             type="checkbox"
@@ -762,9 +773,9 @@ function BackupDialog({ open, onCancel, onConfirm }: { open: boolean; onCancel: 
             onChange={(event) => setSkipAnywhere(event.target.checked)}
             className="mt-0.5 accent-primary"
           />
-          <span>
+          <span className="inline-flex items-center gap-1">
             {t("library:drive.backupDialog.skipAnywhere")}
-            <span className="block text-xs text-foreground-subtle">{t("library:drive.backupDialog.skipAnywhereHint")}</span>
+            <InfoHint text={t("library:drive.backupDialog.skipAnywhereHint")} />
           </span>
         </label>
         <div className="flex justify-end gap-2">

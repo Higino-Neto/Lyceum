@@ -41,14 +41,15 @@
     "onlineTranslation": "Traducción en línea",
     "onlineTranslationHint": "Envía el texto seleccionado al servicio de traducción MyMemory. Siempre se prueban primero los diccionarios sin conexión.",
     "autoLearnOnClick": "Hacer clic en una palabra desconocida la marca como Aprendiendo",
-    "autoLearnOnClickHint": "Las palabras en Aprendiendo van directo a tus repasos. Ctrl+clic en una palabra la marca como Conocida."
+    "autoLearnOnClickHint": "Las palabras en Aprendiendo van directo a tus repasos. Ctrl+clic en una palabra la marca como Conocida.",
+    "googleTranslate": "Google Traductor",
+    "googleTranslateHint": "Muestra la traducción de Google junto a tus diccionarios. El texto seleccionado se envía a Google."
   },
   "loading": {
     "preparing": "Preparando la edición para aprender idiomas…",
     "import": "Importando el libro a un paquete .lyceum…",
     "analyze": "Analizando oraciones, palabras y expresiones…",
-    "ready": "Abriendo…",
-    "firstTimeHint": "«{{name}}» se procesa una sola vez; las siguientes aperturas reutilizan el análisis."
+    "ready": "Abriendo…"
   },
   "errors": {
     "openTitle": "No se pudo abrir este libro para aprender idiomas.",
@@ -123,7 +124,8 @@
   },
   "providers": {
     "offline-dictionary": "Diccionario sin conexión",
-    "online-mymemory": "MyMemory (en línea)"
+    "online-mymemory": "MyMemory (en línea)",
+    "google-translate": "Google Traductor"
   },
   "audio": {
     "pronounce": "Pronunciar",
@@ -605,5 +607,23 @@
       "Austria": "Austria",
       "Switzerland": "Suiza"
     }
+  },
+  "google": {
+    "title": "Google Traductor",
+    "detect": "Detectar idioma",
+    "detected": "{{language}} (detectado)",
+    "source": "Traducir de",
+    "target": "Traducir a",
+    "swap": "Intercambiar idiomas",
+    "copy": "Copiar traducción",
+    "copied": "Traducción copiada",
+    "open": "Abrir en Google Traductor",
+    "loading": "Traduciendo…",
+    "offline": "Google Traductor necesita conexión a internet.",
+    "failed": "Google Traductor no respondió. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "definitions": "Definiciones",
+    "translations": "Traducciones",
+    "translate": "Traducir"
   }
 }

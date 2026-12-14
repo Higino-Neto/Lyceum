@@ -24,7 +24,15 @@
     "focus": "Focus mode (F11)",
     "exitFocus": "Leave focus mode (Esc)",
     "openInBrowser": "Open in browser",
-    "saveToLibrary": "Save to library"
+    "saveToLibrary": "Save to library",
+    "more": "More actions",
+    "pin": "Pin to the toolbar",
+    "unpin": "Remove from the toolbar",
+    "zoom": "Zoom",
+    "autoHide": "Auto-hide the top bar",
+    "showChrome": "Always show the top bar",
+    "fullscreen": "Full screen (F11)",
+    "exitFullscreen": "Leave full screen (Esc)"
   },
   "omnibox": {
     "placeholder": "Search your library or paste a link, DOI or arXiv id",
@@ -47,8 +55,7 @@
     "title": "New tab",
     "continueReading": "Continue reading",
     "recent": "Recently opened",
-    "empty": "Your library is empty. Open a file or paste a link to start reading.",
-    "shortcuts": "Ctrl+L search · Ctrl+T new tab · Ctrl+\\ split · F11 focus"
+    "empty": "Your library is empty. Open a file or paste a link to start reading."
   },
   "drop": {
     "left": "Open on the left",
@@ -61,7 +68,7 @@
     "swap": "Swap sides"
   },
   "focus": {
-    "hint": "Press Esc to leave focus mode"
+    "hint": "Press Esc to leave full screen"
   },
   "web": {
     "loading": "Opening {{url}}…",
@@ -122,6 +129,11 @@
         "phrase": "Phrase",
         "close": "Close"
       }
+    },
+    "chapters": {
+      "toggle": "Chapters",
+      "toggleHint": "Show the page's sections and mark the ones you read",
+      "empty": "This page has no headings to use as chapters."
     }
   },
   "errors": {

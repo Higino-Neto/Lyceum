@@ -10,6 +10,8 @@ import type { TranslationService } from "../../features/language-learning/transl
 import { useTranslation } from "../../i18n";
 import type { LearningSession } from "../../pages/ReadingPage/components/lyceum-reader/useLearningSessionCore";
 import { useTranslationLookup } from "../../pages/ReadingPage/components/lyceum-reader/useTranslationLookup";
+import { GoogleTranslatePanel } from "../../features/language-learning/ui/GoogleTranslatePanel";
+import { isGoogleTranslationAvailable } from "../../features/language-learning/useGoogleTranslation";
 import { useDictionaryPackEntry } from "../../pages/ReadingPage/components/lyceum-reader/useDictionaryPackEntry";
 import { entryRelation, playAudio, useDictionaryTag } from "../../pages/ReadingPage/components/lyceum-reader/dictionaryUi";
 import { STATE_ORDER, dynamicT, posLabel, stateLabelKey } from "../../pages/ReadingPage/components/lyceum-reader/uiHelpers";
@@ -464,6 +466,12 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
                   </>
                 )}
               </Card>
+
+              {settings.googleTranslate && isGoogleTranslationAvailable() && (
+                <Card title={t("learning:google.title")}>
+                  <GoogleTranslatePanel text={surface || entry.lemma} sourceLanguage={language} targetLanguage={settings.nativeLanguage} hideTitle />
+                </Card>
+              )}
 
               {pack.status === "no-pack" && (
                 <button type="button" onClick={onManageDictionaries} className="mt-3 flex w-full items-center gap-3 rounded-3xl border border-dashed border-border px-4 py-3.5 text-left text-sm text-foreground-muted active:bg-surface-muted">

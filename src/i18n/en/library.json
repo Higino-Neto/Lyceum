@@ -784,7 +784,6 @@
     "scanning": "Scanning your library…",
     "summary_one": "{{count}} group · {{books}} books",
     "summary_other": "{{count}} groups · {{books}} books",
-    "hint": "Select the copies you don't need and remove them, or merge the files as formats of the same book.",
     "empty": "No duplicates found.",
     "emptyHint": "Books are compared by ISBN, by title and by author, ignoring file format, accents and subtitles.",
     "groupCount_one": "{{count}} file",

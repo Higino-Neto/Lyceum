@@ -72,9 +72,14 @@ describe("parseLiveBridgeMessage", () => {
 
   it("parses scroll positions and keeps only safe anchors", () => {
     expect(parseLiveBridgeMessage(line({ t: "scroll", fraction: 1.4, anchor: "sec-2", offset: 30 }), NONCE))
-      .toEqual({ type: "scroll", fraction: 1, anchor: "sec-2", anchorOffset: 30 });
-    expect(parseLiveBridgeMessage(line({ t: "scroll", fraction: 0.5, anchor: "x\" onload=\"", offset: 30 }), NONCE))
-      .toEqual({ type: "scroll", fraction: 0.5, anchor: null, anchorOffset: 0 });
+      .toEqual({ type: "scroll", fraction: 1, anchor: "sec-2", anchorOffset: 30, quote: null, quoteOffset: 0, heading: -1 });
+    expect(parseLiveBridgeMessage(line({ t: "scroll", fraction: 0.5, anchor: "x\" onload=\"", offset: 30, quote: "  Il faisait   beau ", qoffset: 12, h: 3 }), NONCE))
+      .toEqual({ type: "scroll", fraction: 0.5, anchor: null, anchorOffset: 0, quote: "Il faisait beau", quoteOffset: 12, heading: 3 });
+  });
+
+  it("parses the page outline", () => {
+    expect(parseLiveBridgeMessage(line({ t: "outline", items: [{ l: 2, x: " Intro " }, { l: 9, x: "Deep" }, { l: 3, x: "" }, "bad"] }), NONCE))
+      .toEqual({ type: "outline", headings: [{ level: 2, text: "Intro" }, { level: 6, text: "Deep" }] });
   });
 
   it("normalizes language tags", () => {

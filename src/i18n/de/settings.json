@@ -51,13 +51,11 @@
   },
   "language": {
     "title": "Sprache",
-    "description": "Wähle die Sprache der App",
     "label": "Sprache der App"
   },
   "general": {
     "interface": {
-      "title": "Oberfläche",
-      "description": "Einstellungen für Titelleiste und Seitenleiste."
+      "title": "Oberfläche"
     },
     "autoHide": {
       "title": "Automatisch ausblenden",
@@ -128,8 +126,7 @@
   },
   "library": {
     "folders": {
-      "title": "Ordner",
-      "description": "Lege fest, wie Bücher beim Durchsuchen des Bibliotheksbaums angezeigt werden."
+      "title": "Ordner"
     },
     "showSubfolderBooks": {
       "title": "Bücher aus Unterordnern anzeigen",
@@ -186,8 +183,7 @@
   },
   "account": {
     "personal": {
-      "title": "Persönliche Informationen",
-      "description": "Daten, mit denen dein Konto in Lyceum identifiziert wird."
+      "title": "Persönliche Informationen"
     },
     "changeAvatar": "Avatar ändern",
     "avatarAlt": "Avatar",
@@ -203,8 +199,7 @@
     "imageTooLarge": "Das Bild darf höchstens 5 MB groß sein",
     "uploadFailed": "Fehler beim Hochladen des Bildes",
     "security": {
-      "title": "Sicherheit",
-      "description": "Ändere dein Passwort."
+      "title": "Sicherheit"
     },
     "newPassword": "Neues Passwort",
     "confirmPassword": "Passwort bestätigen",
@@ -213,8 +208,7 @@
     "passwordUpdated": "Passwort erfolgreich aktualisiert!",
     "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein",
     "session": {
-      "title": "Sitzung",
-      "description": "Den Zugriff dieses Nutzers auf die App beenden."
+      "title": "Sitzung"
     },
     "signOut": "Abmelden",
     "signOutConfirmTitle": "Abmelden",
@@ -227,21 +221,17 @@
   },
   "appearance": {
     "theme": {
-      "title": "Design",
-      "description": "Wähle zwischen hell und dunkel oder lass Lyceum dem System folgen."
+      "title": "Design"
     },
     "themeOptions": {
       "light": {
-        "label": "Hell",
-        "description": "Immer helle Oberfläche."
+        "label": "Hell"
       },
       "dark": {
-        "label": "Dunkel",
-        "description": "Immer dunkle Oberfläche."
+        "label": "Dunkel"
       },
       "system": {
-        "label": "System",
-        "description": "Folgt dem Design des Betriebssystems."
+        "label": "System"
       }
     },
     "activeTheme": "Aktives Design: {{theme}}.",

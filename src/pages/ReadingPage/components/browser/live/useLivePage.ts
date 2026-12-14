@@ -63,6 +63,8 @@ export function useLivePage(options: UseLivePageOptions) {
   const { tabId, url, webviewRef } = options;
   const [status, setStatus] = useState<LivePageStatus>({ kind: "loading" });
   const [guestId, setGuestId] = useState<number | null>(null);
+  const guestIdRef = useRef<number | null>(null);
+  guestIdRef.current = guestId;
   const zoomRef = useRef(loadLiveZoom(tabId));
   const themeRef = useRef<LiveTheme>(loadLiveTheme(url));
   const cssKeyRef = useRef<string | null>(null);
@@ -119,6 +121,10 @@ export function useLivePage(options: UseLivePageOptions) {
           }
           publish({ zoom: value });
         },
+        gotoHeading: (index, label) => {
+          const id = guestIdRef.current;
+          if (id !== null) void window.api?.webLiveCommand?.(id, { type: "goto-heading", index, label });
+        },
         setTheme: (theme) => {
           themeRef.current = theme;
           saveLiveTheme(currentUrlRef.current, theme);
@@ -163,8 +169,8 @@ export function useLivePage(options: UseLivePageOptions) {
           restoredRef.current = pageUrl;
           const saved = loadLiveProgress(pageUrl);
           const id = view.getWebContentsId();
-          if (saved && saved.fraction > 0.01 && window.api?.webLiveCommand) {
-            const target = { fraction: saved.fraction, anchor: saved.anchor, anchorOffset: saved.anchorOffset };
+          if (saved && (saved.fraction > 0.01 || saved.quote) && window.api?.webLiveCommand) {
+            const target = { fraction: saved.fraction, anchor: saved.anchor, anchorOffset: saved.anchorOffset, quote: saved.quote ?? null, quoteOffset: saved.quoteOffset ?? 0 };
             void window.api.webLiveCommand(id, { type: "restore", target }).then((done) => {
               if (!done) window.setTimeout(() => void window.api.webLiveCommand(id, { type: "restore", target }), 400);
             });
@@ -174,6 +180,7 @@ export function useLivePage(options: UseLivePageOptions) {
       on("did-navigate", (event) => {
         if (!event.url) return;
         currentUrlRef.current = event.url;
+        publish({ outline: null, heading: -1 });
         const theme = loadLiveTheme(event.url);
         if (theme !== themeRef.current) {
           themeRef.current = theme;
@@ -220,8 +227,15 @@ export function useLivePage(options: UseLivePageOptions) {
     if (guestId === null || !window.api?.onWebLiveEvent) return;
     return window.api.onWebLiveEvent((sender, event) => {
       if (sender !== guestId) return;
+      if (event.type === "outline") {
+        publish({ outline: event.headings });
+        return;
+      }
       if (event.type === "scroll") {
-        saveLiveProgress(currentUrlRef.current, { fraction: event.fraction, anchor: event.anchor, anchorOffset: event.anchorOffset });
+        publish({ heading: event.heading });
+        saveLiveProgress(currentUrlRef.current, {
+          fraction: event.fraction, anchor: event.anchor, anchorOffset: event.anchorOffset, quote: event.quote, quoteOffset: event.quoteOffset,
+        });
         callbacks.current.onHostEvent(event);
         return;
       }

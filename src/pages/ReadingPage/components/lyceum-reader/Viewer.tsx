@@ -51,7 +51,7 @@ function isEditable(target: EventTarget | null) {
   return Boolean(element && (element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName)));
 }
 
-export default function LyceumLearningViewer({ fileHash, fileName, filePath, chromeless = false }: LyceumLearningViewerProps) {
+export default function LyceumLearningViewer({ fileHash, filePath, chromeless = false }: LyceumLearningViewerProps) {
   const { t, i18n } = useTranslation();
   const [settings, setSettings] = useState<LearningReaderSettings>(() => loadLearningSettings(interfaceLanguage(i18n.language)));
   const settingsRef = useRef(settings);
@@ -376,7 +376,6 @@ export default function LyceumLearningViewer({ fileHash, fileName, filePath, chr
         {session.progress.value > 0 && (
           <div className="h-1 w-48 overflow-hidden rounded-full bg-surface-muted"><div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(session.progress.value * 100)}%` }} /></div>
         )}
-        <p className="max-w-sm text-center text-xs text-foreground-subtle">{t("learning:loading.firstTimeHint", { name: fileName })}</p>
       </div>
     );
   }

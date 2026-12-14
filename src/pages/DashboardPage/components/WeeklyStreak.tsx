@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Circle, Flame, Save, Target } from "lucide-react";
+import { Circle, Flame, Save, Target } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useSelectedUsers } from "../../../contexts/SelectedUsersContext";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
@@ -130,6 +130,11 @@ function getWeeklyPages(
 }
 
 
+/** Pages read in a day, short enough for the day circle (1.2k past 999). */
+function compactPages(pages: number): string {
+  return pages >= 1000 ? `${(pages / 1000).toFixed(pages >= 10_000 ? 0 : 1)}k` : String(pages);
+}
+
 function DayIcon({
   day,
   dailyGoal,
@@ -169,12 +174,10 @@ function DayIcon({
           animate={{ height: `${day.goalRatio * 100}%` }}
           transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeOut" }}
         />
-        {day.goalComplete && (
-          <Check
-            size={ICON_SIZE}
-            className="relative text-foreground"
-            strokeWidth={STROKE_WIDTH + 1}
-          />
+        {day.hasRead && (
+          <span className={`relative text-[11px] font-semibold tabular-nums ${day.goalRatio >= 0.55 ? "text-primary-foreground" : "text-foreground"}`}>
+            {compactPages(day.pagesRead)}
+          </span>
         )}
       </div>
     );
@@ -187,7 +190,7 @@ function DayIcon({
           isToday ? "bg-primary" : "bg-primary"
         } ${winRing}`}
       >
-        <Check size={ICON_SIZE} className="text-foreground" strokeWidth={STROKE_WIDTH + 1} />
+        <span className="text-[11px] font-semibold tabular-nums text-primary-foreground">{compactPages(day.pagesRead)}</span>
       </div>
     );
   }

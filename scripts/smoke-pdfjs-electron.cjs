@@ -94,9 +94,9 @@ async function main() {
         edge.click();
         const dialog = document.getElementById("lyceumRiffle");
         dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
-        for (let i = 0; i < 160 && document.querySelectorAll(".riffleTile canvas").length < 12; i++) await wait(50);
+        for (let i = 0; i < 160 && document.querySelectorAll(".riffleTile canvas").length < Math.max(1, document.querySelectorAll(".riffleTile").length); i++) await wait(50);
         const thumbs = document.querySelectorAll(".riffleTile canvas").length;
-        if (thumbs !== 12 || !document.querySelector(".rifflePreview canvas")) throw new Error("Riffle canvases did not render: " + thumbs + " / " + dialog.open + " / " + document.querySelector(".riffleGrid").textContent);
+        if (thumbs < 3 || thumbs !== document.querySelectorAll(".riffleTile").length || !document.querySelector(".rifflePreview canvas")) throw new Error("Riffle canvases did not render: " + thumbs + " / " + dialog.open + " / " + document.querySelector(".riffleGrid").textContent);
         const unchanged = () => app.page === before.page && app.pdfViewer.container.scrollTop === before.scroll && app.pdfViewer.currentScale === before.scale;
         if (!unchanged()) throw new Error("Preview changed reading state");
         dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -107,7 +107,7 @@ async function main() {
         for (let i = 0; i < 80 && app.page !== 20; i++) await wait(50);
         if (app.page !== 20 || dialog.open) throw new Error("Explicit navigation failed");
         edge.click();
-        for (let i = 0; i < 160 && document.querySelectorAll(".riffleTile canvas").length < 12; i++) await wait(50);
+        for (let i = 0; i < 160 && document.querySelectorAll(".riffleTile canvas").length < Math.max(1, document.querySelectorAll(".riffleTile").length); i++) await wait(50);
         return { thumbs, page: app.page, preview: !!document.querySelector(".rifflePreview canvas") };
       })()`, true);
       if (process.env.LYCEUM_SMOKE_SCREENSHOT) {

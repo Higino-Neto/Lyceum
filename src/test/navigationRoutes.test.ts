@@ -5,14 +5,15 @@ describe("navigation hotkeys", () => {
   it("keeps the natural numeric order in sync with enabled beta routes", () => {
     const settings = { betaConversionEnabled: true };
     expect(getEnabledNavigationRoutes(settings).map((route) => route.id)).toEqual([
-      "dashboard", "library", "reader", "conversion", "pdfBuilder",
+      "dashboard", "library", "reader", "notes", "conversion", "pdfBuilder",
     ]);
     expect(getDefaultHotkeyBindings(settings)).toMatchObject({
       dashboard: "1",
       library: "2",
       reader: "3",
-      conversion: "4",
-      pdfBuilder: "5",
+      notes: "4",
+      conversion: "5",
+      pdfBuilder: "6",
     });
   });
 
@@ -22,6 +23,7 @@ describe("navigation hotkeys", () => {
       dashboard: "1",
       library: "2",
       reader: "3",
+      notes: "4",
     });
   });
 });

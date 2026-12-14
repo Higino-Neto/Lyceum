@@ -41,20 +41,20 @@ export default function OverviewTab() {
       animate="visible"
     >
       <motion.section
-        className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3"
+        className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3"
         variants={reduceMotion ? undefined : panelStagger}
       >
         {isLoading ? (
           <>
             <motion.div
-              className="rounded-sm border border-border bg-surface md:col-span-2"
+              className="min-w-0 rounded-sm border border-border bg-surface md:col-span-2"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
             >
               <div className="m-8 h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </motion.div>
             <motion.div
-              className="overflow-y-auto rounded-sm border border-border bg-surface"
+              className="min-w-0 overflow-y-auto rounded-sm border border-border bg-surface"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
             >
@@ -64,7 +64,7 @@ export default function OverviewTab() {
         ) : (
           <>
             <motion.div
-              className="rounded-sm border border-border bg-surface md:col-span-2"
+              className="min-w-0 rounded-sm border border-border bg-surface md:col-span-2"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
               whileHover={hoverMotion}
@@ -74,7 +74,7 @@ export default function OverviewTab() {
               </Suspense>
             </motion.div>
             <motion.div
-              className="overflow-y-auto rounded-sm border border-border bg-surface"
+              className="min-w-0 overflow-y-auto rounded-sm border border-border bg-surface"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
               whileHover={hoverMotion}
@@ -84,7 +84,7 @@ export default function OverviewTab() {
           </>
         )}
         <motion.div
-          className="h-full rounded-sm border border-border bg-surface"
+          className="h-full min-w-0 overflow-x-auto rounded-sm border border-border bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
           whileHover={hoverMotion}
@@ -92,7 +92,7 @@ export default function OverviewTab() {
           <ReadingHeatMap />
         </motion.div>
         <motion.div
-          className="h-full rounded-sm bg-surface"
+          className="h-full min-w-0 rounded-sm bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
           whileHover={hoverMotion}
@@ -100,7 +100,7 @@ export default function OverviewTab() {
           <WeeklyStreak />
         </motion.div>
         <motion.div
-          className="h-full rounded-sm bg-surface"
+          className="h-full min-w-0 rounded-sm bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
           whileHover={hoverMotion}
@@ -130,7 +130,7 @@ export default function OverviewTab() {
         transition={panelTransition}
       >
         <motion.div
-          className="rounded-sm border border-border bg-surface p-4"
+          className="min-w-0 rounded-sm border border-border bg-surface p-4"
           whileHover={hoverMotion}
         >
           <div className="mb-4 flex items-center justify-between">

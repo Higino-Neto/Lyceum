@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { InfoHint } from "../../components/ui/Tip";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   ArrowUpDown,
   CheckSquare,
   FilePlus,
-  FileStack,
   FileText,
   Library,
   ListChecks,
@@ -15,6 +15,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import { PageBuilder } from "../../components/icons/appIcons";
 import { useTranslation } from "../../i18n/useTranslation";
 import { LibraryPickerDialog } from "../../components/library/LibraryPickerDialog";
 import { parsePageRanges } from "../../core/pdf/page-ranges";
@@ -601,7 +602,7 @@ export default function PdfBuilderPage() {
                 <X size={14} />
                 {t("conversion:builder.clearSelection")}
               </ToolButton>
-              <span className="ml-auto text-[11px] text-foreground-subtle">{t("conversion:builder.selectionHint")}</span>
+              <InfoHint text={t("conversion:builder.selectionHint")} className="ml-auto" />
             </>
           ) : (
             <>
@@ -689,9 +690,6 @@ export default function PdfBuilderPage() {
                   { value: "cbz", label: "CBZ", disabled: !cbzPossible, hint: t("conversion:builder.cbzHint") },
                 ]}
               />
-              <p className="text-[11px] text-foreground-subtle">
-                {effectiveFormat === "cbz" ? t("conversion:tools.images.cbzDescription") : cbzPossible ? t("conversion:tools.images.pdfDescription") : t("conversion:builder.cbzHint")}
-              </p>
             </OptionSection>
 
             {effectiveFormat === "pdf" && hasImagePages && (
@@ -729,7 +727,7 @@ export default function PdfBuilderPage() {
       >
         {pages.length === 0 ? (
           <ToolEmptyState
-            icon={adding ? <FileStack size={22} className="animate-pulse" /> : <FileStack size={22} />}
+            icon={adding ? <PageBuilder size={22} className="animate-pulse" /> : <PageBuilder size={22} />}
             title={t("conversion:builder.emptyTitle")}
             hint={t("conversion:builder.emptyHint")}
             actions={addButtons}

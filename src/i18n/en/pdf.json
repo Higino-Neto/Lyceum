@@ -7,7 +7,7 @@
   },
   "bookEdge": {
     "edgeAriaLabel": "BookEdge — browse the book without leaving reading",
-    "edgeTitle": "BookEdge · click a region to riffle",
+    "edgeTitle": "Click to go · right-click to riffle · scroll to zoom in",
     "dialogTitle": "Riffle through the book",
     "closeLabel": "Back to reading · Esc",
     "gridAriaLabel": "Nearby pages",
@@ -15,8 +15,8 @@
     "bookmarkAdd": "Add bookmark",
     "bookmarkRemove": "Remove bookmark",
     "openPage": "Open this page",
-    "previous": "← Previous",
-    "next": "Next →",
+    "previous": "Previous pages",
+    "next": "Next pages",
     "help": "Scroll or arrows to riffle · PageUp / PageDown to jump · select a page to inspect",
     "contextFallback": "Book",
     "contextPage": "your reading stays on page {{page}}",
@@ -40,7 +40,13 @@
     "pickRemove": "Unpick",
     "pickBusyExport": "Exporting…",
     "pickBusyExercises": "Looking for exercises in the book…",
-    "pickedLabel": " · picked"
+    "pickedLabel": " · picked",
+    "openShort": "Open",
+    "pageShort": "p. {{page}}",
+    "back": "Back to page {{page}}",
+    "backDismiss": "Forget the way back",
+    "zoomHint": "Scroll to zoom in · right-click to riffle",
+    "riffleOpen": "Riffle these pages"
   },
   "chapters": {
     "collapseAriaLabel": "Collapse",
@@ -54,7 +60,9 @@
     "loading": "Loading chapters…",
     "empty": "This PDF has no chapters or bookmarks.",
     "untitled": "(untitled)",
-    "structureFailed": "Could not read the chapter structure of this PDF."
+    "structureFailed": "Could not read the chapter structure of this PDF.",
+    "toggle": "Chapters",
+    "toggleTitle": "Show or hide the chapters panel"
   },
   "pagePick": {
     "fileSuffix_one": "picked page",

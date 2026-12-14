@@ -11,7 +11,6 @@
     "copyFailed": "Impossible de copier le pseudo",
     "required": "Saisissez un pseudo"
   },
-
   "add": {
     "sectionTitle": "Ajouter un ami",
     "description": "Recherchez le pseudo exact que l’autre personne vous a communiqué.",
@@ -24,7 +23,6 @@
     "requestSent": "Demande envoyée",
     "send": "Envoyer"
   },
-
   "requests": {
     "incomingTitle": "Demandes reçues ({{count}})",
     "incomingEmpty": "Aucune demande reçue.",
@@ -36,18 +34,15 @@
     "declined": "Demande refusée",
     "cancelled": "Demande annulée"
   },
-
   "list": {
     "title": "Amis ({{count}})",
     "description": "Seuls les amis acceptés apparaissent dans le classement et les comparaisons.",
     "emptyTitle": "Aucun ami pour l’instant",
-    "emptyDescription": "Partagez votre pseudo ou recherchez celui de quelqu’un d’autre.",
     "totalLabel": "total",
     "remove": "Retirer l’ami",
     "removed": "Ami retiré",
     "alreadyFriends": "Vous êtes déjà amis"
   },
-
   "profile": {
     "close": "Fermer le profil",
     "friendsSince": "Amis depuis le {{date}}",

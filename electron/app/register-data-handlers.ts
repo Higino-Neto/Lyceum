@@ -29,6 +29,7 @@ import {
   type LearningBackupService,
 } from "../services/language-learning-backup";
 import { createLanguageLearningService, translateWithMyMemory } from "../services/language-learning-service";
+import { translateWithGoogle } from "../../src/features/language-learning/googleTranslate";
 import { createLearningIndexReader } from "../services/learning-index-reader";
 import { openPathDetached } from "../services/open-path";
 import type { CategoryRepository } from "../../src/core/library/category";
@@ -124,6 +125,7 @@ function registerLanguageLearning(ipcMain: IpcMain, database: Database.Database)
     repository,
     openDocument: (input) => languageLearning.openDocument(input),
     translateOnline: (text, source, target) => translateWithMyMemory(text, source, target),
+    translateGoogle: (text, source, target, uiLanguage) => translateWithGoogle(text, source, target, fetch, uiLanguage),
     onUserDataChanged: (userId) => {
       backups.schedule(userId);
       // Feeds the dashboard's vocabulary curve; additive and best-effort.

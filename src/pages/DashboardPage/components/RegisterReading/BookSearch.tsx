@@ -131,11 +131,11 @@ export default function BookSearch({ value, onChange, onBookSelect }: BookSearch
         onBlur={handleBlur}
         onFocus={() => results.length > 0 && setShowResults(true)}
         placeholder={t("reading:bookSearch.placeholder")}
-        className="w-full rounded-sm bg-transparent border-0 focus:ring-0 text-foreground placeholder:text-input-placeholder px-2 py-2 text-sm"
+        className="h-9 w-full rounded-md border border-border bg-surface px-2.5 text-sm text-foreground placeholder:text-input-placeholder transition-colors hover:border-border-strong focus:border-primary focus:outline-none focus:ring-0"
       />
 
       {showResults && results.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-surface border border-border-strong max-h-64 overflow-y-auto">
+        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-border-strong bg-surface shadow-xl">
           {results.map((book) => (
             <button
               key={book.id}

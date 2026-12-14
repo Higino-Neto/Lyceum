@@ -44,7 +44,9 @@
     "deleteSelectedTitle_one": "Delete {{count}} reading",
     "deleteSelectedTitle_other": "Delete {{count}} readings",
     "deleteSelectedMessage_one": "The selected reading will be removed from your history.",
-    "deleteSelectedMessage_other": "The {{count}} selected readings will be removed from your history."
+    "deleteSelectedMessage_other": "The {{count}} selected readings will be removed from your history.",
+    "options": "Table options",
+    "rowsPerPage": "Rows per page"
   },
   "heatmap": {
     "noData": "No data",

@@ -13,6 +13,7 @@ import {
   type LearningImportResult,
 } from "../../src/core/language-learning/model";
 import { nonEmptyString, record, stringArray } from "../ipc/validation";
+import { GOOGLE_TRANSLATE_MAX_LENGTH, type GoogleTranslation } from "../../src/features/language-learning/googleTranslate";
 
 export interface OpenLearningDocumentInput {
   filePath: string;
@@ -35,6 +36,8 @@ export interface LanguageLearningHandlerDependencies {
   openDocument(input: OpenLearningDocumentInput): Promise<OpenLearningDocumentResult>;
   /** Optional online translation (opt-in in the renderer settings). */
   translateOnline?(text: string, source: string, target: string): Promise<string>;
+  /** Google Translate (on by default, can be turned off in settings). */
+  translateGoogle?(text: string, source: string, target: string, uiLanguage: string): Promise<GoogleTranslation>;
   /** Called after every change to a user's learning data (automatic backups). */
   onUserDataChanged?(userId: string): void;
   backups?: {
@@ -210,6 +213,20 @@ export function registerLanguageLearningHandlers(ipcMain: IpcMain, dependencies:
       const text = nonEmptyString(rawText, "text", MAX_ONLINE_TRANSLATION_LENGTH);
       const translation = await dependencies.translateOnline(text, language(rawSource), language(rawTarget));
       return { success: true as const, translation };
+    } catch (error) {
+      return { success: false as const, error: error instanceof Error ? error.message : String(error) };
+    }
+  });
+
+  ipcMain.handle("language-learning:translate-google", async (_, rawText: unknown, rawSource: unknown, rawTarget: unknown, rawUi: unknown) => {
+    if (!dependencies.translateGoogle) return { success: false as const, error: "UNAVAILABLE" };
+    try {
+      const text = nonEmptyString(rawText, "text", GOOGLE_TRANSLATE_MAX_LENGTH);
+      const source = rawSource === "auto" ? "auto" : language(rawSource);
+      const target = language(rawTarget);
+      const ui = typeof rawUi === "string" && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(rawUi) ? rawUi : target;
+      const result = await dependencies.translateGoogle(text, source, target, ui);
+      return { success: true as const, result };
     } catch (error) {
       return { success: false as const, error: error instanceof Error ? error.message : String(error) };
     }

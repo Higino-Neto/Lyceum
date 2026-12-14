@@ -784,7 +784,6 @@
     "scanning": "Analizando tu biblioteca…",
     "summary_one": "{{count}} grupo · {{books}} libros",
     "summary_other": "{{count}} grupos · {{books}} libros",
-    "hint": "Selecciona las copias que no necesitas y quítalas, o combina los archivos como formatos del mismo libro.",
     "empty": "No se encontraron duplicados.",
     "emptyHint": "Los libros se comparan por ISBN, título y autor, sin tener en cuenta el formato, las tildes ni los subtítulos.",
     "groupCount_one": "{{count}} archivo",

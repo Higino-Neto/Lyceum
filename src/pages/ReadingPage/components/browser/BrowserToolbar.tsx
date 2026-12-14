@@ -1,44 +1,37 @@
-import { forwardRef, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, NotebookPen, PanelLeftClose } from "lucide-react";
+import { forwardRef, useCallback, useState } from "react";
+import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, NotebookPen, PanelLeftClose, PanelTopClose, PanelTopOpen } from "lucide-react";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { useTranslation } from "../../../../i18n";
+import type { DocumentTab } from "../../../../types/DocumentTab";
 import Omnibox, { type OmniboxHandle } from "./Omnibox";
 import { navigateLiveHistory, useWebTabEntry } from "./live/liveSupport";
+import { useWebTabActions } from "./live/WebTabToolbar";
+import { ToolbarButton } from "./ToolbarButton";
+import { ToolbarOverflow } from "./ToolbarOverflow";
+import { isPinned, loadToolbarPins, saveToolbarPins, type ToolbarAction } from "./toolbarActions";
+
+export { ToolbarButton } from "./ToolbarButton";
 
 interface BrowserToolbarProps {
-  focusMode: boolean;
+  /** The tab strip and toolbar hide until the pointer reaches the top edge. */
+  autoHide: boolean;
+  fullscreen: boolean;
   canFocus: boolean;
-  onToggleFocus: () => void;
+  onToggleAutoHide: () => void;
+  onToggleFullscreen: () => void;
   onOpenFile: () => void;
-  /** Extra actions of the active tab (e.g. "Save to library" for articles). */
-  trailing?: ReactNode;
+  /** Active web tab, whose page actions join the toolbar. */
+  webTab: DocumentTab | null;
 }
 
-export function ToolbarButton({
-  label, onClick, disabled = false, active = false, children,
-}: { label: string; onClick: () => void; disabled?: boolean; active?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      aria-pressed={active || undefined}
-      className={[
-        "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-35",
-        active ? "bg-primary-muted text-primary" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground",
-      ].join(" ")}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Navigation row under the tabs: history, omnibox and view controls. */
+/**
+ * Navigation row under the tabs: history, omnibox and view controls. Only the
+ * pinned actions take room here; the "⋯" menu has all of them and lets the
+ * reader choose what stays visible.
+ */
 const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function BrowserToolbar(
-  { focusMode, canFocus, onToggleFocus, onOpenFile, trailing },
+  { autoHide, fullscreen, canFocus, onToggleAutoHide, onToggleFullscreen, onOpenFile, webTab },
   omniboxRef,
 ) {
   const { t } = useTranslation();
@@ -50,6 +43,56 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   const live = webEntry?.mode === "live" ? webEntry.live : null;
   const canGoBack = Boolean(live?.canGoBack || activeTab?.back.length);
   const canGoForward = Boolean(live?.canGoForward || activeTab?.forward.length);
+  const web = useWebTabActions(webTab);
+  const [pins, setPins] = useState(loadToolbarPins);
+  const pin = useCallback((id: string, pinned: boolean) => {
+    setPins((current) => {
+      const next = { ...current, [id]: pinned };
+      saveToolbarPins(next);
+      return next;
+    });
+  }, []);
+
+  const actions: ToolbarAction[] = [...web.actions];
+  if (scope !== "preview") {
+    actions.push({
+      id: "notebook",
+      label: `${notebookVisible ? t("notes:notebook.close") : t("notes:notebook.open")} (Ctrl+Shift+N)`,
+      icon: <NotebookPen size={16} />,
+      active: notebookVisible,
+      onClick: toggleNotebook,
+      pinnedByDefault: true,
+    });
+  }
+  actions.push({
+    id: "split",
+    label: activeSplit ? t("tabs:toolbar.unsplit") : t("tabs:toolbar.split"),
+    icon: activeSplit ? <PanelLeftClose size={16} /> : <Columns2 size={16} />,
+    active: Boolean(activeSplit),
+    disabled: !canSplit,
+    onClick: toggleSplit,
+    pinnedByDefault: false,
+  });
+  if (canFocus) {
+    actions.push(
+      {
+        id: "auto-hide",
+        label: autoHide ? t("tabs:toolbar.showChrome") : t("tabs:toolbar.autoHide"),
+        icon: autoHide ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />,
+        active: autoHide,
+        onClick: onToggleAutoHide,
+        pinnedByDefault: true,
+      },
+      {
+        id: "fullscreen",
+        label: fullscreen ? t("tabs:toolbar.exitFullscreen") : t("tabs:toolbar.fullscreen"),
+        icon: fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />,
+        active: fullscreen,
+        onClick: onToggleFullscreen,
+        pinnedByDefault: false,
+      },
+    );
+  }
 
   return (
     <div className="flex h-11 items-center gap-1 bg-surface px-2">
@@ -64,31 +107,19 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
         <Omnibox ref={omniboxRef} tab={activeTab} onOpenFile={onOpenFile} />
       </div>
 
-      {trailing}
+      {web.modeSwitch}
 
-      {scope !== "preview" && (
-        <ToolbarButton
-          label={`${notebookVisible ? t("notes:notebook.close") : t("notes:notebook.open")} (Ctrl+Shift+N)`}
-          active={notebookVisible}
-          onClick={toggleNotebook}
-        >
-          <NotebookPen size={16} />
-        </ToolbarButton>
-      )}
+      {actions.filter((action) => isPinned(action, pins)).map((action) => (
+        <span key={action.id} className="contents">
+          {action.inline ?? (
+            <ToolbarButton label={action.label} active={action.active} disabled={action.disabled} onClick={() => action.onClick?.()}>
+              {action.icon}
+            </ToolbarButton>
+          )}
+        </span>
+      ))}
 
-      <ToolbarButton
-        label={activeSplit ? t("tabs:toolbar.unsplit") : t("tabs:toolbar.split")}
-        disabled={!canSplit}
-        active={Boolean(activeSplit)}
-        onClick={toggleSplit}
-      >
-        {activeSplit ? <PanelLeftClose size={16} /> : <Columns2 size={16} />}
-      </ToolbarButton>
-      {canFocus && (
-        <ToolbarButton label={focusMode ? t("tabs:toolbar.exitFocus") : t("tabs:toolbar.focus")} onClick={onToggleFocus}>
-          {focusMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-        </ToolbarButton>
-      )}
+      <ToolbarOverflow actions={actions} pins={pins} onPin={pin} />
     </div>
   );
 });

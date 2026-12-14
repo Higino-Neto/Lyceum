@@ -180,13 +180,11 @@
       "grayscale": "In Graustufen umwandeln",
       "grayscaleHint": "Schwarzweiß-Kindles können ohnehin keine Farbe darstellen, und Seiten in Graustufen sind viel kleiner.",
       "colorDeviceWarning": "Der Colorsoft zeigt Farbe. Graustufen entfernen die Farben dieses Buchs.",
-      "originalHint": "Bilder bleiben genau so, wie sie in der Quelldatei sind.",
       "textOptionsHidden": "Textlayout-Optionen gelten nicht für bildbasierte Bücher und wurden ausgeblendet."
     }
   },
   "libraryPanel": {
     "title": "Bücher hinzufügen",
-    "description": "Aus der Bibliothek oder aus Dateien auf deinem Computer (PDF, EPUB, CBZ, TXT, HTML).",
     "open": "Bücher suchen",
     "close": "Suche schließen",
     "desktopOnly": "Die Bibliothekssuche ist nur in der Desktop-App verfügbar.",
@@ -265,7 +263,6 @@
   },
   "dialog": {
     "title": "Konvertierung",
-    "description": "Wähle Bücher, Formate und Ziel, ohne die aktuelle Ansicht zu verlassen.",
     "closeTitle": "Schließen",
     "closeAriaLabel": "Konvertierung schließen"
   },
@@ -276,7 +273,6 @@
     "title": "Ausgabevorschau",
     "description": "So sieht das fertige {{format}} mit allen aktuellen Optionen aus.",
     "generate": "Vorschau erzeugen",
-    "firstRunHint": "Die erste Vorschau bereitet das Buch vor und kann einige Sekunden dauern.",
     "refresh": "Vorschau aktualisieren",
     "generating": "Buch wird vorbereitet und Seite gerendert...",
     "updating": "Wird aktualisiert...",
@@ -317,8 +313,6 @@
       "metadata": "Metadaten"
     },
     "images": {
-      "pdfDescription": "Universelles Dokument",
-      "cbzDescription": "Comics und Manga",
       "pageSizes": {
         "image": "Original",
         "A4": "A4",
@@ -387,7 +381,6 @@
       "onlyExercises": "Nur Übungsseiten",
       "findIn": "Übungen in {{name}} finden",
       "analyzing": "Buch wird gelesen und nach Übungen durchsucht…",
-      "analyzingHint": "Analysiert werden Inhaltsverzeichnis, Abschnittstitel, Kolumnentitel und die Form der Fragen.",
       "failed": "Das PDF konnte nicht analysiert werden: {{message}}",
       "noText": "Dieses PDF hat keine Textebene (es ist ein Scan). Nur das Inhaltsverzeichnis konnte genutzt werden, daher ist die Erkennung eingeschränkt.",
       "partialText": "Einige Seiten haben keinen Text (gescannt). Übungen auf diesen Seiten werden nur über das Inhaltsverzeichnis gefunden.",
@@ -505,5 +498,16 @@
     "azw3MissingTbs": "KF8-Fluss ohne TBS in den Texteinträgen; echte Kindles berechnen eventuell zu wenige Positionen oder einen falschen Fortschritt.",
     "azw3UnconvertedLinks": "{{a}} interne XHTML-Link(s) wurden nicht in kindle:pos:fid umgewandelt.",
     "unknownError": "unbekannter Fehler"
+  },
+  "welcome": {
+    "title": "Bücher zwischen Formaten umwandeln",
+    "fromLibrary": "Bücher aus der Bibliothek wählen",
+    "step1Title": "Bücher auswählen",
+    "step1Body": "Aus deiner Bibliothek oder einem beliebigen Ordner. Mehrere auf einmal gehen auch.",
+    "step2Title": "Zielformat wählen",
+    "step2Body": "PDF, EPUB, Kindle und mehr. Fertige Layouts; Feinheiten nur, wenn du willst.",
+    "step3Title": "Umwandeln",
+    "step3Body": "Verfolge den Fortschritt in der Warteschlange und öffne die neue Datei, sobald sie fertig ist.",
+    "formats": "Liest EPUB, PDF, MOBI, AZW3, DOCX, CBZ, FB2 und TXT"
   }
 }

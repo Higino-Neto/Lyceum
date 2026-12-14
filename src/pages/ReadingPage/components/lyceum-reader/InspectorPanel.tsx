@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Eye, Layers, StickyNote, Volume2, X, ScanText,
@@ -21,6 +22,8 @@ import { DictionaryOffer } from "./DictionaryOffer";
 import { DictionaryEntryPanel } from "./DictionaryEntryPanel";
 import { useTranslationLookup, type LookupState } from "./useTranslationLookup";
 import { FeatureList, IconButton, Section, StateControl } from "./parts";
+import { GoogleTranslatePanel } from "../../../../features/language-learning/ui/GoogleTranslatePanel";
+import { isGoogleTranslationAvailable } from "../../../../features/language-learning/useGoogleTranslation";
 import { dynamicT, posLabel } from "./uiHelpers";
 import type { ScrollTarget } from "./ReadingSurface";
 
@@ -80,6 +83,17 @@ function TranslationBlock({ state, progressive, offerDictionary }: { state: Look
         {state.result.language ? ` · ${state.result.language}` : ""}
       </p>
     </div>
+  );
+}
+
+/** Google Translate next to the dictionaries, when the reader keeps it on. */
+function GoogleSection({ text, language, target, enabled }: { text: string | null | undefined; language: string; target: string; enabled: boolean }) {
+  const { t } = useTranslation();
+  if (!enabled || !text || !isGoogleTranslationAvailable()) return null;
+  return (
+    <Section title={t("learning:google.title")}>
+      <GoogleTranslatePanel text={text} sourceLanguage={language} targetLanguage={target} compact hideTitle />
+    </Section>
   );
 }
 
@@ -264,6 +278,7 @@ function WordInspector({ session, selection, settings, translationService, trans
         )}
         <TranslationBlock state={lookup} offerDictionary />
       </Section>
+      <GoogleSection text={surface || entry.lemma} language={document.language} target={settings.nativeLanguage} enabled={settings.googleTranslate} />
 
       <Section title={t("learning:dictionary.title")}>
         <DictionaryEntryPanel form={surface || null} lemma={entry.lemma} lang={document.language} target={settings.nativeLanguage} revision={translationRevision} />
@@ -413,6 +428,7 @@ function ExpressionInspector({ session, selection, settings, translationService,
         )}
         <TranslationBlock state={lookup} />
       </Section>
+      <GoogleSection text={expression.label} language={document.language} target={settings.nativeLanguage} enabled={settings.googleTranslate} />
       {expression.note && (
         <Section title={t("learning:inspector.usage")}>
           <p className="text-xs leading-relaxed text-foreground-muted">{dynamicT(t, `learning:expressionNotes.${expression.note.replace(/^expr\./, "")}`, undefined, "")}</p>
@@ -501,7 +517,10 @@ function SentenceInspector({ session, selection, settings, translationService, t
       >
         <TranslationBlock state={lookup} progressive={progressive} />
         <div className="mt-3">
-          <p className="mb-1 text-[11px] uppercase tracking-wide text-foreground-subtle">{t("learning:translation.literal")}</p>
+          <p className="mb-1 flex items-center gap-1 text-[11px] uppercase tracking-wide text-foreground-subtle">
+            {t("learning:translation.literal")}
+            <InfoHint text={t("learning:translation.literalHint")} />
+          </p>
           <p className="text-xs leading-relaxed">
             {views.map((view, i) => {
               const tuple = located.sentence.tokens[i];
@@ -515,7 +534,6 @@ function SentenceInspector({ session, selection, settings, translationService, t
               );
             })}
           </p>
-          <p className="mt-1 text-[10px] text-foreground-subtle">{t("learning:translation.literalHint")}</p>
         </div>
         <div className="mt-3">
           {!paragraphRequested ? (
@@ -530,9 +548,11 @@ function SentenceInspector({ session, selection, settings, translationService, t
           )}
         </div>
       </Section>
+      <GoogleSection text={text} language={document.language} target={settings.nativeLanguage} enabled={settings.googleTranslate} />
 
       <Section
         title={t("learning:grammar.title")}
+        info={t("learning:grammar.disclaimer")}
         aside={analysis && (
           <label className="flex items-center gap-1 text-[11px] text-foreground-muted cursor-pointer">
             <input type="checkbox" className="accent-primary" checked={grammarHighlight} onChange={(event) => onGrammarHighlight(event.target.checked ? analysis : null, event.target.checked ? selection.sentenceId : null)} />
@@ -544,7 +564,6 @@ function SentenceInspector({ session, selection, settings, translationService, t
           <p className="text-xs text-foreground-subtle">{t("learning:grammar.unavailable")}</p>
         ) : (
           <div className="space-y-3">
-            <p className="text-[11px] text-foreground-subtle">{t("learning:grammar.disclaimer")}</p>
             {analysis.clauses.length > 1 && (
               <ul className="space-y-1">
                 {analysis.clauses.map((clause, i) => (
@@ -639,6 +658,7 @@ function RangeInspector({ session, selection, settings, translationService, tran
       <Section title={t("learning:inspector.translation")}>
         <TranslationBlock state={lookup} />
       </Section>
+      <GoogleSection text={text} language={document.language} target={settings.nativeLanguage} enabled={settings.googleTranslate} />
       {matching && document.expressions[matching.expression] && (
         <Section title={t("learning:inspector.expressions")}>
           <button type="button" className="text-sm text-foreground hover:underline cursor-pointer" onClick={() => onSelect({ type: "expression", expression: matching.expression, sentenceId: matching.sentenceId })}>

@@ -55,6 +55,7 @@ import {
 } from "../../navigation/routes";
 import { LanguageSwitcher, translate, useLanguage, useTranslation } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
+import { InfoHint, Keys } from "../ui/Tip";
 
 type DesktopUpdateStatus =
   | "idle"
@@ -160,11 +161,11 @@ function SettingsSection({
 }) {
   return (
     <section className="border-b border-border/80 py-6 first:pt-0 last:border-b-0 last:pb-0">
-      <div className="mb-4">
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        {description && (
-          <p className="mt-1 text-sm leading-6 text-foreground-subtle">{description}</p>
-        )}
+      <div className="mb-3">
+        <h3 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+          {title}
+          {description && <InfoHint text={description} />}
+        </h3>
       </div>
       {children}
     </section>
@@ -282,16 +283,12 @@ export function AppearanceSettingsPanel() {
     <div>
       <SettingsSection
         title={t("settings:appearance.theme.title")}
-        description={t("settings:appearance.theme.description")}
       >
         <div className="grid gap-3 sm:grid-cols-3">
           {THEME_IDS.map((themeId) => {
             const Icon = THEME_ICONS[themeId];
             const option = {
               label: t(`settings:appearance.themeOptions.${themeId}.label`),
-              description: t(
-                `settings:appearance.themeOptions.${themeId}.description`,
-              ),
             };
             const isSelected = settings.theme === themeId;
 
@@ -315,9 +312,6 @@ export function AppearanceSettingsPanel() {
                 </div>
                 <p className="text-sm font-medium text-foreground">
                   {option.label}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-                  {option.description}
                 </p>
               </button>
             );
@@ -543,7 +537,6 @@ export function AccountSettingsPanel({
     <div>
       <SettingsSection
         title={t("settings:account.personal.title")}
-        description={t("settings:account.personal.description")}
       >
         <form onSubmit={handleNameSubmit} className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-[104px_1fr]">
@@ -598,7 +591,12 @@ export function AccountSettingsPanel({
                 />
               </div>
               <div>
-                <FieldLabel>{t("settings:account.nickname")}</FieldLabel>
+                <FieldLabel>
+                  <span className="inline-flex items-center gap-1">
+                    {t("settings:account.nickname")}
+                    <InfoHint text={t("settings:account.nicknameHint")} />
+                  </span>
+                </FieldLabel>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-2 text-sm text-foreground-subtle">
                     @
@@ -611,9 +609,6 @@ export function AccountSettingsPanel({
                     placeholder={t("settings:account.nicknamePlaceholder")}
                   />
                 </div>
-                <p className="mt-1 text-xs text-foreground-subtle">
-                  {t("settings:account.nicknameHint")}
-                </p>
               </div>
             </div>
           </div>
@@ -629,7 +624,6 @@ export function AccountSettingsPanel({
 
       <SettingsSection
         title={t("settings:account.security.title")}
-        description={t("settings:account.security.description")}
       >
         <form onSubmit={handlePasswordSubmit} className="max-w-xl space-y-4">
           <div>
@@ -663,7 +657,6 @@ export function AccountSettingsPanel({
 
       <SettingsSection
         title={t("settings:account.session.title")}
-        description={t("settings:account.session.description")}
       >
         <DangerButton onClick={() => setConfirmSignOut(true)}>
           {t("settings:account.signOut")}
@@ -694,22 +687,18 @@ export function GeneralSettingsPanel() {
     <div>
       <SettingsSection
         title={t("settings:language.title")}
-        description={t("settings:language.description")}
       >
         <LanguageSwitcher />
       </SettingsSection>
       <SettingsSection
         title={t("settings:general.interface.title")}
-        description={t("settings:general.interface.description")}
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-foreground">
+              <p className="flex items-center gap-1 text-sm font-medium text-foreground">
                 {t("settings:general.autoHide.title")}
-              </p>
-              <p className="mt-1 text-xs text-foreground-subtle">
-                {t("settings:general.autoHide.description")}
+                <InfoHint text={t("settings:general.autoHide.description")} />
               </p>
             </div>
             <button
@@ -730,11 +719,9 @@ export function GeneralSettingsPanel() {
           {settings.autoHideEnabled && (
             <div className="flex items-center justify-between pl-4 border-l-2 border-border">
               <div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="flex items-center gap-1 text-sm font-medium text-foreground">
                   {t("settings:general.overlayMode.title")}
-                </p>
-                <p className="mt-1 text-xs text-foreground-subtle">
-                  {t("settings:general.overlayMode.description")}
+                  <InfoHint text={t("settings:general.overlayMode.description")} />
                 </p>
               </div>
               <button
@@ -781,11 +768,9 @@ export function HotkeysSettingsPanel() {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-foreground">
+              <p className="flex items-center gap-1 text-sm font-medium text-foreground">
                 {t("settings:hotkeys.enable.title")}
-              </p>
-              <p className="mt-1 text-xs text-foreground-subtle">
-                {t("settings:hotkeys.enable.description")}
+                <InfoHint text={t("settings:hotkeys.enable.description")} />
               </p>
             </div>
             <button
@@ -820,9 +805,7 @@ export function HotkeysSettingsPanel() {
             <Keyboard size={15} />
             {t("settings:hotkeys.resetAutomaticOrder")}
           </button>
-          <p className="text-xs leading-5 text-foreground-subtle">
-            {t("settings:hotkeys.automaticOrderNote")}
-          </p>
+          <InfoHint text={t("settings:hotkeys.automaticOrderNote")} className="ml-1" />
         </div>
       </SettingsSection>
     </div>
@@ -936,16 +919,13 @@ export function LibrarySettingsPanel() {
     <div>
       <SettingsSection
         title={t("settings:library.folders.title")}
-        description={t("settings:library.folders.description")}
       >
         <div className="space-y-5">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-foreground">
+            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
               {t("settings:library.showSubfolderBooks.title")}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-              {t("settings:library.showSubfolderBooks.description")}
+              <InfoHint text={t("settings:library.showSubfolderBooks.description")} />
             </p>
           </div>
           <button
@@ -967,11 +947,9 @@ export function LibrarySettingsPanel() {
 
         <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-5">
           <div>
-            <p className="text-sm font-medium text-foreground">
+            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
               {t("settings:library.unifiedView.title")}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-              {t("settings:library.unifiedView.description")}
+              <InfoHint text={t("settings:library.unifiedView.description")} />
             </p>
           </div>
           <button
@@ -1217,8 +1195,8 @@ export function UpdatesSettingsPanel() {
             ) : null}
 
             {updateState.status === "downloaded" ? (
-              <p className="mt-4 text-xs leading-5 text-foreground-subtle">
-                {t("settings:updates.installLaterNote")}
+              <p className="mt-3 flex items-center gap-1 text-xs text-foreground-subtle">
+                <InfoHint text={t("settings:updates.installLaterNote")} />
               </p>
             ) : null}
 
@@ -1535,9 +1513,9 @@ function ZoomSettingsSection() {
             </button>
           </div>
 
-          <p className="text-xs text-foreground-subtle">
-            {t("settings:zoom.shortcutsHint")}
-          </p>
+          <div className="flex items-center gap-3 text-xs text-foreground-subtle">
+            <span className="inline-flex items-center gap-1.5"><Keys keys={["Ctrl", "+"]} /><Keys keys={["Ctrl", "−"]} /><Keys keys={["Ctrl", "0"]} /></span>
+          </div>
         </div>
       </SettingsSection>
   );
@@ -1553,7 +1531,26 @@ function MotionSettingsSection() {
         description={t("settings:performance.description")}
       >
         <div className="mb-5 space-y-2">
-          <p className="text-sm font-medium text-foreground">{t("settings:performance.mode.title")}</p>
+          <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+            {t("settings:performance.mode.title")}
+            <InfoHint
+              text={
+                <>
+                  <span className="block">{t(`settings:performance.mode.hints.${settings.performanceMode}`)}</span>
+                  {hardware && (
+                    <span className="mt-1 block text-foreground-subtle">
+                      {t("settings:performance.mode.detected", {
+                        cpus: hardware.cpus,
+                        memory: hardware.memoryGb,
+                        gpu: hardware.gpuAccelerated ? "" : t("settings:performance.mode.noGpu"),
+                      })}
+                    </span>
+                  )}
+                </>
+              }
+              label={t("settings:performance.mode.title")}
+            />
+          </p>
           <div role="radiogroup" aria-label={t("settings:performance.mode.title")} className="inline-flex rounded border border-border-strong bg-surface p-0.5">
             {PERFORMANCE_MODES.map((mode) => (
               <button
@@ -1572,27 +1569,15 @@ function MotionSettingsSection() {
               </button>
             ))}
           </div>
-          <p className="text-xs leading-5 text-foreground-subtle">
-            {t(`settings:performance.mode.hints.${settings.performanceMode}`)}
-          </p>
-          {hardware && (
-            <p className="text-xs leading-5 text-foreground-subtle">
-              {t("settings:performance.mode.detected", {
-                cpus: hardware.cpus,
-                memory: hardware.memoryGb,
-                gpu: hardware.gpuAccelerated ? "" : t("settings:performance.mode.noGpu"),
-              })}
-              {economyMode && settings.performanceMode === "auto" ? ` ${t("settings:performance.mode.activeEconomy")}` : ""}
-            </p>
+          {economyMode && settings.performanceMode === "auto" && (
+            <p className="text-xs text-foreground-subtle">{t("settings:performance.mode.activeEconomy")}</p>
           )}
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-foreground">
+            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
               {t("settings:performance.reduceEffects.title")}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-              {t("settings:performance.reduceEffects.description")}
+              <InfoHint text={t("settings:performance.reduceEffects.description")} />
             </p>
           </div>
           <button
@@ -1613,14 +1598,13 @@ function MotionSettingsSection() {
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-foreground">
+            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
               {t("settings:performance.selectionAnimation.title")}
+              <InfoHint text={t("settings:performance.selectionAnimation.description")} />
             </p>
-            <p className="mt-1 text-xs leading-5 text-foreground-subtle">
-              {effectiveReducedEffects && settings.selectionAnimation
-                ? t("settings:performance.selectionAnimation.reducedHint")
-                : t("settings:performance.selectionAnimation.description")}
-            </p>
+            {effectiveReducedEffects && settings.selectionAnimation && (
+              <p className="mt-0.5 text-xs text-foreground-subtle">{t("settings:performance.selectionAnimation.reducedHint")}</p>
+            )}
           </div>
           <button
             type="button"
@@ -1657,8 +1641,10 @@ function PluginToggleRow({
   return (
     <li className="flex items-center justify-between gap-4 rounded border border-border bg-background/40 px-3 py-2.5">
       <div>
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="mt-0.5 text-xs leading-5 text-foreground-subtle">{hint}</p>
+        <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+          {label}
+          <InfoHint text={hint} />
+        </p>
       </div>
       <button
         type="button"

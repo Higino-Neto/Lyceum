@@ -48,6 +48,10 @@ import {
 
 import { CMD_SET_BOOK_LANDMARKS, type BookLandmark } from "../../../../core/pdf-reader-core/contract";
 import { translate, useTranslation } from "../../../../i18n";
+import { loadLearningSettings } from "../../../../features/language-learning/settings";
+import { isGoogleTranslationAvailable } from "../../../../features/language-learning/useGoogleTranslation";
+import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
+import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
 import { markPerf } from "../../../../lib/perfMarks";
 
@@ -89,7 +93,7 @@ export default function PdfJsViewer({
   onCloseChapters,
   chromeless = false,
 }: PdfJsViewerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { effectiveTheme, effectiveSelectionAnimation, settings } = useAppSettings();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const lastStateRef = useRef<PdfViewState | null>(null);
@@ -104,10 +108,14 @@ export default function PdfJsViewer({
   const [documentReady, setDocumentReady] = useState(false);
   const [viewerRevision, setViewerRevision] = useState(0);
   const { loadState, saveNow, scheduleSave } = useReadingStatePersistence(fileHash);
+  const learningSettings = useMemo(() => loadLearningSettings(i18n.language.split("-")[0] || "en"), [i18n.language]);
+  const googleTranslateOn = learningSettings.googleTranslate && isGoogleTranslationAvailable();
+  const [translateRequest, setTranslateRequest] = useState<{ text: string; rect: ViewportRect } | null>(null);
+  const closeTranslate = useCallback(() => setTranslateRequest(null), []);
 
   const viewerUrls = useMemo(
-    () => createPdfJsViewerUrl({ fileHash, fileName }),
-    [fileHash, fileName],
+    () => createPdfJsViewerUrl({ fileHash, fileName, language: i18n.language }),
+    [fileHash, fileName, i18n.language],
   );
 
   const sourceUrl = viewerUrls?.sourceUrl ?? "";
@@ -163,6 +171,12 @@ export default function PdfJsViewer({
     pickBusyExport: t("pdf:bookEdge.pickBusyExport"),
     pickBusyExercises: t("pdf:bookEdge.pickBusyExercises"),
     pickedLabel: t("pdf:bookEdge.pickedLabel"),
+    openShort: t("pdf:bookEdge.openShort"),
+    pageShort: t("pdf:bookEdge.pageShort", { page: "{{page}}" }),
+    back: t("pdf:bookEdge.back", { page: "{{page}}" }),
+    backDismiss: t("pdf:bookEdge.backDismiss"),
+    zoomHint: t("pdf:bookEdge.zoomHint"),
+    riffleOpen: t("pdf:bookEdge.riffleOpen"),
   }), [t]);
 
   const syncViewerChrome = useCallback(() => {
@@ -180,11 +194,16 @@ export default function PdfJsViewer({
     note: t("notes:selection.note"),
     attach: t("notes:selection.attach"),
     copy: t("notes:selection.copy"),
+    translate: t("learning:google.translate"),
   }), [t]);
 
   const syncBookEdgeStrings = useCallback(() => {
-    postToViewer(CMD_SET_STRINGS, { bookEdge: bookEdgeStrings, notes: notesStrings });
-  }, [postToViewer, bookEdgeStrings, notesStrings]);
+    postToViewer(CMD_SET_STRINGS, {
+      bookEdge: bookEdgeStrings,
+      notes: notesStrings,
+      chapters: { toggle: t("pdf:chapters.toggle"), toggleTitle: t("pdf:chapters.toggleTitle") },
+    });
+  }, [postToViewer, bookEdgeStrings, notesStrings, t]);
 
   const { syncPickState, exportPages, pickExercises } = usePagePicking({ filePath, fileName, postToViewer });
 
@@ -280,9 +299,10 @@ export default function PdfJsViewer({
     attachTitle: readerNotes.attachTarget?.title ?? null,
     colors: NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
     lastColor: getLastNoteColor(),
+    translate: googleTranslateOn,
     // Recomputed when notes change so the last used colour stays current.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [readerNotes.attachTarget?.title, readerNotes.notes, t]);
+  }), [googleTranslateOn, readerNotes.attachTarget?.title, readerNotes.notes, t]);
 
   const syncAnnotationButtonState = useCallback(() => {
     postToViewer(CMD_SET_ANNOTATIONS_STATE, { open: notebookVisible, count: currentPageNoteCount });
@@ -318,6 +338,10 @@ export default function PdfJsViewer({
         chapter: chapterTitleForPage(chapterTracker.outline, selection.page),
       },
     };
+    if (data.action === "translate") {
+      setTranslateRequest({ text: selection.text, rect: frameRect(data.rect) });
+      return;
+    }
     if (data.action === "highlight") {
       const color = NOTE_COLORS.find((candidate) => candidate === data.color);
       void readerNotes.highlight(draft, color);
@@ -462,7 +486,18 @@ export default function PdfJsViewer({
     if (!documentReady) return;
     const landmarks: BookLandmark[] = readerNotes.notes.flatMap((note) => note.anchors
       .filter((anchor) => anchor.sourceKey === fileHash && anchor.page)
-      .map((anchor) => ({ page: anchor.page!, kind: isHighlightOnly(note) ? "highlight" as const : "note" as const })));
+      .map((anchor) => {
+        const highlight = isHighlightOnly(note);
+        const rect = anchor.locator.format === "pdf" ? anchor.locator.rects.find((item) => item.page === anchor.page) : undefined;
+        return {
+          page: anchor.page!,
+          kind: highlight ? "highlight" as const : "note" as const,
+          noteId: note.id,
+          color: NOTE_SWATCHES[note.color],
+          label: (highlight ? anchor.excerpt ?? "" : noteDisplayTitle(note, 70)).replace(/\s+/g, " ").trim().slice(0, 70),
+          offset: rect ? rect.top + rect.height / 2 : undefined,
+        };
+      }));
     postToViewer(CMD_SET_BOOK_LANDMARKS, { landmarks });
   }, [documentReady, fileHash, postToViewer, readerNotes.notes]);
 
@@ -510,7 +545,7 @@ export default function PdfJsViewer({
   if (!viewerUrls) {
     return (
       <div className="flex h-full items-center justify-center px-6 text-center text-sm text-foreground-muted">
-        translate("pdf:viewer.secureUrlFailed")
+        {translate("pdf:viewer.secureUrlFailed")}
       </div>
     );
   }
@@ -566,6 +601,15 @@ export default function PdfJsViewer({
       </div>
 
       {readerNotes.overlay}
+      {translateRequest && (
+        <TranslatePopover
+          text={translateRequest.text}
+          rect={translateRequest.rect}
+          sourceLanguage="auto"
+          targetLanguage={learningSettings.nativeLanguage}
+          onClose={closeTranslate}
+        />
+      )}
     </div>
   );
 }

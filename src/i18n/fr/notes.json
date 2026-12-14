@@ -42,8 +42,8 @@
     "back": "Retour à la liste",
     "edited": "modifiée {{when}}",
     "created": "Créée {{when}}",
-    "titlePlaceholder": "Titre (facultatif)",
-    "bodyPlaceholder": "Écrivez votre idée… tapez [[ pour lier une autre note",
+    "titlePlaceholder": "Sans titre",
+    "bodyPlaceholder": "Commencez à écrire votre note…",
     "tagPlaceholder": "Ajouter une étiquette…",
     "removeTag": "Retirer l’étiquette {{tag}}",
     "passages_one": "{{count}} passage",
@@ -56,7 +56,12 @@
     "links_other": "{{count}} liens",
     "addLink": "Lier une note",
     "linkSearch": "Rechercher une note à lier…",
-    "unlink": "Retirer le lien"
+    "unlink": "Retirer le lien",
+    "quickPlaceholder": "Écrire une nouvelle note…",
+    "titleLabel": "Titre de la note",
+    "bodyLabel": "Texte de la note",
+    "linksTitle": "Liens",
+    "linkHint": "Astuce : tapez [[ dans le texte pour lier une autre note."
   },
   "notebook": {
     "title": "Carnet",
@@ -103,7 +108,8 @@
     "filters": "Filtres et ordre",
     "clearFilters": "Effacer les filtres",
     "more": "Plus",
-    "resize": "Faites glisser pour redimensionner · double-clic pour réinitialiser"
+    "resize": "Faites glisser pour redimensionner · double-clic pour réinitialiser",
+    "openNotesPage": "Ouvrir la page Notes"
   },
   "map": {
     "label": "Emplacement des notes dans le texte"
@@ -143,5 +149,21 @@
   "library": {
     "openWithNotes_one": "{{count}} note · ouvrir avec le carnet",
     "openWithNotes_other": "{{count}} notes · ouvrir avec le carnet"
+  },
+  "page": {
+    "title": "Notes",
+    "search": "Rechercher dans toutes les notes, passages et tags",
+    "searchIn": "Rechercher dans les notes de {{title}}",
+    "viewBooks": "Livres",
+    "viewAll": "Toutes",
+    "viewGraph": "Graphe",
+    "backToShelf": "Retour à tous les livres",
+    "openSource": "Ouvrir dans le lecteur",
+    "tags": "Tags",
+    "looseHint": "Sans livre associé",
+    "emptySource": "Pas encore de notes ici.",
+    "emptyBody": "Sélectionnez un texte dans n'importe quel lecteur pour le surligner ou écrire à son sujet, ou commencez une note ici avec « Nouvelle note ». Tout ce que vous écrivez apparaît sur cette page, classé par livre.",
+    "desktopOnly": "Les notes sont disponibles dans l'application de bureau.",
+    "filters": "Filtres"
   }
 }

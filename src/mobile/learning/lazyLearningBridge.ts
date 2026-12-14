@@ -30,4 +30,10 @@ export const lazyMobileLearningBridge: LearningBridge = {
       ? bridge.languageLearningTranslateOnline(text, source, target)
       : { success: false, error: "UNAVAILABLE" };
   },
+  languageLearningTranslateGoogle: async (text, source, target, uiLanguage) => {
+    const bridge = await runtime();
+    return bridge.languageLearningTranslateGoogle
+      ? bridge.languageLearningTranslateGoogle(text, source, target, uiLanguage)
+      : { success: false, error: "UNAVAILABLE" };
+  },
 };

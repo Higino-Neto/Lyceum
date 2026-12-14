@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from "react";
+import { InfoHint, Tip } from "../../components/ui/Tip";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -31,9 +32,10 @@ export function ToolLayout({ title, description, actions, toolbar, sidebar, foot
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-border bg-surface/40" {...dropzone?.handlers}>
       <header className={`flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 ${toolbar ? "py-2" : "py-3"}`}>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-          {/* The description only helps before anything is loaded; afterwards the space goes to the content. */}
-          {!toolbar && <p className="mt-0.5 text-xs text-foreground-subtle">{description}</p>}
+          <h2 className="flex items-center gap-1 text-sm font-semibold text-foreground">
+            {title}
+            <InfoHint text={description} />
+          </h2>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
@@ -63,14 +65,16 @@ export function ToolLayout({ title, description, actions, toolbar, sidebar, foot
   );
 }
 
-/** Big empty state that also explains drag-and-drop. */
+/** Big empty state: icon, title and actions; how drag-and-drop works lives in the tip. */
 export function ToolEmptyState({ icon, title, hint, actions }: { icon: ReactNode; title: string; hint: string; actions: ReactNode }) {
   return (
     <div className="flex h-full min-h-64 items-center justify-center p-6">
       <div className="flex w-full max-w-lg flex-col items-center gap-3 rounded-sm border-2 border-dashed border-border-strong px-6 py-10 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-muted text-primary">{icon}</span>
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="max-w-sm text-xs leading-relaxed text-foreground-subtle">{hint}</p>
+        <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+          {title}
+          <InfoHint text={hint} />
+        </p>
         <div className="mt-1 flex flex-wrap justify-center gap-2">{actions}</div>
       </div>
     </div>
@@ -98,12 +102,11 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
       {options.map((option) => {
         const selected = option.value === value;
         return (
+          <Tip key={option.value} content={option.hint}>
           <button
-            key={option.value}
             type="button"
             role="radio"
             aria-checked={selected}
-            title={option.hint}
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
             className={`h-8 truncate rounded-sm px-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -112,6 +115,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           >
             {option.label}
           </button>
+          </Tip>
         );
       })}
     </div>

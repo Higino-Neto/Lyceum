@@ -3,10 +3,9 @@ import {
   Check,
   ChevronDown,
   Download,
+  Library,
   Link2,
-  List,
   MoreHorizontal,
-  Network,
   Plus,
   Search,
   SlidersHorizontal,
@@ -18,7 +17,6 @@ import { NOTE_SWATCHES } from "../../noteColors";
 
 export const ALL_SCOPE = "all";
 export const LOOSE_SCOPE = "loose";
-export type NotebookViewMode = "notes" | "graph";
 
 interface NotebookToolbarProps {
   title: string;
@@ -40,8 +38,8 @@ interface NotebookToolbarProps {
   order: NoteOrder;
   onOrder: (order: NoteOrder) => void;
   showOrder: boolean;
-  view: NotebookViewMode;
-  onView: (view: NotebookViewMode) => void;
+  /** Opens the Notes page (every book, search, graph). */
+  onOpenNotesPage: () => void;
   onExport: () => void;
   canExport: boolean;
   onNewNote: () => void;
@@ -154,7 +152,7 @@ export function NotebookToolbar(props: NotebookToolbarProps) {
   };
 
   return (
-    <header className="relative flex h-11 flex-shrink-0 items-center gap-1 border-b border-border px-2">
+    <header className="relative flex h-11 flex-shrink-0 items-center gap-1 border-b border-border/60 px-2">
       {searching ? (
         <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md bg-surface-muted px-2">
           <Search size={14} className="flex-shrink-0 text-foreground-subtle" />
@@ -287,14 +285,6 @@ export function NotebookToolbar(props: NotebookToolbarProps) {
         </Popover>
       </div>
 
-      <IconButton
-        label={props.view === "graph" ? t("notes:notebook.viewList") : t("notes:notebook.viewGraph")}
-        onClick={() => props.onView(props.view === "graph" ? "notes" : "graph")}
-        active={props.view === "graph"}
-      >
-        {props.view === "graph" ? <List size={15} /> : <Network size={15} />}
-      </IconButton>
-
       <div className="relative">
         <IconButton label={t("notes:notebook.more")} onClick={() => toggle("more")} active={menu === "more"}>
           <MoreHorizontal size={15} />
@@ -312,6 +302,17 @@ export function NotebookToolbar(props: NotebookToolbarProps) {
             <Download size={13} />
             {t("notes:notebook.export")}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              props.onOpenNotesPage();
+            }}
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+          >
+            <Library size={13} />
+            {t("notes:notebook.openNotesPage")}
+          </button>
         </Popover>
       </div>
 
@@ -320,7 +321,7 @@ export function NotebookToolbar(props: NotebookToolbarProps) {
         onClick={props.onNewNote}
         title={t("notes:notebook.newNote")}
         aria-label={t("notes:notebook.newNote")}
-        className="ml-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary-hover"
+        className="ml-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
       >
         <Plus size={15} />
       </button>

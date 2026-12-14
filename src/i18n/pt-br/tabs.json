@@ -24,7 +24,15 @@
     "focus": "Modo foco (F11)",
     "exitFocus": "Sair do modo foco (Esc)",
     "openInBrowser": "Abrir no navegador",
-    "saveToLibrary": "Salvar na biblioteca"
+    "saveToLibrary": "Salvar na biblioteca",
+    "more": "Mais ações",
+    "pin": "Fixar na barra",
+    "unpin": "Tirar da barra",
+    "zoom": "Zoom",
+    "autoHide": "Ocultar a barra superior automaticamente",
+    "showChrome": "Sempre mostrar a barra superior",
+    "fullscreen": "Tela cheia (F11)",
+    "exitFullscreen": "Sair da tela cheia (Esc)"
   },
   "omnibox": {
     "placeholder": "Pesquise na biblioteca ou cole um link, DOI ou id do arXiv",
@@ -47,8 +55,7 @@
     "title": "Nova aba",
     "continueReading": "Continuar lendo",
     "recent": "Abertos recentemente",
-    "empty": "Sua biblioteca está vazia. Abra um arquivo ou cole um link para começar a ler.",
-    "shortcuts": "Ctrl+L pesquisar · Ctrl+T nova aba · Ctrl+\\ dividir · F11 foco"
+    "empty": "Sua biblioteca está vazia. Abra um arquivo ou cole um link para começar a ler."
   },
   "drop": {
     "left": "Abrir à esquerda",
@@ -61,7 +68,7 @@
     "swap": "Inverter lados"
   },
   "focus": {
-    "hint": "Pressione Esc para sair do modo foco"
+    "hint": "Pressione Esc para sair da tela cheia"
   },
   "web": {
     "loading": "Abrindo {{url}}…",
@@ -122,6 +129,11 @@
         "phrase": "Expressão",
         "close": "Fechar"
       }
+    },
+    "chapters": {
+      "toggle": "Capítulos",
+      "toggleHint": "Mostra as seções da página e marca as que você já leu",
+      "empty": "Esta página não tem títulos para usar como capítulos."
     }
   },
   "errors": {

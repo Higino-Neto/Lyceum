@@ -42,8 +42,8 @@
     "back": "Volver a la lista",
     "edited": "editada {{when}}",
     "created": "Creada {{when}}",
-    "titlePlaceholder": "Título (opcional)",
-    "bodyPlaceholder": "Escribe tu idea… escribe [[ para vincular otra nota",
+    "titlePlaceholder": "Sin título",
+    "bodyPlaceholder": "Empieza a escribir tu nota…",
     "tagPlaceholder": "Añadir etiqueta…",
     "removeTag": "Quitar la etiqueta {{tag}}",
     "passages_one": "{{count}} pasaje",
@@ -56,7 +56,12 @@
     "links_other": "{{count}} vínculos",
     "addLink": "Vincular nota",
     "linkSearch": "Busca una nota para vincular…",
-    "unlink": "Quitar vínculo"
+    "unlink": "Quitar vínculo",
+    "quickPlaceholder": "Escribir una nota nueva…",
+    "titleLabel": "Título de la nota",
+    "bodyLabel": "Texto de la nota",
+    "linksTitle": "Enlaces",
+    "linkHint": "Consejo: escribe [[ en el texto para enlazar otra nota."
   },
   "notebook": {
     "title": "Cuaderno",
@@ -103,7 +108,8 @@
     "filters": "Filtros y orden",
     "clearFilters": "Borrar filtros",
     "more": "Más",
-    "resize": "Arrastra para cambiar el tamaño · doble clic para restablecer"
+    "resize": "Arrastra para cambiar el tamaño · doble clic para restablecer",
+    "openNotesPage": "Abrir la página de Notas"
   },
   "map": {
     "label": "Dónde están las notas en el texto"
@@ -143,5 +149,21 @@
   "library": {
     "openWithNotes_one": "{{count}} nota · abrir con el cuaderno",
     "openWithNotes_other": "{{count}} notas · abrir con el cuaderno"
+  },
+  "page": {
+    "title": "Notas",
+    "search": "Buscar en todas las notas, pasajes y etiquetas",
+    "searchIn": "Buscar en las notas de {{title}}",
+    "viewBooks": "Libros",
+    "viewAll": "Todas",
+    "viewGraph": "Grafo",
+    "backToShelf": "Volver a todos los libros",
+    "openSource": "Abrir en el lector",
+    "tags": "Etiquetas",
+    "looseHint": "Sin libro asociado",
+    "emptySource": "Aún no hay notas aquí.",
+    "emptyBody": "Selecciona un texto en cualquier lector para resaltarlo o escribir sobre él, o empieza una nota aquí con «Nueva nota». Todo lo que escribas aparece en esta página, organizado por libro.",
+    "desktopOnly": "Las notas están disponibles en la app de escritorio.",
+    "filters": "Filtros"
   }
 }

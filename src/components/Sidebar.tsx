@@ -1,16 +1,17 @@
 import {
   BookOpenText,
-  FileStack,
   Home,
   LibraryBig,
+  NotebookPen,
   LogIn,
   LogOut,
-  RefreshCw,
   Search,
   Settings,
   UserCircle,
 } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { FileConvert, PageBuilder } from "./icons/appIcons";
 import { openWhatsNew } from "../features/whats-new/whatsNewEvents";
 import { openCommandPalette } from "../features/search/commandPaletteEvents";
 import SidebarItem from "./SidebarItem";
@@ -18,6 +19,9 @@ import { useRouteState } from "../hooks/useRouteState";
 import { useAppSettings } from "../contexts/AppSettingsContext";
 import { useTranslation } from "../i18n";
 import { getRouteLabel } from "../navigation/routes";
+
+const SIDEBAR_MIN_EXPANDED_WIDTH = 168;
+const SIDEBAR_MAX_EXPANDED_WIDTH = 260;
 
 interface SidebarProps {
   collapsed: boolean;
@@ -57,10 +61,26 @@ export default function Sidebar({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { settings } = useAppSettings();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const routeLabel = (id: Parameters<typeof getRouteLabel>[0]) => getRouteLabel(id, t);
 
   useRouteState();
+
+  // Expanded width follows the longest label, so longer languages (French,
+  // German) never cut a route name; 168px is the minimum.
+  const asideRef = useRef<HTMLElement | null>(null);
+  const [expandedWidth, setExpandedWidth] = useState(SIDEBAR_MIN_EXPANDED_WIDTH);
+  useLayoutEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    let widest = 0;
+    aside.querySelectorAll<HTMLElement>("[data-sidebar-label]").forEach((label) => {
+      widest = Math.max(widest, label.scrollWidth);
+    });
+    // Row padding (16 + 16), icon (18), gap (12) and room for a badge.
+    const needed = Math.ceil(widest + 16 + 18 + 12 + 28);
+    setExpandedWidth(Math.min(SIDEBAR_MAX_EXPANDED_WIDTH, Math.max(SIDEBAR_MIN_EXPANDED_WIDTH, needed)));
+  }, [i18n.language, isLoggedIn]);
 
   const isOverlayMode = autoHideEnabled && autoHideOverlay;
   const isHidden = autoHideEnabled && !panelsVisible;
@@ -69,7 +89,7 @@ export default function Sidebar({
       ? "w-0 overflow-hidden"
       : collapsed
         ? "w-13"
-        : "w-42";
+        : "";
   const sidebarPosition = isOverlayMode
     ? "absolute bottom-0 left-0 top-10 z-40 border-r border-border-strong bg-overlay shadow-2xl shadow-shadow backdrop-blur"
     : "bg-surface";
@@ -81,7 +101,9 @@ export default function Sidebar({
 
   return (
     <aside
+      ref={asideRef}
       className={sidebarClasses}
+      style={!collapsed && !(isHidden && !autoHideOverlay) ? { width: expandedWidth } : undefined}
       onMouseEnter={onShowPanels}
       onMouseLeave={onHidePanels}
     >
@@ -112,9 +134,17 @@ export default function Sidebar({
           collapsed={collapsed}
           routeId="reader"
         />
+        <SidebarItem
+          Icon={NotebookPen}
+          label={routeLabel("notes")}
+          active={pathname === "/notes"}
+          onClick={() => navigate("/notes")}
+          collapsed={collapsed}
+          routeId="notes"
+        />
         {settings.betaConversionEnabled && (
           <SidebarItem
-            Icon={RefreshCw}
+            Icon={FileConvert}
             label={routeLabel("conversion")}
             active={conversionOpen}
             onClick={() => onOpenConversion?.()}
@@ -124,7 +154,7 @@ export default function Sidebar({
         )}
         {settings.betaConversionEnabled && (
           <SidebarItem
-            Icon={FileStack}
+            Icon={PageBuilder}
             label={routeLabel("pdfBuilder")}
             active={pathname === "/pdf-builder"}
             onClick={() => navigate("/pdf-builder")}

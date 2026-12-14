@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Highlighter, List, Pause, PanelRight, Play, Repeat, Settings2, SkipBack, SkipForward, Square, GraduationCap, BookOpen,
@@ -171,9 +172,9 @@ export function LearningToolbar(props: ToolbarProps) {
             </div>
             <label className="flex items-start gap-2 text-xs text-foreground-muted cursor-pointer">
               <input type="checkbox" className="mt-0.5 accent-primary" checked={settings.autoLearnOnClick} onChange={(event) => props.onSettings({ autoLearnOnClick: event.target.checked })} />
-              <span>
-                <span className="text-foreground">{t("learning:settings.autoLearnOnClick")}</span>
-                <span className="mt-0.5 block text-[11px] text-foreground-subtle">{t("learning:settings.autoLearnOnClickHint")}</span>
+              <span className="inline-flex items-center gap-1 text-foreground">
+                {t("learning:settings.autoLearnOnClick")}
+                <InfoHint text={t("learning:settings.autoLearnOnClickHint")} />
               </span>
             </label>
             <label className="flex items-center justify-between text-xs text-foreground-muted cursor-pointer">
@@ -204,9 +205,16 @@ export function LearningToolbar(props: ToolbarProps) {
             </div>
             <label className="flex items-start gap-2 border-t border-border pt-3 text-xs text-foreground-muted cursor-pointer">
               <input type="checkbox" className="mt-0.5 accent-primary" checked={settings.onlineTranslation} onChange={(event) => props.onSettings({ onlineTranslation: event.target.checked })} />
-              <span>
-                <span className="text-foreground">{t("learning:settings.onlineTranslation")}</span>
-                <span className="mt-0.5 block text-[11px] text-foreground-subtle">{t("learning:settings.onlineTranslationHint")}</span>
+              <span className="inline-flex items-center gap-1 text-foreground">
+                {t("learning:settings.onlineTranslation")}
+                <InfoHint text={t("learning:settings.onlineTranslationHint")} />
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-xs text-foreground-muted cursor-pointer">
+              <input type="checkbox" className="mt-0.5 accent-primary" checked={settings.googleTranslate} onChange={(event) => props.onSettings({ googleTranslate: event.target.checked })} />
+              <span className="inline-flex items-center gap-1 text-foreground">
+                {t("learning:settings.googleTranslate")}
+                <InfoHint text={t("learning:settings.googleTranslateHint")} />
               </span>
             </label>
           </div>

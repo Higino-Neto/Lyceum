@@ -41,9 +41,6 @@ export default function ImportBookDialog({
         </div>
 
         <div className="p-4">
-          <p className="text-foreground-muted text-sm mb-4">
-            {t("dialogs:importBook.description")}
-          </p>
           <p className="text-foreground-subtle text-xs mb-4">
             {t("dialogs:importBook.targetFolderLabel")}{" "}
             <span className="text-foreground-muted">

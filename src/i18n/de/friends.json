@@ -11,7 +11,6 @@
     "copyFailed": "Spitzname konnte nicht kopiert werden",
     "required": "Gib einen Spitznamen ein"
   },
-
   "add": {
     "sectionTitle": "Freund hinzufügen",
     "description": "Suche nach dem genauen Spitznamen, den die andere Person mit dir geteilt hat.",
@@ -24,7 +23,6 @@
     "requestSent": "Anfrage gesendet",
     "send": "Senden"
   },
-
   "requests": {
     "incomingTitle": "Erhaltene Anfragen ({{count}})",
     "incomingEmpty": "Keine Anfragen erhalten.",
@@ -36,18 +34,15 @@
     "declined": "Anfrage abgelehnt",
     "cancelled": "Anfrage zurückgezogen"
   },
-
   "list": {
     "title": "Freunde ({{count}})",
     "description": "Nur angenommene Freunde erscheinen in der Rangliste und in Vergleichen.",
     "emptyTitle": "Noch keine Freunde hinzugefügt",
-    "emptyDescription": "Teile deinen Spitznamen oder suche nach dem Spitznamen einer anderen Person.",
     "totalLabel": "gesamt",
     "remove": "Freund entfernen",
     "removed": "Freund entfernt",
     "alreadyFriends": "Ihr seid bereits befreundet"
   },
-
   "profile": {
     "close": "Profil schließen",
     "friendsSince": "Befreundet seit {{date}}",

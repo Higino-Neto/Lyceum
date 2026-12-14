@@ -36,6 +36,15 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
       layer.className = HIGHLIGHT_LAYER_CLASS;
       pageElement.append(layer);
     }
+    // Highlight rects are stored as fractions of the page's border box
+    // (getBoundingClientRect at selection time), while an absolutely
+    // positioned child starts inside the border (9px in PDF.js). Cover the
+    // border box so stored passages land exactly on their text.
+    const top = pageElement.clientTop || 0;
+    const left = pageElement.clientLeft || 0;
+    const right = Math.max(0, pageElement.offsetWidth - pageElement.clientWidth - left);
+    const bottom = Math.max(0, pageElement.offsetHeight - pageElement.clientHeight - top);
+    layer.style.inset = `${-top}px ${-right}px ${-bottom}px ${-left}px`;
     return layer;
   }
 
@@ -145,5 +154,5 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
     app.eventBus.on?.("pagesinit", render);
   }
 
-  return { render };
+  return { render, flash: noteId => flash(noteId) };
 }

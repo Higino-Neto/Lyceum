@@ -1,11 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { InfoHint } from "../../../../components/ui/Tip";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import {
-  BookOpen,
-  Globe,
-  Loader2,
-  NotebookPen,
-} from "lucide-react";
+import { Loader2, NotebookPen } from "lucide-react";
 import {
   anchorsForSource,
   filterNotes,
@@ -32,18 +29,16 @@ import { sourceFromLocation } from "../../sources";
 import { useNoteActions, useNotesSnapshot } from "../../useNotes";
 import { useNotebookControls } from "../../useNotebookControls";
 import { NoteCard } from "./NoteCard";
-import { ALL_SCOPE, LOOSE_SCOPE, NotebookToolbar, type NotebookViewMode } from "./NotebookToolbar";
+import { ALL_SCOPE, LOOSE_SCOPE, NotebookToolbar } from "./NotebookToolbar";
 import { ResizableColumns } from "./ResizableColumns";
 import { NoteEditor } from "./NoteEditor";
 import { SourceMap } from "./SourceMap";
-import { relativeTime } from "./format";
-
-const NotesGraph = lazy(() => import("./NotesGraph"));
+import { QuickDraft, type DraftField } from "./QuickDraft";
 
 const ALL = ALL_SCOPE;
 const LOOSE = LOOSE_SCOPE;
 /** Below this width the list and the editor take turns instead of sharing the pane. */
-const WIDE_LAYOUT = 600;
+const WIDE_LAYOUT = 760;
 
 function useElementWidth<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -59,9 +54,11 @@ function useElementWidth<T extends HTMLElement>() {
 }
 
 /**
- * The Caderno: one tab with every note. Beside a reader it follows that
- * reader (its notes, in reading order, with a map of where they are);
- * alone it is the place to browse, search and connect all notes.
+ * The Caderno: the place to write while reading. Beside a reader it follows
+ * that reader (its notes, in reading order, with a map of where they are).
+ * Writing comes first: with no note open, the pane is a blank page that
+ * becomes a note as soon as you type. Browsing every note, by book or as a
+ * graph, lives on the Notes page.
  */
 export default function NotebookView({ tabId }: { tabId: string }) {
   const { t } = useTranslation();
@@ -70,6 +67,7 @@ export default function NotebookView({ tabId }: { tabId: string }) {
   const actions = useNoteActions();
   const session = useNotebookSession();
   const { revealAnchor } = useNotebookControls();
+  const navigate = useNavigate();
   const { ref: rootRef, width } = useElementWidth<HTMLDivElement>();
   const wide = width >= WIDE_LAYOUT;
 
@@ -78,13 +76,12 @@ export default function NotebookView({ tabId }: { tabId: string }) {
   const followed = partner ? sourceFromLocation(partner) : null;
   const [follow, setFollow] = useState(true);
   const [pinnedScope, setPinnedScope] = useLocalStorage<string>("notebook_scope", ALL);
-  const [view, setView] = useLocalStorage<NotebookViewMode>("notebook_view", "notes");
   const [order, setOrder] = useLocalStorage<NoteOrder>("notebook_order", "text");
   const [query, setQuery] = useState("");
   const [colors, setColors] = useState<NoteColor[]>([]);
   const [kind, setKind] = useState<NoteFilter["kind"]>("all");
   const [selectedId, setSelectedId] = useState<string | null>(session.activeNoteId);
-  const [editorFocus, setEditorFocus] = useState(false);
+  const [editorFocus, setEditorFocus] = useState<boolean | DraftField>(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -150,15 +147,14 @@ export default function NotebookView({ tabId }: { tabId: string }) {
     setQuery("");
     setColors([]);
     setKind("all");
-    setView("notes");
     setSelectedId(note.id);
     setEditorFocus(request.edit);
-  }, [followed, scopeNotes, session.focusRequest, setPinnedScope, setView, snapshot.notes]);
+  }, [followed, scopeNotes, session.focusRequest, setPinnedScope, snapshot.notes]);
 
   useEffect(() => {
     if (!selectedId) return;
     listRef.current?.querySelector(`[data-note-card="${CSS.escape(selectedId)}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [selectedId, view]);
+  }, [selectedId]);
 
   const linkCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -186,18 +182,26 @@ export default function NotebookView({ tabId }: { tabId: string }) {
     if (anchor) revealAnchor(anchor, sourcesByKey.get(anchor.sourceKey));
   }, [revealAnchor, scopeSource, sourcesByKey]);
 
+  const newNoteSource = () => (scope !== ALL && scope !== LOOSE
+    ? (following && followed ? followed : scopeSource ? { key: scopeSource.key, kind: scopeSource.kind, title: scopeSource.title, url: scopeSource.url } : null)
+    : null);
+
   const createNote = async () => {
     try {
-      const source = scope !== ALL && scope !== LOOSE
-        ? (following && followed ? followed : scopeSource ? { key: scopeSource.key, kind: scopeSource.kind, title: scopeSource.title, url: scopeSource.url } : null)
-        : null;
-      const note = await actions.create({ source, body: "" });
+      const note = await actions.create({ source: newNoteSource(), body: "" });
       setQuery("");
       setSelectedId(note.id);
       setEditorFocus(true);
     } catch {
       toast.error(t("notes:errors.save"));
     }
+  };
+
+  /** The blank page became a note: keep writing in the editor. */
+  const openDraft = (note: Note, field: DraftField = "body") => {
+    setQuery("");
+    setSelectedId(note.id);
+    setEditorFocus(field);
   };
 
   const exportNotes = async () => {
@@ -225,8 +229,7 @@ export default function NotebookView({ tabId }: { tabId: string }) {
   const marks = useMemo(() => (scopeSource ? sourceMarks(visibleNotes, scopeSource.key) : []), [scopeSource, visibleNotes]);
   const markTitles = useMemo(() => new Map(visibleNotes.map((note) => [note.id, noteDisplayTitle(note, 90) || t("notes:untitled")])), [t, visibleNotes]);
   const filtersActive = Boolean(query || colors.length || kind !== "all");
-  const showEditorOnly = !wide && selected && view === "notes";
-  const showOverview = view === "notes" && scope === ALL && !filtersActive;
+  const showEditorOnly = !wide && selected;
 
   const pickMark = useCallback((mark: MapMark) => {
     const note = snapshot.notes.find((candidate) => candidate.id === mark.noteId);
@@ -283,9 +286,8 @@ export default function NotebookView({ tabId }: { tabId: string }) {
       onKind={setKind}
       order={order}
       onOrder={setOrder}
-      showOrder={Boolean(scopeSource) && view === "notes"}
-      view={view}
-      onView={setView}
+      showOrder={Boolean(scopeSource)}
+      onOpenNotesPage={() => navigate("/notes")}
       onExport={() => void exportNotes()}
       canExport={visibleNotes.length > 0}
       onNewNote={() => void createNote()}
@@ -299,61 +301,8 @@ export default function NotebookView({ tabId }: { tabId: string }) {
         <Loader2 size={18} className="animate-spin" aria-label={t("common:status.loading")} />
       </div>
     );
-  } else if (view === "graph") {
-    content = (
-      <div className="flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
-          <Suspense fallback={<div className="flex h-full items-center justify-center"><Loader2 size={18} className="animate-spin text-foreground-subtle" /></div>}>
-            <NotesGraph
-              notes={visibleNotes}
-              allNotes={snapshot.notes}
-              links={snapshot.links}
-              sources={snapshot.sources}
-              selectedId={selectedId}
-              onSelect={(note) => {
-                setSelectedId(note?.id ?? null);
-                setEditorFocus(false);
-              }}
-              onLink={(a, b) => void actions.link(a, b).catch(() => toast.error(t("notes:errors.save")))}
-            />
-          </Suspense>
-        </div>
-        {selected && wide && <div className="w-[min(420px,45%)] flex-shrink-0 border-l border-border">{editor}</div>}
-        {selected && !wide && (
-          <div className="absolute inset-x-0 bottom-0 z-30 h-[55%] border-t border-border-strong bg-surface shadow-2xl">{editor}</div>
-        )}
-      </div>
-    );
   } else if (showEditorOnly) {
     content = <div className="min-h-0 flex-1">{editor}</div>;
-  } else if (showOverview) {
-    const overview = (
-        <div ref={listRef} className="h-full min-h-0 min-w-0 overflow-y-auto">
-          <Overview
-            sources={snapshot.sources}
-            notes={snapshot.notes}
-            onPickSource={(key) => {
-              setFollow(false);
-              setPinnedScope(key);
-            }}
-            onOpen={(note, reveal) => selectNote(note, { focusEditor: !reveal, reveal })}
-            selectedId={selectedId}
-            linkCounts={linkCounts}
-            onReveal={reveal}
-          />
-        </div>
-    );
-    content = wide ? (
-      <ResizableColumns
-        fixed="right"
-        storageKey="notebook_overview_editor_width"
-        defaultWidth={460}
-        minWidth={320}
-        minOther={300}
-        left={overview}
-        right={editor ?? <EditorPlaceholder />}
-      />
-    ) : <div className="min-h-0 flex-1">{overview}</div>;
   } else {
     const list = (
       <div className="flex h-full min-h-0">
@@ -389,17 +338,20 @@ export default function NotebookView({ tabId }: { tabId: string }) {
           }}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto py-2 pl-1 pr-2 focus:outline-none"
         >
+          {!wide && !filtersActive && (
+            <QuickDraft compact source={newNoteSource()} onCreated={openDraft} />
+          )}
           {visibleNotes.length === 0 ? (
             <EmptyList filtered={filtersActive} following={following} />
           ) : scopeSource && order === "text" ? (
             groupByChapter(visibleNotes, scopeSource.key).map((section) => (
               <section key={section.key} className="mb-2">
                 {section.chapter && (
-                  <h3 className="sticky top-0 z-10 -mx-2 mb-1 truncate bg-surface/95 px-4 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle backdrop-blur">
+                  <h3 className="sticky top-0 z-10 -mx-2 mb-0.5 truncate bg-surface/95 px-5 py-1 text-[11px] font-medium text-foreground-subtle backdrop-blur">
                     {section.chapter}
                   </h3>
                 )}
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {section.notes.map((note) => (
                     <NoteCard
                       key={note.id}
@@ -415,7 +367,7 @@ export default function NotebookView({ tabId }: { tabId: string }) {
               </section>
             ))
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {visibleNotes.map((note) => (
                 <NoteCard
                   key={note.id}
@@ -437,11 +389,11 @@ export default function NotebookView({ tabId }: { tabId: string }) {
       <ResizableColumns
         fixed="left"
         storageKey="notebook_list_width"
-        defaultWidth={340}
-        minWidth={240}
-        minOther={320}
+        defaultWidth={280}
+        minWidth={200}
+        minOther={380}
         left={list}
-        right={editor ?? <EditorPlaceholder />}
+        right={editor ?? <QuickDraft source={newNoteSource()} onCreated={openDraft} />}
       />
     ) : <div className="min-h-0 flex-1">{list}</div>;
   }
@@ -454,103 +406,22 @@ export default function NotebookView({ tabId }: { tabId: string }) {
   );
 }
 
-function EditorPlaceholder() {
-  const { t } = useTranslation();
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 px-8 text-center text-foreground-subtle">
-      <NotebookPen size={20} />
-      <p className="text-sm">{t("notes:notebook.pickNote")}</p>
-    </div>
-  );
-}
-
 function EmptyList({ filtered, following }: { filtered: boolean; following: boolean }) {
   const { t } = useTranslation();
   if (filtered) return <p className="px-4 py-10 text-center text-sm text-foreground-subtle">{t("notes:notebook.noMatches")}</p>;
   return (
     <div className="mx-auto max-w-sm px-4 py-10 text-center">
       <NotebookPen size={22} className="mx-auto text-foreground-subtle" />
-      <p className="mt-3 text-sm font-medium text-foreground">{t("notes:notebook.emptyTitle")}</p>
-      <p className="mt-1 text-xs leading-relaxed text-foreground-muted">{following ? t("notes:notebook.emptyFollowing") : t("notes:notebook.emptyBody")}</p>
+      <p className="mt-3 flex items-center justify-center gap-1 text-sm font-medium text-foreground">
+        {t("notes:notebook.emptyTitle")}
+        <InfoHint text={following ? t("notes:notebook.emptyFollowing") : t("notes:notebook.emptyBody")} />
+      </p>
       <dl className="mt-4 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-left text-xs text-foreground-muted">
         <dt><kbd className="rounded-sm border border-border px-1">H</kbd></dt><dd>{t("notes:notebook.keyHighlight")}</dd>
         <dt><kbd className="rounded-sm border border-border px-1">N</kbd></dt><dd>{t("notes:notebook.keyNote")}</dd>
         <dt><kbd className="rounded-sm border border-border px-1">A</kbd></dt><dd>{t("notes:notebook.keyAttach")}</dd>
         <dt><kbd className="rounded-sm border border-border px-1">Ctrl+Shift+N</kbd></dt><dd>{t("notes:notebook.keyToggle")}</dd>
       </dl>
-    </div>
-  );
-}
-
-function Overview({
-  sources, notes, selectedId, linkCounts, onPickSource, onOpen, onReveal,
-}: {
-  sources: NoteSourceSummary[];
-  notes: Note[];
-  selectedId: string | null;
-  linkCounts: Map<string, number>;
-  onPickSource: (key: string) => void;
-  onOpen: (note: Note, reveal: boolean) => void;
-  onReveal: (note: Note, anchor: NoteAnchor) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const recent = useMemo(() => sortNotes(notes, "recent").slice(0, 6), [notes]);
-  const sourceTitles = useMemo(() => new Map(sources.map((source) => [source.key, source.title])), [sources]);
-
-  if (notes.length === 0) return <EmptyList filtered={false} following={false} />;
-
-  return (
-    <div className="space-y-6 px-3 py-3">
-      <section>
-        <h3 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{t("notes:notebook.sources")}</h3>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
-          {sources.map((source) => {
-            const sourceNotes = notesForSource(notes, source.key);
-            const marks = sourceMarks(sourceNotes, source.key);
-            const Icon = source.kind === "web" ? Globe : BookOpen;
-            return (
-              <button
-                key={source.key}
-                type="button"
-                onClick={() => onPickSource(source.key)}
-                className="group flex flex-col gap-2 rounded-md border border-border bg-surface p-3 text-left transition-colors hover:border-primary-border hover:bg-surface-muted/50"
-              >
-                <span className="flex min-w-0 items-start gap-2">
-                  <Icon size={14} className="mt-0.5 flex-shrink-0 text-foreground-subtle" />
-                  <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{source.title}</span>
-                </span>
-                <span className="h-3 w-full">
-                  <SourceMap orientation="horizontal" marks={marks} ariaLabel={t("notes:map.label")} />
-                </span>
-                <span className="flex items-center gap-2 text-[11px] text-foreground-subtle">
-                  {t("notes:notebook.count", { count: source.noteCount })}
-                  {source.lastNoteAt && <span className="ml-auto">{relativeTime(source.lastNoteAt, i18n.language)}</span>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      <section>
-        <h3 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{t("notes:notebook.recent")}</h3>
-        <div className="space-y-1">
-          {recent.map((note) => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              sourceKey={note.sourceKey}
-              selected={note.id === selectedId}
-              sourceTitle={note.sourceKey ? sourceTitles.get(note.sourceKey) : null}
-              linkCount={linkCounts.get(note.id) ?? 0}
-              onSelect={onOpen}
-              onReveal={onReveal}
-            />
-          ))}
-        </div>
-      </section>
-      <p className="px-1 text-[11px] text-foreground-subtle">
-        {t("notes:notebook.totals", { notes: notes.length, links: [...linkCounts.values()].reduce((sum, value) => sum + value, 0) / 2 })}
-      </p>
     </div>
   );
 }

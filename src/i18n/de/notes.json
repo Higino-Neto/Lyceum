@@ -42,8 +42,8 @@
     "back": "Zurück zur Liste",
     "edited": "bearbeitet {{when}}",
     "created": "Erstellt {{when}}",
-    "titlePlaceholder": "Titel (optional)",
-    "bodyPlaceholder": "Schreibe deine Idee… tippe [[, um eine andere Notiz zu verknüpfen",
+    "titlePlaceholder": "Ohne Titel",
+    "bodyPlaceholder": "Beginne, deine Notiz zu schreiben…",
     "tagPlaceholder": "Schlagwort hinzufügen…",
     "removeTag": "Schlagwort {{tag}} entfernen",
     "passages_one": "{{count}} Passage",
@@ -56,7 +56,12 @@
     "links_other": "{{count}} Verknüpfungen",
     "addLink": "Notiz verknüpfen",
     "linkSearch": "Notiz zum Verknüpfen suchen…",
-    "unlink": "Verknüpfung entfernen"
+    "unlink": "Verknüpfung entfernen",
+    "quickPlaceholder": "Neue Notiz schreiben…",
+    "titleLabel": "Titel der Notiz",
+    "bodyLabel": "Text der Notiz",
+    "linksTitle": "Verknüpfungen",
+    "linkHint": "Tipp: Tippe [[ im Text, um eine andere Notiz zu verknüpfen."
   },
   "notebook": {
     "title": "Notizbuch",
@@ -103,7 +108,8 @@
     "filters": "Filter und Reihenfolge",
     "clearFilters": "Filter löschen",
     "more": "Mehr",
-    "resize": "Ziehen zum Ändern der Größe · Doppelklick zum Zurücksetzen"
+    "resize": "Ziehen zum Ändern der Größe · Doppelklick zum Zurücksetzen",
+    "openNotesPage": "Notizen-Seite öffnen"
   },
   "map": {
     "label": "Wo die Notizen im Text stehen"
@@ -143,5 +149,21 @@
   "library": {
     "openWithNotes_one": "{{count}} Notiz · mit dem Notizbuch öffnen",
     "openWithNotes_other": "{{count}} Notizen · mit dem Notizbuch öffnen"
+  },
+  "page": {
+    "title": "Notizen",
+    "search": "Alle Notizen, Passagen und Tags durchsuchen",
+    "searchIn": "Notizen in {{title}} durchsuchen",
+    "viewBooks": "Bücher",
+    "viewAll": "Alle",
+    "viewGraph": "Graph",
+    "backToShelf": "Zurück zu allen Büchern",
+    "openSource": "Im Reader öffnen",
+    "tags": "Tags",
+    "looseHint": "Keinem Buch zugeordnet",
+    "emptySource": "Hier gibt es noch keine Notizen.",
+    "emptyBody": "Markiere Text in einem beliebigen Reader, um ihn hervorzuheben oder darüber zu schreiben, oder beginne hier mit „Neue Notiz“. Alles, was du schreibst, erscheint auf dieser Seite, nach Buch geordnet.",
+    "desktopOnly": "Notizen gibt es in der Desktop-App.",
+    "filters": "Filter"
   }
 }

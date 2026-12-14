@@ -2,6 +2,7 @@ export type NavigationRouteId =
   | "dashboard"
   | "library"
   | "reader"
+  | "notes"
   | "conversion"
   | "pdfBuilder";
 
@@ -20,6 +21,7 @@ export const NAVIGATION_ROUTES: NavigationRoute[] = [
   { id: "dashboard", labelKey: "navigation:routes.dashboard", path: "/" },
   { id: "library", labelKey: "navigation:routes.library", path: "/library" },
   { id: "reader", labelKey: "navigation:routes.reader", path: "/reading" },
+  { id: "notes", labelKey: "navigation:routes.notes", path: "/notes" },
   { id: "conversion", labelKey: "navigation:routes.conversion", path: null },
   { id: "pdfBuilder", labelKey: "navigation:routes.pdfBuilder", path: "/pdf-builder" },
 ];

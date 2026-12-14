@@ -41,14 +41,15 @@
     "onlineTranslation": "Online translation",
     "onlineTranslationHint": "Sends the selected text to the MyMemory translation service. Offline dictionaries are always tried first.",
     "autoLearnOnClick": "Clicking an unknown word marks it as Learning",
-    "autoLearnOnClickHint": "Learning words go straight to your reviews. Ctrl+click a word to mark it Known."
+    "autoLearnOnClickHint": "Learning words go straight to your reviews. Ctrl+click a word to mark it Known.",
+    "googleTranslate": "Google Translate",
+    "googleTranslateHint": "Shows Google's translation next to your dictionaries. The selected text is sent to Google."
   },
   "loading": {
     "preparing": "Preparing the language-learning edition…",
     "import": "Importing the book into a .lyceum package…",
     "analyze": "Analyzing sentences, words and expressions…",
-    "ready": "Opening…",
-    "firstTimeHint": "“{{name}}” is processed once; later openings reuse the analysis."
+    "ready": "Opening…"
   },
   "errors": {
     "openTitle": "This book could not be opened for language learning.",
@@ -123,7 +124,8 @@
   },
   "providers": {
     "offline-dictionary": "Offline dictionary",
-    "online-mymemory": "MyMemory (online)"
+    "online-mymemory": "MyMemory (online)",
+    "google-translate": "Google Translate"
   },
   "audio": {
     "pronounce": "Pronounce",
@@ -605,5 +607,23 @@
       "Austria": "Austria",
       "Switzerland": "Switzerland"
     }
+  },
+  "google": {
+    "title": "Google Translate",
+    "detect": "Detect language",
+    "detected": "{{language}} (detected)",
+    "source": "Translate from",
+    "target": "Translate to",
+    "swap": "Swap languages",
+    "copy": "Copy translation",
+    "copied": "Translation copied",
+    "open": "Open in Google Translate",
+    "loading": "Translating…",
+    "offline": "Google Translate needs an internet connection.",
+    "failed": "Google Translate did not answer. Try again.",
+    "retry": "Try again",
+    "definitions": "Definitions",
+    "translations": "Translations",
+    "translate": "Translate"
   }
 }

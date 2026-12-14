@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { InfoHint } from "../../../components/ui/Tip";
 import Select from "../../../components/ui/Select";
 import type { ConversionOptions } from "../../../contexts/ConversionQueueContext";
 import { useTranslation } from "../../../i18n/useTranslation";
@@ -56,10 +57,11 @@ export function ImageOptions({
 
   return (
     <div className="space-y-4">
-      <p className="text-[11px] leading-snug text-foreground-subtle">{t("conversion:options.images.description")}</p>
-
       <label className="block space-y-1 text-xs text-foreground-muted">
-        <span>{t("conversion:options.images.preset")}</span>
+        <span className="inline-flex items-center gap-1">
+          {t("conversion:options.images.preset")}
+          <InfoHint text={t("conversion:options.images.description")} />
+        </span>
         <Select
           value={preset}
           onChange={(value) => onChange(presetUpdates(value as ImagePresetId, options))}
@@ -97,9 +99,7 @@ export function ImageOptions({
             onChange={(value) => editManually("imageQuality", value)}
           />
         </>
-      ) : (
-        <p className="text-[11px] leading-snug text-foreground-subtle">{t("conversion:options.images.originalHint")}</p>
-      )}
+      ) : null}
 
       <ToggleOption
         label={t("conversion:options.images.grayscale")}

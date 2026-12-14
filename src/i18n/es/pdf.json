@@ -7,7 +7,7 @@
   },
   "bookEdge": {
     "edgeAriaLabel": "BookEdge: hojea el libro sin dejar la lectura",
-    "edgeTitle": "BookEdge · haz clic en una zona para hojear",
+    "edgeTitle": "Clic para ir · clic derecho para hojear · desplaza para acercar",
     "dialogTitle": "Hojear el libro",
     "closeLabel": "Volver a la lectura · Esc",
     "gridAriaLabel": "Páginas cercanas",
@@ -15,8 +15,8 @@
     "bookmarkAdd": "Añadir marcador",
     "bookmarkRemove": "Quitar marcador",
     "openPage": "Abrir esta página",
-    "previous": "← Anterior",
-    "next": "Siguiente →",
+    "previous": "Páginas anteriores",
+    "next": "Páginas siguientes",
     "help": "Desplázate o usa las flechas para hojear · RePág / AvPág para saltar · selecciona una página para examinarla",
     "contextFallback": "Libro",
     "contextPage": "tu lectura sigue en la página {{page}}",
@@ -40,7 +40,13 @@
     "pickRemove": "Quitar de la selección",
     "pickBusyExport": "Exportando…",
     "pickBusyExercises": "Buscando ejercicios en el libro…",
-    "pickedLabel": " · elegida"
+    "pickedLabel": " · elegida",
+    "openShort": "Abrir",
+    "pageShort": "p. {{page}}",
+    "back": "Volver a la página {{page}}",
+    "backDismiss": "Olvidar el camino de vuelta",
+    "zoomHint": "Desplaza para acercar · clic derecho para hojear",
+    "riffleOpen": "Hojear estas páginas"
   },
   "chapters": {
     "collapseAriaLabel": "Contraer",
@@ -54,7 +60,9 @@
     "loading": "Cargando capítulos…",
     "empty": "Este PDF no tiene capítulos ni marcadores.",
     "untitled": "(sin título)",
-    "structureFailed": "No se pudo leer la estructura de capítulos de este PDF."
+    "structureFailed": "No se pudo leer la estructura de capítulos de este PDF.",
+    "toggle": "Capítulos",
+    "toggleTitle": "Mostrar u ocultar el panel de capítulos"
   },
   "pagePick": {
     "fileSuffix_one": "página elegida",

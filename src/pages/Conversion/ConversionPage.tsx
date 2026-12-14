@@ -21,7 +21,13 @@ import {
   
   Trash2,
   X,
+  LibraryBig,
+  Play,
+  SlidersHorizontal,
+  ChevronRight,
 } from "lucide-react";
+import { InfoHint, Tip } from "../../components/ui/Tip";
+import { FileConvert } from "../../components/icons/appIcons";
 import {
   useConversionQueue,
   type ConversionOutputFormat,
@@ -208,11 +214,6 @@ function FormatOptions({
                 : []),
             ]}
           />
-          <span className="block text-[11px] leading-snug text-foreground-subtle">
-            {activePreset
-              ? t(`conversion:options.pdf.presets.${activePreset}.hint`)
-              : t("conversion:options.pdf.presets.customHint")}
-          </span>
         </div>
         <details className="group rounded-sm border border-border bg-background/50">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-foreground-muted hover:text-foreground">
@@ -360,11 +361,14 @@ function MarginSliders({
 interface LibrarySearchPanelProps {
   selectedBooks: BookWithThumbnail[];
   onAddBooks: (books: BookWithThumbnail[]) => void;
+  /** Nothing chosen or converting yet: explain the page instead of showing empty boxes. */
+  welcome?: boolean;
 }
 
 function LibrarySearchPanel({
   selectedBooks,
   onAddBooks,
+  welcome = false,
 }: LibrarySearchPanelProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -394,6 +398,81 @@ function LibrarySearchPanel({
     [booksQuery.data, selectedHashes],
   );
 
+  const picker = (
+    <LibraryPickerDialog
+      open={open}
+      books={availableBooks}
+      onClose={() => setOpen(false)}
+      multiple
+      onSelectMany={(books) => {
+        onAddBooks(books);
+        setOpen(false);
+      }}
+    />
+  );
+
+  if (welcome) {
+    const steps = [
+      { icon: <LibraryBig size={16} />, title: t("conversion:welcome.step1Title"), body: t("conversion:welcome.step1Body") },
+      { icon: <SlidersHorizontal size={16} />, title: t("conversion:welcome.step2Title"), body: t("conversion:welcome.step2Body") },
+      { icon: <Play size={16} />, title: t("conversion:welcome.step3Title"), body: t("conversion:welcome.step3Body") },
+    ];
+    return (
+      <>
+        <section className="mb-3 flex flex-col items-center rounded-md border border-border bg-surface px-6 py-10 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-muted text-primary">
+            <FileConvert size={28} strokeWidth={1.75} />
+          </span>
+          <h2 className="mt-4 text-xl font-semibold text-foreground">{t("conversion:welcome.title")}</h2>
+          {apiAvailable ? (
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
+              >
+                <LibraryBig size={16} />
+                <span>{t("conversion:welcome.fromLibrary")}</span>
+              </button>
+              {canPickFiles && (
+                <button
+                  type="button"
+                  onClick={() => void addFromComputer()}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-border-strong px-4 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+                >
+                  <HardDrive size={16} />
+                  <span>{t("conversion:libraryPanel.addFromComputer")}</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="mt-6 text-sm text-foreground-subtle">{t("conversion:libraryPanel.desktopOnly")}</p>
+          )}
+          {/* The three steps as one quiet line of icons; the detail of each lives in its tip. */}
+          <ol className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm text-foreground-muted">
+            {steps.map((step, index) => (
+              <li key={step.title} className="flex items-center gap-2">
+                {index > 0 && <ChevronRight size={14} className="text-foreground-subtle" aria-hidden="true" />}
+                <Tip content={step.body}>
+                  <span tabIndex={0} className="inline-flex items-center gap-2 rounded-md px-2 py-1 outline-none focus-visible:ring-1 focus-visible:ring-focus-ring">
+                    <span className="text-foreground-subtle">{step.icon}</span>
+                    {step.title}
+                  </span>
+                </Tip>
+              </li>
+            ))}
+          </ol>
+          <ul className="mt-5 flex flex-wrap justify-center gap-1.5" aria-label={t("conversion:welcome.formats")}>
+            {["EPUB", "PDF", "MOBI", "AZW3", "DOCX", "CBZ", "FB2", "TXT"].map((format) => (
+              <li key={format} className="rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide text-foreground-subtle">{format}</li>
+            ))}
+          </ul>
+        </section>
+        {picker}
+      </>
+    );
+  }
+
   return (
     <>
       <section className="mb-3 rounded-sm border border-border bg-surface/40">
@@ -402,9 +481,6 @@ function LibrarySearchPanel({
             <h2 className="text-sm font-semibold text-foreground">
               {t("conversion:libraryPanel.title")}
             </h2>
-            <p className="mt-0.5 text-xs text-foreground-subtle">
-              {t("conversion:libraryPanel.description")}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canPickFiles && (
@@ -414,7 +490,7 @@ function LibrarySearchPanel({
                 className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-border-strong bg-background px-3 text-xs font-medium text-foreground hover:bg-surface-muted hover:text-foreground"
               >
                 <HardDrive size={14} />
-                {t("conversion:libraryPanel.addFromComputer")}
+                <span>{t("conversion:libraryPanel.addFromComputer")}</span>
               </button>
             )}
             <button
@@ -423,7 +499,7 @@ function LibrarySearchPanel({
               className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-border-strong bg-background px-3 text-xs font-medium text-foreground hover:bg-surface-muted hover:text-foreground"
             >
               <FilePlus size={14} />
-              {t("conversion:libraryPanel.open")}
+              <span>{t("conversion:libraryPanel.open")}</span>
             </button>
           </div>
         </div>
@@ -433,16 +509,7 @@ function LibrarySearchPanel({
           </div>
         ) : null}
       </section>
-      <LibraryPickerDialog
-        open={open}
-        books={availableBooks}
-        onClose={() => setOpen(false)}
-        multiple
-        onSelectMany={(books) => {
-          onAddBooks(books);
-          setOpen(false);
-        }}
-      />
+      {picker}
     </>
   );
 }
@@ -582,6 +649,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
   }, [draftBooks, search]);
 
   const visibleQueue = queue;
+  const welcome = draftBooks.length === 0 && queue.length === 0;
   const visibleItemIds = useMemo(() => new Set(visibleQueue.map((item) => item.id)), [visibleQueue]);
   const visibleLogs = useMemo(
     () => logs.filter((entry) => !entry.itemId || visibleItemIds.size === 0 || visibleItemIds.has(entry.itemId)),
@@ -654,10 +722,11 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
 
   return (
     <div className={`lyceum-page-conversion flex h-full min-h-0 flex-col overflow-hidden bg-background p-3 text-foreground ${className ?? ""}`}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto ${welcome ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_400px]"}`}>
         <main className="flex-none overflow-visible pr-0.5 lg:min-h-0 lg:overflow-y-auto">
-          <LibrarySearchPanel selectedBooks={draftBooks} onAddBooks={addDraftBooks} />
+          <LibrarySearchPanel selectedBooks={draftBooks} onAddBooks={addDraftBooks} welcome={welcome} />
 
+          {!welcome && (
           <div className="mb-3 rounded-sm border border-border bg-surface/40">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <h2 className="text-sm font-semibold text-foreground">
@@ -739,7 +808,9 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                </div>
              )}
           </div>
+          )}
 
+           {visibleQueue.length > 0 && (
            <div className="mb-3 overflow-hidden rounded-sm border border-border bg-surface/40">
              <div className="border-b border-border px-4 py-3">
                <h2 className="text-sm font-semibold text-foreground">
@@ -933,7 +1004,9 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                 </table>
               </div>
             </div>
+            )}
 
+            {!welcome && (
             <section className="mb-3 overflow-hidden rounded-sm border border-border bg-background">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -968,6 +1041,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                 ))}
               </div>
             </section>
+            )}
 
           <div className="overflow-hidden rounded-sm border border-border bg-surface/40">
             <div className="border-b border-border px-4 py-3">
@@ -1002,6 +1076,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
           </div>
         </main>
 
+        {!welcome && (
         <aside className="flex-none overflow-visible rounded-sm border border-border bg-surface/60 lg:min-h-0 lg:overflow-y-auto">
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <div className="min-w-0">
@@ -1030,8 +1105,8 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                          <Send size={15} className="text-primary" />
                          {t("conversion:kindle.banner", { device: kindleDelivery.deviceName })}
+                         <InfoHint text={t("conversion:kindle.bannerHint")} />
                        </p>
-                       <p className="mt-1 text-xs text-foreground-subtle">{t("conversion:kindle.bannerHint")}</p>
                        <p className="mt-2 text-xs font-medium text-foreground">
                          {KINDLE_NATIVE_FORMATS.has(getKindleBookFormat(selectedBook))
                            ? t("conversion:kindle.nativeFormat")
@@ -1149,7 +1224,10 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
 
                    {!kindleMode && (
                    <section>
-                     <h3 className="mb-2 text-sm font-semibold text-foreground">{t("conversion:settings.fileName")}</h3>
+                     <h3 className="mb-2 flex items-center gap-1 text-sm font-semibold text-foreground">
+                       {t("conversion:settings.fileName")}
+                       <InfoHint text={t("conversion:settings.fileNameHint")} />
+                     </h3>
                      <div className="flex h-9 items-center rounded-sm border border-border bg-background focus-within:border-primary">
                        <input
                          type="text"
@@ -1162,7 +1240,6 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                        />
                        <span className="flex-shrink-0 pr-3 text-sm text-foreground-subtle">.{cfg.targetFormat}</span>
                      </div>
-                     <p className="mt-1 text-xs text-foreground-subtle">{t("conversion:settings.fileNameHint")}</p>
                    </section>
                    )}
 
@@ -1232,6 +1309,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
             </button>
           </div>
         </aside>
+        )}
       </div>
     </div>
   );
@@ -1275,9 +1353,6 @@ export function ConversionDialog({ isOpen, onClose, onOpenConverted }: Conversio
               <h2 id="conversion-dialog-title" className="truncate text-base font-semibold text-foreground">
                 {t("conversion:dialog.title")}
               </h2>
-              <p className="hidden text-xs text-foreground-subtle sm:block">
-                {t("conversion:dialog.description")}
-              </p>
             </div>
             <button
               type="button"

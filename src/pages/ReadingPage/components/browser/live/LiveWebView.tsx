@@ -13,7 +13,10 @@ import { LiveContextMenu, type LiveContextMenuItem } from "./LiveContextMenu";
 import { useLiveContextMenuItems } from "./liveContextMenuItems";
 import { LiveLookupCard, type LiveSelection } from "./LiveLookupCard";
 import { LiveSelectionBar } from "./LiveSelectionBar";
-import type { LiveWebviewElement } from "./liveSupport";
+import { useWebChaptersOpen, useWebTabEntry, type LiveWebviewElement } from "./liveSupport";
+import { AnimatePresence, motion } from "motion/react";
+import ChapterSidebar from "../../pdf-reader/chapters/ChapterSidebar";
+import { useWebChapters } from "../useWebChapters";
 import { useLivePage, type ContextMenuRequest } from "./useLivePage";
 import { useTabFavicon } from "./useTabFavicon";
 import "./liveWebView.css";
@@ -68,9 +71,15 @@ export default function LiveWebView({ tabId, url, onNavigated }: LiveWebViewProp
       case "selection":
         setSelection((current) => ({
           selection: { text: event.text, sentence: event.sentence, context: event.context, lang: event.lang },
-          rect: toViewport(event.rect, zoomRef.current),
+          rect: toViewport(event.end ?? event.rect, zoomRef.current),
           lookup: current?.lookup === true && current.selection.text === event.text,
         }));
+        break;
+      case "pointer-down":
+        // A click in the page closes the bar and the lookup card (the host
+        // window never sees mouse events that happen inside the webview).
+        setSelection(null);
+        setMenu(null);
         break;
       case "selection-cleared":
       case "scroll":
@@ -133,13 +142,40 @@ export default function LiveWebView({ tabId, url, onNavigated }: LiveWebViewProp
   });
   guestIdRef.current = guestId;
 
+  const live = useWebTabEntry(tabId)?.live ?? null;
+  const [chaptersOpen, setChaptersOpen] = useWebChaptersOpen();
+  const gotoHeading = useCallback((index: number, label: string) => live?.controls.gotoHeading(index, label), [live]);
+  const chapters = useWebChapters(url, live?.outline ?? null, live?.heading ?? -1, gotoHeading);
+
   const closeLookup = useCallback(() => {
     setSelection(null);
     clearPageSelection();
   }, [clearPageSelection]);
 
   return (
-    <div className="relative h-full w-full bg-surface">
+    <div className="flex h-full w-full bg-surface">
+      <AnimatePresence initial={false}>
+        {chaptersOpen && (
+          <motion.div
+            key="web-chapters"
+            className="h-full flex-shrink-0 overflow-hidden"
+            initial={{ opacity: 0, x: -24, width: 0 }}
+            animate={{ opacity: 1, x: 0, width: "auto" }}
+            exit={{ opacity: 0, x: -18, width: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.8 }}
+          >
+            <ChapterSidebar
+              tracker={chapters.tracker}
+              currentId={chapters.currentId}
+              showPages={false}
+              emptyLabel={t("tabs:web.chapters.empty")}
+              widthKey="lyceum:web-chapters-width"
+              onClose={() => setChaptersOpen(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    <div className="relative h-full min-w-0 flex-1">
       <webview
         ref={(node) => {
           webviewRef.current = node as unknown as LiveWebviewElement | null;
@@ -203,6 +239,7 @@ export default function LiveWebView({ tabId, url, onNavigated }: LiveWebViewProp
         />
       )}
       {menu && <LiveContextMenu x={menu.x} y={menu.y} items={menu.items} onDismiss={() => setMenu(null)} />}
+    </div>
     </div>
   );
 }

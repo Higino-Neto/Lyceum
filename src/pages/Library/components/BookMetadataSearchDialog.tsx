@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../components/ui/Tip";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -5,7 +6,6 @@ import {
   Download,
   ExternalLink,
   Image,
-  Info,
   RefreshCw,
   RotateCcw,
   Save,
@@ -652,12 +652,9 @@ export default function BookMetadataSearchDialog({
                   {t("library:metadata.saveRemoteCover")}
                 </label>
 
-                <div className="rounded-sm border border-border bg-surface/60 p-2 text-xs text-foreground-subtle">
-                  <div className="mb-1 flex items-center gap-1.5 text-foreground-muted">
-                    <Info size={12} />
-                    {t("library:metadata.changedFields", { count: changedCount })}
-                  </div>
-                  {t("library:metadata.changedFieldsHint")}
+                <div className="flex items-center gap-1 text-xs text-foreground-muted">
+                  {t("library:metadata.changedFields", { count: changedCount })}
+                  <InfoHint text={t("library:metadata.changedFieldsHint")} />
                 </div>
               </div>
             </div>

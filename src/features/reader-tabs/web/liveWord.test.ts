@@ -42,6 +42,11 @@ describe("liveWord", () => {
     expect(withDictionaryLemma(engine, undefined)).toBe(engine);
   });
 
+  it("treats an elided article as part of the context, not of the word", () => {
+    expect(resolveLiveWord("L’éclatement", "L’éclatement de la bulle.", "", "fr")).toMatchObject({ kind: "word", form: "éclatement" });
+    expect(resolveLiveWord("qu'il", "Je pense qu'il vient.", "", "fr")).toMatchObject({ kind: "word", form: "il" });
+  });
+
   it("remembers a language per site", () => {
     const data = new Map<string, string>();
     const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };

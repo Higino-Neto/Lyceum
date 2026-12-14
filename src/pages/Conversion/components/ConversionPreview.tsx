@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { InfoHint } from "../../../components/ui/Tip";
 import { ChevronLeft, ChevronRight, Eye, HardDrive, Layers, LoaderCircle, Maximize2, RefreshCw, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import type { ConversionOptions, ConversionOutputFormat } from "../../../contexts/ConversionQueueContext";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
@@ -357,8 +358,8 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
           <h4 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <Eye size={14} className="text-primary" />
             {t("conversion:preview.title")}
+            <InfoHint text={t("conversion:preview.description", { format: targetFormat.toUpperCase() })} />
           </h4>
-          <p className="mt-0.5 text-[11px] leading-snug text-foreground-subtle">{t("conversion:preview.description", { format: targetFormat.toUpperCase() })}</p>
         </div>
         {preview && (
           <button
@@ -382,7 +383,6 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
         >
           <Eye size={18} />
           <span className="font-medium">{t("conversion:preview.generate")}</span>
-          <span className="text-[11px] text-foreground-subtle">{t("conversion:preview.firstRunHint")}</span>
         </button>
       ) : (
         <>

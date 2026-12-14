@@ -24,7 +24,6 @@
   },
   "importBook": {
     "title": "Ajouter un livre",
-    "description": "Choisissez comment importer les fichiers dans la bibliothèque :",
     "targetFolderLabel": "Dossier de destination :",
     "targetFolderRoot": "Racine de la bibliothèque",
     "actions": {

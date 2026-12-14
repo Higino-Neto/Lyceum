@@ -7,7 +7,7 @@
   },
   "bookEdge": {
     "edgeAriaLabel": "BookEdge : feuilletez le livre sans quitter votre lecture",
-    "edgeTitle": "BookEdge · cliquez sur une zone pour feuilleter",
+    "edgeTitle": "Cliquer pour y aller · clic droit pour feuilleter · molette pour zoomer",
     "dialogTitle": "Feuilleter le livre",
     "closeLabel": "Retour à la lecture · Échap",
     "gridAriaLabel": "Pages voisines",
@@ -15,8 +15,8 @@
     "bookmarkAdd": "Ajouter un signet",
     "bookmarkRemove": "Retirer le signet",
     "openPage": "Ouvrir cette page",
-    "previous": "← Précédente",
-    "next": "Suivante →",
+    "previous": "Pages précédentes",
+    "next": "Pages suivantes",
     "help": "Défilez ou utilisez les flèches pour feuilleter · Page préc. / Page suiv. pour sauter · sélectionnez une page pour l’examiner",
     "contextFallback": "Livre",
     "contextPage": "votre lecture reste à la page {{page}}",
@@ -40,7 +40,13 @@
     "pickRemove": "Retirer de la sélection",
     "pickBusyExport": "Export en cours…",
     "pickBusyExercises": "Recherche d’exercices dans le livre…",
-    "pickedLabel": " · choisie"
+    "pickedLabel": " · choisie",
+    "openShort": "Ouvrir",
+    "pageShort": "p. {{page}}",
+    "back": "Revenir à la page {{page}}",
+    "backDismiss": "Oublier le chemin du retour",
+    "zoomHint": "Molette pour zoomer · clic droit pour feuilleter",
+    "riffleOpen": "Feuilleter ces pages"
   },
   "chapters": {
     "collapseAriaLabel": "Replier",
@@ -54,7 +60,9 @@
     "loading": "Chargement des chapitres…",
     "empty": "Ce PDF n’a ni chapitres ni signets.",
     "untitled": "(sans titre)",
-    "structureFailed": "Impossible de lire la structure des chapitres de ce PDF."
+    "structureFailed": "Impossible de lire la structure des chapitres de ce PDF.",
+    "toggle": "Chapitres",
+    "toggleTitle": "Afficher ou masquer le panneau des chapitres"
   },
   "pagePick": {
     "fileSuffix_one": "page choisie",

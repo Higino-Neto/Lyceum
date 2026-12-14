@@ -7,7 +7,7 @@
   },
   "bookEdge": {
     "edgeAriaLabel": "BookEdge – durch das Buch blättern, ohne das Lesen zu verlassen",
-    "edgeTitle": "BookEdge · auf einen Bereich klicken, um zu blättern",
+    "edgeTitle": "Klicken zum Springen · Rechtsklick zum Durchblättern · Scrollen zum Vergrößern",
     "dialogTitle": "Durch das Buch blättern",
     "closeLabel": "Zurück zum Lesen · Esc",
     "gridAriaLabel": "Benachbarte Seiten",
@@ -15,8 +15,8 @@
     "bookmarkAdd": "Lesezeichen hinzufügen",
     "bookmarkRemove": "Lesezeichen entfernen",
     "openPage": "Diese Seite öffnen",
-    "previous": "← Zurück",
-    "next": "Weiter →",
+    "previous": "Vorherige Seiten",
+    "next": "Nächste Seiten",
     "help": "Scrollen oder Pfeiltasten zum Blättern · Bild↑ / Bild↓ zum Springen · Seite auswählen, um sie anzusehen",
     "contextFallback": "Buch",
     "contextPage": "deine Lektüre bleibt auf Seite {{page}}",
@@ -40,7 +40,13 @@
     "pickRemove": "Auswahl aufheben",
     "pickBusyExport": "Wird exportiert…",
     "pickBusyExercises": "Suche nach Übungen im Buch…",
-    "pickedLabel": " · ausgewählt"
+    "pickedLabel": " · ausgewählt",
+    "openShort": "Öffnen",
+    "pageShort": "S. {{page}}",
+    "back": "Zurück zu Seite {{page}}",
+    "backDismiss": "Rückweg vergessen",
+    "zoomHint": "Scrollen zum Vergrößern · Rechtsklick zum Blättern",
+    "riffleOpen": "Diese Seiten durchblättern"
   },
   "chapters": {
     "collapseAriaLabel": "Einklappen",
@@ -54,7 +60,9 @@
     "loading": "Kapitel werden geladen…",
     "empty": "Dieses PDF hat keine Kapitel oder Lesezeichen.",
     "untitled": "(ohne Titel)",
-    "structureFailed": "Die Kapitelstruktur dieses PDFs konnte nicht gelesen werden."
+    "structureFailed": "Die Kapitelstruktur dieses PDFs konnte nicht gelesen werden.",
+    "toggle": "Kapitel",
+    "toggleTitle": "Kapitelleiste ein- oder ausblenden"
   },
   "pagePick": {
     "fileSuffix_one": "ausgewählte Seite",

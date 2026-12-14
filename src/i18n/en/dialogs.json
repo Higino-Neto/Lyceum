@@ -24,7 +24,6 @@
   },
   "importBook": {
     "title": "Add book",
-    "description": "Choose an option to import the files into the library:",
     "targetFolderLabel": "Destination folder:",
     "targetFolderRoot": "Library root",
     "actions": {

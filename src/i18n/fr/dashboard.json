@@ -44,7 +44,9 @@
     "deleteSelectedTitle_one": "Supprimer {{count}} lecture",
     "deleteSelectedTitle_other": "Supprimer {{count}} lectures",
     "deleteSelectedMessage_one": "La lecture sélectionnée sera retirée de votre historique.",
-    "deleteSelectedMessage_other": "Les {{count}} lectures sélectionnées seront retirées de votre historique."
+    "deleteSelectedMessage_other": "Les {{count}} lectures sélectionnées seront retirées de votre historique.",
+    "options": "Options du tableau",
+    "rowsPerPage": "Lignes par page"
   },
   "heatmap": {
     "noData": "Aucune donnée",

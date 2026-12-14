@@ -42,8 +42,8 @@
     "back": "Back to the list",
     "edited": "edited {{when}}",
     "created": "Created {{when}}",
-    "titlePlaceholder": "Title (optional)",
-    "bodyPlaceholder": "Write your idea… type [[ to link another note",
+    "titlePlaceholder": "Untitled",
+    "bodyPlaceholder": "Start writing your note…",
     "tagPlaceholder": "Add tag…",
     "removeTag": "Remove tag {{tag}}",
     "passages_one": "{{count}} passage",
@@ -56,7 +56,12 @@
     "links_other": "{{count}} links",
     "addLink": "Link note",
     "linkSearch": "Search a note to link…",
-    "unlink": "Remove link"
+    "unlink": "Remove link",
+    "quickPlaceholder": "Write a new note…",
+    "titleLabel": "Note title",
+    "bodyLabel": "Note text",
+    "linksTitle": "Links",
+    "linkHint": "Tip: type [[ in the text to link another note."
   },
   "notebook": {
     "title": "Notebook",
@@ -103,7 +108,8 @@
     "filters": "Filters and order",
     "clearFilters": "Clear filters",
     "more": "More",
-    "resize": "Drag to resize · double-click to reset"
+    "resize": "Drag to resize · double-click to reset",
+    "openNotesPage": "Open the Notes page"
   },
   "map": {
     "label": "Where the notes are in the text"
@@ -143,5 +149,21 @@
   "library": {
     "openWithNotes_one": "{{count}} note · open with the notebook",
     "openWithNotes_other": "{{count}} notes · open with the notebook"
+  },
+  "page": {
+    "title": "Notes",
+    "search": "Search every note, passage and tag",
+    "searchIn": "Search notes in {{title}}",
+    "viewBooks": "Books",
+    "viewAll": "All notes",
+    "viewGraph": "Graph",
+    "backToShelf": "Back to all books",
+    "openSource": "Open in reader",
+    "tags": "Tags",
+    "looseHint": "Not tied to a book",
+    "emptySource": "No notes here yet.",
+    "emptyBody": "Select text in any reader to highlight it or write about it, or start a note here with “New note”. Everything you write shows up on this page, organised by book.",
+    "desktopOnly": "Notes are available in the desktop app.",
+    "filters": "Filters"
   }
 }

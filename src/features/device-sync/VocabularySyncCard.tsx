@@ -1,3 +1,4 @@
+import { InfoHint } from "../../components/ui/Tip";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
@@ -28,8 +29,11 @@ export function VocabularySyncCard({ signedIn, buttonClassName, onSynced }: { si
 
   return (
     <div className="space-y-2" data-testid="vocabulary-sync">
-      <p className="text-sm font-semibold text-foreground">{t("sync:vocabulary.title")}</p>
-      <p className="text-xs text-foreground-subtle">{signedIn ? t("sync:vocabulary.description") : t("sync:vocabulary.signInRequired")}</p>
+      <p className="flex items-center gap-1 text-sm font-semibold text-foreground">
+        {t("sync:vocabulary.title")}
+        {signedIn && <InfoHint text={t("sync:vocabulary.description")} />}
+      </p>
+      {!signedIn && <p className="text-xs text-foreground-subtle">{t("sync:vocabulary.signInRequired")}</p>}
       {signedIn && (
         <>
           <p className="text-xs text-foreground-muted">{lastSync}</p>

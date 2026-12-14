@@ -47,7 +47,7 @@ describe("Riffle exploration", () => {
     window.removeEventListener("keydown", globalShortcut);
     expect(globalShortcut).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
-    expect(document.querySelector(".riffleContext")!.textContent).toContain("30");
+    expect(document.querySelector(".riffleContext")!.textContent).toContain("/ 100");
     document.querySelector("dialog")!.dispatchEvent(new Event("cancel", { cancelable: true }));
     expect(document.querySelector("dialog")!.open).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
@@ -57,11 +57,44 @@ describe("Riffle exploration", () => {
     handle.open(70);
     document.querySelector<HTMLButtonElement>('[data-action="bookmark"]')!.click();
     expect(JSON.parse(localStorage.getItem("lyceum:book-edge:v1:test-book")!)).toEqual([70]);
-    expect(document.querySelectorAll(".bookEdgeBookmark")).toHaveLength(1);
+    expect(document.querySelectorAll(".bookEdgeLandmark.bookmark")).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
     document.querySelector<HTMLButtonElement>('[data-action="open"]')!.click();
     expect(navigate).toHaveBeenCalledWith(expect.anything(), { page: 70 });
     expect(document.querySelector("dialog")!.open).toBe(false);
+  });
+  it("goes to the clicked part of the edge and leaves a way back", async () => {
+    const { navigate } = await setup();
+    const edge = document.getElementById("lyceumBookEdge")!;
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    edge.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientY: 795 }));
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(expect.anything(), { page: 80 });
+    const back = document.getElementById("lyceumEdgeBack")!;
+    expect(back.hidden).toBe(false);
+    expect(back.querySelector(".backPage")!.textContent).toBe("30");
+    back.querySelector<HTMLButtonElement>(".backGo")!.click();
+    await settle();
+    expect(navigate).toHaveBeenLastCalledWith(expect.anything(), { page: 30 });
+    expect(back.hidden).toBe(true);
+  });
+  it("opens the riffle at the pointed page on right click, without moving the reader", async () => {
+    const { navigate } = await setup();
+    const edge = document.getElementById("lyceumBookEdge")!;
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    edge.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientY: 795 }));
+    await settle();
+    expect((document.getElementById("lyceumRiffle") as HTMLDialogElement).open).toBe(true);
+    expect(document.querySelector(".riffleContext")!.textContent).toContain("80");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+  it("magnifies the edge around the pointer with the wheel", async () => {
+    await setup();
+    const edge = document.getElementById("lyceumBookEdge")!;
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    edge.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -300, clientY: 500 }));
+    expect(edge.classList.contains("isZoomed")).toBe(true);
   });
   it("does not populate closed previews when asynchronous rendering finishes", async () => {
     const { handle, app } = await setup();

@@ -24,7 +24,6 @@
   },
   "importBook": {
     "title": "Buch hinzufügen",
-    "description": "Wähle aus, wie die Dateien in die Bibliothek importiert werden sollen:",
     "targetFolderLabel": "Zielordner:",
     "targetFolderRoot": "Stammordner der Bibliothek",
     "actions": {

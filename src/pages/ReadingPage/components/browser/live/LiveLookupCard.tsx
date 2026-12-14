@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Languages, X } from "lucide-react";
+import Select from "../../../../../components/ui/Select";
+import { GoogleTranslatePanel } from "../../../../../features/language-learning/ui/GoogleTranslatePanel";
 import { LEARNING_LANGUAGES, loadLearningSettings } from "../../../../../features/language-learning/settings";
 import { createDefaultTranslationService } from "../../../../../features/language-learning/translation";
 import { refreshDictionaryPacks } from "../../../../../features/language-learning/dictionaryPacks";
-import { placeNear, type ViewportRect } from "../../../../../features/notes/ui/floatingPosition";
+import { isInFloatingLayer, useAnchoredPlacement, type ViewportRect } from "../../../../../features/notes/ui/floatingPosition";
 import {
   guessLiveLanguage,
   loadSiteLanguage,
@@ -62,7 +64,6 @@ function Translation({ state }: { state: LookupState }) {
 export function LiveLookupCard({ selection, rect, pageUrl, onClose }: LiveLookupCardProps) {
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLDivElement | null>(null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   const settings = useMemo(() => loadLearningSettings(baseLanguage(i18n.language)), [i18n.language]);
   const native = settings.nativeLanguage;
   const [siteLanguage, setSiteLanguage] = useState(() => loadSiteLanguage(pageUrl));
@@ -84,17 +85,15 @@ export function LiveLookupCard({ selection, rect, pageUrl, onClose }: LiveLookup
   const lookup = useTranslationLookup(service, isWord ? target.lemma : target.form, language, native, isWord ? "word" : "sentence", known, revision, isWord ? target.form : null);
   const sentenceLookup = useTranslationLookup(service, selection.sentence, language, native, "sentence", known && showSentence && isWord, revision);
   const vocabulary = useLiveVocabulary(isWord ? target : null, selection.sentence);
-  const translationText = lookup.status === "ok" ? lookup.result.text : null;
+  const [googleText, setGoogleText] = useState<string | null>(null);
+  const translationText = lookup.status === "ok" ? lookup.result.text : googleText;
+  const showDictionaryTranslation = lookup.status === "ok" || lookup.status === "loading" || !settings.googleTranslate;
 
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    setPosition(placeNear(rect, { width: element.offsetWidth, height: element.offsetHeight }));
-  }, [rect, pack.status, lookup.status]);
+  const placement = useAnchoredPlacement(ref, rect);
 
   useEffect(() => {
     const onDown = (event: MouseEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
+      if (!ref.current?.contains(event.target as Node) && !isInFloatingLayer(event.target)) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -126,8 +125,8 @@ export function LiveLookupCard({ selection, rect, pageUrl, onClose }: LiveLookup
         ref={ref}
         role="dialog"
         aria-label={t("tabs:web.live.lookup.title")}
-        className="fixed z-[70] flex max-h-[70vh] w-80 flex-col rounded-lg border border-border-strong bg-surface text-foreground shadow-2xl"
-        style={position ? { left: position.left, top: position.top } : { left: -9999, top: -9999 }}
+        className="fixed z-[70] flex w-[22rem] flex-col rounded-lg border border-border-strong bg-surface text-foreground shadow-2xl"
+        style={placement}
       >
         <header className="flex items-start gap-2 border-b border-border px-3 pb-2 pt-2.5">
           <div className="min-w-0 flex-1">
@@ -137,24 +136,23 @@ export function LiveLookupCard({ selection, rect, pageUrl, onClose }: LiveLookup
             )}
             {!isWord && <p className="text-[11px] uppercase tracking-wide text-foreground-subtle">{t("tabs:web.live.lookup.phrase")}</p>}
           </div>
-          <label className="flex items-center gap-1 text-[11px] text-foreground-subtle" title={t("tabs:web.live.lookup.language")}>
+          <div className="flex items-center gap-1 text-[11px] text-foreground-subtle" title={t("tabs:web.live.lookup.language")}>
             <Languages size={12} />
-            <select
+            <Select
               value={known ? language : ""}
-              aria-label={t("tabs:web.live.lookup.language")}
-              onChange={(event) => {
-                const value = event.target.value || null;
+              ariaLabel={t("tabs:web.live.lookup.language")}
+              onChange={(code) => {
+                const value = code || null;
                 saveSiteLanguage(pageUrl, value);
                 setSiteLanguage(value);
               }}
-              className="rounded-sm bg-transparent py-0.5 text-xs text-foreground-muted hover:text-foreground"
-            >
-              {!known && <option value="">?</option>}
-              {[...new Set([...(known ? [language] : []), ...LEARNING_LANGUAGES])].map((code) => (
-                <option key={code} value={code}>{code.toUpperCase()}</option>
-              ))}
-            </select>
-          </label>
+              items={[
+                ...(!known ? [{ value: "", label: "?" }] : []),
+                ...[...new Set([...(known ? [language] : []), ...LEARNING_LANGUAGES])].map((code) => ({ value: code, label: code.toUpperCase() })),
+              ]}
+              className="!h-6 !min-w-0 !gap-1 !px-1.5 text-[11px]"
+            />
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -188,10 +186,24 @@ export function LiveLookupCard({ selection, rect, pageUrl, onClose }: LiveLookup
             </div>
           )}
 
-          <section>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{t("tabs:web.live.lookup.translation")}</p>
-            <Translation state={lookup} />
-          </section>
+          {showDictionaryTranslation && (
+            <section>
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">{t("tabs:web.live.lookup.translation")}</p>
+              <Translation state={lookup} />
+            </section>
+          )}
+
+          {settings.googleTranslate && (
+            <section>
+              <GoogleTranslatePanel
+                text={target.form}
+                sourceLanguage={known ? language : "auto"}
+                targetLanguage={native}
+                compact
+                onTranslation={setGoogleText}
+              />
+            </section>
+          )}
 
           {isWord && known && (
             <section>

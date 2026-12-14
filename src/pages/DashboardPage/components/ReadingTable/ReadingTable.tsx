@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import ReadingTableBody from "./ReadingTableBody";
-import ReadingTableHeader from "./ReadingTableHeader";
+import ReadingTableHeader, { PAGE_SIZE_OPTIONS } from "./ReadingTableHeader";
+import { useLocalStorage } from "../../../../hooks/useLocalStorage";
 import TablePagination from "./TablePagination";
 import TableReading from "../../../../types/TableReading";
 import { deleteReadingEntry } from "../../../../api/database";
@@ -10,12 +11,13 @@ import ConfirmDialog from "../../../../components/ConfirmDialog";
 import EditReadingDialog from "../../../../components/EditReadingDialog";
 import { useTranslation } from "../../../../i18n";
 
-const ITEMS_PER_PAGE = 10;
 
 export default function ReadingTable() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
+  const [storedPageSize, setPageSize] = useLocalStorage<number>("reading-table-page-size", 10);
+  const ITEMS_PER_PAGE = (PAGE_SIZE_OPTIONS as readonly number[]).includes(storedPageSize) ? storedPageSize : 10;
   const [totalItems, setTotalItems] = useState(0);
   const [deleteReading, setDeleteReading] = useState<TableReading | null>(null);
   const [editReading, setEditReading] = useState<TableReading | null>(null);
@@ -99,8 +101,17 @@ export default function ReadingTable() {
         </div>
       )}
       <div className="overflow-hidden rounded-sm border border-border">
-        <table className="w-full text-sm">
-          <ReadingTableHeader selection={pageSelection} onToggleAll={toggleAll} />
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-sm">
+          <ReadingTableHeader
+            selection={pageSelection}
+            onToggleAll={toggleAll}
+            pageSize={ITEMS_PER_PAGE}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+          />
           <ReadingTableBody 
             onlyTable 
             onEdit={setEditReading} 
@@ -113,6 +124,7 @@ export default function ReadingTable() {
             onTotalPagesChange={handleTotalPagesChange}
           />
         </table>
+        </div>
         <TablePagination
           currentPage={currentPage}
           totalItems={totalItems}

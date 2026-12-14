@@ -161,5 +161,58 @@
       "settings": "Paramètres",
       "actions": "Actions"
     }
+  },
+  "zoom": {
+    "value": "{{percent}} %",
+    "reset": "Zoom de l'interface — cliquez pour revenir à 100 % (Ctrl+0)"
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "open": "Raccourcis clavier",
+    "sections": {
+      "general": "Général",
+      "reader": "Lecteur et onglets",
+      "notes": "Notes",
+      "lists": "Sélection dans les listes",
+      "riffle": "Tranche du livre et feuilletage"
+    },
+    "items": {
+      "sheet": "Afficher cette liste",
+      "focusNav": "Aller à la barre latérale",
+      "routes": "Ouvrir une section",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "zoomReset": "Zoom par défaut",
+      "omnibox": "Rechercher ou ouvrir un lien",
+      "newTab": "Nouvel onglet",
+      "split": "Vue partagée",
+      "focus": "Mode concentration",
+      "openHere": "Ouvrir ici (barre d'adresse)",
+      "openNewTab": "Ouvrir dans un nouvel onglet",
+      "openSplit": "Ouvrir à côté",
+      "noteSave": "Enregistrer la note rapide",
+      "noteNewLine": "Nouvelle ligne",
+      "noteOpen": "Ouvrir dans le carnet",
+      "noteLink": "Lier une autre note",
+      "noteSearch": "Rechercher des notes",
+      "noteAttach": "Ajouter la sélection à la note ouverte",
+      "noteGraphLink": "Lier des notes dans le graphe",
+      "range": "Sélectionner une plage",
+      "toggle": "Ajouter ou retirer un élément",
+      "delete": "Supprimer la sélection",
+      "confirm": "Ajouter la sélection",
+      "edgeGo": "Aller à la page",
+      "edgeRiffle": "Feuilleter à partir de là",
+      "edgeZoom": "Zoomer sur la tranche",
+      "riffleMove": "Feuilleter page par page",
+      "riffleJump": "Sauter un écran",
+      "rifflePick": "Choisir une page à exporter"
+    },
+    "keys": {
+      "click": "clic",
+      "rightClick": "clic droit",
+      "wheel": "molette",
+      "arrows": "flèches"
+    }
   }
 }

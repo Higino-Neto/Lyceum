@@ -42,8 +42,8 @@
     "back": "Voltar para a lista",
     "edited": "editada {{when}}",
     "created": "Criada em {{when}}",
-    "titlePlaceholder": "Título (opcional)",
-    "bodyPlaceholder": "Escreva sua ideia… digite [[ para ligar a outra nota",
+    "titlePlaceholder": "Sem título",
+    "bodyPlaceholder": "Comece a escrever sua nota…",
     "tagPlaceholder": "Adicionar tag…",
     "removeTag": "Remover a tag {{tag}}",
     "passages_one": "{{count}} trecho",
@@ -56,7 +56,12 @@
     "links_other": "{{count}} ligações",
     "addLink": "Ligar nota",
     "linkSearch": "Buscar uma nota para ligar…",
-    "unlink": "Remover ligação"
+    "unlink": "Remover ligação",
+    "quickPlaceholder": "Escrever uma nota nova…",
+    "titleLabel": "Título da nota",
+    "bodyLabel": "Texto da nota",
+    "linksTitle": "Ligações",
+    "linkHint": "Dica: digite [[ no texto para ligar outra nota."
   },
   "notebook": {
     "title": "Caderno",
@@ -103,7 +108,8 @@
     "filters": "Filtros e ordem",
     "clearFilters": "Limpar filtros",
     "more": "Mais",
-    "resize": "Arraste para redimensionar · duplo clique restaura"
+    "resize": "Arraste para redimensionar · duplo clique restaura",
+    "openNotesPage": "Abrir a tela de Notas"
   },
   "map": {
     "label": "Onde estão as notas no texto"
@@ -143,5 +149,21 @@
   "library": {
     "openWithNotes_one": "{{count}} nota · abrir com o Caderno",
     "openWithNotes_other": "{{count}} notas · abrir com o Caderno"
+  },
+  "page": {
+    "title": "Notas",
+    "search": "Buscar em todas as notas, trechos e tags",
+    "searchIn": "Buscar nas notas de {{title}}",
+    "viewBooks": "Livros",
+    "viewAll": "Todas",
+    "viewGraph": "Grafo",
+    "backToShelf": "Voltar para todos os livros",
+    "openSource": "Abrir no leitor",
+    "tags": "Tags",
+    "looseHint": "Sem livro associado",
+    "emptySource": "Ainda não há notas aqui.",
+    "emptyBody": "Selecione um texto em qualquer leitor para destacá-lo ou escrever sobre ele, ou comece uma nota aqui em “Nova nota”. Tudo o que você escrever aparece nesta tela, organizado por livro.",
+    "desktopOnly": "As notas estão disponíveis no app de computador.",
+    "filters": "Filtros"
   }
 }

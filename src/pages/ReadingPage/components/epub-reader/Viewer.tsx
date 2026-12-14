@@ -32,6 +32,8 @@ import {
   lookupWithTranslation,
   translateText,
 } from "./languageServices";
+import { GoogleTranslatePanel } from "../../../../features/language-learning/ui/GoogleTranslatePanel";
+import { googleTranslateEnabled } from "../../../../features/language-learning/useGoogleTranslation";
 import {
   LearningOverlayAnchor,
   
@@ -255,8 +257,13 @@ function TranslationDock({
   dictionary,
   error,
   targetLanguage,
+  googleText,
+  sourceLanguage,
   onClose,
 }: {
+  /** Text sent to Google Translate (the word or the excerpt). */
+  googleText?: string | null;
+  sourceLanguage?: string;
   title: string;
   subtitle?: ReactNode;
   isLoading: boolean;
@@ -317,6 +324,11 @@ function TranslationDock({
               {error}
             </div>
           )}
+        </div>
+      )}
+      {googleText && googleTranslateEnabled() && (
+        <div className="mt-3 border-t border-border pt-3">
+          <GoogleTranslatePanel text={googleText} sourceLanguage={sourceLanguage ?? "auto"} targetLanguage={targetLanguage} compact />
         </div>
       )}
     </LearningDock>
@@ -802,6 +814,8 @@ if (controller.signal.aborted) return;
 
         {activeWordLookup && (
           <TranslationDock
+            googleText={activeWordLookup.displayWord}
+            sourceLanguage={settings.sourceLanguage}
             title={activeWordLookup.displayWord}
             subtitle={
               <>
@@ -831,6 +845,8 @@ if (controller.signal.aborted) return;
 
         {activeSelectionLookup && (
           <TranslationDock
+            googleText={activeSelectionLookup.selectedText}
+            sourceLanguage={settings.sourceLanguage}
             title={t("epub:viewer.selectedExcerpt")}
             subtitle={<span className="line-clamp-2">{activeSelectionLookup.selectedText}</span>}
             isLoading={activeSelectionLookup.isLoading}

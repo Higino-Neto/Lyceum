@@ -44,7 +44,9 @@
     "deleteSelectedTitle_one": "{{count}} Lesung löschen",
     "deleteSelectedTitle_other": "{{count}} Lesungen löschen",
     "deleteSelectedMessage_one": "Die ausgewählte Lesung wird aus deinem Verlauf entfernt.",
-    "deleteSelectedMessage_other": "Die {{count}} ausgewählten Lesungen werden aus deinem Verlauf entfernt."
+    "deleteSelectedMessage_other": "Die {{count}} ausgewählten Lesungen werden aus deinem Verlauf entfernt.",
+    "options": "Tabellenoptionen",
+    "rowsPerPage": "Einträge pro Seite"
   },
   "heatmap": {
     "noData": "Keine Daten",

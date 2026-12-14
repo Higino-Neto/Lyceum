@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { getWebTabEntry, subscribeWebTabs, type WebTabEntry } from "../../../../../features/reader-tabs/web/webTabStore";
+import { getWebTabEntry, subscribeWebTabs, type WebTabEntry, getWebChaptersOpen, setWebChaptersOpen } from "../../../../../features/reader-tabs/web/webTabStore";
 
 /** Live pages need the desktop shell (`<webview>` + the main-process bridge). */
 export function isLiveWebAvailable(): boolean {
@@ -11,6 +11,12 @@ export function isLiveWebAvailable(): boolean {
 /** Runtime state of a web tab (mode, live page history/zoom), for the toolbar. */
 export function useWebTabEntry(tabId: string | null | undefined): WebTabEntry | null {
   return useSyncExternalStore(subscribeWebTabs, () => getWebTabEntry(tabId), () => null);
+}
+
+/** Whether the chapter panel of web tabs is open, and its setter. */
+export function useWebChaptersOpen(): [boolean, (open: boolean) => void] {
+  const open = useSyncExternalStore(subscribeWebTabs, getWebChaptersOpen, () => false);
+  return [open, setWebChaptersOpen];
 }
 
 /**

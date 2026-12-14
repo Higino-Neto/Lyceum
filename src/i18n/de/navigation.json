@@ -4,7 +4,8 @@
     "library": "Bibliothek",
     "reader": "Lesen",
     "conversion": "Konvertierung",
-    "pdfBuilder": "PDF-Ersteller"
+    "pdfBuilder": "PDF-Ersteller",
+    "notes": "Notizen"
   },
   "titleBar": {
     "menu": "Menü",

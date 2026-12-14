@@ -225,6 +225,7 @@ export function LearningSettingsSheet({ open, settings, documentLanguage, onSett
       <Section title={t("mobile:learning.dictionaries")}>
         <DictionaryManager source={documentLanguage} target={settings.nativeLanguage} onChanged={onDictionariesChanged} />
         <Toggle label={t("learning:settings.onlineTranslation")} hint={t("learning:settings.onlineTranslationHint")} checked={settings.onlineTranslation} onChange={(onlineTranslation) => onSettings({ onlineTranslation })} />
+        <Toggle label={t("learning:settings.googleTranslate")} hint={t("learning:settings.googleTranslateHint")} checked={settings.googleTranslate} onChange={(googleTranslate) => onSettings({ googleTranslate })} />
       </Section>
     </MobileSheet>
   );

@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -47,11 +48,14 @@ export function Section({
   children,
   defaultOpen = true,
   aside,
+  info,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
   aside?: ReactNode;
+  /** Detail shown in an ⓘ tip next to the title. */
+  info?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -66,6 +70,7 @@ export function Section({
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           {title}
         </button>
+        {info && <InfoHint text={info} className="mr-auto" />}
         {aside}
       </div>
       {open && children}

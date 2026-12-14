@@ -1,7 +1,9 @@
+import { Tip } from "../../../../components/ui/Tip";
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { FileUp } from "lucide-react";
+import { FileUp, Keyboard } from "lucide-react";
+import { OPEN_SHORTCUTS_EVENT } from "../../../../components/ShortcutSheet";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { fetchAllLibraryBooks } from "../../../../components/library/fetchAllLibraryBooks";
 import { resolveLibraryBook } from "../../../../features/library/openLibraryBook";
@@ -132,7 +134,16 @@ export default function NewTabPage({ tabId, onOpenFile }: NewTabPageProps) {
             <FileUp size={15} />
             {t("tabs:openFile")}
           </button>
-          <p className="text-[11px] text-foreground-subtle">{t("tabs:newTabPage.shortcuts")}</p>
+          <Tip content={t("common:shortcuts.open")} shortcut="?">
+            <button
+              type="button"
+              aria-label={t("common:shortcuts.open")}
+              onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))}
+              className="grid h-8 w-8 place-items-center rounded-md text-foreground-subtle transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              <Keyboard size={15} />
+            </button>
+          </Tip>
         </div>
       </div>
     </div>

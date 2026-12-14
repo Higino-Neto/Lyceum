@@ -41,14 +41,15 @@
     "onlineTranslation": "Online-Übersetzung",
     "onlineTranslationHint": "Sendet den markierten Text an den Übersetzungsdienst MyMemory. Offline-Wörterbücher werden immer zuerst verwendet.",
     "autoLearnOnClick": "Klick auf ein unbekanntes Wort markiert es als „Am Lernen“",
-    "autoLearnOnClickHint": "Wörter im Status „Am Lernen“ kommen direkt in deine Wiederholungen. Strg+Klick auf ein Wort markiert es als „Bekannt“."
+    "autoLearnOnClickHint": "Wörter im Status „Am Lernen“ kommen direkt in deine Wiederholungen. Strg+Klick auf ein Wort markiert es als „Bekannt“.",
+    "googleTranslate": "Google Übersetzer",
+    "googleTranslateHint": "Zeigt Googles Übersetzung neben deinen Wörterbüchern. Der markierte Text wird an Google gesendet."
   },
   "loading": {
     "preparing": "Lernausgabe wird vorbereitet…",
     "import": "Buch wird in ein .lyceum-Paket importiert…",
     "analyze": "Sätze, Wörter und Ausdrücke werden analysiert…",
-    "ready": "Wird geöffnet…",
-    "firstTimeHint": "„{{name}}“ wird nur einmal verarbeitet; beim nächsten Öffnen wird die Analyse wiederverwendet."
+    "ready": "Wird geöffnet…"
   },
   "errors": {
     "openTitle": "Dieses Buch konnte nicht zum Sprachenlernen geöffnet werden.",
@@ -123,7 +124,8 @@
   },
   "providers": {
     "offline-dictionary": "Offline-Wörterbuch",
-    "online-mymemory": "MyMemory (online)"
+    "online-mymemory": "MyMemory (online)",
+    "google-translate": "Google Übersetzer"
   },
   "audio": {
     "pronounce": "Aussprechen",
@@ -605,5 +607,23 @@
       "Austria": "Österreich",
       "Switzerland": "Schweiz"
     }
+  },
+  "google": {
+    "title": "Google Übersetzer",
+    "detect": "Sprache erkennen",
+    "detected": "{{language}} (erkannt)",
+    "source": "Übersetzen aus",
+    "target": "Übersetzen nach",
+    "swap": "Sprachen tauschen",
+    "copy": "Übersetzung kopieren",
+    "copied": "Übersetzung kopiert",
+    "open": "In Google Übersetzer öffnen",
+    "loading": "Wird übersetzt…",
+    "offline": "Google Übersetzer braucht eine Internetverbindung.",
+    "failed": "Google Übersetzer hat nicht geantwortet. Versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "definitions": "Definitionen",
+    "translations": "Übersetzungen",
+    "translate": "Übersetzen"
   }
 }

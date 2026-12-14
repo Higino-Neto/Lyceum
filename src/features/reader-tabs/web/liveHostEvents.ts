@@ -15,4 +15,5 @@ export type WebLiveHostEvent =
 /** What a window may ask of the live page it embeds. */
 export type WebLiveCommand =
   | { type: "restore"; target: LiveScrollTarget }
-  | { type: "clear-selection" };
+  | { type: "clear-selection" }
+  | { type: "goto-heading"; index: number; label: string };

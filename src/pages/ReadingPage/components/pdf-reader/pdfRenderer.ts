@@ -16,9 +16,20 @@ export function createPdfJsSourceUrl(fileHash: string): string | null {
   return `lyceum-pdf://document/${fileHash}.pdf`;
 }
 
+/** Lyceum UI language → PDF.js locale folder (pt-br → pt-BR, es → es-ES…). */
+export function pdfJsLocale(language: string | undefined): string | null {
+  const code = (language ?? "").toLowerCase();
+  if (!code) return null;
+  const base = code.split(/[-_]/)[0]!;
+  const map: Record<string, string> = { pt: "pt-BR", en: "en-US", es: "es-ES", fr: "fr", de: "de" };
+  if (code === "pt-pt") return "pt-PT";
+  return map[base] ?? base;
+}
+
 export function createPdfJsViewerUrl(options: {
   fileHash: string;
   fileName?: string;
+  language?: string;
 }): { viewerUrl: string; sourceUrl: string } | null {
   const sourceUrl = createPdfJsSourceUrl(options.fileHash);
   if (!sourceUrl) {
@@ -28,6 +39,8 @@ export function createPdfJsViewerUrl(options: {
   const viewerUrl = new URL("lyceum-pdfjs://viewer/web/viewer.html");
   viewerUrl.searchParams.set("file", sourceUrl);
   viewerUrl.searchParams.set("disablehistory", "true");
+  const locale = pdfJsLocale(options.language);
+  if (locale) viewerUrl.searchParams.set("lang", locale);
 
   if (options.fileName) {
     viewerUrl.searchParams.set("title", options.fileName);

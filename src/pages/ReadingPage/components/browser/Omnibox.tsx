@@ -1,3 +1,4 @@
+import { Keys } from "../../../../components/ui/Tip";
 import {
   forwardRef,
   useCallback,
@@ -9,7 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightLeft, CornerDownLeft, FileUp, Globe, Search, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, Columns2, CornerDownLeft, FileUp, Globe, Search, SquarePlus, type LucideIcon } from "lucide-react";
 import { useTabContext, type OpenDisposition } from "../../../../contexts/TabContext";
 import { fetchAllLibraryBooks } from "../../../../components/library/fetchAllLibraryBooks";
 import { fuzzyRank } from "../../../../core/shared/fuzzySearch";
@@ -310,7 +311,12 @@ const Omnibox = forwardRef<OmniboxHandle, OmniboxProps>(function Omnibox({ tab, 
           {query.trim() && !parseWebLinkInput(query) && !suggestions.some((item) => item.group === "books" || item.group === "tabs") && !booksQuery.isLoading && (
             <p className="px-3 py-2 text-[12px] text-foreground-subtle">{t("tabs:omnibox.noResults", { query: query.trim() })}</p>
           )}
-          <p className="mt-1 border-t border-border px-3 pt-1.5 text-[11px] text-foreground-subtle">{t("tabs:omnibox.hint")}</p>
+          {/* Where Enter opens, as keys and icons (the sentence is the accessible label and the shortcut sheet). */}
+          <p className="mt-1 flex items-center gap-3 border-t border-border px-3 pt-1.5 text-foreground-subtle" aria-label={t("tabs:omnibox.hint")}>
+            <span className="inline-flex items-center gap-1"><Keys keys={["Enter"]} /><CornerDownLeft size={12} /></span>
+            <span className="inline-flex items-center gap-1"><Keys keys={["Alt", "Enter"]} /><SquarePlus size={12} /></span>
+            <span className="inline-flex items-center gap-1"><Keys keys={["Shift", "Enter"]} /><Columns2 size={12} /></span>
+          </p>
         </div>
       )}
     </div>

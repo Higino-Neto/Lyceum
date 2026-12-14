@@ -9,6 +9,9 @@ export interface LiveProgress {
   fraction: number;
   anchor: string | null;
   anchorOffset: number;
+  /** Start of the first paragraph on screen and how far it was scrolled past. */
+  quote?: string | null;
+  quoteOffset?: number;
   updatedAt: number;
 }
 
@@ -45,6 +48,7 @@ export function normalizeLiveProgress(raw: unknown): LiveProgress | null {
     fraction,
     anchor,
     anchorOffset: anchor ? clamp(value.anchorOffset, -1e5, 1e5) ?? 0 : 0,
+    ...(typeof value.quote === "string" && value.quote.trim() ? { quote: value.quote.slice(0, 160), quoteOffset: clamp(value.quoteOffset, -1e5, 1e5) ?? 0 } : {}),
     updatedAt: clamp(value.updatedAt, 0, Number.MAX_SAFE_INTEGER) ?? 0,
   };
 }

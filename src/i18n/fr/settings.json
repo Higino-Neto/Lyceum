@@ -51,13 +51,11 @@
   },
   "language": {
     "title": "Langue",
-    "description": "Choisissez la langue de l’application",
     "label": "Langue de l’application"
   },
   "general": {
     "interface": {
-      "title": "Interface",
-      "description": "Paramètres de la barre de titre et de la barre latérale."
+      "title": "Interface"
     },
     "autoHide": {
       "title": "Masquage automatique",
@@ -128,8 +126,7 @@
   },
   "library": {
     "folders": {
-      "title": "Dossiers",
-      "description": "Contrôlez l’affichage des livres lorsque vous parcourez l’arborescence de la bibliothèque."
+      "title": "Dossiers"
     },
     "showSubfolderBooks": {
       "title": "Afficher les livres des sous-dossiers",
@@ -186,8 +183,7 @@
   },
   "account": {
     "personal": {
-      "title": "Informations personnelles",
-      "description": "Données qui identifient votre compte dans Lyceum."
+      "title": "Informations personnelles"
     },
     "changeAvatar": "Changer d’avatar",
     "avatarAlt": "Avatar",
@@ -203,8 +199,7 @@
     "imageTooLarge": "L’image ne doit pas dépasser 5 Mo",
     "uploadFailed": "Erreur lors de l’envoi de l’image",
     "security": {
-      "title": "Sécurité",
-      "description": "Modifiez votre mot de passe."
+      "title": "Sécurité"
     },
     "newPassword": "Nouveau mot de passe",
     "confirmPassword": "Confirmer le mot de passe",
@@ -213,8 +208,7 @@
     "passwordUpdated": "Mot de passe mis à jour !",
     "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
     "session": {
-      "title": "Session",
-      "description": "Mettre fin à l’accès de cet utilisateur à l’application."
+      "title": "Session"
     },
     "signOut": "Se déconnecter",
     "signOutConfirmTitle": "Se déconnecter",
@@ -227,21 +221,17 @@
   },
   "appearance": {
     "theme": {
-      "title": "Thème",
-      "description": "Choisissez entre clair et sombre, ou laissez Lyceum suivre le système."
+      "title": "Thème"
     },
     "themeOptions": {
       "light": {
-        "label": "Clair",
-        "description": "Interface claire en toutes circonstances."
+        "label": "Clair"
       },
       "dark": {
-        "label": "Sombre",
-        "description": "Interface toujours sombre."
+        "label": "Sombre"
       },
       "system": {
-        "label": "Système",
-        "description": "Suit le thème du système d’exploitation."
+        "label": "Système"
       }
     },
     "activeTheme": "Thème actif : {{theme}}.",

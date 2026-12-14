@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { AppWindow, ExternalLink, Globe, Loader2, RotateCw } from "lucide-react";
+import { AppWindow, ExternalLink, Globe, Languages, Loader2, RotateCw } from "lucide-react";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { bookLocation, webLocation } from "../../../../features/reader-tabs/model/locations";
 import {
@@ -19,6 +19,15 @@ import { highlightFill } from "../../../../features/notes/noteColors";
 import type { RevealRequest } from "../../../../features/notes/notebookSession";
 import { sourceFromLocation } from "../../../../features/notes/sources";
 import { SelectionNoteBar } from "../../../../features/notes/ui/SelectionNoteBar";
+import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
+import { AnimatePresence, motion } from "motion/react";
+import type { LiveHeading } from "../../../../features/reader-tabs/web/liveSelectionBridge";
+import { loadArticleProgress, saveArticleProgress } from "../../../../features/reader-tabs/web/webChapters";
+import ChapterSidebar from "../pdf-reader/chapters/ChapterSidebar";
+import { useWebChaptersOpen } from "./live/liveSupport";
+import { useWebChapters } from "./useWebChapters";
+import { googleTranslateEnabled } from "../../../../features/language-learning/useGoogleTranslation";
+import { loadLearningSettings } from "../../../../features/language-learning/settings";
 import { READING_SELECTION_CLASS } from "../../../../features/selection";
 import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
 import { applyNoteMarks, flashNoteMark, rangeOffsets } from "../../../../features/notes/ui/webHighlights";
@@ -92,6 +101,7 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const pendingRevealRef = useRef<string | null>(null);
   const [noteSelection, setNoteSelection] = useState<{ draft: SelectionDraft; rect: ViewportRect } | null>(null);
+  const [translateRequest, setTranslateRequest] = useState<{ text: string; rect: ViewportRect } | null>(null);
   const noteSource = useMemo(() => sourceFromLocation(tab), [tab]);
   const readerNotes = useReaderNotes(noteSource, (request: RevealRequest) => {
     const body = bodyRef.current;
@@ -99,6 +109,58 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
   });
   const articleHtml = state.status === "ready" ? state.article.contentHtml : null;
   const initialArticleRef = useRef(initialArticle);
+
+  // Chapters (the article's headings) and the reading position, like a live page.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const headingElements = useRef<HTMLElement[]>([]);
+  const [headings, setHeadings] = useState<LiveHeading[] | null>(null);
+  const [headingIndex, setHeadingIndex] = useState(-1);
+  const [chaptersOpen, setChaptersOpen] = useWebChaptersOpen();
+  const restoredUrl = useRef<string | null>(null);
+  const saveTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !articleHtml) {
+      setHeadings(null);
+      return;
+    }
+    const elements = Array.from(body.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"))
+      .filter((element) => (element.textContent ?? "").trim());
+    headingElements.current = elements;
+    setHeadings(elements.map((element) => ({ level: Number(element.tagName.slice(1)) || 2, text: (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 160) })));
+    const scroller = scrollRef.current;
+    if (scroller && restoredUrl.current !== url) {
+      restoredUrl.current = url;
+      const saved = loadArticleProgress(url);
+      if (saved !== null) {
+        window.requestAnimationFrame(() => {
+          scroller.scrollTop = saved * Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        });
+      }
+    }
+  }, [articleHtml, url]);
+
+  const gotoHeading = useCallback((index: number) => {
+    headingElements.current[index]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+  const chapters = useWebChapters(url, headings, headingIndex, gotoHeading);
+
+  const trackScroll = useCallback(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const top = scroller.getBoundingClientRect().top;
+    let current = -1;
+    headingElements.current.forEach((element, index) => {
+      if (element.getBoundingClientRect().top - top <= 120) current = index;
+    });
+    setHeadingIndex(current);
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      saveArticleProgress(url, max > 0 ? scroller.scrollTop / max : 0);
+    }, 400);
+  }, [url]);
 
   useEffect(() => {
     let cancelled = false;
@@ -300,12 +362,38 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
   ].filter(Boolean).join(" · ");
 
   return (
+    <div className="flex h-full w-full bg-surface">
+      <AnimatePresence initial={false}>
+        {chaptersOpen && (
+          <motion.div
+            key="web-chapters"
+            className="h-full flex-shrink-0 overflow-hidden"
+            initial={{ opacity: 0, x: -24, width: 0 }}
+            animate={{ opacity: 1, x: 0, width: "auto" }}
+            exit={{ opacity: 0, x: -18, width: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.8 }}
+          >
+            <ChapterSidebar
+              tracker={chapters.tracker}
+              currentId={chapters.currentId}
+              showPages={false}
+              emptyLabel={t("tabs:web.chapters.empty")}
+              widthKey="lyceum:web-chapters-width"
+              onClose={() => setChaptersOpen(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     <div
-      className={`h-full overflow-y-auto bg-surface ${READING_SELECTION_CLASS}`}
+      ref={scrollRef}
+      className={`h-full min-w-0 flex-1 overflow-y-auto bg-surface ${READING_SELECTION_CLASS}`}
       onClick={handleClick}
       onAuxClick={handleClick}
       onMouseUp={handleMouseUp}
-      onScroll={() => noteSelection && setNoteSelection(null)}
+      onScroll={() => {
+        if (noteSelection) setNoteSelection(null);
+        trackScroll();
+      }}
     >
       <article className="lx-web-article" lang={article.lang ?? undefined}>
         <header>
@@ -333,9 +421,34 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
             window.getSelection()?.removeAllRanges();
             setNoteSelection(null);
           }}
+        >
+          {googleTranslateEnabled() && (
+            <button
+              type="button"
+              onClick={() => {
+                setTranslateRequest({ text: noteSelection.draft.anchor.excerpt, rect: noteSelection.rect });
+                setNoteSelection(null);
+              }}
+              title={`${t("learning:google.translate")}`}
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              <Languages size={14} />
+              {t("learning:google.translate")}
+            </button>
+          )}
+        </SelectionNoteBar>
+      )}
+      {translateRequest && (
+        <TranslatePopover
+          text={translateRequest.text}
+          rect={translateRequest.rect}
+          sourceLanguage={article.lang ?? "auto"}
+          targetLanguage={loadLearningSettings(i18n.language.split("-")[0] || "en").nativeLanguage}
+          onClose={() => setTranslateRequest(null)}
         />
       )}
       {readerNotes.overlay}
+    </div>
     </div>
   );
 }

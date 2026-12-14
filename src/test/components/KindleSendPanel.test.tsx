@@ -96,7 +96,7 @@ describe("KindleSendPanel", () => {
 
     await screen.findByText("Kindle");
     expect(screen.getByText("EPUB → AZW3")).toBeInTheDocument();
-    expect(screen.getByText("Mantém os tamanhos definidos pelo livro")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mantém os tamanhos definidos pelo livro" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enviar 1" }));
 
     await waitFor(() => expect(window.api.sendBooksToKindle).toHaveBeenCalled());

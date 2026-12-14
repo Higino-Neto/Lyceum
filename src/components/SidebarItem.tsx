@@ -36,6 +36,7 @@ export default function SidebarItem({
       />
       {/* The label is always mounted and only fades, so expanding/collapsing does not reflow the row. */}
       <span
+        data-sidebar-label
         aria-hidden={collapsed}
         className={`ml-3 whitespace-nowrap transition-opacity duration-150 ease-out ${
           collapsed ? "pointer-events-none opacity-0" : "opacity-100 delay-75"

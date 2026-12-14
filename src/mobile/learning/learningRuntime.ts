@@ -5,6 +5,7 @@ import {
 import { createRepositoryLearningClient, type RepositoryLearningHost } from "../../features/language-learning/repositoryLearningClient";
 import type { LearningClient } from "../../features/language-learning/learningClient";
 import { translateWithMyMemory } from "../../features/language-learning/myMemory";
+import { translateWithGoogle } from "../../features/language-learning/googleTranslate";
 import type { DictionaryCatalogEntry, LearningBridge } from "../../platform";
 import { packLanguageFromId } from "../../core/dictionary-packs";
 import { openLearningDatabase, type LearningDatabase } from "../../platform/web/learningDatabase";
@@ -188,6 +189,13 @@ export const mobileLearningBridge: LearningBridge = {
   async languageLearningTranslateOnline(text, source, target) {
     try {
       return { success: true, translation: await translateWithMyMemory(text, source, target, nativeFetch) };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  },
+  async languageLearningTranslateGoogle(text, source, target, uiLanguage) {
+    try {
+      return { success: true, result: await translateWithGoogle(text, source, target, nativeFetch, uiLanguage) };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     }

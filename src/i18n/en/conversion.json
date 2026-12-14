@@ -180,13 +180,11 @@
       "grayscale": "Convert to grayscale",
       "grayscaleHint": "Black-and-white Kindles can't show color anyway, and grayscale pages are much smaller.",
       "colorDeviceWarning": "The Colorsoft shows color. Grayscale will drop the colors of this book.",
-      "originalHint": "Images are kept exactly as they are in the source file.",
       "textOptionsHidden": "Text layout options don't apply to image-based books and were hidden."
     }
   },
   "libraryPanel": {
     "title": "Add books",
-    "description": "From the library or from files on your computer (PDF, EPUB, CBZ, TXT, HTML).",
     "open": "Search books",
     "close": "Close search",
     "desktopOnly": "Library search is only available in the desktop app.",
@@ -265,7 +263,6 @@
   },
   "dialog": {
     "title": "Conversion",
-    "description": "Choose books, formats and destination without leaving the current screen.",
     "closeTitle": "Close",
     "closeAriaLabel": "Close conversion"
   },
@@ -276,7 +273,6 @@
     "title": "Output preview",
     "description": "What the final {{format}} will look like, with every current option applied.",
     "generate": "Generate preview",
-    "firstRunHint": "The first preview prepares the book and may take a few seconds.",
     "refresh": "Refresh preview",
     "generating": "Preparing the book and rendering the page...",
     "updating": "Updating...",
@@ -317,8 +313,6 @@
       "metadata": "Metadata"
     },
     "images": {
-      "pdfDescription": "Universal document",
-      "cbzDescription": "Comics and manga",
       "pageSizes": {
         "image": "Original",
         "A4": "A4",
@@ -387,7 +381,6 @@
       "onlyExercises": "Exercise pages only",
       "findIn": "Find exercises in {{name}}",
       "analyzing": "Reading the book and looking for exercises…",
-      "analyzingHint": "The outline, section titles, running headers and the shape of the questions are analysed.",
       "failed": "Could not analyse the PDF: {{message}}",
       "noText": "This PDF has no text layer (it is a scan). Only its outline could be used, so detection is limited.",
       "partialText": "Some pages have no text (scanned). Exercises on those pages are only found through the outline.",
@@ -505,5 +498,16 @@
     "azw3MissingTbs": "KF8 flow without TBS in the text records; real Kindles may compute few locations or wrong progress.",
     "azw3UnconvertedLinks": "{{a}} internal XHTML link(s) were not converted to kindle:pos:fid.",
     "unknownError": "unknown error"
+  },
+  "welcome": {
+    "title": "Convert books between formats",
+    "fromLibrary": "Choose books from the library",
+    "step1Title": "Pick the books",
+    "step1Body": "From your library or from any folder on the computer. Several at once is fine.",
+    "step2Title": "Choose the output",
+    "step2Body": "PDF, EPUB, Kindle and more. Ready-made layouts; fine adjustments only if you want them.",
+    "step3Title": "Convert",
+    "step3Body": "Follow the progress in the queue and open the new file when it is ready.",
+    "formats": "Reads EPUB, PDF, MOBI, AZW3, DOCX, CBZ, FB2 and TXT"
   }
 }

@@ -105,7 +105,9 @@ export function withDictionaryLemma(target: LiveWordTarget, dictionaryLemma: str
 export function resolveLiveWord(selected: string, sentence: string, context: string, language: string): LiveWordTarget {
   const text = selected.replace(/\s+/g, " ").trim();
   const module = getLanguageModule(language);
-  const own = module.tokenize(text);
+  let own = module.tokenize(text);
+  // "L’éclatement", "d'abord", "qu’il": the elided article is not part of the word.
+  while (own.length > 1 && /^\p{L}{1,3}['’]$/u.test(text.slice(own[0]![0], own[0]![1]))) own = own.slice(1);
   if (own.length !== 1) {
     return { kind: "phrase", form: text, lemma: text, key: normalizeForm(text), language };
   }

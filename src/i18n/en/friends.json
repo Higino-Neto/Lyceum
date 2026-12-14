@@ -11,7 +11,6 @@
     "copyFailed": "Could not copy the nickname",
     "required": "Enter a nickname"
   },
-
   "add": {
     "sectionTitle": "Add a friend",
     "description": "Search for the exact nickname the other person shared with you.",
@@ -24,7 +23,6 @@
     "requestSent": "Request sent",
     "send": "Send"
   },
-
   "requests": {
     "incomingTitle": "Received requests ({{count}})",
     "incomingEmpty": "No requests received.",
@@ -36,18 +34,15 @@
     "declined": "Request declined",
     "cancelled": "Request cancelled"
   },
-
   "list": {
     "title": "Friends ({{count}})",
     "description": "Only accepted friends show up in the leaderboard and comparisons.",
     "emptyTitle": "No friends added yet",
-    "emptyDescription": "Share your nickname or search for someone else's nickname.",
     "totalLabel": "total",
     "remove": "Remove friend",
     "removed": "Friend removed",
     "alreadyFriends": "You are already friends"
   },
-
   "profile": {
     "close": "Close profile",
     "friendsSince": "Friends since {{date}}",

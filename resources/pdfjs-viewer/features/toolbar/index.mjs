@@ -67,6 +67,7 @@ export function installToolbarFeature({ bus, facade, title = "" }) {
   }
 
   function updateLyceumChapterButton(open) {
+    chapterOpen = !!open;
     const button = document.getElementById("sidebarToggleButton");
     if (!button) {
       return;
@@ -76,19 +77,27 @@ export function installToolbarFeature({ bus, facade, title = "" }) {
     button.classList.toggle("toggled", !!open);
     button.setAttribute("aria-expanded", open ? "true" : "false");
     button.setAttribute("aria-pressed", open ? "true" : "false");
-    button.setAttribute("title", "Mostrar/ocultar painel de capitulos");
+    button.setAttribute("title", chapterStrings.toggleTitle);
     button.removeAttribute("aria-haspopup");
     button.removeAttribute("data-l10n-id");
 
     const label = button.querySelector("span");
     if (label) {
-      label.textContent = "Capitulos";
+      label.textContent = chapterStrings.toggle;
       label.removeAttribute("data-l10n-id");
     }
   }
 
   let notesLabel = "Notes";
+  let chapterOpen = false;
+  const chapterStrings = { toggle: "Chapters", toggleTitle: "Show or hide the chapters panel" };
   bus.onCommand(CMD_SET_STRINGS, data => {
+    const chapters = data?.chapters;
+    if (chapters && typeof chapters === "object") {
+      if (typeof chapters.toggle === "string" && chapters.toggle) chapterStrings.toggle = chapters.toggle;
+      if (typeof chapters.toggleTitle === "string" && chapters.toggleTitle) chapterStrings.toggleTitle = chapters.toggleTitle;
+      updateLyceumChapterButton(chapterOpen);
+    }
     const label = data?.notes?.toggle;
     if (typeof label !== "string" || !label) return;
     notesLabel = label;

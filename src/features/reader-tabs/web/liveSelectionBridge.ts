@@ -25,7 +25,11 @@ export const LIVE_LIMITS = {
   context: 2000,
   lang: 35,
   anchor: 200,
-  message: 8000,
+  /** Start of the first visible paragraph, to find the reading position again. */
+  quote: 160,
+  heading: 160,
+  headings: 400,
+  message: 96000,
 } as const;
 
 /**
@@ -42,9 +46,18 @@ export interface LiveRect {
 }
 
 export type LiveBridgeMessage =
-  | { type: "selection"; text: string; sentence: string; context: string; lang: string | null; rect: LiveRect }
+  | { type: "selection"; text: string; sentence: string; context: string; lang: string | null; rect: LiveRect; end?: LiveRect }
   | { type: "selection-cleared" }
-  | { type: "scroll"; fraction: number; anchor: string | null; anchorOffset: number };
+  /** The reader pressed the mouse in the page (closes Lyceum's popovers). */
+  | { type: "pointer-down" }
+  | { type: "scroll"; fraction: number; anchor: string | null; anchorOffset: number; quote: string | null; quoteOffset: number; heading: number }
+  /** The page's headings, in document order (the web "chapters"). */
+  | { type: "outline"; headings: LiveHeading[] };
+
+export interface LiveHeading {
+  level: number;
+  text: string;
+}
 
 export function createBridgeNonce(randomBytes: Uint8Array): string {
   return Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -98,6 +111,13 @@ export function parseLiveBridgeMessage(line: unknown, nonce: string): LiveBridge
     const width = finite(rect?.w, 0, 1e5);
     const height = finite(rect?.h, 0, 1e5);
     if (x === null || y === null || width === null || height === null) return null;
+    const endRaw = isRecord(raw.end) ? raw.end : null;
+    const end = endRaw ? {
+      x: finite(endRaw.x, -1e5, 1e5), y: finite(endRaw.y, -1e5, 1e5), width: finite(endRaw.w, 0, 1e5), height: finite(endRaw.h, 0, 1e5),
+    } : null;
+    const validEnd = end && end.x !== null && end.y !== null && end.width !== null && end.height !== null
+      ? { x: end.x, y: end.y, width: end.width, height: end.height }
+      : null;
     return {
       type: "selection",
       text: selected,
@@ -105,14 +125,37 @@ export function parseLiveBridgeMessage(line: unknown, nonce: string): LiveBridge
       context: text(raw.context, LIVE_LIMITS.context)?.replace(/\s+/g, " ").trim() ?? "",
       lang: normalizeLang(raw.lang),
       rect: { x, y, width, height },
+      ...(validEnd ? { end: validEnd } : {}),
     };
   }
   if (raw.t === "clear") return { type: "selection-cleared" };
+  if (raw.t === "down") return { type: "pointer-down" };
   if (raw.t === "scroll") {
     const fraction = finite(raw.fraction, 0, 1);
     if (fraction === null) return null;
     const anchor = typeof raw.anchor === "string" && ANCHOR_PATTERN.test(raw.anchor) ? raw.anchor : null;
-    return { type: "scroll", fraction, anchor, anchorOffset: anchor ? finite(raw.offset, -1e5, 1e5) ?? 0 : 0 };
+    const quote = text(raw.quote, LIVE_LIMITS.quote)?.replace(/\s+/g, " ").trim() || null;
+    return {
+      type: "scroll",
+      fraction,
+      anchor,
+      anchorOffset: anchor ? finite(raw.offset, -1e5, 1e5) ?? 0 : 0,
+      quote,
+      quoteOffset: quote ? finite(raw.qoffset, -1e5, 1e5) ?? 0 : 0,
+      heading: Math.round(finite(raw.h, -1, LIVE_LIMITS.headings) ?? -1),
+    };
+  }
+  if (raw.t === "outline") {
+    if (!Array.isArray(raw.items)) return null;
+    const headings: LiveHeading[] = [];
+    for (const item of raw.items.slice(0, LIVE_LIMITS.headings)) {
+      if (!isRecord(item)) continue;
+      const level = finite(item.l, 1, 6);
+      const label = text(item.x, LIVE_LIMITS.heading)?.replace(/\s+/g, " ").trim();
+      if (level === null || !label) continue;
+      headings.push({ level: Math.round(level), text: label });
+    }
+    return { type: "outline", headings };
   }
   return null;
 }
@@ -175,6 +218,8 @@ export function buildLiveBridgeScript(nonce: string): string {
     if (to < full.length) to += 1;
     const contextFrom = Math.max(0, start - LIMITS.context / 2);
     const box = range.getBoundingClientRect();
+    const lines = typeof range.getClientRects === "function" ? range.getClientRects() : [];
+    const last = lines.length > 0 ? lines[lines.length - 1] : box;
     reported = true;
     send({
       t: "sel",
@@ -183,16 +228,84 @@ export function buildLiveBridgeScript(nonce: string): string {
       context: clip(full.slice(contextFrom, contextFrom + LIMITS.context), LIMITS.context),
       lang: clip(langOf(range.startContainer), LIMITS.lang),
       rect: { x: box.left, y: box.top, w: box.width, h: box.height },
+      end: { x: last.left, y: last.top, w: last.width, h: last.height },
     });
   };
   let selectionTimer = 0;
   const scheduleSelection = () => { clearTimeout(selectionTimer); selectionTimer = setTimeout(reportSelection, 30); };
   document.addEventListener("mouseup", scheduleSelection, true);
+  document.addEventListener("mousedown", (event) => { if (event.button === 0) send({ t: "down" }); }, true);
   document.addEventListener("keyup", (event) => { if (event.shiftKey || event.key === "Shift") scheduleSelection(); }, true);
   document.addEventListener("selectionchange", () => {
     const selection = document.getSelection();
     if (reported && (!selection || selection.isCollapsed)) scheduleSelection();
   });
+
+  const HEADINGS = "h1, h2, h3, h4, h5, h6";
+  const SKIP = "nav, footer, aside, [role='navigation'], [role='complementary'], [aria-hidden='true'], [hidden], dialog";
+  const BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, pre, blockquote, dd, dt, figcaption, td, th";
+  const flat = (element) => (element.textContent || "").replace(/\\s+/g, " ").trim();
+  let headingCache = null;
+  const headings = () => {
+    if (headingCache) return headingCache;
+    const list = [];
+    for (const element of document.querySelectorAll(HEADINGS)) {
+      if (element.closest(SKIP) || element.getClientRects().length === 0 || !flat(element)) continue;
+      list.push(element);
+      if (list.length >= LIMITS.headings) break;
+    }
+    headingCache = list;
+    return list;
+  };
+  let outlineSignature = null;
+  const reportOutline = () => {
+    headingCache = null;
+    const items = headings().map((element) => ({ l: Number(element.tagName.slice(1)) || 2, x: clip(flat(element), LIMITS.heading) }));
+    const signature = items.map((item) => item.l + item.x).join("\u0001");
+    if (signature === outlineSignature) return;
+    outlineSignature = signature;
+    send({ t: "outline", items });
+  };
+  let outlineTimer = 0;
+  const scheduleOutline = (delay) => { clearTimeout(outlineTimer); outlineTimer = setTimeout(reportOutline, delay); };
+  scheduleOutline(200);
+  window.addEventListener("load", () => scheduleOutline(200));
+  try {
+    new MutationObserver(() => { headingCache = null; scheduleOutline(1500); })
+      .observe(document.documentElement, { childList: true, subtree: true });
+  } catch (_) {}
+  const currentHeading = () => {
+    const list = headings();
+    let current = -1;
+    for (let index = 0; index < list.length; index += 1) {
+      if (list[index].getBoundingClientRect().top <= 120) current = index;
+      else break;
+    }
+    return current;
+  };
+  const firstVisibleBlock = () => {
+    const columns = [0.5, 0.35, 0.65];
+    for (let y = 80; y < window.innerHeight; y += 36) {
+      for (const column of columns) {
+        const hit = document.elementFromPoint(window.innerWidth * column, y);
+        const block = hit && hit.closest(BLOCKS);
+        if (block && !block.closest(SKIP) && flat(block).length >= 12) return block;
+      }
+    }
+    return null;
+  };
+  const findQuote = (quote, fraction) => {
+    let best = null;
+    let bestDistance = Infinity;
+    const total = Math.max(1, scroller().scrollHeight);
+    for (const block of document.querySelectorAll(BLOCKS)) {
+      if (!flat(block).startsWith(quote)) continue;
+      const top = block.getBoundingClientRect().top + scroller().scrollTop;
+      const distance = Math.abs(top / total - fraction);
+      if (distance < bestDistance) { best = block; bestDistance = distance; }
+    }
+    return best;
+  };
 
   const scroller = () => document.scrollingElement || document.documentElement;
   const fraction = () => {
@@ -211,15 +324,27 @@ export function buildLiveBridgeScript(nonce: string): string {
     return best && best.id.length <= LIMITS.anchor ? best : null;
   };
   let userScrolled = false;
+  let restoring = false;
   ["wheel", "keydown", "touchstart", "mousedown"].forEach((name) => window.addEventListener(name, () => { userScrolled = true; }, { capture: true, passive: true }));
   let scrollTimer = 0;
   let lastTop = scroller().scrollTop;
   const reportScroll = () => {
+    // Positions passed through while the saved one is being restored are not reading positions.
+    if (restoring && !userScrolled) return;
     const top = scroller().scrollTop;
     if (Math.abs(top - lastTop) < 2) return;
     lastTop = top;
     const anchor = nearestAnchor();
-    send({ t: "scroll", fraction: fraction(), anchor: anchor ? anchor.id : null, offset: anchor ? anchor.offset : 0 });
+    const block = firstVisibleBlock();
+    send({
+      t: "scroll",
+      fraction: fraction(),
+      anchor: anchor ? anchor.id : null,
+      offset: anchor ? anchor.offset : 0,
+      quote: block ? clip(flat(block), LIMITS.quote) : null,
+      qoffset: block ? Math.round(-block.getBoundingClientRect().top) : 0,
+      h: currentHeading(),
+    });
   };
   window.addEventListener("scroll", () => {
     clearTimeout(scrollTimer);
@@ -230,6 +355,13 @@ export function buildLiveBridgeScript(nonce: string): string {
   window.addEventListener("pagehide", reportScroll);
 
   const applyPosition = (target) => {
+    if (target.quote) {
+      const block = findQuote(target.quote, target.fraction || 0);
+      if (block) {
+        scroller().scrollTop += block.getBoundingClientRect().top + (target.quoteOffset || 0);
+        return;
+      }
+    }
     if (target.anchor) {
       const element = document.getElementById(target.anchor);
       if (element) {
@@ -245,8 +377,25 @@ export function buildLiveBridgeScript(nonce: string): string {
   globalThis.__lyceumLive = {
     restore(target) {
       userScrolled = false;
-      // Math typesetting and late widgets change heights: retry until the reader scrolls.
-      [0, 400, 1200, 2500].forEach((delay) => setTimeout(() => { if (!userScrolled) applyPosition(target); }, delay));
+      restoring = true;
+      // Math typesetting, lazy images and late widgets change heights: retry until the reader scrolls.
+      const delays = [0, 400, 1200, 2500, 4500];
+      delays.forEach((delay, index) => setTimeout(() => {
+        if (!userScrolled) applyPosition(target);
+        if (index === delays.length - 1) { restoring = false; lastTop = -1; }
+      }, delay));
+      return true;
+    },
+    gotoHeading(index, label) {
+      headingCache = null;
+      const list = headings();
+      let element = list[index];
+      if (!element || (label && flat(element).slice(0, label.length) !== label)) {
+        element = list.find((candidate) => flat(candidate).slice(0, label.length) === label) || element;
+      }
+      if (!element) return false;
+      userScrolled = true;
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
       return true;
     },
     clearSelection() {
@@ -264,6 +413,8 @@ export interface LiveScrollTarget {
   fraction: number;
   anchor: string | null;
   anchorOffset: number;
+  quote?: string | null;
+  quoteOffset?: number;
 }
 
 /** Commands the app may run in the isolated world (data is JSON-embedded, never concatenated). */
@@ -272,8 +423,17 @@ export function buildRestoreScript(target: LiveScrollTarget): string {
     fraction: finite(target.fraction, 0, 1) ?? 0,
     anchor: typeof target.anchor === "string" && ANCHOR_PATTERN.test(target.anchor) ? target.anchor : null,
     anchorOffset: finite(target.anchorOffset, -1e5, 1e5) ?? 0,
+    quote: text(target.quote, LIVE_LIMITS.quote) || null,
+    quoteOffset: finite(target.quoteOffset, -1e5, 1e5) ?? 0,
   };
   return `globalThis.__lyceumLive ? globalThis.__lyceumLive.restore(${JSON.stringify(safe)}) : false`;
+}
+
+/** Scrolls to the `index`-th heading (checked against its text, in case the page changed). */
+export function buildGotoHeadingScript(index: number, label: string): string {
+  const safeIndex = Math.round(finite(index, 0, LIVE_LIMITS.headings) ?? 0);
+  const safeLabel = (text(label, LIVE_LIMITS.heading) ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return `globalThis.__lyceumLive && globalThis.__lyceumLive.gotoHeading ? globalThis.__lyceumLive.gotoHeading(${JSON.stringify(safeIndex)}, ${JSON.stringify(safeLabel)}) : false`;
 }
 
 export const CLEAR_SELECTION_SCRIPT = "globalThis.__lyceumLive ? globalThis.__lyceumLive.clearSelection() : false";

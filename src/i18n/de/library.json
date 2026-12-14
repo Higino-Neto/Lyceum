@@ -784,7 +784,6 @@
     "scanning": "Deine Bibliothek wird durchsucht…",
     "summary_one": "{{count}} Gruppe · {{books}} Bücher",
     "summary_other": "{{count}} Gruppen · {{books}} Bücher",
-    "hint": "Wähle die Kopien aus, die du nicht brauchst, und entferne sie, oder führe die Dateien als Formate desselben Buchs zusammen.",
     "empty": "Keine Duplikate gefunden.",
     "emptyHint": "Bücher werden nach ISBN, Titel und Autor verglichen – unabhängig von Dateiformat, Akzenten und Untertiteln.",
     "groupCount_one": "{{count}} Datei",

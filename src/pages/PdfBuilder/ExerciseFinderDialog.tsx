@@ -1,3 +1,4 @@
+import { InfoHint } from "../../components/ui/Tip";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, ListChecks, X } from "lucide-react";
 import AnimatedModal from "../../components/ui/AnimatedModal";
@@ -154,7 +155,7 @@ export function ExerciseFinderDialog({ source, onClose, onApply, renderThumb }: 
           <div className="h-1.5 w-64 overflow-hidden rounded-full bg-surface-muted">
             <div className="h-full bg-primary transition-all" style={{ width: `${Math.max(3, progress.value)}%` }} />
           </div>
-          <p className="text-xs text-foreground-subtle">{progress.message || t("conversion:builder.exercises.analyzingHint")}</p>
+          {progress.message && <p className="text-xs text-foreground-subtle">{progress.message}</p>}
         </div>
       )}
 
@@ -194,8 +195,10 @@ export function ExerciseFinderDialog({ source, onClose, onApply, renderThumb }: 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {sections.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <p className="text-sm font-medium">{t("conversion:builder.exercises.none")}</p>
-                <p className="max-w-md text-xs text-foreground-subtle">{t("conversion:builder.exercises.noneHint")}</p>
+                <p className="flex items-center gap-1 text-sm font-medium">
+                  {t("conversion:builder.exercises.none")}
+                  <InfoHint text={t("conversion:builder.exercises.noneHint")} />
+                </p>
               </div>
             ) : (
               <div className="space-y-3">

@@ -7,7 +7,7 @@
   },
   "bookEdge": {
     "edgeAriaLabel": "BookEdge — explorar o livro sem sair da leitura",
-    "edgeTitle": "BookEdge · clique em uma região para folhear",
+    "edgeTitle": "Clique para ir · botão direito para folhear · role para aproximar",
     "dialogTitle": "Folhear o livro",
     "closeLabel": "Voltar à leitura · Esc",
     "gridAriaLabel": "Páginas próximas",
@@ -15,8 +15,8 @@
     "bookmarkAdd": "Marcar página",
     "bookmarkRemove": "Remover marca-página",
     "openPage": "Abrir esta página",
-    "previous": "← Anteriores",
-    "next": "Próximas →",
+    "previous": "Páginas anteriores",
+    "next": "Próximas páginas",
     "help": "Scroll ou setas para folhear · PageUp / PageDown para saltar · selecione uma página para inspecionar",
     "contextFallback": "Livro",
     "contextPage": "sua leitura permanece na página {{page}}",
@@ -40,7 +40,13 @@
     "pickRemove": "Tirar da seleção",
     "pickBusyExport": "Exportando…",
     "pickBusyExercises": "Procurando exercícios no livro…",
-    "pickedLabel": " · selecionada"
+    "pickedLabel": " · selecionada",
+    "openShort": "Abrir",
+    "pageShort": "p. {{page}}",
+    "back": "Voltar para a página {{page}}",
+    "backDismiss": "Esquecer o caminho de volta",
+    "zoomHint": "Role para aproximar · botão direito para folhear",
+    "riffleOpen": "Folhear estas páginas"
   },
   "chapters": {
     "collapseAriaLabel": "Recolher",
@@ -54,7 +60,9 @@
     "loading": "Carregando capítulos…",
     "empty": "Este PDF não possui capítulos ou bookmarks.",
     "untitled": "(sem título)",
-    "structureFailed": "Não foi possível ler a estrutura de capítulos deste PDF."
+    "structureFailed": "Não foi possível ler a estrutura de capítulos deste PDF.",
+    "toggle": "Capítulos",
+    "toggleTitle": "Mostrar ou ocultar o painel de capítulos"
   },
   "pagePick": {
     "fileSuffix_one": "página selecionada",

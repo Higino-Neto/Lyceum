@@ -119,7 +119,7 @@ function isPdfFrameRect(value) {
   return isRecord(value) && ["left", "top", "width", "height"].every((key) => isFiniteNumber(value[key]));
 }
 function isPdfNoteSelectionEvent(value) {
-  return isRecord(value) && (value.action === "highlight" || value.action === "note" || value.action === "attach") && (value.color === void 0 || typeof value.color === "string") && isPdfSelectionPayload(value.selection) && isPdfFrameRect(value.rect);
+  return isRecord(value) && (value.action === "highlight" || value.action === "note" || value.action === "attach" || value.action === "translate") && (value.color === void 0 || typeof value.color === "string") && isPdfSelectionPayload(value.selection) && isPdfFrameRect(value.rect);
 }
 function isPdfNoteActivateEvent(value) {
   return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);

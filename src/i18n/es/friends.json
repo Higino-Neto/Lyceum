@@ -11,7 +11,6 @@
     "copyFailed": "No se pudo copiar el apodo",
     "required": "Escribe un apodo"
   },
-
   "add": {
     "sectionTitle": "Añadir un amigo",
     "description": "Busca el apodo exacto que la otra persona compartió contigo.",
@@ -24,7 +23,6 @@
     "requestSent": "Solicitud enviada",
     "send": "Enviar"
   },
-
   "requests": {
     "incomingTitle": "Solicitudes recibidas ({{count}})",
     "incomingEmpty": "No hay solicitudes recibidas.",
@@ -36,18 +34,15 @@
     "declined": "Solicitud rechazada",
     "cancelled": "Solicitud cancelada"
   },
-
   "list": {
     "title": "Amigos ({{count}})",
     "description": "Solo los amigos aceptados aparecen en la clasificación y en las comparaciones.",
     "emptyTitle": "Aún no has añadido amigos",
-    "emptyDescription": "Comparte tu apodo o busca el apodo de otra persona.",
     "totalLabel": "total",
     "remove": "Eliminar amigo",
     "removed": "Amigo eliminado",
     "alreadyFriends": "Ya son amigos"
   },
-
   "profile": {
     "close": "Cerrar perfil",
     "friendsSince": "Amigos desde {{date}}",

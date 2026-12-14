@@ -1,9 +1,10 @@
+import { InfoHint } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Graph from "graphology";
 import Sigma from "sigma";
 import type { MouseCoords } from "sigma/types";
 import forceAtlas2 from "graphology-layout-forceatlas2";
-import { BookOpen, Eye, EyeOff, Focus, Layers, Maximize, Minus, Plus, Search } from "lucide-react";
+import { BookOpen, Eye, EyeOff, Focus, Layers, Link2, Maximize, Minus, Plus, Search, StickyNote } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   filterNotes,
@@ -420,8 +421,10 @@ export default function NotesGraph({ notes, allNotes, links, sources, selectedId
 
       {graphNotes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center">
-          <p className="text-sm font-medium text-foreground">{t("notes:graph.emptyTitle")}</p>
-          <p className="max-w-sm text-xs leading-relaxed text-foreground-muted">{t("notes:graph.emptyBody")}</p>
+          <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+            {t("notes:graph.emptyTitle")}
+            <InfoHint text={t("notes:graph.emptyBody")} />
+          </p>
         </div>
       )}
 
@@ -511,8 +514,10 @@ export default function NotesGraph({ notes, allNotes, links, sources, selectedId
             </span>
           ))}
         </div>
-        <p className="rounded-md bg-overlay/80 px-2 py-1 text-[11px] text-foreground-subtle backdrop-blur">
-          {t("notes:graph.hint", { notes: graphNotes.length, links: graphLinks.length })}
+        <p className="flex items-center gap-2.5 rounded-md bg-overlay/80 py-0.5 pl-2 pr-0.5 text-[11px] tabular-nums text-foreground-subtle backdrop-blur">
+          <span className="inline-flex items-center gap-1"><StickyNote size={11} />{graphNotes.length}</span>
+          <span className="inline-flex items-center gap-1"><Link2 size={11} />{graphLinks.length}</span>
+          <InfoHint text={t("notes:graph.hint", { notes: graphNotes.length, links: graphLinks.length })} />
         </p>
       </div>
     </div>

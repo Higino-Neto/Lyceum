@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../components/ui/Tip";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Mail, Pencil, PlugZap, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
@@ -23,13 +24,14 @@ function guessProvider(email: string): Provider | undefined {
 function Field({ label, hint, children, warning }: { label: string; hint?: string; warning?: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1 text-xs text-foreground-muted">
-      <span>{label}</span>
+      <span className="flex items-center gap-1">
+        {label}
+        {hint && <InfoHint text={hint} label={label} />}
+      </span>
       {children}
-      {warning ? (
+      {warning && (
         <span className="flex items-start gap-1 text-[11px] leading-4 text-warning"><AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />{warning}</span>
-      ) : hint ? (
-        <span className="block text-[11px] leading-4 text-foreground-subtle">{hint}</span>
-      ) : null}
+      )}
     </label>
   );
 }
@@ -182,8 +184,9 @@ export function KindleEmailSettingsForm({ config, onSaved, onCancel }: {
               {t("library:kindle.email.googleSignIn")}
             </button>
           )}
-          <p className="text-[11px] leading-4 text-foreground-subtle">{t("library:kindle.email.googleHint")}</p>
-          <p className="text-[11px] leading-4 text-foreground-subtle">{t("library:kindle.email.senderHint")}</p>
+          <p className="flex items-center gap-1 text-[11px] text-foreground-subtle">
+            <InfoHint text={`${t("library:kindle.email.googleHint")} ${t("library:kindle.email.senderHint")}`} />
+          </p>
           <button type="button" onClick={() => setAuthMethod("password")} className="text-[11px] text-foreground-subtle underline hover:text-foreground">
             {t("library:kindle.email.useAppPassword")}
           </button>

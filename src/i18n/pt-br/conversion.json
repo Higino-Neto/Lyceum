@@ -180,13 +180,11 @@
       "grayscale": "Converter para tons de cinza",
       "grayscaleHint": "Kindles preto e branco não mostram cor de qualquer jeito, e páginas em cinza ficam bem menores.",
       "colorDeviceWarning": "O Colorsoft exibe cores. Com tons de cinza, este livro perde as cores.",
-      "originalHint": "As imagens são mantidas exatamente como estão no arquivo de origem.",
       "textOptionsHidden": "As opções de layout de texto não se aplicam a livros de imagens e foram ocultadas."
     }
   },
   "libraryPanel": {
     "title": "Adicionar livros",
-    "description": "Da biblioteca ou de arquivos do computador (PDF, EPUB, CBZ, TXT, HTML).",
     "open": "Buscar livros",
     "close": "Fechar busca",
     "desktopOnly": "A busca da biblioteca está disponível apenas no app desktop.",
@@ -265,7 +263,6 @@
   },
   "dialog": {
     "title": "Conversão",
-    "description": "Escolha livros, formatos e destino sem sair da tela atual.",
     "closeTitle": "Fechar",
     "closeAriaLabel": "Fechar conversão"
   },
@@ -276,7 +273,6 @@
     "title": "Prévia do resultado",
     "description": "Como o {{format}} final vai ficar, com todas as opções atuais aplicadas.",
     "generate": "Gerar prévia",
-    "firstRunHint": "A primeira prévia prepara o livro e pode levar alguns segundos.",
     "refresh": "Atualizar prévia",
     "generating": "Preparando o livro e gerando a página...",
     "updating": "Atualizando...",
@@ -317,8 +313,6 @@
       "metadata": "Metadados"
     },
     "images": {
-      "pdfDescription": "Documento universal",
-      "cbzDescription": "Quadrinhos e mangás",
       "pageSizes": {
         "image": "Original",
         "A4": "A4",
@@ -387,7 +381,6 @@
       "onlyExercises": "Somente páginas de exercícios",
       "findIn": "Encontrar exercícios em {{name}}",
       "analyzing": "Lendo o livro e procurando exercícios…",
-      "analyzingHint": "Sumário, títulos de seção, cabeçalhos e o formato das questões são analisados.",
       "failed": "Não foi possível analisar o PDF: {{message}}",
       "noText": "Este PDF não tem camada de texto (é um escaneamento). Só o sumário do arquivo pôde ser usado, então a detecção é limitada.",
       "partialText": "Parte das páginas não tem texto (escaneadas). Exercícios nessas páginas só são encontrados pelo sumário.",
@@ -505,5 +498,16 @@
     "azw3MissingTbs": "Fluxo KF8 sem TBS nos registros de texto; Kindles reais podem calcular poucas locations ou progresso incorreto.",
     "azw3UnconvertedLinks": "{{a}} link(s) interno(s) XHTML permaneceram sem conversão para kindle:pos:fid.",
     "unknownError": "erro desconhecido"
+  },
+  "welcome": {
+    "title": "Converta livros entre formatos",
+    "fromLibrary": "Escolher livros da biblioteca",
+    "step1Title": "Escolha os livros",
+    "step1Body": "Da sua biblioteca ou de qualquer pasta do computador. Pode escolher vários de uma vez.",
+    "step2Title": "Escolha o formato de saída",
+    "step2Body": "PDF, EPUB, Kindle e outros. Layouts prontos; ajustes finos só se você quiser.",
+    "step3Title": "Converta",
+    "step3Body": "Acompanhe o progresso na fila e abra o arquivo novo quando ficar pronto.",
+    "formats": "Lê EPUB, PDF, MOBI, AZW3, DOCX, CBZ, FB2 e TXT"
   }
 }

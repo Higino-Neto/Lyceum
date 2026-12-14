@@ -1,3 +1,4 @@
+import { InfoHint } from "../../../components/ui/Tip";
 import { Check, Copy, EyeOff, FileText, GitMerge, RefreshCw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
@@ -169,12 +170,13 @@ export default function DuplicateFinderDialog({ open, onClose, onLibraryChanged 
         ) : groups.length === 0 ? (
           <div className="flex min-h-72 flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border text-center">
             <Check size={22} className="text-success" />
-            <p className="text-sm text-foreground">{t("library:duplicates.empty")}</p>
-            <p className="max-w-sm text-xs text-foreground-subtle">{t("library:duplicates.emptyHint")}</p>
+            <p className="flex items-center gap-1 text-sm text-foreground">
+              {t("library:duplicates.empty")}
+              <InfoHint text={t("library:duplicates.emptyHint")} />
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-foreground-subtle">{t("library:duplicates.hint")}</p>
             {groups.map((group) => (
               <DuplicateGroupCard
                 key={group.key}

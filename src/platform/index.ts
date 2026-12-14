@@ -1,3 +1,4 @@
+import type { GoogleTranslation } from "../features/language-learning/googleTranslate";
 import type { SupportedStorage } from "@supabase/supabase-js";
 import type { PackLookupResult } from "../core/dictionary-packs";
 
@@ -36,6 +37,8 @@ export interface LearningBridge {
   onDictionaryDownloadProgress?(callback: (data: { dictId: string; progress: number }) => void): () => void;
   languageLearningTranslateOnline?(text: string, source: string, target: string):
     Promise<{ success: true; translation: string } | { success: false; error: string }>;
+  languageLearningTranslateGoogle?(text: string, source: string, target: string, uiLanguage?: string):
+    Promise<{ success: true; result: GoogleTranslation } | { success: false; error: string }>;
 }
 
 export interface PlatformServices {

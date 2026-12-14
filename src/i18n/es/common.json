@@ -161,5 +161,58 @@
       "settings": "Configuración",
       "actions": "Acciones"
     }
+  },
+  "zoom": {
+    "value": "{{percent}}%",
+    "reset": "Zoom de la interfaz — haz clic para volver al 100% (Ctrl+0)"
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "open": "Atajos de teclado",
+    "sections": {
+      "general": "General",
+      "reader": "Lector y pestañas",
+      "notes": "Notas",
+      "lists": "Selección en listas",
+      "riffle": "Borde del libro y hojear"
+    },
+    "items": {
+      "sheet": "Mostrar esta lista",
+      "focusNav": "Ir a la barra lateral",
+      "routes": "Abrir una sección",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "zoomReset": "Restablecer zoom",
+      "omnibox": "Buscar o abrir un enlace",
+      "newTab": "Nueva pestaña",
+      "split": "Dividir la vista",
+      "focus": "Modo enfoque",
+      "openHere": "Abrir aquí (barra de direcciones)",
+      "openNewTab": "Abrir en nueva pestaña",
+      "openSplit": "Abrir al lado",
+      "noteSave": "Guardar nota rápida",
+      "noteNewLine": "Nueva línea",
+      "noteOpen": "Abrir en el cuaderno",
+      "noteLink": "Enlazar otra nota",
+      "noteSearch": "Buscar notas",
+      "noteAttach": "Añadir la selección a la nota abierta",
+      "noteGraphLink": "Enlazar notas en el grafo",
+      "range": "Seleccionar un rango",
+      "toggle": "Añadir o quitar uno",
+      "delete": "Eliminar seleccionados",
+      "confirm": "Añadir la selección",
+      "edgeGo": "Ir a esa página",
+      "edgeRiffle": "Hojear desde ahí",
+      "edgeZoom": "Acercar el borde",
+      "riffleMove": "Hojear página a página",
+      "riffleJump": "Saltar una pantalla",
+      "rifflePick": "Elegir página para exportar"
+    },
+    "keys": {
+      "click": "clic",
+      "rightClick": "clic derecho",
+      "wheel": "rueda",
+      "arrows": "flechas"
+    }
   }
 }

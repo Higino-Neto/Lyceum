@@ -1,3 +1,4 @@
+import type { LiveHeading } from "./liveSelectionBridge";
 import type { LiveTheme } from "./liveTheme";
 import type { WebViewMode } from "./webMode";
 
@@ -13,6 +14,10 @@ export interface LivePageState {
   loading: boolean;
   zoom: number;
   theme: LiveTheme;
+  /** The page's headings (null until the page reported them). */
+  outline: LiveHeading[] | null;
+  /** Index in `outline` of the heading the reader is in (-1 above the first). */
+  heading: number;
 }
 
 export interface LivePageControls {
@@ -22,6 +27,7 @@ export interface LivePageControls {
   stop(): void;
   setZoom(zoom: number): void;
   setTheme(theme: LiveTheme): void;
+  gotoHeading(index: number, label: string): void;
 }
 
 export interface WebTabEntry {
@@ -63,7 +69,7 @@ export function updateLivePage(tabId: string, patch: Partial<LivePageState & { c
     entries.set(tabId, { ...current, live: null });
   } else {
     const base: LivePageState & { controls: LivePageControls } | null = current.live ?? (patch.controls ? {
-      canGoBack: false, canGoForward: false, loading: false, zoom: 1, theme: "none", controls: patch.controls,
+      canGoBack: false, canGoForward: false, loading: false, zoom: 1, theme: "none", outline: null, heading: -1, controls: patch.controls,
     } : null);
     if (!base) return;
     const next = { ...base, ...patch };
@@ -89,5 +95,31 @@ export function setTabFavicon(tabId: string, dataUrl: string | null): void {
   if ((favicons.get(tabId) ?? null) === dataUrl) return;
   if (dataUrl) favicons.set(tabId, dataUrl);
   else favicons.delete(tabId);
+  emit();
+}
+
+/* ── Chapter panel of web tabs (one preference for all of them, like the PDF one) ── */
+
+const CHAPTERS_OPEN_KEY = "lyceum_web-chapters-open";
+let chaptersOpen = (() => {
+  try {
+    return localStorage.getItem(CHAPTERS_OPEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+})();
+
+export function getWebChaptersOpen(): boolean {
+  return chaptersOpen;
+}
+
+export function setWebChaptersOpen(open: boolean): void {
+  if (chaptersOpen === open) return;
+  chaptersOpen = open;
+  try {
+    localStorage.setItem(CHAPTERS_OPEN_KEY, String(open));
+  } catch {
+    // Preference only.
+  }
   emit();
 }
