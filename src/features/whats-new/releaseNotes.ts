@@ -32,6 +32,65 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.24.0",
+    date: "2026-12-14",
+    title: {
+      en: "A Notes page, Google Translate and cleaner screens",
+      "pt-BR": "Página de Notas, Google Tradutor e telas mais limpas",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "A new Notes page to find any note by book, color or text, while the notebook beside the book stays focused on writing.",
+          "pt-BR": "Nova página de Notas para achar qualquer nota por livro, cor ou texto, enquanto o caderno ao lado do livro fica só para escrever.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Notes: write the title first, move between title and text with the arrow keys, and link notes from a search card.",
+          "pt-BR": "Notas: escreva o título primeiro, passe do título para o texto com as setas e ligue notas por um cartão de busca.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Google Translate in the language reader, on the computer and on the phone.",
+          "pt-BR": "Google Tradutor no leitor de idiomas, no computador e no celular.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Web tabs: chapter list, a ⋯ menu for less-used actions, and lookup cards that stay next to the word.",
+          "pt-BR": "Abas da web: lista de capítulos, menu ⋯ para as ações menos usadas e cartões de consulta que ficam junto da palavra.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "PDF page strip: hover to preview a page, right-click to flip through the book, bookmarks and highlights as landmarks, and a back button.",
+          "pt-BR": "Faixa de páginas do PDF: passe o mouse para ver a página, clique com o botão direito para folhear o livro, marcadores e destaques como referências e botão de voltar.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Cleaner screens across the app: explanations moved into ⓘ hints, and press ? to see every keyboard shortcut.",
+          "pt-BR": "Telas mais limpas no app todo: as explicações foram para dicas ⓘ, e a tecla ? mostra todos os atalhos de teclado.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "The phone shows network errors in your language instead of \"Failed to fetch\".",
+          "pt-BR": "O celular mostra erros de rede no seu idioma em vez de \"Failed to fetch\".",
+        },
+      },
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-11",
     title: {
