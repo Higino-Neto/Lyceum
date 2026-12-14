@@ -11,8 +11,10 @@ import MobileApp from "./MobileApp";
 import MobileErrorBoundary from "./MobileErrorBoundary";
 import { initializeMobileUpdater } from "./mobileUpdater";
 import { i18nReady } from "../i18n";
+import { installToastGuard } from "./toastGuard";
 
 registerCapacitorPlatform();
+installToastGuard();
 
 const queryClient = new QueryClient({
   defaultOptions: {

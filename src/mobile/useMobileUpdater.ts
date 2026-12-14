@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { translate } from "../i18n";
 import toast from "react-hot-toast";
+import { friendlyMessage } from "./toastGuard";
 import { checkNativeApkUpdate, installNativeApkUpdate, openInstallPermissionSettings, type NativeApkUpdateState } from "./nativeApkUpdater";
 
 const RETRY_DELAYS_MS = [30_000, 120_000, 600_000];
@@ -13,7 +14,11 @@ export function useMobileUpdater() {
 
   const refreshNativeApkUpdate = useCallback(async (silent = false): Promise<NativeApkUpdateState> => {
     setNativeApkUpdate((current) => ({ ...current, status: "checking", error: undefined }));
-    const result = await checkNativeApkUpdate();
+    const raw = await checkNativeApkUpdate();
+    // Never show a bare "Failed to fetch" (first launch, flaky network).
+    const result = raw.status === "error" && raw.error
+      ? { ...raw, error: String(friendlyMessage(raw.error)) }
+      : raw;
     const retry = retryRef.current;
     if (retry.timer) window.clearTimeout(retry.timer);
     retry.timer = null;

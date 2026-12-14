@@ -217,7 +217,7 @@ export default function MobileDashboardScreen({
                 role="img"
                 aria-label={`${day.date}: ${number(day.pages)} ${t("common:fields.pages")}`}
               >
-                {day.hasRead ? day.pages : day.dayNumber}
+                {day.hasRead ? day.pages : ""}
               </div>
               <p className="mt-1 text-[11px] font-medium text-foreground-subtle">{day.dayLabel}</p>
             </div>
