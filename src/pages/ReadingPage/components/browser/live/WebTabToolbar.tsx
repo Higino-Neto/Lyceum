@@ -11,6 +11,7 @@ import { ToolbarButton } from "../ToolbarButton";
 import type { ToolbarAction } from "../toolbarActions";
 import { useWebChaptersOpen, useWebTabEntry } from "./liveSupport";
 
+// eslint-disable-next-line react-refresh/only-export-components -- file exports a hook that renders this
 function ModeSwitch({ mode, onChange }: { mode: WebViewMode | null; onChange: (mode: WebViewMode) => void }) {
   const { t } = useTranslation();
   const options: Array<{ value: WebViewMode; label: string; hint: string; icon: React.ReactNode }> = [

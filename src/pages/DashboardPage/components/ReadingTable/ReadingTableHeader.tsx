@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BookMarked, Check, FileText, Clock, Calendar, MoreHorizontal } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 
+// eslint-disable-next-line react-refresh/only-export-components -- shared with ReadingTable
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
 function TableMenu({ pageSize, onPageSizeChange }: { pageSize: number; onPageSizeChange: (size: number) => void }) {

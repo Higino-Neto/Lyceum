@@ -14,7 +14,7 @@ function baseCode(code: string | null | undefined): string {
   return value === "und" || value === "" ? "auto" : value;
 }
 
-export function loadGoogleTarget(fallback: string): string {
+function loadGoogleTarget(fallback: string): string {
   try {
     return localStorage.getItem(TARGET_KEY) || fallback;
   } catch {
