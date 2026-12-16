@@ -1,1 +1,15 @@
-../linux/io.github.Higino_Neto.Lyceum.desktop
+[Desktop Entry]
+Type=Application
+Name=Lyceum
+GenericName=Ebook Reader
+GenericName[pt_BR]=Leitor de ebooks
+Comment=Read, organize and annotate ebooks
+Comment[pt_BR]=Leia, organize e anote seus ebooks
+Exec=lyceum %U
+Icon=io.github.Higino_Neto.Lyceum
+Terminal=false
+StartupNotify=true
+StartupWMClass=Lyceum
+Categories=Education;Office;Viewer;
+Keywords=ebook;epub;pdf;mobi;kindle;reader;library;notes;
+MimeType=application/pdf;application/epub+zip;application/x-mobipocket-ebook;application/vnd.amazon.ebook;application/vnd.amazon.mobi8-ebook;application/x-mobi8-ebook;application/x-fictionbook+xml;application/x-zip-compressed-fb2;application/vnd.comicbook+zip;application/x-cbz;application/vnd.comicbook-rar;application/x-cbr;application/vnd.openxmlformats-officedocument.wordprocessingml.document;x-scheme-handler/lyceum;
