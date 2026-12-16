@@ -65,6 +65,9 @@ modules:
       # offline Electron headers; electron-builder's own rebuild would fetch them.
       - |
         electron_version=$(node -p 'require("electron/package.json").version')
+        # Electron 45 no longer unpacks itself on install; unpack the zip from
+        # the offline cache ($XDG_CACHE_HOME/electron) into node_modules/electron/dist.
+        node node_modules/electron/install.js
         npm rebuild better-sqlite3 --build-from-source --runtime=electron \
           --target="$electron_version" --nodedir="$XDG_CACHE_HOME/node-gyp/$electron_version"
         npx electron-builder --linux dir --publish never -c.npmRebuild=false \
