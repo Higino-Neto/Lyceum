@@ -32,6 +32,23 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-16",
+    title: {
+      en: "Google Drive with Google's own file picker",
+      "pt-BR": "Google Drive com o seletor de arquivos do próprio Google",
+    },
+    items: [
+      {
+        kind: "improved",
+        text: {
+          en: "Google Drive: choose the books you want in Google's file picker. Lyceum now sees only those books and its own backup folder.",
+          "pt-BR": "Google Drive: escolha os livros no seletor de arquivos do Google. Agora o Lyceum só vê esses livros e a própria pasta de backup.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-14",
     title: {

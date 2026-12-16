@@ -112,6 +112,11 @@
   </content_rating>
 
   <releases>
+    <release version="1.25.0" date="2026-12-16">
+      <description>
+        <p>Google Drive now uses Google's own file picker; Lyceum sees only the books you choose.</p>
+      </description>
+    </release>
     <release version="1.19.1" date="2026-11-30">
       <description>
         <p>Linux .deb and .rpm updates install without freezing the app.</p>
