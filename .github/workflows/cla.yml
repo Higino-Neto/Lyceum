@@ -16,10 +16,11 @@ jobs:
     # startup_failure, so the job is skipped for Dependabot instead.
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    # No `actions: write`: Dependabot runs cannot be granted it, and asking
-    # for it ended every Dependabot run in startup_failure (the job-level `if`
-    # is evaluated only after permissions are validated).
+    # pull_request_target is blocked by default on public repositories; the
+    # repository's Actions policy "CLA bot may use pull_request_target" allows
+    # it for this file only. This workflow never checks out PR code.
     permissions:
+      actions: write
       contents: write
       pull-requests: write
       statuses: write
