@@ -7,13 +7,22 @@ updates:
       day: monday
     open-pull-requests-limit: 10
     groups:
-      # Minor and patch updates arrive as one PR; majors stay separate so each
-      # can be tested on its own.
+      # Packages that only work at matching versions move in one PR, majors
+      # included; a lone major of one of them can never install (ERESOLVE).
+      capacitor:
+        patterns: ["@capacitor/*", "@capacitor-community/*", "@capgo/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "@testing-library/react"]
+      # Other minor and patch updates arrive as one PR; other majors stay
+      # separate so each can be tested on its own.
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
       # Pinned to the vendored Mozilla viewer in vendor/pdfjs-*; update both together.
       - dependency-name: pdfjs-dist
+      # jsdom majors need a matching @napi-rs/canvas peer; upgrade by hand.
+      - dependency-name: jsdom
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
