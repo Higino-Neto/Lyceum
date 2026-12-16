@@ -161,6 +161,15 @@
   "overrides": {
     "epubjs": {
       "@xmldom/xmldom": "^0.8.15"
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    },
+    "@capacitor/cli": {
+      "semver": "^7.8.6"
     }
   }
 }
