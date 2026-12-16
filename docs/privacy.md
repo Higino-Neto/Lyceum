@@ -50,6 +50,7 @@ Lyceum contacts these services only when you use the related feature:
 | Feature | Service | Data sent |
 | --- | --- | --- |
 | Metadata and cover search | Open Library, Google Books, Library of Congress | Title, author or ISBN you search for |
+| Translation (Google Translate panel, on by default) | Google Translate | The word or sentence being translated |
 | Online translation (if selected) | MyMemory (Translated) | The word or sentence being translated |
 | English dictionary lookup | dictionaryapi.dev | The word looked up |
 | Dictionary downloads | FreeDict, GitHub | A download request; no personal data |
