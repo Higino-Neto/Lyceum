@@ -23,17 +23,19 @@ import type {
 export type * from "./google-drive-types";
 
 /**
- * Google Drive as a library source: browse the books already in Drive (with
- * Drive's own metadata and preview images), download them into the library,
- * and back the library up to a "Lyceum" folder.
+ * Google Drive as a library source: the user picks books in the Google
+ * Picker, Lyceum shows them (with Drive's own metadata and preview images),
+ * downloads them into the library, and backs the library up to a "Lyceum"
+ * folder.
  *
- * Scopes: `drive.readonly` lets Lyceum see the books the user already keeps in
- * Drive; `drive.file` lets it create the backup folder and files. Lyceum never
- * modifies or deletes files it did not create.
+ * Scope: only `drive.file`, so Lyceum sees just the files the user picked and
+ * the ones it created itself (the backup). Lyceum never modifies or deletes
+ * files it did not create.
  */
-export const DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-export const DRIVE_SCOPES = [DRIVE_READONLY_SCOPE, DRIVE_FILE_SCOPE];
+export const DRIVE_SCOPES = [DRIVE_FILE_SCOPE];
+/** Bumped when the requested scopes change: older tokens are dropped and the user connects again. */
+const SCOPE_VERSION = 2;
 
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -105,6 +107,7 @@ export interface GoogleDriveDependencies {
 interface StoredDriveConfig {
   email?: string;
   encryptedRefreshToken?: string;
+  scopeVersion?: number;
 }
 
 export function isDriveBookName(name: string) {
@@ -231,6 +234,7 @@ export class GoogleDriveService {
 
   private refreshToken(config = this.read()) {
     if (this.sessionRefreshToken) return this.sessionRefreshToken;
+    if (config.scopeVersion !== SCOPE_VERSION) return undefined;
     if (!config.encryptedRefreshToken || !this.encryptionAvailable()) return undefined;
     try {
       return this.deps.secrets.decryptString(Buffer.from(config.encryptedRefreshToken, "base64"));
@@ -254,7 +258,11 @@ export class GoogleDriveService {
     };
   }
 
-  async connect(): Promise<DriveStatus> {
+  /**
+   * Opens Google's consent screen followed by the Google Picker: connecting
+   * and adding books are the same step. Returns how many files were picked.
+   */
+  async connect(): Promise<{ status: DriveStatus; picked: number }> {
     const client = this.client();
     if (!client || !this.deps.openBrowser) throw new DriveError("not-available");
     this.signInController?.abort();
@@ -265,6 +273,7 @@ export class GoogleDriveService {
         scopes: DRIVE_SCOPES,
         signal: controller.signal,
         loginHint: this.read().email,
+        pickFiles: { multiple: true },
       });
       const encryptedRefreshToken = this.encryptionAvailable()
         ? this.deps.secrets.encryptString(tokens.refreshToken!).toString("base64")
@@ -272,10 +281,22 @@ export class GoogleDriveService {
       // No OS keychain: keep the token in memory only, never in clear text on disk.
       this.sessionRefreshToken = encryptedRefreshToken ? undefined : tokens.refreshToken;
       this.accessToken = { value: tokens.accessToken, expiresAt: tokens.expiresAt };
-      this.write({ email: tokens.email, encryptedRefreshToken });
-      return this.getStatus();
+      const email = tokens.email ?? await this.accountEmail(tokens.accessToken);
+      this.write({ email, encryptedRefreshToken, scopeVersion: SCOPE_VERSION });
+      return { status: this.getStatus(), picked: tokens.pickedFileIds?.length ?? 0 };
     } finally {
       if (this.signInController === controller) this.signInController = undefined;
+    }
+  }
+
+  /** The picker flow carries no `email` scope; Drive's `about` still names the account. */
+  private async accountEmail(accessToken: string): Promise<string | undefined> {
+    try {
+      const response = await this.fetchImpl(`${API}/about?fields=user(emailAddress)`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) return undefined;
+      return ((await response.json()) as { user?: { emailAddress?: string } }).user?.emailAddress;
+    } catch {
+      return undefined;
     }
   }
 
@@ -366,30 +387,47 @@ export class GoogleDriveService {
 
   // ── Browsing ───────────────────────────────────────────────────────────
 
+  /**
+   * With `drive.file` Drive only returns what the user picked and what Lyceum
+   * created, wherever it sits. The top level is therefore every picked book
+   * plus the backup folder; the backup folder is browsed by folder as before.
+   */
   async list(options: DriveListOptions = {}): Promise<DriveListing> {
     const search = options.query?.trim();
     const folderId = options.folderId || "root";
+    const atTop = !search && folderId === "root";
     const query = search
       ? `name contains ${driveQueryLiteral(search)} and trashed = false`
-      : `${driveQueryLiteral(folderId)} in parents and trashed = false`;
+      : atTop
+        ? "trashed = false"
+        : `${driveQueryLiteral(folderId)} in parents and trashed = false`;
     const files = await this.listFiles(query);
     const folders: DriveFolderEntry[] = [];
     const books: DriveBookEntry[] = [];
     for (const file of files) {
-      if (file.mimeType === FOLDER_MIME) folders.push({ id: file.id, name: file.name, modifiedTime: file.modifiedTime });
-      else if (isDriveBookName(file.name)) books.push(toDriveBook(file, this.deps.hasLocalHash));
+      if (file.mimeType === FOLDER_MIME) {
+        if (!atTop || file.appProperties?.lyceumBackupRoot === "1") folders.push({ id: file.id, name: file.name, modifiedTime: file.modifiedTime });
+      } else if (isDriveBookName(file.name)) {
+        const book = toDriveBook(file, this.deps.hasLocalHash);
+        if (!atTop || !book.fromLyceum) books.push(book);
+      }
     }
-    return { folderId, folders, books, path: search ? [] : await this.breadcrumb(folderId) };
+    return { folderId, folders, books, path: search || atTop ? [] : await this.breadcrumb(folderId) };
   }
 
+  /** Walks up while Lyceum can see the parent (its own backup folders). */
   private async breadcrumb(folderId: string): Promise<DriveFolderEntry[]> {
-    if (folderId === "root") return [];
-    const rootId = (await this.getFile("root", "id")).id;
     const trail: DriveFolderEntry[] = [];
     let current: string | undefined = folderId;
-    for (let depth = 0; current && current !== rootId && depth < 24; depth += 1) {
-      const folder = await this.getFile(current, "id,name,parents");
+    for (let depth = 0; current && depth < 24; depth += 1) {
+      let folder: DriveApiFile;
+      try {
+        folder = await this.getFile(current, "id,name,parents,appProperties");
+      } catch {
+        break;
+      }
       trail.unshift({ id: folder.id, name: folder.name });
+      if (folder.appProperties?.lyceumBackupRoot === "1") break;
       current = folder.parents?.[0];
     }
     return trail;

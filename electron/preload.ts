@@ -308,7 +308,7 @@ const api = {
 
   // Google Drive (library source + backup)
   getDriveStatus: () => invoke<DriveStatus>("drive:status"),
-  connectDrive: () => invoke<DriveResult<{ status: DriveStatus }>>("drive:connect"),
+  connectDrive: () => invoke<DriveResult<{ status: DriveStatus; picked: number }>>("drive:connect"),
   cancelConnectDrive: () => invoke<boolean>("drive:cancel-connect"),
   disconnectDrive: () => invoke<DriveStatus>("drive:disconnect"),
   listDrive: (options?: DriveListOptions) => invoke<DriveResult<{ listing: DriveListing }>>("drive:list", options),

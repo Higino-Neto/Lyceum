@@ -2,6 +2,7 @@ import { InfoHint, Tip } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
+  FilePlus2,
   BookOpen,
   Check,
   ChevronRight,
@@ -107,10 +108,14 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
     if (!api) return;
     setConnecting(true);
     try {
+      const wasConnected = Boolean(status?.connected);
       const response = await api.connectDrive();
       if (response.success && response.status) {
         setStatus(response.status);
-        toast.success(t("library:drive.toasts.connected"));
+        const picked = response.picked ?? 0;
+        if (picked > 0) toast.success(t("library:drive.toasts.picked", { count: picked }));
+        else if (!wasConnected) toast.success(t("library:drive.toasts.connected"));
+        if (wasConnected) void load(folderId, activeQuery);
       } else if (response.code !== "canceled") {
         toast.error(response.error || t("library:drive.errors.connectFailed"));
       }
@@ -352,6 +357,12 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
             />
           )}
           <ActionButton
+            onClick={() => void connect()}
+            disabled={Boolean(busy) || connecting}
+            icon={connecting ? <LoaderCircle size={14} className="animate-spin" /> : <FilePlus2 size={14} />}
+            label={t("library:drive.pick")}
+          />
+          <ActionButton
             onClick={() => setBackupOpen(true)}
             disabled={Boolean(busy)}
             icon={<CloudUpload size={14} />}
@@ -383,7 +394,21 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
         ) : loading && !listing ? (
           <Centered><LoaderCircle size={18} className="animate-spin text-foreground-subtle" /></Centered>
         ) : listing && listing.folders.length === 0 && books.length === 0 ? (
-          <Centered><p className="text-sm text-foreground-subtle">{t(activeQuery ? "library:drive.noResults" : "library:drive.emptyFolder")}</p></Centered>
+          <Centered>
+            {activeQuery || inFolder ? (
+              <p className="text-sm text-foreground-subtle">{t(activeQuery ? "library:drive.noResults" : "library:drive.emptyFolder")}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void connect()}
+                disabled={connecting}
+                className="flex cursor-pointer items-center gap-2 rounded-sm bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+              >
+                {connecting ? <LoaderCircle size={15} className="animate-spin" /> : <FilePlus2 size={15} />}
+                {t("library:drive.pick")}
+              </button>
+            )}
+          </Centered>
         ) : (
           <div className={`min-h-0 flex-1 overflow-y-auto pr-1 ${loading ? "opacity-60" : ""}`}>
             {listing && listing.folders.length > 0 && (

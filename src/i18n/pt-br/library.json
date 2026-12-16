@@ -855,9 +855,9 @@
   "drive": {
     "sidebarLabel": "Google Drive",
     "connectTitle": "Sua biblioteca no Google Drive",
-    "connectSubtitle": "Use os livros que você já guarda no Drive",
+    "connectSubtitle": "Escolha os livros que você guarda no Drive",
     "benefits": {
-      "browse": "Navegue pelas pastas do Drive com capas e detalhes dos livros",
+      "browse": "Escolha livros no seletor de arquivos do próprio Google, com capas e detalhes",
       "download": "Baixe qualquer livro, ou uma pasta inteira, para a sua biblioteca",
       "backup": "Faça backup da biblioteca inteira no Drive com um clique"
     },
@@ -865,7 +865,7 @@
     "waitingBrowser": "Conclua o login no navegador…",
     "unavailable": "O login com Google não está configurado nesta versão.",
     "desktopOnly": "O Google Drive está disponível no aplicativo para computador.",
-    "privacy": "O Lyceum só lê os seus livros e cria a própria pasta de backup. Ele nunca altera nem apaga os seus arquivos.",
+    "privacy": "O Lyceum só vê os livros que você escolher e a pasta de backup que ele cria. Ele nunca altera nem apaga os seus arquivos.",
     "myDrive": "Meu Drive",
     "back": "Voltar",
     "searchPlaceholder": "Buscar no Drive",
@@ -925,13 +925,16 @@
       "downloadErrors_other": "{{count}} livros não puderam ser baixados",
       "backupDone": "Backup concluído: {{uploaded}} enviados, {{skipped}} já estavam no Drive",
       "backupErrors_one": "{{count}} livro não pôde ser enviado",
-      "backupErrors_other": "{{count}} livros não puderam ser enviados"
+      "backupErrors_other": "{{count}} livros não puderam ser enviados",
+      "picked_one": "{{count}} livro adicionado do Drive",
+      "picked_other": "{{count}} livros adicionados do Drive"
     },
     "errors": {
       "authExpired": "O acesso ao Google Drive expirou. Desconecte e conecte de novo.",
       "connectFailed": "Não foi possível conectar ao Google Drive",
       "downloadFailed": "Falha no download",
       "backupFailed": "Falha no backup"
-    }
+    },
+    "pick": "Adicionar do Drive"
   }
 }

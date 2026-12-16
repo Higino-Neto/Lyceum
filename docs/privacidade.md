@@ -5,7 +5,7 @@ lang: pt-BR
 
 # Política de Privacidade
 
-_Última atualização: 29 de novembro de 2026_ · [English version](privacy.md)
+_Última atualização: 16 de dezembro de 2026_ · [English version](privacy.md)
 
 O Lyceum é um aplicativo de leitura para Windows, Linux e Android desenvolvido por Higino Neto ("nós"). Esta política explica quais dados o Lyceum trata, para onde eles vão e quais escolhas você tem.
 
@@ -38,7 +38,7 @@ Você pode criar uma conta com seu e-mail para usar estatísticas de leitura, am
 Alguns recursos permitem conectar uma conta Google. Eles ficam desligados até você entrar neles, e você pode desconectar a qualquer momento nas configurações do Lyceum ou em [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 - **Enviar para o Kindle por e-mail** usa o escopo `gmail.send` apenas para enviar o livro escolhido ao endereço Kindle que você informar. O Lyceum não lê, não lista e não apaga seus e-mails.
-- **Google Drive** usa `drive.readonly` para listar e baixar os livros que você escolher no seu Drive, e `drive.file` para salvar e restaurar um backup da sua biblioteca Lyceum no seu próprio Drive.
+- **Google Drive** usa apenas o escopo `drive.file`. O Lyceum vê somente os arquivos que você escolher no seletor de arquivos do próprio Google, que ele pode baixar para a sua biblioteca, e a pasta de backup que ele cria para salvar e restaurar a sua biblioteca Lyceum. Ele não consegue ver nem alterar mais nada no seu Drive.
 
 Os tokens de acesso do Google ficam no seu dispositivo, criptografados pelo armazenamento seguro do sistema operacional. Arquivos e e-mails trafegam diretamente entre o seu dispositivo e o Google; eles não passam pelos servidores do Lyceum, e não guardamos, compartilhamos nem usamos dados de usuários do Google para nenhum outro fim, incluindo publicidade ou treinamento de modelos de IA.
 

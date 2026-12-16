@@ -855,9 +855,9 @@
   "drive": {
     "sidebarLabel": "Google Drive",
     "connectTitle": "Deine Google-Drive-Bibliothek",
-    "connectSubtitle": "Nutze die Bücher, die du schon in Drive hast",
+    "connectSubtitle": "Wähle die Bücher aus, die du in Drive aufbewahrst",
     "benefits": {
-      "browse": "Durchsuche deine Drive-Ordner mit Covern und Buchdetails",
+      "browse": "Wähle Bücher in Googles eigener Dateiauswahl, mit Covern und Details",
       "download": "Lade beliebige Bücher oder ganze Ordner in deine Bibliothek herunter",
       "backup": "Sichere deine ganze Bibliothek mit einem Klick in Drive"
     },
@@ -865,7 +865,7 @@
     "waitingBrowser": "Schließe die Anmeldung in deinem Browser ab…",
     "unavailable": "Die Google-Anmeldung ist in diesem Build nicht eingerichtet.",
     "desktopOnly": "Google Drive ist in der Desktop-App verfügbar.",
-    "privacy": "Lyceum liest nur deine Bücher und legt einen eigenen Sicherungsordner an. Es ändert oder löscht niemals deine Dateien.",
+    "privacy": "Lyceum sieht nur die Bücher, die du auswählst, und den Sicherungsordner, den es selbst anlegt. Es ändert oder löscht nie deine Dateien.",
     "myDrive": "Meine Ablage",
     "back": "Zurück",
     "searchPlaceholder": "Drive durchsuchen",
@@ -925,13 +925,16 @@
       "downloadErrors_other": "{{count}} Bücher konnten nicht heruntergeladen werden",
       "backupDone": "Sicherung abgeschlossen: {{uploaded}} gesendet, {{skipped}} bereits in Drive",
       "backupErrors_one": "{{count}} Buch konnte nicht gesendet werden",
-      "backupErrors_other": "{{count}} Bücher konnten nicht gesendet werden"
+      "backupErrors_other": "{{count}} Bücher konnten nicht gesendet werden",
+      "picked_one": "{{count}} Buch aus Drive hinzugefügt",
+      "picked_other": "{{count}} Bücher aus Drive hinzugefügt"
     },
     "errors": {
       "authExpired": "Dein Zugriff auf Google Drive ist abgelaufen. Trenne die Verbindung und verbinde dich erneut.",
       "connectFailed": "Keine Verbindung zu Google Drive möglich",
       "downloadFailed": "Download fehlgeschlagen",
       "backupFailed": "Sicherung fehlgeschlagen"
-    }
+    },
+    "pick": "Aus Drive hinzufügen"
   }
 }

@@ -36,7 +36,7 @@ function json(body: unknown, init: ResponseInit = {}) {
 
 function makeService(fetchImpl: typeof fetch, overrides: Partial<GoogleDriveDependencies> = {}) {
   const configPath = path.join(tempDir, "google-drive.json");
-  fs.writeFileSync(configPath, JSON.stringify({ email: "me@gmail.com", encryptedRefreshToken: Buffer.from("enc:refresh").toString("base64") }));
+  fs.writeFileSync(configPath, JSON.stringify({ email: "me@gmail.com", encryptedRefreshToken: Buffer.from("enc:refresh").toString("base64"), scopeVersion: 2 }));
   const libraryPath = path.join(tempDir, "library");
   fs.mkdirSync(libraryPath, { recursive: true });
   return new GoogleDriveService({
@@ -100,10 +100,11 @@ describe("file name helpers", () => {
 });
 
 describe("GoogleDriveService", () => {
-  it("lists folders and books, marking books already in the library", async () => {
+  it("lists the picked books and the backup folder at the top, marking books already in the library", async () => {
     const { impl, calls } = router([
       [/\/files\?/, () => json({ files: [
-        { id: "f1", name: "Romances", mimeType: "application/vnd.google-apps.folder" },
+        { id: "f1", name: "Lyceum", mimeType: "application/vnd.google-apps.folder", appProperties: { lyceumBackupRoot: "1" } },
+        { id: "f2", name: "Francês", mimeType: "application/vnd.google-apps.folder" },
         { id: "b1", name: "Camus - L'Étranger.epub", mimeType: "application/epub+zip", size: "1024", sha256Checksum: "AAA", hasThumbnail: true },
         { id: "b2", name: "notes.gdoc", mimeType: "application/vnd.google-apps.document" },
         { id: "b3", name: "backup.pdf", mimeType: "application/pdf", appProperties: { lyceumBackup: "1", title: "Real Title", author: "Real Author" } },
@@ -112,11 +113,10 @@ describe("GoogleDriveService", () => {
     const service = makeService(impl, { hasLocalHash: (hash) => hash === "aaa" });
     const listing = await service.list();
     expect(calls[0]!.init.headers).toMatchObject({ Authorization: "Bearer access" });
-    expect(calls[0]!.url.searchParams.get("q")).toBe("'root' in parents and trashed = false");
-    expect(listing.folders).toEqual([{ id: "f1", name: "Romances", modifiedTime: undefined }]);
+    expect(calls[0]!.url.searchParams.get("q")).toBe("trashed = false");
+    expect(listing.folders).toEqual([{ id: "f1", name: "Lyceum", modifiedTime: undefined }]);
     expect(listing.books.map((book) => [book.id, book.title, book.author, book.inLibrary])).toEqual([
       ["b1", "L'Étranger", "Camus", true],
-      ["b3", "Real Title", "Real Author", false],
     ]);
   });
 
@@ -188,6 +188,12 @@ describe("GoogleDriveService", () => {
     });
     expect(uploadedBody).toBe("new bytes");
     expect(progress).toHaveBeenLastCalledWith({ operation: "backup", done: 2, total: 2 });
+  });
+
+  it("drops tokens granted for the old full-Drive scope", async () => {
+    const service = makeService(router([]).impl);
+    fs.writeFileSync(path.join(tempDir, "google-drive.json"), JSON.stringify({ email: "me@gmail.com", encryptedRefreshToken: Buffer.from("enc:refresh").toString("base64") }));
+    expect(service.getStatus().connected).toBe(false);
   });
 
   it("reports not-connected without a stored token", async () => {

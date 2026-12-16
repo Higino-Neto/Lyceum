@@ -27,6 +27,8 @@ export interface GoogleTokens {
   refreshToken?: string;
   expiresAt: number;
   email?: string;
+  /** Files the user chose in the Google Picker shown during sign-in (`pickFiles`). */
+  pickedFileIds?: string[];
 }
 
 function base64Url(buffer: Buffer) {
@@ -83,7 +85,17 @@ main{max-width:28rem;padding:2rem;text-align:center}h1{font-size:1.25rem}</style
 export async function signInWithGoogle(
   client: GoogleOAuthClient,
   openBrowser: (url: string) => Promise<void> | void,
-  options: { loginHint?: string; signal?: AbortSignal; scopes?: string[] } = {},
+  options: {
+    loginHint?: string;
+    signal?: AbortSignal;
+    scopes?: string[];
+    /**
+     * Shows the Google Picker right after consent, so the user chooses the
+     * files the app may open (https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker).
+     * Google allows only `drive.file` with it, so no `openid`/`email` here.
+     */
+    pickFiles?: { multiple?: boolean };
+  } = {},
 ): Promise<GoogleTokens> {
   const verifier = base64Url(crypto.randomBytes(48));
   const challenge = base64Url(crypto.createHash("sha256").update(verifier).digest());
@@ -96,6 +108,7 @@ export async function signInWithGoogle(
   });
   const redirectUri = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
+  let pickedFileIds: string[] | undefined;
   try {
     const code = await new Promise<string>((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error("Tempo esgotado esperando o login no navegador.")), SIGN_IN_TIMEOUT_MS);
@@ -118,6 +131,8 @@ export async function signInWithGoogle(
           ? RESULT_PAGE("Conta conectada", "Pronto! Você já pode fechar esta aba e voltar ao Lyceum.")
           : RESULT_PAGE("Login não concluído", "A autorização foi cancelada ou falhou. Volte ao Lyceum e tente de novo."));
         clearTimeout(timeout);
+        const picked = url.searchParams.get("picked_file_ids");
+        if (picked !== null) pickedFileIds = picked.split(/[,\s]+/).filter(Boolean);
         if (ok) resolve(returnedCode);
         else reject(new Error(error === "access_denied" ? "Autorização negada no navegador." : `Login falhou: ${error || "resposta invalida"}`));
       });
@@ -127,13 +142,14 @@ export async function signInWithGoogle(
         client_id: client.clientId,
         redirect_uri: redirectUri,
         response_type: "code",
-        scope: ["openid", "email", ...(options.scopes ?? [GMAIL_SEND_SCOPE])].join(" "),
+        scope: (options.pickFiles ? options.scopes ?? [] : ["openid", "email", ...(options.scopes ?? [GMAIL_SEND_SCOPE])]).join(" "),
         code_challenge: challenge,
         code_challenge_method: "S256",
         state,
         access_type: "offline",
         prompt: "consent",
         ...(options.loginHint ? { login_hint: options.loginHint } : {}),
+        ...(options.pickFiles ? { trigger_onepick: "true", ...(options.pickFiles.multiple ? { allow_multiple: "true" } : {}) } : {}),
       }).toString();
       void Promise.resolve(openBrowser(authUrl.toString())).catch((openError) => {
         clearTimeout(timeout);
@@ -150,7 +166,7 @@ export async function signInWithGoogle(
       redirect_uri: redirectUri,
     }));
     if (!tokens.refreshToken) throw new Error("O Google nao devolveu um token de atualizacao. Tente conectar de novo.");
-    return tokens;
+    return { ...tokens, pickedFileIds };
   } finally {
     server.close();
   }

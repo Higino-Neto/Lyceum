@@ -855,9 +855,9 @@
   "drive": {
     "sidebarLabel": "Google Drive",
     "connectTitle": "Your Google Drive library",
-    "connectSubtitle": "Use the books you already keep in Drive",
+    "connectSubtitle": "Pick the books you keep in Drive",
     "benefits": {
-      "browse": "Browse your Drive folders with covers and book details",
+      "browse": "Choose books in Google's own file picker, with covers and details",
       "download": "Download any book or a whole folder into your library",
       "backup": "Back up your whole library to Drive in one click"
     },
@@ -865,7 +865,7 @@
     "waitingBrowser": "Finish signing in in your browser…",
     "unavailable": "Google sign-in is not configured in this build.",
     "desktopOnly": "Google Drive is available in the desktop app.",
-    "privacy": "Lyceum only reads your books and creates its own backup folder. It never changes or deletes your files.",
+    "privacy": "Lyceum only sees the books you pick and the backup folder it creates. It never changes or deletes your files.",
     "myDrive": "My Drive",
     "back": "Back",
     "searchPlaceholder": "Search Drive",
@@ -925,13 +925,16 @@
       "downloadErrors_other": "{{count}} books could not be downloaded",
       "backupDone": "Backup finished: {{uploaded}} sent, {{skipped}} already in Drive",
       "backupErrors_one": "{{count}} book could not be sent",
-      "backupErrors_other": "{{count}} books could not be sent"
+      "backupErrors_other": "{{count}} books could not be sent",
+      "picked_one": "{{count}} book added from Drive",
+      "picked_other": "{{count}} books added from Drive"
     },
     "errors": {
       "authExpired": "Your Google Drive access expired. Disconnect and connect again.",
       "connectFailed": "Could not connect to Google Drive",
       "downloadFailed": "Download failed",
       "backupFailed": "Backup failed"
-    }
+    },
+    "pick": "Add from Drive"
   }
 }

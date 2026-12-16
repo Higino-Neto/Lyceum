@@ -31,7 +31,8 @@ export function registerGoogleDriveHandlers(ipcMain: IpcMain, deps: GoogleDriveH
 
   ipcMain.handle("drive:connect", async () => {
     try {
-      return { success: true as const, status: await deps.service().connect() };
+      const { status, picked } = await deps.service().connect();
+      return { success: true as const, status, picked };
     } catch (error) {
       return failure(error);
     } finally {

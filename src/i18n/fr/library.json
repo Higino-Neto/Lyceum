@@ -855,9 +855,9 @@
   "drive": {
     "sidebarLabel": "Google Drive",
     "connectTitle": "Votre bibliothèque Google Drive",
-    "connectSubtitle": "Utilisez les livres que vous gardez déjà dans Drive",
+    "connectSubtitle": "Choisissez les livres que vous gardez dans Drive",
     "benefits": {
-      "browse": "Parcourez vos dossiers Drive avec couvertures et détails des livres",
+      "browse": "Choisissez des livres dans le sélecteur de fichiers de Google, avec couvertures et détails",
       "download": "Téléchargez n’importe quel livre ou un dossier entier dans votre bibliothèque",
       "backup": "Sauvegardez toute votre bibliothèque dans Drive en un clic"
     },
@@ -865,7 +865,7 @@
     "waitingBrowser": "Terminez la connexion dans votre navigateur…",
     "unavailable": "La connexion Google n’est pas configurée dans cette version.",
     "desktopOnly": "Google Drive est disponible dans l’application de bureau.",
-    "privacy": "Lyceum lit uniquement vos livres et crée son propre dossier de sauvegarde. Il ne modifie ni ne supprime jamais vos fichiers.",
+    "privacy": "Lyceum ne voit que les livres que vous choisissez et le dossier de sauvegarde qu'il crée. Il ne modifie ni ne supprime jamais vos fichiers.",
     "myDrive": "Mon Drive",
     "back": "Retour",
     "searchPlaceholder": "Rechercher dans Drive",
@@ -925,13 +925,16 @@
       "downloadErrors_other": "{{count}} livres n’ont pas pu être téléchargés",
       "backupDone": "Sauvegarde terminée : {{uploaded}} envoyés, {{skipped}} déjà dans Drive",
       "backupErrors_one": "{{count}} livre n’a pas pu être envoyé",
-      "backupErrors_other": "{{count}} livres n’ont pas pu être envoyés"
+      "backupErrors_other": "{{count}} livres n’ont pas pu être envoyés",
+      "picked_one": "{{count}} livre ajouté depuis Drive",
+      "picked_other": "{{count}} livres ajoutés depuis Drive"
     },
     "errors": {
       "authExpired": "Votre accès à Google Drive a expiré. Déconnectez-vous et reconnectez-vous.",
       "connectFailed": "Impossible de se connecter à Google Drive",
       "downloadFailed": "Échec du téléchargement",
       "backupFailed": "Échec de la sauvegarde"
-    }
+    },
+    "pick": "Ajouter depuis Drive"
   }
 }
