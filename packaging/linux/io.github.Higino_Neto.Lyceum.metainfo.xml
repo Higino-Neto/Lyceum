@@ -112,6 +112,11 @@
   </content_rating>
 
   <releases>
+    <release version="1.26.0" date="2026-12-16">
+      <description>
+        <p>Lyceum 1.26.0. See the full release notes on GitHub.</p>
+      </description>
+    </release>
     <release version="1.25.0" date="2026-12-16">
       <description>
         <p>Google Drive now uses Google's own file picker; Lyceum sees only the books you choose.</p>
