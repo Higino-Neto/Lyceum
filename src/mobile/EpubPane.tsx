@@ -1,7 +1,8 @@
 import type { EpubBook, EpubRendition, EpubSection, TocItem, SearchHit } from "./epubAdapter";
-import { loadSettings, persistSettings, FONT_MAP, FONT_LABELS, THEME_COLORS, THEME_LABELS, MARGIN_CONTENT_WIDTH, MARGIN_LABELS, type ReaderSettings, type ReaderTheme, type FontFamily, type MarginLevel } from "./textReaderSettings";
+import { loadSettings, persistSettings, FONT_MAP, FONT_LABELS, THEME_COLORS, THEME_LABELS, MARGIN_LABELS, MARGIN_SPACE, themeSurface, type ReaderSettings, type ReaderTheme, type FontFamily, type MarginLevel } from "./textReaderSettings";
 import { useTranslation } from "../i18n";
 import { ReaderTools, useReaderHistory } from "./ReaderTools";
+import { ReaderDisplayControls } from "./ReaderDisplayControls";
 import { useReaderData } from "./ReaderData";
 import type { ReaderLocator } from "./readerModel";
 import type { Contents, Location } from "epubjs";
@@ -79,15 +80,9 @@ function getSectionText(section: EpubSection) {
     || "";
 }
 
-function computeBodyPad(level: MarginLevel): string {
-  const pct = Math.round((100 - MARGIN_CONTENT_WIDTH[level]) / 2);
-  return `0 ${pct}%`;
-}
-
 function buildOverrideCss(settings: ReaderSettings) {
   const colors = THEME_COLORS[settings.theme];
   const fontStack = FONT_MAP[settings.fontFamily];
-  const bodyPad = computeBodyPad(settings.marginLevel);
 
   return `
     :root { color-scheme: ${settings.theme === "dark" ? "dark" : "light"}; }
@@ -107,7 +102,6 @@ function buildOverrideCss(settings: ReaderSettings) {
       letter-spacing: ${settings.letterSpacing}em !important;
       word-spacing: ${settings.wordSpacing * 0.08}em !important;
       font-weight: ${300 + settings.fontWeight * 125} !important;
-      padding: ${bodyPad} !important;
     }
 
     p {
@@ -126,8 +120,9 @@ function buildOverrideCss(settings: ReaderSettings) {
     a {
       color: ${colors.accent} !important;
     }
+    ${settings.theme === "eink" ? "img, svg, image, video { filter: grayscale(1) contrast(.9) !important; } * { animation: none !important; transition: none !important; }" : ""}
 
-    ${buildSelectionCss({ surface: settings.theme === "paper" ? "light" : settings.theme, accentColor: currentAccentColor() })}
+    ${buildSelectionCss({ surface: themeSurface(settings.theme), accentColor: currentAccentColor() })}
   `;
 }
 
@@ -256,7 +251,6 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
         "line-height": `${s.lineHeight} !important`,
         "letter-spacing": `${s.letterSpacing}em !important`,
         margin: "0 !important",
-        padding: `${computeBodyPad(s.marginLevel)} !important`,
       };
       return base;
     }
@@ -274,6 +268,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
     rendition.themes.register("paper", makeTheme("paper"));
     rendition.themes.register("dark", makeTheme("dark"));
     rendition.themes.register("sepia", makeTheme("sepia"));
+    rendition.themes.register("eink", makeTheme("eink"));
     rendition.themes.select(s.theme);
 
     rendition.themes.fontSize(`${s.fontSize}%`);
@@ -282,7 +277,6 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
     rendition.themes.override("letter-spacing", `${s.letterSpacing}em`, true);
     rendition.themes.override("word-spacing", `${s.wordSpacing * 0.08}em`, true);
     rendition.themes.override("font-weight", `${300 + s.fontWeight * 125}`, true);
-    rendition.themes.override("padding", computeBodyPad(s.marginLevel), true);
   }, []);
 
   useEffect(() => {
@@ -551,6 +545,17 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
     }
     return () => { for (const a of annotations) if (a.locator.format === "epub") { try { rendition.annotations.remove(a.locator.cfi, "highlight"); } catch { /* Destroyed. */ } } };
   }, [readerData.annotations, bookId, ready]);
+
+  // The margins are space around the book, so the pages are laid out again for
+  // the size that is left. The reading position is kept.
+  const laidOutMargin = useRef(settings.marginLevel);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!ready || !container || laidOutMargin.current === settings.marginLevel) return;
+    laidOutMargin.current = settings.marginLevel;
+    (renditionRef.current as unknown as { resize?: (width: number, height: number) => void } | null)
+      ?.resize?.(container.clientWidth, container.clientHeight);
+  }, [ready, settings.marginLevel]);
 
   const updateSetting = <K extends keyof ReaderSettings>(key: K, value: ReaderSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -928,6 +933,11 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
               </div>
             </div>
 
+            <div className="mb-4">
+              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-foreground-subtle">{t("mobile:pdf.brightnessLabel")}</label>
+              <ReaderDisplayControls eink={settings.theme === "eink"} onEink={(eink) => updateSetting("theme", eink ? "eink" : "paper")} />
+            </div>
+
             {/* Margins */}
             <div>
               <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-foreground-subtle">{t("mobile:reader.marginsLabel")}</label>
@@ -948,7 +958,7 @@ export default function EpubPane({ bookId, dataUrl, location, onLocationChange, 
             </div>
           </div>
       </MobileSheet>
-      <div className="relative h-full w-full">
+      <div className="relative h-full w-full" style={{ padding: `${MARGIN_SPACE[settings.marginLevel].y}px ${MARGIN_SPACE[settings.marginLevel].x}px` }}>
         <div
           ref={containerRef}
           className="h-full w-full"

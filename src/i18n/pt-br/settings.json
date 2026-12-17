@@ -76,10 +76,10 @@
   },
   "hotkeys": {
     "title": "Navegação por teclado",
-    "description": "Esc foca a rota atual na sidebar; as setas percorrem e abrem as rotas. Os números abrem uma rota diretamente.",
+    "description": "Ctrl + número abre uma seção de qualquer lugar. Esc foca a barra lateral e as setas percorrem as rotas.",
     "enable": {
       "title": "Ativar atalhos globais",
-      "description": "Atalhos são ignorados enquanto você digita em um campo.",
+      "description": "Esc e ? são ignorados enquanto você digita em um campo.",
       "toggleLabel": "Alternar atalhos globais"
     },
     "routeShortcutLabel": "Atalho para {{route}}",
@@ -249,7 +249,7 @@
         "blue": "Azul",
         "violet": "Violeta",
         "amber": "Âmbar",
-        "rose": "Rosa",
+        "rose": "Vermelho",
         "cyan": "Ciano"
       }
     }
@@ -324,11 +324,23 @@
   "beta": {
     "title": "Abas laterais em desenvolvimento",
     "description": "Ative ou desative individualmente as funcionalidades experimentais na barra lateral.",
-    "toggleLabel": "Alternar aba {{feature}}",
+    "toggleLabel": "Ativar ou desativar {{feature}}",
     "features": {
       "conversion": {
         "label": "Conversão",
         "hint": "Conversão entre formatos de documento."
+      },
+      "loggedBooks": {
+        "label": "Livros registrados",
+        "hint": "Um lugar na biblioteca para todo livro que você registrou, inclusive os que não são arquivos."
+      },
+      "googleDrive": {
+        "label": "Google Drive",
+        "hint": "Adicionar livros do Google Drive e fazer backup da biblioteca nele."
+      },
+      "kindleEmail": {
+        "label": "Enviar ao Kindle por e-mail",
+        "hint": "Envia livros pelo seu e-mail, sem cabo USB."
       }
     }
   },

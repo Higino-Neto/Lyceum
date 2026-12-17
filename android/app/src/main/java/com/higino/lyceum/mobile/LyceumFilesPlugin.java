@@ -57,7 +57,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class LyceumFilesPlugin extends Plugin {
     private static final Set<String> BOOK_EXTENSIONS = new HashSet<>(Arrays.asList("pdf", "epub", "txt", "docx"));
     private static final Set<String> SKIPPED_DIRECTORIES = new HashSet<>(Arrays.asList(
-        "android", ".thumbnails", ".trash", "lost+found", "cache", ".cache", "node_modules"
+        ".thumbnails", ".trash", "lost+found", "cache", ".cache", "node_modules"
     ));
     private static final Map<String, AtomicBoolean> CANCELLATIONS = new ConcurrentHashMap<>();
     private final List<FileObserver> observers = new ArrayList<>();
@@ -376,6 +376,31 @@ public class LyceumFilesPlugin extends Plugin {
     }
 
     /**
+     * Android/data and Android/obb are private to other apps (and unreadable).
+     * Android/media is shared: WhatsApp and Telegram keep received documents there.
+     */
+    private static boolean isSkippedDirectory(File directory) {
+        String name = directory.getName().toLowerCase(Locale.ROOT);
+        if (SKIPPED_DIRECTORIES.contains(name)) return true;
+        File parent = directory.getParentFile();
+        return parent != null && "android".equalsIgnoreCase(parent.getName()) && !"media".equals(name);
+    }
+
+    /** Internal storage plus any SD card or USB drive that is mounted. */
+    private List<File> storageRoots() {
+        List<File> roots = new ArrayList<>();
+        roots.add(Environment.getExternalStorageDirectory());
+        for (File directory : getContext().getExternalFilesDirs(null)) {
+            if (directory == null) continue;
+            int cut = directory.getAbsolutePath().indexOf("/Android/data/");
+            if (cut <= 0) continue;
+            File volume = new File(directory.getAbsolutePath().substring(0, cut));
+            if (!roots.contains(volume)) roots.add(volume);
+        }
+        return roots;
+    }
+
+    /**
      * Lists book files under `root` (absolute path), breadth first, skipping
      * hidden and system folders. Returns path, size and modification time.
      */
@@ -402,7 +427,7 @@ public class LyceumFilesPlugin extends Plugin {
                         String name = child.getName();
                         if (name.startsWith(".")) continue;
                         if (child.isDirectory()) {
-                            if (depth < maxDepth && !SKIPPED_DIRECTORIES.contains(name.toLowerCase(Locale.ROOT))) {
+                            if (depth < maxDepth && !isSkippedDirectory(child)) {
                                 queue.add(new Object[] { child, depth + 1 });
                             }
                         } else if (BOOK_EXTENSIONS.contains(extensionOf(name)) && child.length() > 0) {
@@ -434,14 +459,14 @@ public class LyceumFilesPlugin extends Plugin {
      */
     @PluginMethod
     public void discoverBookFolders(PluginCall call) {
-        int maxDepth = call.getInt("maxDepth", 6);
+        int maxDepth = call.getInt("maxDepth", 12);
         execute(() -> {
             try {
                 if (!hasAllFilesAccess()) throw new SecurityException("NO_ACCESS");
                 File base = Environment.getExternalStorageDirectory();
                 Map<String, int[]> counts = new LinkedHashMap<>();
                 ArrayDeque<Object[]> queue = new ArrayDeque<>();
-                queue.add(new Object[] { base, 0 });
+                for (File root : storageRoots()) queue.add(new Object[] { root, 0 });
                 int visited = 0;
                 while (!queue.isEmpty() && visited < 20000) {
                     Object[] item = queue.poll();
@@ -455,7 +480,7 @@ public class LyceumFilesPlugin extends Plugin {
                         String name = child.getName();
                         if (name.startsWith(".")) continue;
                         if (child.isDirectory()) {
-                            if (depth < maxDepth && !SKIPPED_DIRECTORIES.contains(name.toLowerCase(Locale.ROOT))) {
+                            if (depth < maxDepth && !isSkippedDirectory(child)) {
                                 queue.add(new Object[] { child, depth + 1 });
                             }
                         } else if (BOOK_EXTENSIONS.contains(extensionOf(name)) && child.length() > 0) {

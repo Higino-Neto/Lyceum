@@ -76,10 +76,10 @@
   },
   "hotkeys": {
     "title": "Tastaturnavigation",
-    "description": "Esc fokussiert den aktuellen Bereich in der Seitenleiste; mit den Pfeiltasten blätterst du durch die Bereiche und öffnest sie. Zahlen öffnen einen Bereich direkt.",
+    "description": "Strg + Zahl öffnet einen Bereich von überall. Esc fokussiert die Seitenleiste, die Pfeiltasten gehen durch die Bereiche.",
     "enable": {
       "title": "Globale Tastenkürzel aktivieren",
-      "description": "Tastenkürzel werden ignoriert, während du in ein Feld tippst.",
+      "description": "Esc und ? werden ignoriert, während du in ein Feld tippst.",
       "toggleLabel": "Globale Tastenkürzel ein- oder ausschalten"
     },
     "routeShortcutLabel": "Tastenkürzel für {{route}}",
@@ -249,7 +249,7 @@
         "blue": "Blau",
         "violet": "Violett",
         "amber": "Bernstein",
-        "rose": "Rosé",
+        "rose": "Rot",
         "cyan": "Cyan"
       }
     }
@@ -324,11 +324,23 @@
   "beta": {
     "title": "Seitenleisten-Tabs in Entwicklung",
     "description": "Schalte jede experimentelle Funktion in der Seitenleiste ein oder aus.",
-    "toggleLabel": "Tab {{feature}} ein- oder ausschalten",
+    "toggleLabel": "{{feature}} ein- oder ausschalten",
     "features": {
       "conversion": {
         "label": "Konvertierung",
         "hint": "Konvertierung zwischen Dokumentformaten."
+      },
+      "loggedBooks": {
+        "label": "Erfasste Bücher",
+        "hint": "Ein Platz in der Bibliothek für jedes erfasste Buch, auch ohne Datei."
+      },
+      "googleDrive": {
+        "label": "Google Drive",
+        "hint": "Bücher aus Google Drive hinzufügen und die Bibliothek dort sichern."
+      },
+      "kindleEmail": {
+        "label": "Per E-Mail an Kindle senden",
+        "hint": "Sendet Bücher über deine E-Mail, ohne USB-Kabel."
       }
     }
   },

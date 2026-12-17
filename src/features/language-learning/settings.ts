@@ -2,8 +2,8 @@
  * Per-viewer reader preferences for the language-learning reader. These are
  * display conveniences; learning data itself lives in SQLite.
  */
-/** "app" follows the application theme tokens; "sepia" is a paper tone for long reading. */
-export type LearningTheme = "app" | "sepia";
+/** "app" follows the application theme tokens; "sepia" is a paper tone for long reading; "eink" (phone) is grey paper without colour. */
+export type LearningTheme = "app" | "sepia" | "eink";
 
 export interface LearningReaderSettings {
   /** Language-learning mode (vocabulary indicators) vs traditional reading. */
@@ -64,7 +64,7 @@ export function sanitizeSettings(raw: unknown, fallbackNative: string): Learning
   const defaults = { ...DEFAULT_LEARNING_SETTINGS, nativeLanguage: fallbackNative };
   const bool = (key: keyof LearningReaderSettings) => (typeof value[key] === "boolean" ? value[key] as boolean : defaults[key] as boolean);
   // Older "light"/"dark" reader themes duplicated the app theme; they now follow it.
-  const theme = value.theme === "sepia" ? "sepia" : "app";
+  const theme = value.theme === "sepia" || value.theme === "eink" ? value.theme : "app";
   return {
     learningMode: bool("learningMode"),
     showHighlights: bool("showHighlights"),

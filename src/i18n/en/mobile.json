@@ -88,9 +88,6 @@
     "profile": "Settings"
   },
   "startup": {
-    "ariaLabel": "Loading Lyceum",
-    "preparingLibrary": "Preparing your library",
-    "srOnly": "Loading session and local data…",
     "loading": "Loading…"
   },
   "updater": {
@@ -176,7 +173,9 @@
       "little": "A little",
       "lot": "A lot"
     },
-    "settingsAriaLabel": "Text appearance"
+    "settingsAriaLabel": "Text appearance",
+    "eink": "E-ink mode",
+    "systemBrightness": "Use the phone's brightness"
   },
   "imports": {
     "title": "Import progress",
@@ -498,7 +497,9 @@
     "booksMoved_one": "{{count}} book moved",
     "booksMoved_other": "{{count}} books moved",
     "booksRemoved_one": "{{count}} book removed",
-    "booksRemoved_other": "{{count}} books removed"
+    "booksRemoved_other": "{{count}} books removed",
+    "move": "Move",
+    "exitSelection": "Leave selection"
   },
   "readingEntry": {
     "bookLabel": "Book",
@@ -663,7 +664,12 @@
     "passwordError": "Wrong password. Try again.",
     "passwordPlaceholder": "PDF password",
     "open": "Open",
-    "brightnessAriaLabel": "Brightness"
+    "brightnessAriaLabel": "Brightness",
+    "selectionActions": "Selected text",
+    "shareSelection": "Share or translate",
+    "highlightSelection": "Highlight",
+    "removeHighlight": "Remove highlight",
+    "copyFailed": "Could not copy"
   },
   "readerData": {
     "annotationsSaveFailed": "Could not save annotations. Export a copy before closing."
@@ -1109,15 +1115,14 @@
       "removeConfirm_one": "Stop reading “{{name}}”? {{count}} book read from it leaves the library; the file is not deleted.",
       "removeConfirm_other": "Stop reading “{{name}}”? {{count}} books read from it leave the library; the files are not deleted.",
       "addTitle": "Add a source folder",
-      "suggested": "Books in these folders join the library and new ones appear by themselves.",
-      "suggestedCount_one": "{{count}} book",
-      "suggestedCount_other": "{{count}} books",
       "pickFolder": "Choose a folder",
       "pickFolderHint": "Works with Drive and SD cards; books are copied into Lyceum.",
       "scanning": "Looking for books…",
       "foundOne": "New book: “{{title}}”",
       "foundMany_one": "{{count}} new book found",
-      "foundMany_other": "{{count}} new books found"
+      "foundMany_other": "{{count}} new books found",
+      "searchFolders": "Search folders",
+      "noFolderFound": "No folder with books found"
     },
     "onboarding": {
       "skip": "Skip",

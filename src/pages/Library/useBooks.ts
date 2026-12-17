@@ -129,7 +129,7 @@ export default function useBooks(options: UseBooksOptions) {
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ["categories"],
+    queryKey: ["library-categories"],
     queryFn: () => window.api.getCategories(),
     staleTime: 60_000,
     enabled: apiAvailable,
@@ -164,7 +164,7 @@ export default function useBooks(options: UseBooksOptions) {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: booksQueryKey, exact: true }),
       queryClient.invalidateQueries({ queryKey: ["book-counts"] }),
-      queryClient.invalidateQueries({ queryKey: ["categories"] }),
+      queryClient.invalidateQueries({ queryKey: ["library-categories"] }),
     ]);
   }, [apiAvailable, queryClient, booksQueryKey]);
 

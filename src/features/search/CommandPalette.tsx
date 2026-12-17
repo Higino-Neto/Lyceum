@@ -6,15 +6,17 @@ import {
   BookOpen,
   CornerDownLeft,
   Folder,
+  Keyboard,
   LayoutDashboard,
   Moon,
   Search,
   Settings,
-  Sparkles,
+  Megaphone,
   Sun,
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { OPEN_SHORTCUTS_EVENT } from "../../components/ShortcutSheet";
 import AnimatedModal from "../../components/ui/AnimatedModal";
 import { useAppSettings } from "../../contexts/AppSettingsContext";
 import { useTranslation } from "../../i18n";
@@ -126,7 +128,8 @@ export default function CommandPalette({
       run: () => onOpenSettings(tab),
     }));
     const actions: PaletteItem[] = [
-      { id: "action:whats-new", group: "actions", title: t("common:whatsNew.open"), Icon: Sparkles, run: openWhatsNew },
+      { id: "action:whats-new", group: "actions", title: t("common:whatsNew.open"), Icon: Megaphone, run: openWhatsNew },
+      { id: "action:shortcuts", group: "actions", title: t("common:shortcuts.open"), keywords: "keyboard shortcuts hotkeys atalhos teclado", Icon: Keyboard, run: () => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)) },
       { id: "action:theme-light", group: "actions", title: t("common:palette.themeLight"), keywords: "theme light tema claro", Icon: Sun, run: () => setTheme("light") },
       { id: "action:theme-dark", group: "actions", title: t("common:palette.themeDark"), keywords: "theme dark tema escuro", Icon: Moon, run: () => setTheme("dark") },
     ];

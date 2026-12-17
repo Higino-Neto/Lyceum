@@ -5,7 +5,6 @@
   --pdf-surface: var(--surface);
   --pdf-stage: var(--background);
   --pdf-page-filter: none;
-  --pdf-reader-brightness: 1;
   color: var(--foreground);
   background: var(--pdf-stage);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -21,6 +20,12 @@
 .lyceum-pdf-reader[data-theme="night"] {
   --pdf-stage: #0b0f13;
   --pdf-page-filter: invert(0.9) hue-rotate(180deg) brightness(0.82) contrast(0.92);
+}
+
+/* Like an e-ink panel: greys only, paper and ink brought closer together. */
+.lyceum-pdf-reader[data-theme="eink"] {
+  --pdf-stage: #d3d1ca;
+  --pdf-page-filter: grayscale(1) contrast(0.8) sepia(0.1) brightness(0.97);
 }
 
 .lyceum-pdf-reader button,
@@ -84,16 +89,51 @@
   left: 0;
   top: 0;
   transform-origin: 0 0;
-  transform: scale(var(--pdf-zoom, 1));
+  transform: scale(calc(var(--pdf-zoom, 1) * var(--pdf-fit, 1)));
 }
 
+/* Selection is drawn by pdfSelection.ts; the system's own would fight with the page gestures. */
 .lyceum-pdf-layers .textLayer {
-  user-select: text;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.lyceum-pdf-layers .textLayer ::selection {
+.lyceum-pdf-selection {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.lyceum-pdf-selection > span {
+  position: absolute;
   background: var(--selection);
 }
+
+/* Handles keep the same size on the screen at any zoom, with a finger-sized touch area. */
+.lyceum-pdf-selection > i {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  transform: scale(calc(1 / (var(--pdf-zoom, 1) * var(--pdf-fit, 1))));
+  transform-origin: 50% 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.lyceum-pdf-selection > i::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  background: var(--primary);
+}
+
+.lyceum-pdf-selection > i[data-side="start"]::after { right: 22px; border-radius: 50% 0 50% 50%; }
+.lyceum-pdf-selection > i[data-side="end"]::after { left: 22px; border-radius: 0 50% 50% 50%; }
 
 .lyceum-pdf-layers .textLayer .highlight {
   margin: 0;
@@ -123,9 +163,9 @@
   opacity: 0.3;
 }
 
-/* Themes, brightness and contrast act on the whole stage, only when used. */
+/* Themes and contrast act on the whole stage, only when used. */
 .lyceum-pdf-reader[data-page-effects="on"] .lyceum-pdf-stage {
-  filter: var(--pdf-page-filter) brightness(var(--pdf-reader-brightness)) contrast(var(--pdf-reader-contrast, 1));
+  filter: var(--pdf-page-filter) contrast(var(--pdf-reader-contrast, 1));
 }
 
 .lyceum-pdf-reader__scrim {

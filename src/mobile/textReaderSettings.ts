@@ -1,14 +1,15 @@
 import type { TranslationKey } from "../i18n";
 
-export type ReaderTheme = "paper" | "dark" | "sepia";
+export type ReaderTheme = "paper" | "dark" | "sepia" | "eink";
 
 export type FontFamily = "georgia" | "serif" | "sans" | "opendyslexic";
 export type MarginLevel = "compact" | "medium" | "wide";
 
-export const MARGIN_CONTENT_WIDTH: Record<MarginLevel, number> = {
-  compact: 92,
-  medium: 84,
-  wide: 72,
+/** Space around the text in CSS pixels, on the page itself (not inside the book's columns). */
+export const MARGIN_SPACE: Record<MarginLevel, { x: number; y: number }> = {
+  compact: { x: 2, y: 0 },
+  medium: { x: 20, y: 10 },
+  wide: { x: 48, y: 28 },
 };
 
 export const MARGIN_LABELS: Record<MarginLevel, TranslationKey> = {
@@ -49,13 +50,19 @@ export const THEME_LABELS: Record<ReaderTheme, TranslationKey> = {
   paper: "mobile:reader.themes.paper",
   dark: "mobile:reader.themes.dark",
   sepia: "mobile:reader.themes.sepia",
+  eink: "mobile:reader.eink",
 };
 
 export const THEME_COLORS: Record<ReaderTheme, { background: string; foreground: string; accent: string; border: string }> = {
   paper: { background: "#f7f3ea", foreground: "#18181b", accent: "#047857", border: "#e7e0d2" },
   dark: { background: "#09090b", foreground: "#e4e4e7", accent: "#4ade80", border: "#27272a" },
   sepia: { background: "#efe2c7", foreground: "#292524", accent: "#8a4b12", border: "#d6c9b0" },
+  // Like an e-ink panel with a soft front light: grey paper, charcoal ink, no colour.
+  eink: { background: "#e4e2db", foreground: "#2b2b29", accent: "#2b2b29", border: "#c9c6bd" },
 };
+
+/** Surface tone of a theme, for selection colours. */
+export const themeSurface = (theme: ReaderTheme) => (theme === "dark" || theme === "sepia" ? theme : "light");
 
 const SETTINGS_STORAGE_KEY = "lyceum_mobile_reader_settings";
 

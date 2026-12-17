@@ -542,3 +542,7 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 :root[data-lyceum-chrome="hidden"] #toolbarContainer {
   display: none;
 }
+
+/* LaTeX PDFs draw a red or green box around every link, which reads as a
+   rendering glitch. The links stay clickable and keep the hover highlight. */
+.annotationLayer .linkAnnotation { border-color: transparent !important; }

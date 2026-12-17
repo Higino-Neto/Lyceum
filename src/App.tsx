@@ -82,7 +82,7 @@ function prefetchMainPages(): () => void {
 }
 
 const RouteFallback = () => <div className="h-full w-full bg-background" />;
-import { useReaderImmersive } from "./features/reader-tabs/readerChrome";
+import { useReaderChromeAutoHide, useReaderImmersive } from "./features/reader-tabs/readerChrome";
 
 // import React from "react";
 // import ReactDOMClient from "react-dom/client";
@@ -146,6 +146,16 @@ function AppShell() {
     navigate,
   });
 
+  const showAppNavigation = isLoggedIn !== false;
+  // Reader focus mode: only the book stays on screen.
+  const onReadingRoute = location.pathname === "/reading";
+  const immersive = useReaderImmersive() && onReadingRoute;
+  // The reader's own tabs live at the top edge. When the app bar would cover
+  // them (overlay) or they hide there too, that edge belongs to the tabs and
+  // the app's bars come from the left edge only.
+  const readerChromeAutoHide = useReaderChromeAutoHide();
+  const readerOwnsTopEdge = onReadingRoute && (settings.autoHideOverlay || readerChromeAutoHide);
+
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current) {
       window.clearTimeout(hideTimerRef.current);
@@ -200,9 +210,6 @@ function AppShell() {
     }
   }, []);
 
-  const showAppNavigation = isLoggedIn !== false;
-  // Reader focus mode: only the book stays on screen.
-  const immersive = useReaderImmersive() && location.pathname === "/reading";
 
   const isElectron =
     typeof window !== "undefined" && window.api?.windowMinimize;
@@ -232,7 +239,7 @@ function AppShell() {
         ? SIDEBAR_COLLAPSED_WIDTH
         : SIDEBAR_EXPANDED_WIDTH;
 
-      const nearTopEdge = event.clientY <= revealEdge;
+      const nearTopEdge = !readerOwnsTopEdge && event.clientY <= revealEdge;
       const nearLeftEdge = event.clientX <= revealEdge;
 
       if (!panelsVisible) {
@@ -244,6 +251,7 @@ function AppShell() {
         return;
       }
 
+      // Already shown: the window buttons stay reachable along the bar.
       const insideTitleBar = event.clientY <= APP_FRAME_SIZE + TITLE_BAR_HEIGHT;
       const insideSidebar =
         event.clientX <= APP_FRAME_SIZE + sidebarWidth &&
@@ -268,6 +276,7 @@ function AppShell() {
     hidePanels,
     isElectron,
     panelsVisible,
+    readerOwnsTopEdge,
     showPanels,
     showPanelsAfterEdgeIntent,
     sidebarCollapsed,
@@ -405,9 +414,21 @@ function AppShell() {
       }
     };
 
+    const openBoundRoute = (key: string): boolean => {
+      const binding = Object.entries(bindings).find(([, bound]) => bound === key);
+      if (!binding) return false;
+      activateRoute(binding[0] as NavigationRouteId);
+      return true;
+    };
+
     const handleHotkey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      const isEditable = target?.matches(
+      // Ctrl/Cmd+number works everywhere, even while typing.
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+        if (openBoundRoute(event.key)) event.preventDefault();
+        return;
+      }
+      const isEditable = target?.closest(
         "input, textarea, select, [contenteditable='true']",
       );
       if (isEditable || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -457,20 +478,19 @@ function AppShell() {
       if (event.key === "?") {
         event.preventDefault();
         setShortcutsOpen(true);
-        return;
-      }
-
-      const binding = Object.entries(bindings).find(
-        ([, key]) => key === event.key,
-      );
-      if (binding) {
-        event.preventDefault();
-        activateRoute(binding[0] as NavigationRouteId);
       }
     };
 
     window.addEventListener("keydown", handleHotkey);
-    return () => window.removeEventListener("keydown", handleHotkey);
+    // In the reader the main process takes the key first, so it also works
+    // while a PDF or a web page has the focus.
+    const unsubscribe = window.api?.onReadingShortcut?.((data) => {
+      if (!data.alt && !data.shift) openBoundRoute(data.key);
+    });
+    return () => {
+      window.removeEventListener("keydown", handleHotkey);
+      unsubscribe?.();
+    };
   }, [
     conversionOpen,
     location.pathname,
@@ -487,7 +507,7 @@ function AppShell() {
       className="lyceum-app relative h-screen w-screen overflow-hidden bg-surface-muted"
       style={{ padding: immersive ? 0 : APP_FRAME_SIZE }}
     >
-      {settings.autoHideEnabled && isElectron && !panelsVisible && !immersive && (
+      {settings.autoHideEnabled && isElectron && !panelsVisible && !immersive && !readerOwnsTopEdge && (
         <div
           data-testid="auto-hide-top-hitbox"
           className="absolute left-0 right-0 top-0 z-[100]"
@@ -536,10 +556,8 @@ function AppShell() {
                 conversionOpen={conversionOpen}
                 onOpenSettings={() => openSettings()}
                 onOpenConversion={() => setConversionOpen(true)}
-                onOpenAccountSettings={() => openSettings("account")}
                 onSignOut={() => setSignOutConfirmationOpen(true)}
-                isLoggedIn
-                userEmail={user?.email ?? null}
+                isLoggedIn={isLoggedIn !== false}
                 friendRequestCount={pendingFriendRequestCount}
               />}
             {/* )} */}

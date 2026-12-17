@@ -1,4 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
 import electron, { type IpcMain } from "electron";
+import { getDocumentByHash } from "../local-database";
+import { estimateConvertedSizeInWorker } from "../workers/processingClient";
+import type { LyceumConversionOptions } from "../../src/lib/lyceum/schema/types";
 import { toKindleSendError, type KindleEmailSaveInput } from "../services/kindle-email";
 import { focusMainWindow, sendToMainWindow } from "../app/main-window";
 import { AMAZON_PERSONAL_DOCUMENTS_URL } from "../../src/features/kindle/kindleSendPlan";
@@ -18,6 +23,14 @@ import { runTrackedConversion } from "../services/conversion-service";
 import { getKindleEmailService } from "../app/google-services";
 
 export function registerKindleHandlers(ipcMain: IpcMain): void {
+  // Size the book will have on the Kindle, from a few really converted images.
+  ipcMain.handle("kindle:estimate-size", async (_event, fileHash: string, conversionOptions?: LyceumConversionOptions) => {
+    const book = getDocumentByHash(fileHash);
+    if (!book?.filePath || !fs.existsSync(book.filePath)) return null;
+    const sourceFormat = path.extname(book.filePath).slice(1).toLowerCase();
+    return estimateConvertedSizeInWorker({ filePath: book.filePath, sourceFormat, conversionOptions }).catch(() => null);
+  });
+
   ipcMain.handle("kindle:list-devices", async () => {
     return listKindleSendDevices();
   });

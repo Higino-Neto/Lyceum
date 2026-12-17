@@ -7,6 +7,7 @@ import { RankingTableSkeleton } from "../../../../components/skeletons";
 import { Crown, Filter, Minus, Plus, User, UserPlus } from "lucide-react";
 import { useSelectedUsers } from "../../../../contexts/SelectedUsersContext";
 import SelectPeriodButton from "./SelectPeriodButton";
+import CategorySelect from "../../../../features/reading-log/CategorySelect";
 import { useLocalStorage } from "../../../../hooks/useLocalStorage";
 import { useTranslation } from "../../../../i18n";
 
@@ -110,34 +111,14 @@ export default function RankingTable() {
       </div>
 
       {chipsOpen && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-border bg-surface-muted px-2 py-1.5">
-          <button
-            onClick={() => setSelectedCategoryId(null)}
-            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition ${
-              !selectedCategoryId
-                ? "bg-primary-muted text-primary"
-                : "text-foreground-subtle hover:bg-surface-muted hover:text-foreground"
-            }`}
-          >
-            {t("dashboard:ranking.allCategories")}
-          </button>
-          {(categories || []).map((category) => (
-            <button
-              key={category.id}
-              onClick={() =>
-                setSelectedCategoryId(
-                  selectedCategoryId === category.id ? null : category.id,
-                )
-              }
-              className={`shrink-0 cursor-pointer whitespace-nowrap rounded-sm px-2 py-1 text-[11px] font-medium transition ${
-                selectedCategoryId === category.id
-                  ? "bg-primary-muted text-primary"
-                  : "text-foreground-subtle hover:bg-surface-muted hover:text-foreground"
-              }`}
-            >
-              {category.name}
-            </button>
-          ))}
+        <div className="border-b border-border bg-surface-muted p-2">
+          <CategorySelect
+            value={selectedCategoryId ?? ""}
+            onChange={(id) => setSelectedCategoryId(id || null)}
+            allLabel={t("dashboard:ranking.allCategories")}
+            ariaLabel={t("dashboard:ranking.filterByCategory")}
+            categories={categories ?? []}
+          />
         </div>
       )}
 

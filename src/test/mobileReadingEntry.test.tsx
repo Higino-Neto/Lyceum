@@ -17,6 +17,8 @@ function renderScreen() {
   return render(<QueryClientProvider client={queryClient}><MobileConfirmProvider><MobileReadingEntryScreen books={[]} sessionEmail="reader@example.com" onOpenProfile={vi.fn()} /></MobileConfirmProvider></QueryClientProvider>);
 }
 
+const categoriesLoaded = () => waitFor(() => expect(api.getCategories).toHaveBeenCalled());
+
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
@@ -30,7 +32,7 @@ beforeEach(() => {
 describe("mobile reading entry", () => {
   it("shows field errors before sending an incomplete reading", async () => {
     renderScreen();
-    await screen.findByRole("option", { name: "Ficção" });
+    await categoriesLoaded();
     fireEvent.click(screen.getByRole("button", { name: "Salvar leitura" }));
     expect(screen.getByText("Escolha ou informe um livro.")).toBeInTheDocument();
     expect(screen.getByText("Informe um número inteiro de páginas maior que zero.")).toBeInTheDocument();
@@ -39,7 +41,7 @@ describe("mobile reading entry", () => {
 
   it("registers a manual book with pages and minutes, then confirms with a toast", async () => {
     renderScreen();
-    await screen.findByRole("option", { name: "Ficção" });
+    await categoriesLoaded();
     fireEvent.click(screen.getByRole("button", { name: /Escolher livro ou digitar título/ }));
     const bookSearch = screen.getByPlaceholderText("Buscar na biblioteca ou no histórico");
     expect(bookSearch).toHaveClass("mobile-field-with-icon");
@@ -47,7 +49,8 @@ describe("mobile reading entry", () => {
     fireEvent.click(screen.getByRole("button", { name: /Usar “Livro manual”/ }));
     fireEvent.change(screen.getByLabelText("Páginas lidas"), { target: { value: "24" } });
     fireEvent.change(screen.getByLabelText("Tempo de leitura"), { target: { value: "30" } });
-    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "fiction" } });
+    fireEvent.click(screen.getByLabelText("Categoria"));
+    fireEvent.click(await screen.findByRole("button", { name: "Ficção" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar leitura" }));
     await waitFor(() => expect(api.getOrCreateBookRecord).toHaveBeenCalledWith(expect.objectContaining({ title: "Livro manual", categoryId: "fiction" })));
     await waitFor(() => expect(api.createReadingEntry).toHaveBeenCalledWith("Livro manual", 24, expect.any(String), 30, "fiction", "remote-book"));
@@ -57,7 +60,7 @@ describe("mobile reading entry", () => {
   it("edits a past reading with the shared validation", async () => {
     api.getUserReadings.mockResolvedValue([{ id: "entry-1", source_name: "Livro antigo", pages: 10, reading_time: 20, reading_date: "2026-09-01", category_id: "fiction", book_id: "remote-book" }]);
     renderScreen();
-    await screen.findByRole("option", { name: "Ficção" });
+    await categoriesLoaded();
     fireEvent.click(screen.getByRole("tab", { name: "Histórico" }));
     fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
     fireEvent.change(screen.getByLabelText("Páginas lidas"), { target: { value: "0" } });

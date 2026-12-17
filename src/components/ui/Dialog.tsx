@@ -1,4 +1,6 @@
 import { useId, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useTranslation } from "../../i18n";
 import AnimatedModal from "./AnimatedModal";
 
 interface DialogProps {
@@ -31,6 +33,7 @@ export default function Dialog({
   children,
   widthClassName = "max-w-md",
 }: DialogProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const content = (
     <>
@@ -39,6 +42,12 @@ export default function Dialog({
         <h2 id={titleId} className="text-sm font-semibold text-foreground">
           {title}
         </h2>
+        {/* Dialogs with a footer already close from its buttons. */}
+        {onClose && !footer && (
+          <button type="button" data-dialog-close onClick={onClose} title={t("common:actions.close")} aria-label={t("common:actions.close")} className="-my-1 ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground">
+            <X size={16} />
+          </button>
+        )}
       </div>
       {children && <div className="space-y-3 p-4">{children}</div>}
       {footer && <div className="flex justify-end gap-2 border-t border-border p-4">{footer}</div>}

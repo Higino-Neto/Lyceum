@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cloud, Eye, EyeOff, Folder, FolderPlus, RefreshCw, X } from "lucide-react";
+import { BookMarked, Cloud, Eye, EyeOff, Folder, FolderPlus, RefreshCw, X } from "lucide-react";
 import toast from "react-hot-toast";
 import type { FolderInfo, ReadingStatus } from "../../../../types/LibraryTypes";
 import {
@@ -177,6 +177,9 @@ function FolderTreeContainer({
   onToggleStatus,
   driveSelected = false,
   onDriveSelect,
+  externalBookCount = 0,
+  externalSelected = false,
+  onExternalSelect,
   data,
   loadChildren,
 }: FolderTreeProps & { data: FolderTreeData; loadChildren?: LoadFolderChildren }) {
@@ -416,10 +419,10 @@ function FolderTreeContainer({
     setDragOver(null);
   };
 
-  // Section "+" buttons call the latest handlers (fresh translations and
+  // The section "+" button calls the latest handler (fresh translations and
   // refresh callbacks) without rebuilding the whole list on every render.
-  const addFolderHandlersRef = useRef({ watch: handleAddWatchFolder, source: handleAddSourceFolder });
-  addFolderHandlersRef.current = { watch: handleAddWatchFolder, source: handleAddSourceFolder };
+  const addFolderHandlerRef = useRef(handleAddSourceFolder);
+  addFolderHandlerRef.current = handleAddSourceFolder;
 
   const listItems = useMemo<FolderTreeListItem[]>(() => {
     const libraryNodes = withCreateRows(flattenTree(libraryFolders, expandedPaths, 0, sourceRootPaths), creatingFolderAt);
@@ -427,12 +430,13 @@ function FolderTreeContainer({
     const items: FolderTreeListItem[] = [{ kind: "root", totalBooks, dropTarget: dragOver === "root" }];
     items.push(...libraryNodes);
     if (creatingFolderAt === "") items.push({ kind: "create", parentPath: "", depth: 1 });
+    if (externalBookCount > 0) items.push({ kind: "external" });
     if (sourceNodes.length > 0 || onDriveSelect)
       items.push({
         kind: "section",
         id: "source",
         labelKey: "library:sections.sourceFolders",
-        onAdd: () => void addFolderHandlersRef.current.source(),
+        onAdd: () => void addFolderHandlerRef.current(),
       });
     items.push(...sourceNodes);
     if (onDriveSelect) items.push({ kind: "drive" });
@@ -457,11 +461,10 @@ function FolderTreeContainer({
         kind: "section",
         id: "watch",
         labelKey: "library:sections.watchFolders",
-        onAdd: () => void addFolderHandlersRef.current.watch(),
       });
     items.push(...data.watchFolders.map((folder) => ({ kind: "watch" as const, folder, count: data.watchFolderCounts[folder.id] ?? "?" })));
     return items;
-  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, visibleStatuses, onToggleStatus, onDriveSelect]);
+  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, visibleStatuses, onToggleStatus, onDriveSelect, externalBookCount]);
 
   async function handleResync() {
     setSyncing(true);
@@ -480,15 +483,6 @@ function FolderTreeContainer({
     } finally {
       setSyncing(false);
     }
-  }
-
-  async function handleAddWatchFolder() {
-    if (!window.api?.selectFolder) return;
-    const result = await window.api.selectFolder();
-    if (result.canceled || result.filePaths.length === 0) return;
-    await window.api.addWatchFolder(result.filePaths[0]);
-    await refreshFolders();
-    toast.success(t("library:folderTree.watchFolderAdded"));
   }
 
   async function handleAddSourceFolder() {
@@ -665,13 +659,29 @@ function FolderTreeContainer({
         </button>
       );
     }
+    if (item.kind === "external") {
+      return (
+        <button
+          type="button"
+          onClick={onExternalSelect}
+          title={t("library:external.hint")}
+          className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
+            externalSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
+          }`}
+        >
+          <BookMarked size={15} className="text-foreground-subtle" />
+          <span className="flex-1 truncate text-left">{t("library:external.title")}</span>
+          <span className="mr-5 rounded-sm bg-surface-muted px-1.5 py-0.5 text-xs text-foreground-subtle">{externalBookCount}</span>
+        </button>
+      );
+    }
     if (item.kind !== "folder") return null;
     const folderBookCount = countBooksFromIndex(item.node.folder.path, libraryPath, folderCountIndex, false);
     const itemTotalBooks = countBooksFromIndex(item.node.folder.path, libraryPath, folderCountIndex, includeSubfolders);
     return (
       <FolderTreeNode
         node={item.node}
-        selectedPath={multiSelection.size > 0 || driveSelected ? null : selectedFolder}
+        selectedPath={multiSelection.size > 0 || driveSelected || externalSelected ? null : selectedFolder}
         isMultiSelected={multiSelection.has(item.node.folder.path)}
         searchTerm={searchTerm}
         isRenaming={renamingFolder === item.node.folder.fullPath}
@@ -738,7 +748,6 @@ function FolderTreeContainer({
             onAddSource={handleAddSourceFolder}
             onToggleExpandAll={toggleExpandAll}
             onResync={handleResync}
-            onSmartSearch={window.api?.suggestSourceFolders ? () => setSmartSearchOpen(true) : undefined}
           />
           <FolderTreeSearch value={searchTerm} onChange={setSearchTerm} />
         </div>
@@ -746,7 +755,6 @@ function FolderTreeContainer({
         {folders.length === 0 && data.watchFolders.length === 0 && creatingFolderAt !== "" ? (
           <FolderTreeEmpty
             canAddSource={Boolean(window.api?.addSourceFolder)}
-            onAddWatch={handleAddWatchFolder}
             onAddSource={handleAddSourceFolder}
           />
         ) : (
@@ -812,7 +820,7 @@ function FolderTreeContainer({
       <button
         onClick={() => onFolderSelect(null)}
         className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-          selectedFolder === null && !driveSelected
+          selectedFolder === null && !driveSelected && !externalSelected
             ? "bg-surface-muted text-foreground"
             : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
         } ${item.dropTarget ? "bg-primary-muted text-primary ring-1 ring-focus-ring" : ""}`}

@@ -22,6 +22,7 @@ export type WorkerTaskKind =
   | "prepare-cover-image"
   | "validate-azw3"
   | "build-apnx"
+  | "estimate-converted-size"
   | "inspect-kindle-book"
   | "pdf-tool"
   | "output-preview-export"
@@ -160,6 +161,7 @@ export interface WorkerTaskPayloads {
     printPageCount?: number;
     charsPerPage?: number;
   };
+  "estimate-converted-size": { filePath: string; sourceFormat: string; conversionOptions?: LyceumConversionOptions };
   "inspect-kindle-book": import("../services/kindle-book-inspector").InspectKindleBookInput;
   "pdf-tool": PdfToolRequest;
   "output-preview-export": Omit<OutputPreviewExportInput, "renderImageAsset">;
@@ -182,6 +184,7 @@ export interface WorkerTaskResults {
   "prepare-cover-image": { outputPath: string };
   "validate-azw3": { valid: boolean; errors: string[]; warnings: string[] };
   "build-apnx": { written: boolean; apnxPath?: string; pageCount: number; reason?: string };
+  "estimate-converted-size": { bytes: number | null };
   "inspect-kindle-book": import("../services/kindle-book-inspector").InspectKindleBookResult;
   "pdf-tool": PdfToolResponse;
   "output-preview-export": OutputPreviewExportResult;

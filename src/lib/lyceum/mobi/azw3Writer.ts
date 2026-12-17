@@ -7,6 +7,7 @@ import { renderDefaultCss } from "../../pdf-to-epub/html";
 import type { LyceumBookMetadata, LyceumTextualContent, LyceumTextualResource } from "../schema/types";
 import { renderKindleDefaultCss, sanitizeCss } from "../epub/cssSanitizer";
 import { normalizeKindleFontSizes } from "../kindle/fontSizes";
+import { untitledChapterTitle } from "../pagination/pageLabel";
 import { escapeXml, extractBodyHtml, isPlaceholderTitle, normalizeHtmlEntitiesForXhtml, stripHtml } from "../textual";
 
 interface PdbRecord {
@@ -390,10 +391,10 @@ function firstHeadingText(value: string): string | undefined {
   return text || undefined;
 }
 
-function chapterTitle(chapter: LyceumTextualContent["chapters"][number], index: number) {
+function chapterTitle(chapter: LyceumTextualContent["chapters"][number], index: number, language?: string) {
   if (!isPlaceholderTitle(chapter.title)) return chapter.title;
   const heading = firstHeadingText(extractBodyHtml(chapter.xhtml));
-  return isPlaceholderTitle(heading) ? `Capitulo ${index + 1}` : heading!;
+  return isPlaceholderTitle(heading) ? untitledChapterTitle(index + 1, language) : heading!;
 }
 
 const KNOWN_NAMESPACES: Record<string, string> = {
@@ -685,7 +686,7 @@ function buildChapterDocument(
   const language = normalizeLanguage(metadata.language);
   const id = buildChapterId(index);
   const sourceId = sanitizeXmlId(chapter.id || "", id);
-  const title = chapterTitle(chapter, index);
+  const title = chapterTitle(chapter, index, metadata.language);
   // The body is kept as the source wrote it: no heading is injected (the
   // chapter's own heading, if any, is what the reader sees), so placeholder
   // titles like "Capitulo 3" or "Pagina 12" never show up in the book.
@@ -1727,14 +1728,14 @@ function buildNcxTreeEntries(
       const chapter = textual.chapters[chapterIndex];
       return {
         originalId: `toc-${fallbackIndex}`,
-        title: isPlaceholderTitle(item.title) && chapter ? chapterTitle(chapter, chapterIndex) : item.title,
+        title: isPlaceholderTitle(item.title) && chapter ? chapterTitle(chapter, chapterIndex, metadata.language) : item.title,
         chapterIndex,
         depth: Math.max(0, Math.floor((item.level || 1) - 1)),
       };
     })
     : textual.chapters.map((chapter, index) => ({
       originalId: `chapter-${index}`,
-      title: chapterTitle(chapter, index),
+      title: chapterTitle(chapter, index, metadata.language),
       chapterIndex: index,
       depth: 0,
     })));
@@ -2150,7 +2151,7 @@ async function buildEmbeddedSourceEpub(metadata: LyceumBookMetadata, textual: Ly
 
   const chapterFiles = textual.chapters.map((chapter, index) => {
     const id = buildChapterId(index);
-    const title = chapterTitle(chapter, index);
+    const title = chapterTitle(chapter, index, metadata.language);
     const bodyHtml = normalizeHtmlEntitiesForXhtml(extractBodyHtml(chapter.xhtml));
     const content = `<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="${escapeXml(language)}" xml:lang="${escapeXml(language)}">

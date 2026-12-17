@@ -27,6 +27,10 @@ export interface FolderTreeProps {
   /** Google Drive row under "Source folders" (desktop only). */
   driveSelected?: boolean;
   onDriveSelect?: () => void;
+  /** Books of the reading log that are not files here; hidden when there are none. */
+  externalBookCount?: number;
+  externalSelected?: boolean;
+  onExternalSelect?: () => void;
 }
 
 export interface ContextMenuState {
@@ -62,7 +66,8 @@ export type FolderTreeListItem =
       onToggle: () => void;
     }
   | { kind: "watch"; folder: WatchFolderInfo; count: number | string }
-  | { kind: "drive" };
+  | { kind: "drive" }
+  | { kind: "external" };
 
 export interface FolderTreeData {
   folders: FolderInfo[];

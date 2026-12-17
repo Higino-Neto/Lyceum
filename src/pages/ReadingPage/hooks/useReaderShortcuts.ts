@@ -40,6 +40,7 @@ export function useReaderShortcuts(enabled: boolean, handlers: ReaderShortcutHan
       if (alt) {
         if (key === "arrowleft") h.back();
         else if (key === "arrowright") h.forward();
+        else if (/^[1-9]$/.test(key)) h.activateTabNumber(key);
         else return false;
         return true;
       }
@@ -58,12 +59,8 @@ export function useReaderShortcuts(enabled: boolean, handlers: ReaderShortcutHan
         case "pagedown": h.cycleTab(1); return true;
         case "f11": h.toggleFocus(); return true;
         case "escape": return h.escape();
-        default:
-          if (/^[1-9]$/.test(key)) {
-            h.activateTabNumber(key);
-            return true;
-          }
-          return false;
+        // Ctrl+number opens an app section (see App.tsx).
+        default: return false;
       }
     };
 
@@ -82,6 +79,8 @@ export function useReaderShortcuts(enabled: boolean, handlers: ReaderShortcutHan
         shortcut = { key };
       } else if (event.altKey && !event.ctrlKey && !event.metaKey && (key === "arrowleft" || key === "arrowright")) {
         if (isEditable(event.target)) return;
+        shortcut = { key, alt: true };
+      } else if (event.altKey && !event.ctrlKey && !event.metaKey && /^[1-9]$/.test(key)) {
         shortcut = { key, alt: true };
       } else if ((event.ctrlKey || event.metaKey) && !event.altKey) {
         shortcut = { key, shift: event.shiftKey };

@@ -3,8 +3,7 @@
     "title": "Carpetas",
     "create": "Crear carpeta",
     "addBook": "Añadir libro",
-    "addSourceFolder": "Añadir carpeta de origen",
-    "addExternalFolder": "Añadir carpeta externa",
+    "addSourceFolder": "Añadir carpeta de libros",
     "collapseAll": "Contraer todo",
     "expandAll": "Expandir todo",
     "sync": "Sincronizar",
@@ -35,21 +34,20 @@
       "deleteFailed": "No se pudo eliminar la carpeta",
       "moveBookFailed": "No se pudo mover el libro",
       "bookMovedWarning": "Libro movido fuera de la biblioteca",
-      "sourceAdded": "Carpeta de origen añadida",
-      "sourceFailed": "No se pudo añadir la carpeta de origen",
+      "sourceAdded": "Carpeta añadida",
+      "sourceFailed": "No se pudo añadir la carpeta",
       "deletedMany_one": "{{count}} carpeta eliminada",
       "deletedMany_other": "{{count}} carpetas eliminadas",
-      "unlinked": "Carpeta de origen quitada de la biblioteca",
-      "unlinkFailed": "No se pudo quitar la carpeta de origen",
+      "unlinked": "Carpeta quitada de la biblioteca",
+      "unlinkFailed": "No se pudo quitar la carpeta",
       "renaming": "Renombrando la carpeta…"
     },
     "removeWatchFolder": "Quitar carpeta vigilada",
-    "watchFolderAdded": "Carpeta vigilada añadida",
     "watchFolderRemoved": "Carpeta vigilada quitada",
     "syncFailed": "No se pudo sincronizar",
     "syncDone": "Sincronizado: +{{added}} | -{{removed}} | {{updated}} actualizados",
     "unlinkDialog": {
-      "title": "Quitar carpeta de origen",
+      "title": "Quitar carpeta de la biblioteca",
       "message": "¿Dejar de seguir \"{{name}}\" en Lyceum?",
       "hint": "No se borra nada de tu computadora. Los libros solo salen de la biblioteca; puedes volver a añadir la carpeta cuando quieras.",
       "confirm": "Quitar de la biblioteca"
@@ -76,8 +74,8 @@
     "subfolder_other": "{{count}} subcarpetas"
   },
   "sections": {
-    "sourceFolders": "Carpetas de origen",
-    "watchFolders": "Carpetas vigiladas",
+    "sourceFolders": "En el ordenador",
+    "watchFolders": "Vigiladas, fuera de la biblioteca",
     "readingStatus": "Estado de lectura",
     "addTo": "Añadir {{label}}",
     "synced": "Sincronizado",
@@ -120,7 +118,6 @@
   },
   "preview": {
     "resize": "Cambiar el tamaño de la vista previa de lectura",
-    "title": "Vista previa de lectura",
     "close": "Cerrar la vista previa"
   },
   "dropMenu": {
@@ -236,7 +233,11 @@
       "reset": "Restablecer columnas",
       "alwaysVisible": "Siempre visible"
     },
-    "sortBy": "Ordenar por {{column}}"
+    "sortBy": "Ordenar por {{column}}",
+    "outsideFilters": "También en tu biblioteca, oculto por los filtros",
+    "noResults": "Nada aquí con estos filtros.",
+    "showHidden_one": "Mostrar {{count}} libro oculto",
+    "showHidden_other": "Mostrar {{count}} libros ocultos"
   },
   "books": {
     "loading": "Cargando libros...",
@@ -417,10 +418,6 @@
     "selectedBooks_one": "{{count}} libro seleccionado",
     "selectedBooks_other": "{{count}} libros seleccionados",
     "searching": "Buscando Kindle...",
-    "noDevice": "No se encontró ningún Kindle",
-    "mtp": "Windows MTP",
-    "usb": "Almacenamiento USB",
-    "connectPaperwhite": "Conecta el Paperwhite por USB",
     "refreshDevices": "Actualizar dispositivos",
     "transferOptions": "Opciones de transferencia",
     "convertAzw3": "Convertir a AZW3",
@@ -652,7 +649,12 @@
       "body": "Amazon entrega los libros cuando tu Kindle está en línea. Si no aparece nada, comprueba que {{sender}} esté en tu lista de correos aprobados.",
       "openAmazon": "Abrir la configuración de Amazon"
     },
-    "authorFolder": "Autor"
+    "authorFolder": "Autor",
+    "notConnected": "Kindle no conectado",
+    "connected": "Conectado",
+    "plugIn": "Conéctalo con el cable USB",
+    "devices": "Lectores conectados",
+    "estimatedSize": "Tamaño estimado en el Kindle. En este ordenador: {{size}}"
   },
   "page": {
     "title": "Biblioteca",
@@ -835,7 +837,7 @@
   "smartSearch": {
     "open": "Buscar carpetas con libros",
     "title": "Búsqueda inteligente de libros",
-    "consentMessage": "Lyceum puede revisar tu carpeta de usuario en busca de lugares con muchos libros y sugerirlos como carpetas de origen: útil para libros perdidos en carpetas olvidadas.",
+    "consentMessage": "Lyceum puede revisar tu carpeta de usuario en busca de lugares con muchos libros y sugerirlos como carpetas: útil para libros perdidos en carpetas olvidadas.",
     "privacy": "La búsqueda se hace solo en esta computadora y solo lee nombres de archivos. No se sube, mueve ni cambia nada.",
     "notNow": "Ahora no",
     "allow": "Permitir y buscar",
@@ -849,8 +851,8 @@
     "rescan": "Buscar de nuevo",
     "addSelected_one": "Añadir {{count}} carpeta",
     "addSelected_other": "Añadir {{count}} carpetas",
-    "added_one": "{{count}} carpeta de origen añadida",
-    "added_other": "{{count}} carpetas de origen añadidas"
+    "added_one": "{{count}} carpeta añadida",
+    "added_other": "{{count}} carpetas añadidas"
   },
   "drive": {
     "sidebarLabel": "Google Drive",
@@ -906,7 +908,7 @@
     "backupDialog": {
       "title": "Copia de la biblioteca en Google Drive",
       "body": "Lyceum copiará tus libros a una carpeta «Lyceum» en tu Drive.",
-      "structure": "Se conservan tus carpetas; cada carpeta de origen tiene su propia subcarpeta.",
+      "structure": "Se conservan tus carpetas; cada carpeta tiene su propia subcarpeta.",
       "incremental": "Ejecútalo de nuevo cuando quieras: solo se envían los libros nuevos.",
       "metadata": "El título, el autor y la portada van incluidos, así Drive muestra la portada real.",
       "skipAnywhere": "Omitir los libros que ya estén en cualquier lugar de mi Drive",
@@ -959,5 +961,43 @@
       "showLibrary": "Ver en la biblioteca",
       "showBackup": "Abrir carpeta de la copia"
     }
+  },
+  "external": {
+    "title": "Libros registrados",
+    "hint": "Todos los libros de tu registro de lectura",
+    "search": "Buscar libros registrados",
+    "totalPages": "Total de páginas",
+    "sameBook": "Es el mismo libro",
+    "pickTitle": "¿Qué libro de la biblioteca es “{{title}}”?",
+    "pickHint": "Buscarlo en la biblioteca",
+    "linked": "Registros unidos al libro de la biblioteca",
+    "saveFailed": "No se pudo guardar",
+    "logged_one": "{{count}} página registrada",
+    "logged_other": "{{count}} páginas registradas",
+    "suggestions": "Probablemente en la biblioteca",
+    "outside": "Fuera de la biblioteca",
+    "inside": "En la biblioteca",
+    "merge": "Unir",
+    "mergeWith": "Unir con “{{title}}”",
+    "mergeTitle": "¿Unir con el libro de la biblioteca?",
+    "mergeBody_one": "{{count}} página registrada pasa al libro de la biblioteca.",
+    "mergeBody_other": "{{count}} páginas registradas pasan al libro de la biblioteca.",
+    "notSame": "No es el mismo libro",
+    "readings": "Lecturas",
+    "pagesRead": "Páginas leídas",
+    "timeRead": "Tiempo de lectura",
+    "entries": "Registros",
+    "lastReading": "Última lectura"
+  },
+  "welcome": {
+    "title": "Reúne aquí tus libros",
+    "find": "Buscar libros por mí",
+    "addFiles": "Añadir archivos",
+    "step1": "Añade una carpeta",
+    "step1Body": "Lyceum muestra sus libros. Los archivos se quedan donde están y los nuevos aparecen solos.",
+    "step2": "Abre un libro",
+    "step2Body": "Haz doble clic en la portada. Se recuerda la página.",
+    "step3": "Subraya y anota",
+    "step3Body": "Selecciona texto mientras lees. Todo queda reunido en la página de Notas."
   }
 }

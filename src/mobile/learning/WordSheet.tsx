@@ -13,7 +13,7 @@ import { useTranslationLookup } from "../../pages/ReadingPage/components/lyceum-
 import { GoogleTranslatePanel } from "../../features/language-learning/ui/GoogleTranslatePanel";
 import { isGoogleTranslationAvailable } from "../../features/language-learning/useGoogleTranslation";
 import { useDictionaryPackEntry } from "../../pages/ReadingPage/components/lyceum-reader/useDictionaryPackEntry";
-import { entryRelation, playAudio, useDictionaryTag } from "../../pages/ReadingPage/components/lyceum-reader/dictionaryUi";
+import { entryRelation, playAudio, stopAudio, useDictionaryTag } from "../../pages/ReadingPage/components/lyceum-reader/dictionaryUi";
 import { STATE_ORDER, dynamicT, posLabel, stateLabelKey } from "../../pages/ReadingPage/components/lyceum-reader/uiHelpers";
 import { FeatureList } from "../../pages/ReadingPage/components/lyceum-reader/parts";
 import type { AnnotationDraftTarget } from "../../pages/ReadingPage/components/lyceum-reader/AnnotationComposer";
@@ -263,6 +263,9 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
       });
     } else if (speechAvailable) onSpeak(surface);
   }, [onSpeak, recording, recordingMatchesSurface, speechAvailable, surface]);
+
+  // A new word silences the previous one, even when it is still downloading.
+  useEffect(() => stopAudio, [ordinal]);
 
   const autoPlayedFor = useRef<number | null>(null);
   useEffect(() => {

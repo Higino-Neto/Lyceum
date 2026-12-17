@@ -88,9 +88,6 @@
     "profile": "Einstellungen"
   },
   "startup": {
-    "ariaLabel": "Lyceum wird geladen",
-    "preparingLibrary": "Deine Bibliothek wird vorbereitet",
-    "srOnly": "Sitzung und lokale Daten werden geladen…",
     "loading": "Wird geladen…"
   },
   "updater": {
@@ -176,7 +173,9 @@
       "little": "Etwas",
       "lot": "Viel"
     },
-    "settingsAriaLabel": "Textdarstellung"
+    "settingsAriaLabel": "Textdarstellung",
+    "eink": "E-Ink-Modus",
+    "systemBrightness": "Helligkeit des Telefons verwenden"
   },
   "imports": {
     "title": "Importfortschritt",
@@ -498,7 +497,9 @@
     "booksMoved_one": "{{count}} Buch verschoben",
     "booksMoved_other": "{{count}} Bücher verschoben",
     "booksRemoved_one": "{{count}} Buch entfernt",
-    "booksRemoved_other": "{{count}} Bücher entfernt"
+    "booksRemoved_other": "{{count}} Bücher entfernt",
+    "move": "Verschieben",
+    "exitSelection": "Auswahl beenden"
   },
   "readingEntry": {
     "bookLabel": "Buch",
@@ -663,7 +664,12 @@
     "passwordError": "Falsches Passwort. Versuche es erneut.",
     "passwordPlaceholder": "PDF-Passwort",
     "open": "Öffnen",
-    "brightnessAriaLabel": "Helligkeit"
+    "brightnessAriaLabel": "Helligkeit",
+    "selectionActions": "Ausgewählter Text",
+    "shareSelection": "Teilen oder übersetzen",
+    "highlightSelection": "Markieren",
+    "removeHighlight": "Markierung entfernen",
+    "copyFailed": "Kopieren fehlgeschlagen"
   },
   "readerData": {
     "annotationsSaveFailed": "Anmerkungen konnten nicht gespeichert werden. Exportiere vor dem Schließen eine Kopie."
@@ -1109,15 +1115,14 @@
       "removeConfirm_one": "„{{name}}“ nicht mehr lesen? {{count}} Buch daraus verlässt die Bibliothek; die Datei wird nicht gelöscht.",
       "removeConfirm_other": "„{{name}}“ nicht mehr lesen? {{count}} Bücher daraus verlassen die Bibliothek; die Dateien werden nicht gelöscht.",
       "addTitle": "Quellordner hinzufügen",
-      "suggested": "Bücher in diesen Ordnern kommen in die Bibliothek, neue erscheinen von selbst.",
-      "suggestedCount_one": "{{count}} Buch",
-      "suggestedCount_other": "{{count}} Bücher",
       "pickFolder": "Ordner auswählen",
       "pickFolderHint": "Funktioniert mit Drive und SD-Karten; die Bücher werden in Lyceum kopiert.",
       "scanning": "Suche nach Büchern…",
       "foundOne": "Neues Buch: „{{title}}“",
       "foundMany_one": "{{count}} neues Buch gefunden",
-      "foundMany_other": "{{count}} neue Bücher gefunden"
+      "foundMany_other": "{{count}} neue Bücher gefunden",
+      "searchFolders": "Ordner suchen",
+      "noFolderFound": "Kein Ordner mit Büchern gefunden"
     },
     "onboarding": {
       "skip": "Überspringen",

@@ -439,7 +439,17 @@
     },
     "converting": "Conversion de {{name}} avec sa mise en page Word…",
     "convertFailed": "Impossible de convertir {{name}} : {{message}}",
-    "fromWord": "Word"
+    "fromWord": "Word",
+    "welcome": {
+      "title": "Composez un PDF avec des pages d'autres fichiers",
+      "fromLibrary": "Choisir dans la bibliothèque",
+      "step1": "Ajoutez des fichiers",
+      "step2": "Organisez les pages",
+      "step2Body": "Glissez pour réordonner, faites pivoter, supprimez ou ne gardez qu'une plage.",
+      "step3": "Exportez",
+      "step3Body": "Enregistre un nouveau fichier ; les originaux ne changent pas.",
+      "formats": "Accepte PDF, Word et images"
+    }
   },
   "kindle": {
     "banner": "Envoyer vers {{device}}",

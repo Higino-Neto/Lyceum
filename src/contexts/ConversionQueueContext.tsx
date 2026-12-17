@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import {
   createContext,
   useCallback,
@@ -258,7 +259,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
          });
          const requestOptions = {
            jobId: item.id,
-           conversionOptions: item.options,
+           conversionOptions: { ...item.options, labelLanguage: i18next.language },
            outputDirectory: item.outputPath,
            outputFileName: item.outputFileName,
          };
@@ -270,7 +271,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
              convertToAzw3: true,
              preserveMetadata: item.options.preserveMetadata,
              pageNumbers: item.options.pageNumbers === "target-count" ? "auto" : item.options.pageNumbers,
-             conversionOptions: item.options,
+             conversionOptions: { ...item.options, labelLanguage: i18next.language },
            });
            if (canceledRef.current.has(item.id) || sent?.canceled) {
              canceledRef.current.delete(item.id);

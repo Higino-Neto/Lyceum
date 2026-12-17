@@ -117,7 +117,7 @@ export const ACCENT_COLORS: AccentColor[] = [
   },
   {
     id: "rose",
-    label: "Rosa",
+    label: "Vermelho",
     swatch: "#e11d48",
     foreground: "#ffffff",
     palette: {

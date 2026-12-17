@@ -97,12 +97,14 @@ export default function FilterBar({
   );
 }
 
-function SearchInput({
+export function SearchInput({
   value,
   onChange,
+  placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   const { t } = useTranslation();
 
@@ -115,7 +117,7 @@ function SearchInput({
       />
       <input
         type="text"
-        placeholder={t("library:filters.searchPlaceholder")}
+        placeholder={placeholder ?? t("library:filters.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-input-placeholder transition-colors focus-visible:border-primary"
@@ -134,12 +136,14 @@ function SearchInput({
   );
 }
 
-function SortSelect({
+export function SortSelect({
   value,
   onChange,
+  offered = sortMenuOptions,
 }: {
   value: SortOption;
   onChange: (value: SortOption) => void;
+  offered?: SortOption[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -156,7 +160,7 @@ function SortSelect({
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  const options = sortMenuOptions.includes(value) ? sortMenuOptions : [value, ...sortMenuOptions];
+  const options = offered.includes(value) ? offered : [value, ...offered];
 
   return (
     <div ref={ref} className="relative min-w-0 flex-[1_1_140px] sm:ml-auto sm:flex-none">

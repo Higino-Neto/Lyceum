@@ -125,7 +125,9 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "register": "Record reading",
-    "noCategory": "No category"
+    "noCategory": "No category",
+    "setTotal": "Total pages",
+    "progress": "Today {{today}} · this week {{week}} · {{read}} of {{total}} pages"
   },
   "overview": {
     "continueReading": "Continue reading",

@@ -6,8 +6,8 @@ import { KINDLE_CONVERSION_DEFAULTS_KEY } from "../../features/kindle/kindleConv
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
 const flags = vi.hoisted(() => ({ kindleEmail: true }));
-vi.mock("../../features/feature-flags/featureFlags", () => ({
-  useFeatureFlag: (flag: string) => flag === "kindle_email" && flags.kindleEmail,
+vi.mock("../../features/feature-flags/betaFeatures", () => ({
+  useBetaFeature: (feature: string) => feature === "kindleEmail" && flags.kindleEmail,
 }));
 
 const book: BookWithThumbnail = {
@@ -96,6 +96,7 @@ describe("KindleSendPanel", () => {
 
     await screen.findByText("Kindle");
     expect(screen.getByText("EPUB → AZW3")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Opções" }));
     expect(screen.getByRole("button", { name: "Mantém os tamanhos definidos pelo livro" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enviar 1" }));
 
@@ -165,7 +166,7 @@ describe("KindleSendPanel", () => {
     expect(window.api.openKindlePersonalDocuments).toHaveBeenCalled();
   });
 
-  it("hides e-mail sending until the kindle_email flag is on", async () => {
+  it("hides e-mail sending until its beta is on", async () => {
     flags.kindleEmail = false;
     localStorage.setItem("lyceum-kindle-send-mode", "email");
     Object.assign(window.api, { getKindleEmailConfig: vi.fn().mockResolvedValue(null) });
@@ -190,6 +191,7 @@ describe("KindleSendPanel", () => {
     render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={onClose} /><Probe /></ConversionQueueProvider>);
 
     await screen.findByText("Kindle");
+    fireEvent.click(screen.getByRole("button", { name: "Opções" }));
     fireEvent.click(screen.getByRole("button", { name: "Mais opções…" }));
 
     await waitFor(() => expect(opened).toHaveBeenCalled());

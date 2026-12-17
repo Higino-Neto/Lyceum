@@ -33,7 +33,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BACK_EVENT } from "./useBackNavigation";
+import { useLongPress } from "./useLongPress";
+import { SelectionActions } from "./SelectionActions";
 import {
   descendantFolderIds,
   folderPath,
@@ -312,7 +315,6 @@ export default function MobileLibraryScreen({
   const [bulkMode, setBulkMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingBookId, setEditingBookId] = useState<string>();
-  const [bulkFolderId, setBulkFolderId] = useState("");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [folderActionId, setFolderActionId] = useState<string>();
   const [folderDialog, setFolderDialog] = useState<{ mode: "create" | "rename"; folderId?: string; parentId?: string }>();
@@ -338,6 +340,21 @@ export default function MobileLibraryScreen({
     if (next.has(bookId)) next.delete(bookId); else next.add(bookId);
     return next;
   });
+  const exitSelection = useCallback(() => {
+    setBulkMode(false);
+    setSelectedIds(new Set());
+  }, []);
+  // Holding a book selects it; the click that follows the finger is swallowed.
+  const longPress = useLongPress((bookId) => {
+    setBulkMode(true);
+    setSelectedIds((current) => new Set([...current, bookId]));
+  });
+  useEffect(() => {
+    if (!bulkMode) return;
+    const onBack = (event: Event) => { event.preventDefault(); exitSelection(); };
+    window.addEventListener(BACK_EVENT, onBack);
+    return () => window.removeEventListener(BACK_EVENT, onBack);
+  }, [bulkMode, exitSelection]);
 
   useEffect(() => {
     if (!query.folderId) return;
@@ -473,13 +490,13 @@ export default function MobileLibraryScreen({
           return <article key={book.id} className={`relative overflow-hidden rounded-2xl border bg-surface ${selected ? "border-primary" : "border-border"}`}>
             {bulkMode && <button className={`absolute left-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full ${selected ? "bg-primary text-primary-foreground" : "bg-backdrop text-foreground"}`} onClick={() => toggleSelected(book.id)} aria-label={t("mobile:library.selectBookAriaLabel", { title: book.title })} type="button">{selected && <Check size={15} />}</button>}
             <button className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-backdrop" onClick={() => setEditingBookId(book.id)} aria-label={t("mobile:library.detailsAriaLabelExisting", { title: book.title })} type="button"><MoreVertical size={16} /></button>
-            <button className="w-full text-left" onClick={() => bulkMode ? toggleSelected(book.id) : onOpenBook(book.id)} type="button"><div className="aspect-[3/4] bg-surface-muted"><BookCover book={book} /></div><div className="p-3"><p className="line-clamp-2 h-10 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{book.title}</p><p className="mt-1 truncate text-xs text-foreground-subtle">{book.author || folderPath(book.folderId, state.folders)}</p><div className="mt-3 h-1 rounded bg-surface-muted"><div className="h-full rounded bg-primary" style={{ width: `${progress}%` }} /></div><p className="mt-1 text-[10px] text-foreground-subtle">{progress}% · {formatFileSize(book.fileSize)}</p></div></button>
+            <button className="w-full text-left" {...longPress.bind(book.id)} onClick={() => { if (longPress.consumed()) return; if (bulkMode) toggleSelected(book.id); else onOpenBook(book.id); }} type="button"><div className="aspect-[3/4] bg-surface-muted"><BookCover book={book} /></div><div className="p-3"><p className="line-clamp-2 h-10 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{book.title}</p><p className="mt-1 truncate text-xs text-foreground-subtle">{book.author || folderPath(book.folderId, state.folders)}</p><div className="mt-3 h-1 rounded bg-surface-muted"><div className="h-full rounded bg-primary" style={{ width: `${progress}%` }} /></div><p className="mt-1 text-[10px] text-foreground-subtle">{progress}% · {formatFileSize(book.fileSize)}</p></div></button>
           </article>;
         })}</div>
       ) : (
         <div className="mt-4 space-y-2">{books.map((book) => {
           const selected = selectedIds.has(book.id);
-          return <article key={book.id} className={`flex items-center gap-3 rounded-2xl border bg-surface p-2 ${selected ? "border-primary" : "border-border"}`}><button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => bulkMode ? toggleSelected(book.id) : onOpenBook(book.id)} type="button"><div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg"><BookCover book={book} /></div><div className="min-w-0"><p className="truncate text-sm font-semibold">{book.title}</p><p className="mt-1 truncate text-xs text-foreground-subtle">{book.seriesName ? `${book.seriesName} · ${book.seriesIndex || ""} · ` : ""}{book.author || book.fileName}</p><p className="mt-1 text-[11px] text-foreground-subtle">{folderPath(book.folderId, state.folders)} · {getBookProgress(book)}%</p></div></button>{bulkMode ? <button className={`grid h-9 w-9 place-items-center rounded-full ${selected ? "bg-primary text-primary-foreground" : "bg-surface-muted"}`} onClick={() => toggleSelected(book.id)} type="button">{selected && <Check size={15} />}</button> : <button className="grid h-10 w-10 place-items-center" onClick={() => setEditingBookId(book.id)} aria-label={t("mobile:library.detailsAriaLabelExisting", { title: book.title })} type="button"><ChevronRight size={18} /></button>}</article>;
+          return <article key={book.id} className={`flex items-center gap-3 rounded-2xl border bg-surface p-2 ${selected ? "border-primary" : "border-border"}`}><button className="flex min-w-0 flex-1 items-center gap-3 text-left" {...longPress.bind(book.id)} onClick={() => { if (longPress.consumed()) return; if (bulkMode) toggleSelected(book.id); else onOpenBook(book.id); }} type="button"><div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg"><BookCover book={book} /></div><div className="min-w-0"><p className="truncate text-sm font-semibold">{book.title}</p><p className="mt-1 truncate text-xs text-foreground-subtle">{book.seriesName ? `${book.seriesName} · ${book.seriesIndex || ""} · ` : ""}{book.author || book.fileName}</p><p className="mt-1 text-[11px] text-foreground-subtle">{folderPath(book.folderId, state.folders)} · {getBookProgress(book)}%</p></div></button>{bulkMode ? <button className={`grid h-9 w-9 place-items-center rounded-full ${selected ? "bg-primary text-primary-foreground" : "bg-surface-muted"}`} onClick={() => toggleSelected(book.id)} type="button">{selected && <Check size={15} />}</button> : <button className="grid h-10 w-10 place-items-center" onClick={() => setEditingBookId(book.id)} aria-label={t("mobile:library.detailsAriaLabelExisting", { title: book.title })} type="button"><ChevronRight size={18} /></button>}</article>;
         })}</div>
       )}
 
@@ -522,9 +539,18 @@ export default function MobileLibraryScreen({
         <button className="mt-5 h-12 w-full rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-40" disabled={!folderName.trim()} type="submit">{folderDialog.mode === "rename" ? t("mobile:library.saveName") : t("mobile:library.createFolder")}</button>
       </form></div>}
 
-      {bulkMode && selectedIds.size > 0 && <div className="fixed inset-x-3 bottom-[calc(78px+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border-strong bg-surface p-3 shadow-2xl"><div className="flex items-center gap-2"><span className="text-sm font-semibold">
-            {t("mobile:library.selectedCount", { count: selectedIds.size })}
-          </span><MobileSelect className="ml-auto h-9 min-w-0 rounded-lg bg-surface-muted px-2 text-xs" value={bulkFolderId} onChange={(event) => setBulkFolderId(event.target.value)}><option value="">{t("mobile:library.libraryOption")}</option>{state.folders.map((folder) => <option key={folder.id} value={folder.id}>{folderPath(folder.id, state.folders)}</option>)}</MobileSelect><button className="grid h-9 w-9 place-items-center rounded-lg bg-surface-muted text-foreground" onClick={() => selectedIds.forEach((id) => onUpdateBook(id, { isFavorite: true }))} aria-label={t("mobile:library.favoriteSelectedAriaLabel")} type="button"><Heart size={16} /></button><button className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground" onClick={async () => { await onMoveBooks([...selectedIds], bulkFolderId || undefined); setSelectedIds(new Set()); }} aria-label={t("mobile:library.moveSelectedAriaLabel")} type="button"><FolderOpen size={16} /></button><button className="grid h-9 w-9 place-items-center rounded-lg bg-destructive text-destructive-foreground" onClick={async () => { await onDeleteBooks([...selectedIds]); setSelectedIds(new Set()); }} aria-label={t("mobile:library.deleteSelectedAriaLabel")} type="button"><Trash2 size={16} /></button></div></div>}
+      {bulkMode && (
+        <SelectionActions
+          count={selectedIds.size}
+          total={books.length}
+          folders={state.folders.map((folder) => ({ id: folder.id, label: folderPath(folder.id, state.folders) }))}
+          onSelectAll={() => setSelectedIds(new Set(books.map((book) => book.id)))}
+          onExit={exitSelection}
+          onFavorite={() => { selectedIds.forEach((id) => onUpdateBook(id, { isFavorite: true })); exitSelection(); }}
+          onMove={(folderId) => { void onMoveBooks([...selectedIds], folderId).then(exitSelection); }}
+          onDelete={() => { void onDeleteBooks([...selectedIds]).then(exitSelection); }}
+        />
+      )}
 
       {editingBook && <BookEditor book={editingBook} folders={state.folders} categories={state.categories} onClose={() => setEditingBookId(undefined)} onSave={async (patch) => { try { if (patch.thumbnailUrl && patch.thumbnailUrl !== editingBook.thumbnailUrl) patch = { ...patch, ...await persistExtractedBookThumbnail(editingBook, patch.thumbnailUrl) }; onUpdateBook(editingBook.id, patch); setEditingBookId(undefined); } catch { toast.error(t("mobile:library.saveFailed")); } }} onMove={(folderId) => onMoveBooks([editingBook.id], folderId)} onDelete={async () => { await onDeleteBooks([editingBook.id]); setEditingBookId(undefined); }} onOpenForLearning={onOpenForLearning ? () => { const id = editingBook.id; setEditingBookId(undefined); onOpenForLearning(id); } : undefined} />}
     </section>

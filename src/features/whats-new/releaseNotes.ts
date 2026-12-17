@@ -1,4 +1,8 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import bookProgressImage from "./images/1.27-book-progress.webp";
+import categoriesImage from "./images/1.27-categories.webp";
+import lightThemeImage from "./images/1.27-light-theme.webp";
+import loggedBooksImage from "./images/1.27-logged-books.webp";
 
 export type ReleaseNoteKind = "new" | "improved" | "fixed" | "removed";
 
@@ -15,6 +19,8 @@ export function localizedNote(text: Localized, language: SupportedLanguageCode):
 export interface ReleaseNoteItem {
   kind: ReleaseNoteKind;
   text: Localized;
+  /** Screenshot of the change (`images/<version>-<name>.webp`, at most 1000 px wide). */
+  image?: string;
 }
 
 export interface ReleaseNote {
@@ -31,6 +37,132 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.27.0",
+    date: "2026-12-17",
+    title: {
+      en: "Book progress, reading categories and a new light theme",
+      "pt-BR": "Progresso dos livros, categorias de leitura e novo tema claro",
+    },
+    items: [
+      {
+        kind: "new",
+        image: bookProgressImage,
+        text: {
+          en: "Quick log: each book shows its cover and a progress bar, with earlier pages, this week and today in three tones. Set the book's total pages in the log or in the ⋮ menu.",
+          "pt-BR": "Registro rápido: cada livro mostra a capa e uma barra de progresso, com o que já foi lido, a semana e hoje em três tons. Informe o total de páginas no registro ou no menu ⋮.",
+        },
+      },
+      {
+        kind: "new",
+        image: loggedBooksImage,
+        text: {
+          en: "Logged books (beta, in Settings → Beta features): every book you logged, split into those in the library and those that are not. Lyceum suggests the library book each one probably is, and merging moves its readings there.",
+          "pt-BR": "Livros registrados (beta, em Configurações → Recursos beta): todos os livros que você registrou, separados entre os que estão na biblioteca e os que não estão. O Lyceum sugere qual livro da biblioteca cada um deve ser, e juntar leva as leituras para ele.",
+        },
+      },
+      {
+        kind: "new",
+        image: categoriesImage,
+        text: {
+          en: "Reading categories: a searchable list by subject, without the old multipliers.",
+          "pt-BR": "Categorias de leitura: uma lista por assunto, com busca e sem os antigos multiplicadores.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Library search: results left out by the current filters appear below the others.",
+          "pt-BR": "Busca na biblioteca: os resultados que os filtros atuais deixam de fora aparecem abaixo dos outros.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Mobile: e-ink mode in the readers, right below brightness.",
+          "pt-BR": "Celular: modo e-ink nos leitores, logo abaixo do brilho.",
+        },
+      },
+      {
+        kind: "improved",
+        image: lightThemeImage,
+        text: {
+          en: "Light theme redrawn in several greys, with white kept for text fields.",
+          "pt-BR": "Tema claro refeito em vários tons de cinza, com o branco reservado aos campos de texto.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "First steps: the library, PDF Builder and Notes now start by showing what to do. There is one way to add a folder, and new books are no longer hidden.",
+          "pt-BR": "Primeiros passos: a biblioteca, o PDF Builder e as Notas agora começam mostrando o que fazer. Há um só jeito de adicionar pasta, e os livros novos não ficam mais ocultos.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Send to Kindle: the panel shows at a glance whether a Kindle is connected, and the estimated size after conversion.",
+          "pt-BR": "Enviar ao Kindle: o painel mostra de imediato se há um Kindle conectado e o tamanho estimado depois da conversão.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Google Drive and sending to Kindle by e-mail are now optional betas: turn them on in Settings → Beta features.",
+          "pt-BR": "O Google Drive e o envio ao Kindle por e-mail agora são betas opcionais: ative em Configurações → Recursos beta.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Tidier library: the folder panel button is on the left, finding folders with books is one click away, and redoing every cover moved into the ⋯ menu.",
+          "pt-BR": "Biblioteca mais arrumada: o botão do painel de pastas fica à esquerda, procurar pastas com livros está a um clique, e refazer todas as capas foi para o menu ⋯.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Shortcuts: Ctrl+number switches sections and Alt+number switches reader tabs. The full list is in Settings and in the side menu.",
+          "pt-BR": "Atalhos: Ctrl+número troca de seção e Alt+número troca de aba do leitor. A lista completa está nas Configurações e no menu lateral.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Mobile: folder search finds books kept by other apps, such as WhatsApp documents, and on memory cards.",
+          "pt-BR": "Celular: a busca de pastas encontra livros guardados por outros apps, como os documentos do WhatsApp, e em cartões de memória.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Mobile: text selection in PDFs has handles, colours and sharing, and survives rotation. Holding a book selects it, with a clear bar of actions.",
+          "pt-BR": "Celular: a seleção de texto em PDF tem alças, cores e compartilhamento, e se mantém ao girar a tela. Segurar um livro o seleciona, com uma barra de ações clara.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Mobile: brightness works again and no longer blocks the phone's own control; EPUB margins make a visible difference; the language reader plays the word you tapped.",
+          "pt-BR": "Celular: o brilho voltou a funcionar e não bloqueia mais o controle do aparelho; as margens do EPUB fazem diferença visível; o leitor de idiomas fala a palavra tocada.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "CBZ to AZW3: page numbers for Kindle follow the comic's pages, and chapter titles use your language.",
+          "pt-BR": "CBZ para AZW3: os números de página do Kindle acompanham as páginas do quadrinho, e os títulos dos capítulos usam o seu idioma.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Page strip: the back button stays in place so it can be clicked. Auto-hide no longer fights with hidden reader tabs.",
+          "pt-BR": "Faixa de páginas: o botão de voltar fica parado para dar para clicar. O auto-ocultar não briga mais com as abas ocultas do leitor.",
+        },
+      },
+    ],
+  },
   {
     version: "1.26.0",
     date: "2026-12-16",

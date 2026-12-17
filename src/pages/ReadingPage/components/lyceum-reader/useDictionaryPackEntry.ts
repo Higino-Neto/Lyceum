@@ -7,16 +7,19 @@ export type PackState =
   | { status: "no-pack" }
   | { status: "done"; result: PackLookupResult | null };
 
+const LOADING: PackState = { status: "loading" };
+
 /** Runs a pack lookup for the clicked word; `revision` changes after a pack is installed. */
 export function useDictionaryPackEntry(form: string | null, lemma: string | null, source: string, target: string, revision = 0): PackState {
-  const [state, setState] = useState<PackState>({ status: "loading" });
+  const key = JSON.stringify([form, lemma, source, target, revision]);
+  const [answer, setAnswer] = useState<{ key: string; state: PackState }>({ key: "", state: { status: "loading" } });
   useEffect(() => {
+    const setState = (state: PackState) => setAnswer({ key, state });
     if (!form && !lemma) {
       setState({ status: "done", result: null });
       return;
     }
     let cancelled = false;
-    setState({ status: "loading" });
     void (async () => {
       const installed = await installedPackLanguages();
       const base = source.toLowerCase().split(/[-_]/)[0] ?? "";
@@ -30,6 +33,7 @@ export function useDictionaryPackEntry(form: string | null, lemma: string | null
     return () => {
       cancelled = true;
     };
-  }, [form, lemma, source, target, revision]);
-  return state;
+  }, [key, form, lemma, source, target, revision]);
+  // The previous word's entry is never handed out for the new word, not even for one render.
+  return answer.key === key ? answer.state : LOADING;
 }

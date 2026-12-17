@@ -20,6 +20,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-chrome: var(--chrome);
   --color-surface-muted: var(--surface-muted);
   --color-foreground-muted: var(--foreground-muted);
   --color-foreground-subtle: var(--foreground-subtle);
@@ -122,10 +123,10 @@
   --bg-zinc-400: #64748b;
   --bg-zinc-500: #a8b2c0;
   --bg-zinc-600: #d8dee6;
-  --bg-zinc-700: #e8ecf1;
-  --bg-zinc-800: #e6e9ee;
-  --bg-zinc-900: #ffffff;
-  --bg-zinc-950: #eef0f3;
+  --bg-zinc-700: #dfe3e9;
+  --bg-zinc-800: #dfe3e9;
+  --bg-zinc-900: #f8f9fb;
+  --bg-zinc-950: #e9ecf0;
   --fg-zinc-50: #0b1220;
   --fg-zinc-100: #111827;
   --fg-zinc-200: #1e293b;
@@ -144,10 +145,10 @@
   --border-zinc-400: #64748b;
   --border-zinc-500: #a8b2c0;
   --border-zinc-600: #cbd3dd;
-  --border-zinc-700: #c9ced6;
-  --border-zinc-800: #d5d9e0;
+  --border-zinc-700: #bcc4cf;
+  --border-zinc-800: #ced4dc;
   --border-zinc-900: #e1e4ea;
-  --border-zinc-950: #eef0f3;
+  --border-zinc-950: #e9ecf0;
 }
 
 input[type="date"] {
@@ -217,7 +218,7 @@ input[type="date"] {
     outline-offset: -1.5px;
   }
 
-  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, [contenteditable="true"]):focus-visible {
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, [role="combobox"], [contenteditable="true"]):focus-visible {
     outline: none !important;
   }
 }
@@ -269,7 +270,7 @@ input[type="date"] {
 .lyceum-app :where([class~="bg-zinc-950/60"]) { background-color: color-mix(in srgb, var(--bg-zinc-950) 60%, transparent) !important; }
 .lyceum-app :where([class~="bg-zinc-950/80"]) { background-color: color-mix(in srgb, var(--bg-zinc-950) 80%, transparent) !important; }
 .lyceum-theme-light .lyceum-app :where([class~="bg-zinc-900/10"], [class~="bg-zinc-900/30"], [class~="bg-zinc-900/50"], [class~="bg-zinc-900/60"], [class~="bg-zinc-900/70"], [class~="bg-zinc-900/90"], [class~="bg-zinc-900/95"]) { background-color: rgb(252 252 253 / 0.94) !important; }
-.lyceum-theme-light .lyceum-app :where([class~="bg-zinc-800/30"], [class~="bg-zinc-800/35"], [class~="bg-zinc-800/40"], [class~="bg-zinc-800/50"], [class~="bg-zinc-800/60"], [class~="bg-zinc-800/80"], [class~="bg-zinc-800/90"], [class~="bg-zinc-800/95"]) { background-color: #e6e9ee !important; }
+.lyceum-theme-light .lyceum-app :where([class~="bg-zinc-800/30"], [class~="bg-zinc-800/35"], [class~="bg-zinc-800/40"], [class~="bg-zinc-800/50"], [class~="bg-zinc-800/60"], [class~="bg-zinc-800/80"], [class~="bg-zinc-800/90"], [class~="bg-zinc-800/95"]) { background-color: #dfe3e9 !important; }
 .lyceum-theme-light .lyceum-app :where([class~="bg-zinc-950/20"], [class~="bg-zinc-950/30"], [class~="bg-zinc-950/35"], [class~="bg-zinc-950/40"], [class~="bg-zinc-950/60"], [class~="bg-zinc-950/70"], [class~="bg-zinc-950/80"], [class~="bg-zinc-950/95"]) { background-color: #f8fafc !important; }
 
 .lyceum-app :where(.text-zinc-50, [class~="hover:text-zinc-50"]:hover, .group:hover [class~="group-hover:text-zinc-50"]) { color: var(--fg-zinc-50) !important; }
@@ -286,8 +287,6 @@ input[type="date"] {
 .lyceum-theme-light .lyceum-app :where([class~="bg-zinc-700"][class~="text-white"], [class~="bg-zinc-800"][class~="text-white"], [class~="bg-zinc-900"][class~="text-white"], [class~="bg-zinc-950"][class~="text-white"]) { color: var(--fg-zinc-100) !important; }
 .lyceum-theme-light .lyceum-app :where(.group:hover [class~="group-hover:text-white"]) { color: var(--fg-zinc-100) !important; }
 .lyceum-theme-light .lyceum-app :where([class~="hover:bg-white"]:hover) { background-color: var(--bg-zinc-200) !important; }
-.lyceum-theme-light .lyceum-app :where(.lyceum-sidebar) { background-color: #ffffff !important; }
-.lyceum-theme-light .lyceum-app :where(.lyceum-sidebar[class~="bg-zinc-900/95"]) { background-color: rgb(255 255 255 / 0.96) !important; }
 .lyceum-theme-light .lyceum-app :where(.shadow-black\/40, .shadow-black\/60) { --tw-shadow-color: rgb(15 23 42 / 0.12) !important; }
 .lyceum-theme-light .lyceum-app :where([class~="hover:bg-zinc-900"]:hover, [class~="hover:bg-zinc-800"]:hover, [class~="hover:bg-zinc-800/40"]:hover, [class~="hover:bg-zinc-800/50"]:hover, [class~="hover:bg-zinc-800/80"]:hover, [class~="hover:bg-zinc-950/30"]:hover) { background-color: #eef2f6 !important; }
 .lyceum-theme-light .lyceum-app :where([class~="hover:bg-zinc-700"]:hover, [class~="hover:bg-zinc-700/90"]:hover, [class~="hover:bg-zinc-750"]:hover) { background-color: #e6ebf2 !important; }
@@ -319,59 +318,6 @@ input[type="date"] {
 .lyceum-app :where(.ring-offset-zinc-900) { --tw-ring-offset-color: var(--bg-zinc-900) !important; }
 .lyceum-app :where(.ring-offset-zinc-950) { --tw-ring-offset-color: var(--bg-zinc-950) !important; }
 .lyceum-app :where(.ring-zinc-600, [class~="hover:ring-zinc-600"]:hover) { --tw-ring-color: var(--border-zinc-600) !important; }
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-page-library, .lyceum-page-add-reading) {
-  background-color: #eef0f3 !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(
-  .lyceum-library-sidebar,
-  .lyceum-library-shell,
-  .lyceum-library-detail,
-  .lyceum-add-form-card,
-  .lyceum-add-table-card,
-  .lyceum-add-books-card,
-  .lyceum-add-detail-panel,
-  .lyceum-selection-toolbar
-) {
-  background-color: #ffffff !important;
-  border-color: #d5d9e0 !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-library-sidebar, .lyceum-library-detail, .lyceum-add-detail-panel) {
-  background-color: #ffffff !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-add-entry-row) {
-  background-color: #ffffff !important;
-  border-color: #e5e9ef !important;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-add-entry-row:hover, .lyceum-library-recent-book:hover) {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-page-library input, .lyceum-page-library select, .lyceum-page-library textarea, .lyceum-page-add-reading input, .lyceum-page-add-reading select, .lyceum-page-add-reading textarea) {
-  background-color: #ffffff !important;
-  border-color: #dfe5ec !important;
-  color: #1e293b !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-page-library input:hover, .lyceum-page-library select:hover, .lyceum-page-library textarea:hover, .lyceum-page-add-reading input:hover, .lyceum-page-add-reading select:hover, .lyceum-page-add-reading textarea:hover) {
-  border-color: #cbd5e1 !important;
-}
-
-.lyceum-theme-light .lyceum-app .lyceum-page-library input::placeholder,
-.lyceum-theme-light .lyceum-app .lyceum-page-add-reading input::placeholder {
-  color: #94a3b8 !important;
-}
-
-.lyceum-theme-light .lyceum-app :where(.lyceum-page-library option, .lyceum-page-add-reading option) {
-  background-color: #ffffff !important;
-  color: #1e293b !important;
-}
 
 .lyceum-theme-light .lyceum-app :where(.lyceum-page-library [class~="bg-yellow-900/20"]) {
   background-color: #fffbeb !important;
@@ -478,7 +424,8 @@ input[type="date"] {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-reduced-effects="false"] .lyceum-app button:not(:disabled):active {
+/* Controls that open a list (Select) stay put: only plain buttons press in. */
+[data-reduced-effects="false"] .lyceum-app button:not(:disabled, [role="combobox"], [aria-haspopup="listbox"]):active {
   transform: scale(0.975);
 }
 

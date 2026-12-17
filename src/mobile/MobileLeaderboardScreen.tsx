@@ -18,7 +18,8 @@ import {
 import toast from "react-hot-toast";
 import MobileAccountGate from "./MobileAccountGate";
 import MobileQueryError from "./MobileQueryError";
-import { MobileCard, MobileFieldFrame, MobileInput, MobileSelect } from "./MobileControls";
+import MobileCategoryField from "./MobileCategoryField";
+import { MobileCard, MobileFieldFrame, MobileInput } from "./MobileControls";
 import { formatNumber, translate, useTranslation, type TranslationKey } from "../i18n";
 import {
   acceptFriendRequest,
@@ -541,17 +542,7 @@ export default function MobileLeaderboardScreen({
 
         <div className="mt-4">
           <MobileFieldFrame label={t("mobile:leaderboard.category")} htmlFor="ranking-category">
-          <MobileSelect
-            id="ranking-category"
-            icon={Filter}
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-          >
-            <option value="">{t("mobile:leaderboard.allCategories")}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>{category.name}</option>
-            ))}
-          </MobileSelect>
+          <MobileCategoryField id="ranking-category" icon={Filter} title={t("mobile:leaderboard.category")} emptyLabel={t("mobile:leaderboard.allCategories")} value={categoryId} onChange={setCategoryId} categories={categories} />
           </MobileFieldFrame>
         </div>
 

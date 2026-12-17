@@ -6,12 +6,24 @@ import { useSyncExternalStore } from "react";
  * workspace owns the value and resets it when it unmounts.
  */
 let immersive = false;
+/** The tab strip and toolbar hide at the top edge (auto-hide or fullscreen). */
+let chromeAutoHide = false;
 const listeners = new Set<() => void>();
 
 export function setReaderImmersive(value: boolean): void {
   if (immersive === value) return;
   immersive = value;
   listeners.forEach((listener) => listener());
+}
+
+export function setReaderChromeAutoHide(value: boolean): void {
+  if (chromeAutoHide === value) return;
+  chromeAutoHide = value;
+  listeners.forEach((listener) => listener());
+}
+
+export function useReaderChromeAutoHide(): boolean {
+  return useSyncExternalStore(subscribe, () => chromeAutoHide, () => false);
 }
 
 export function isReaderImmersive(): boolean {

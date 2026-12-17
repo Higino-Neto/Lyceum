@@ -1,5 +1,5 @@
 import { InfoHint } from "../../../components/ui/Tip";
-import { Check, Copy, EyeOff, FileText, GitMerge, RefreshCw, Trash2, X } from "lucide-react";
+import { BookMarked, Check, Copy, EyeOff, FileText, GitMerge, RefreshCw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../components/ui/AnimatedModal";
@@ -8,6 +8,10 @@ import {
   type DuplicateGroup,
   type DuplicateReason,
 } from "../../../features/library/model/duplicates";
+import { useBetaFeature } from "../../../features/feature-flags/betaFeatures";
+import type { ExternalBook } from "../../../features/reading-log/externalBooks";
+import { linkExternalBook } from "../../../features/reading-log/linkExternalBook";
+import { useLoggedBooks } from "../../../features/reading-log/useLoggedBooks";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import { useTranslation, type TranslationKey } from "../../../i18n";
 import type { BookWithThumbnail, DocumentRecord } from "../../../types/LibraryTypes";
@@ -60,6 +64,26 @@ export default function DuplicateFinderDialog({ open, onClose, onLibraryChanged 
     [dismissedKeys, documents],
   );
   const bookCount = useMemo(() => groups.reduce((total, group) => total + group.books.length, 0), [groups]);
+
+  const loggedEnabled = useBetaFeature("loggedBooks");
+  const { books: loggedBooks, external, totals, refresh: refreshLogged } = useLoggedBooks(open && loggedEnabled);
+  const loggedMatches = useMemo(
+    () => (loggedEnabled ? external : []).filter(({ book, match }) => match && !dismissedKeys.includes(`log:${book.id}`)),
+    [dismissedKeys, external, loggedEnabled],
+  );
+  const handleLink = useCallback(async ({ book, match }: ExternalBook<DocumentRecord>) => {
+    if (!match) return;
+    setBusyGroup(book.id);
+    try {
+      await linkExternalBook(book, match, loggedBooks);
+      await refreshLogged();
+      toast.success(t("library:external.linked"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("library:external.saveFailed"));
+    } finally {
+      setBusyGroup(null);
+    }
+  }, [loggedBooks, refreshLogged, t]);
 
   const afterChange = useCallback(async () => {
     await onLibraryChanged();
@@ -167,7 +191,7 @@ export default function DuplicateFinderDialog({ open, onClose, onLibraryChanged 
             <RefreshCw size={20} className="animate-spin" />
             {t("library:duplicates.scanning")}
           </div>
-        ) : groups.length === 0 ? (
+        ) : groups.length === 0 && loggedMatches.length === 0 ? (
           <div className="flex min-h-72 flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border text-center">
             <Check size={22} className="text-success" />
             <p className="flex items-center gap-1 text-sm text-foreground">
@@ -177,6 +201,24 @@ export default function DuplicateFinderDialog({ open, onClose, onLibraryChanged 
           </div>
         ) : (
           <div className="space-y-3">
+            {loggedMatches.map((entry) => (
+              <section key={entry.book.id} className="flex items-center gap-3 rounded-sm border border-border bg-surface px-3 py-2">
+                <BookMarked size={16} className="shrink-0 text-foreground-subtle" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-foreground">{entry.book.title}</p>
+                  <p className="truncate text-xs text-foreground-subtle">
+                    {t("library:external.logged", { count: totals.get(entry.book.id)?.pages ?? 0 })} → {entry.match!.title}
+                  </p>
+                </div>
+                <button type="button" disabled={busyGroup !== null} onClick={() => void handleLink(entry)} className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface-muted px-2.5 text-xs text-foreground transition-colors hover:bg-border-strong disabled:opacity-50">
+                  <GitMerge size={14} className="text-primary" />
+                  {t("library:external.sameBook")}
+                </button>
+                <button type="button" onClick={() => setDismissedKeys((current) => [...current, `log:${entry.book.id}`])} title={t("library:duplicates.dismissHint")} aria-label={t("library:duplicates.dismiss")} className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground">
+                  <EyeOff size={14} />
+                </button>
+              </section>
+            ))}
             {groups.map((group) => (
               <DuplicateGroupCard
                 key={group.key}

@@ -13,10 +13,11 @@ The only release publisher is `.github/workflows/main.yml`. It runs for `v*` tag
 ## Publish a stable version
 
 1. Run the tests and smoke checks.
-2. Update both `package.json` and `package-lock.json` with `npm version 1.9.0 --no-git-tag-version`.
-3. Commit the version bump and push it to `main`.
-4. Create the matching tag with `git tag v1.9.0` and push it with `git push origin v1.9.0`.
-5. Watch the `Release` workflow. Do not create a separate desktop, mobile, or Legacy tag.
+2. Add the version to `src/features/whats-new/releaseNotes.ts` (English and Portuguese). Give visible changes an `image`: a WebP screenshot in `src/features/whats-new/images/`, at most 1000 px wide, taken with sample books only (`LYCEUM_DEV_USER_DATA=/tmp/x npm run dev`).
+3. Update both `package.json` and `package-lock.json` with `npm version 1.9.0 --no-git-tag-version`.
+4. Commit the version bump and push it to `main`.
+5. Create the matching tag with `git tag v1.9.0` and push it with `git push origin v1.9.0`.
+6. Watch the `Release` workflow. Do not create a separate desktop, mobile, or Legacy tag.
 
 The validation job rejects prerelease-shaped or mismatched tags. Android `versionName` is the package version. Its independent integer required by Android is deterministically encoded as `major * 1,000,000 + minor * 1,000 + patch` and Gradle rejects overrides that do not match.
 

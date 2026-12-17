@@ -164,6 +164,16 @@
     "emptySource": "Ainda não há notas aqui.",
     "emptyBody": "Selecione um texto em qualquer leitor para destacá-lo ou escrever sobre ele, ou comece uma nota aqui em “Nova nota”. Tudo o que você escrever aparece nesta tela, organizado por livro.",
     "desktopOnly": "As notas estão disponíveis no app de computador.",
-    "filters": "Filtros"
+    "filters": "Filtros",
+    "welcome": {
+      "title": "Tudo o que você anota lendo, em um só lugar",
+      "openBook": "Abrir um livro",
+      "step1": "Selecione um texto",
+      "step1Body": "Em qualquer livro, PDF ou página da web aberta no leitor.",
+      "step2": "Destaque ou escreva",
+      "step2Body": "Escolha uma cor no menu que aparece ou escreva uma nota sobre o trecho.",
+      "step3": "Encontre aqui",
+      "step3Body": "Organizado por livro, com busca; um clique leva de volta ao trecho."
+    }
   }
 }

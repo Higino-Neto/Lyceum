@@ -19,7 +19,6 @@ const renderSidebar = (
       onShowPanels={() => {}}
       onHidePanels={() => {}}
       isLoggedIn={isLoggedIn}
-      userEmail="test@example.com"
     />,
   );
 };
@@ -31,7 +30,6 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Registrar")).not.toBeInTheDocument();
     expect(screen.getByText("Biblioteca")).toBeInTheDocument();
     expect(screen.getByText("Configurações")).toBeInTheDocument();
-    expect(screen.getByText("Conta")).toBeInTheDocument();
     expect(screen.getByText("Sair")).toBeInTheDocument();
     expect(screen.queryByText("Login")).not.toBeInTheDocument();
   });

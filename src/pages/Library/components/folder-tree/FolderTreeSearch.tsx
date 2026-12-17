@@ -32,7 +32,7 @@ export default function FolderTreeSearch({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         placeholder={t("library:folderTree.searchPlaceholder")}
-        className="w-full rounded-sm border border-border-strong bg-surface-muted py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-input-placeholder focus:border-primary focus:outline-none"
+        className="w-full rounded-sm border border-border-strong bg-input py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-input-placeholder focus:border-primary focus:outline-none"
       />
     </div>
   );

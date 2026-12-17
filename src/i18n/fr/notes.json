@@ -164,6 +164,16 @@
     "emptySource": "Pas encore de notes ici.",
     "emptyBody": "Sélectionnez un texte dans n'importe quel lecteur pour le surligner ou écrire à son sujet, ou commencez une note ici avec « Nouvelle note ». Tout ce que vous écrivez apparaît sur cette page, classé par livre.",
     "desktopOnly": "Les notes sont disponibles dans l'application de bureau.",
-    "filters": "Filtres"
+    "filters": "Filtres",
+    "welcome": {
+      "title": "Tout ce que vous notez en lisant, au même endroit",
+      "openBook": "Ouvrir un livre",
+      "step1": "Sélectionnez du texte",
+      "step1Body": "Dans tout livre, PDF ou page web ouvert dans le lecteur.",
+      "step2": "Surlignez ou écrivez",
+      "step2Body": "Choisissez une couleur dans le menu qui apparaît ou écrivez une note sur le passage.",
+      "step3": "Retrouvez-le ici",
+      "step3Body": "Classé par livre, avec recherche ; un clic vous ramène au passage."
+    }
   }
 }

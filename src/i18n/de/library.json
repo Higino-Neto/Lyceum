@@ -3,8 +3,7 @@
     "title": "Ordner",
     "create": "Ordner erstellen",
     "addBook": "Buch hinzufügen",
-    "addSourceFolder": "Quellordner hinzufügen",
-    "addExternalFolder": "Externen Ordner hinzufügen",
+    "addSourceFolder": "Ordner mit Büchern hinzufügen",
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
     "sync": "Synchronisieren",
@@ -35,21 +34,20 @@
       "deleteFailed": "Der Ordner konnte nicht gelöscht werden",
       "moveBookFailed": "Das Buch konnte nicht verschoben werden",
       "bookMovedWarning": "Buch aus der Bibliothek hinaus verschoben",
-      "sourceAdded": "Quellordner hinzugefügt",
-      "sourceFailed": "Der Quellordner konnte nicht hinzugefügt werden",
+      "sourceAdded": "Ordner hinzugefügt",
+      "sourceFailed": "Ordner konnte nicht hinzugefügt werden",
       "deletedMany_one": "{{count}} Ordner gelöscht",
       "deletedMany_other": "{{count}} Ordner gelöscht",
-      "unlinked": "Quellordner aus der Bibliothek entfernt",
-      "unlinkFailed": "Der Quellordner konnte nicht entfernt werden",
+      "unlinked": "Ordner aus der Bibliothek entfernt",
+      "unlinkFailed": "Ordner konnte nicht entfernt werden",
       "renaming": "Ordner wird umbenannt…"
     },
     "removeWatchFolder": "Überwachten Ordner entfernen",
-    "watchFolderAdded": "Überwachter Ordner hinzugefügt",
     "watchFolderRemoved": "Überwachter Ordner entfernt",
     "syncFailed": "Synchronisierung fehlgeschlagen",
     "syncDone": "Synchronisiert: +{{added}} | -{{removed}} | {{updated}} aktualisiert",
     "unlinkDialog": {
-      "title": "Quellordner entfernen",
+      "title": "Ordner aus der Bibliothek entfernen",
       "message": "„{{name}}“ in Lyceum nicht mehr verfolgen?",
       "hint": "Von deinem Computer wird nichts gelöscht. Die Bücher verlassen nur die Bibliothek; du kannst den Ordner jederzeit wieder hinzufügen.",
       "confirm": "Aus der Bibliothek entfernen"
@@ -76,8 +74,8 @@
     "subfolder_other": "{{count}} Unterordner"
   },
   "sections": {
-    "sourceFolders": "Quellordner",
-    "watchFolders": "Überwachte Ordner",
+    "sourceFolders": "Auf dem Computer",
+    "watchFolders": "Beobachtet, nicht in der Bibliothek",
     "readingStatus": "Lesestatus",
     "addTo": "{{label}} hinzufügen",
     "synced": "Synchronisiert",
@@ -120,7 +118,6 @@
   },
   "preview": {
     "resize": "Größe der Lesevorschau ändern",
-    "title": "Lesevorschau",
     "close": "Vorschau schließen"
   },
   "dropMenu": {
@@ -236,7 +233,11 @@
       "reset": "Spalten zurücksetzen",
       "alwaysVisible": "Immer sichtbar"
     },
-    "sortBy": "Nach {{column}} sortieren"
+    "sortBy": "Nach {{column}} sortieren",
+    "outsideFilters": "Auch in deiner Bibliothek, durch Filter ausgeblendet",
+    "noResults": "Nichts mit diesen Filtern.",
+    "showHidden_one": "{{count}} ausgeblendetes Buch zeigen",
+    "showHidden_other": "{{count}} ausgeblendete Bücher zeigen"
   },
   "books": {
     "loading": "Bücher werden geladen...",
@@ -417,10 +418,6 @@
     "selectedBooks_one": "{{count}} Buch ausgewählt",
     "selectedBooks_other": "{{count}} Bücher ausgewählt",
     "searching": "Suche nach Kindle...",
-    "noDevice": "Kein Kindle gefunden",
-    "mtp": "Windows MTP",
-    "usb": "USB-Speicher",
-    "connectPaperwhite": "Schließe den Paperwhite per USB an",
     "refreshDevices": "Geräte aktualisieren",
     "transferOptions": "Übertragungsoptionen",
     "convertAzw3": "In AZW3 konvertieren",
@@ -652,7 +649,12 @@
       "body": "Amazon stellt die Bücher zu, sobald dein Kindle online ist. Wenn nichts ankommt, prüfe, ob {{sender}} in deiner Liste genehmigter E-Mail-Adressen steht.",
       "openAmazon": "Amazon-Einstellungen öffnen"
     },
-    "authorFolder": "Autor"
+    "authorFolder": "Autor",
+    "notConnected": "Kindle nicht verbunden",
+    "connected": "Verbunden",
+    "plugIn": "Per USB-Kabel anschließen",
+    "devices": "Verbundene E-Reader",
+    "estimatedSize": "Geschätzte Größe auf dem Kindle. Auf diesem Computer: {{size}}"
   },
   "page": {
     "title": "Bibliothek",
@@ -835,7 +837,7 @@
   "smartSearch": {
     "open": "Ordner mit Büchern finden",
     "title": "Intelligente Büchersuche",
-    "consentMessage": "Lyceum kann deinen Benutzerordner nach Orten mit vielen Büchern durchsuchen und sie als Quellordner vorschlagen – praktisch für Bücher, die in vergessenen Ordnern liegen.",
+    "consentMessage": "Lyceum kann deinen Benutzerordner nach Orten mit vielen Büchern durchsuchen und sie als Ordner vorschlagen – praktisch für Bücher, die in vergessenen Ordnern liegen.",
     "privacy": "Die Suche läuft nur auf diesem Computer und liest nur Dateinamen. Es wird nichts hochgeladen, verschoben oder geändert.",
     "notNow": "Nicht jetzt",
     "allow": "Erlauben und suchen",
@@ -849,8 +851,8 @@
     "rescan": "Erneut suchen",
     "addSelected_one": "{{count}} Ordner hinzufügen",
     "addSelected_other": "{{count}} Ordner hinzufügen",
-    "added_one": "{{count}} Quellordner hinzugefügt",
-    "added_other": "{{count}} Quellordner hinzugefügt"
+    "added_one": "{{count}} Ordner hinzugefügt",
+    "added_other": "{{count}} Ordner hinzugefügt"
   },
   "drive": {
     "sidebarLabel": "Google Drive",
@@ -906,7 +908,7 @@
     "backupDialog": {
       "title": "Bibliothek in Google Drive sichern",
       "body": "Lyceum kopiert deine Bücher in einen Ordner „Lyceum“ in deinem Drive.",
-      "structure": "Deine Ordner bleiben erhalten; jeder Quellordner bekommt einen eigenen Unterordner.",
+      "structure": "Deine Ordner bleiben erhalten; jeder Ordner bekommt einen eigenen Unterordner.",
       "incremental": "Jederzeit erneut ausführbar: Es werden nur neue Bücher gesendet.",
       "metadata": "Titel, Autor und Cover werden mitgeschickt, sodass Drive das echte Cover anzeigt.",
       "skipAnywhere": "Bücher überspringen, die bereits irgendwo in meinem Drive liegen",
@@ -959,5 +961,43 @@
       "showLibrary": "In der Bibliothek zeigen",
       "showBackup": "Sicherungsordner öffnen"
     }
+  },
+  "external": {
+    "title": "Erfasste Bücher",
+    "hint": "Alle Bücher deines Leseprotokolls",
+    "search": "Erfasste Bücher suchen",
+    "totalPages": "Seiten insgesamt",
+    "sameBook": "Gleiches Buch",
+    "pickTitle": "Welches Buch der Bibliothek ist „{{title}}“?",
+    "pickHint": "In der Bibliothek suchen",
+    "linked": "Einträge mit dem Bibliotheksbuch zusammengeführt",
+    "saveFailed": "Speichern nicht möglich",
+    "logged_one": "{{count}} Seite erfasst",
+    "logged_other": "{{count}} Seiten erfasst",
+    "suggestions": "Wahrscheinlich in der Bibliothek",
+    "outside": "Nicht in der Bibliothek",
+    "inside": "In der Bibliothek",
+    "merge": "Zusammenführen",
+    "mergeWith": "Mit „{{title}}“ zusammenführen",
+    "mergeTitle": "Mit dem Buch der Bibliothek zusammenführen?",
+    "mergeBody_one": "{{count}} erfasste Seite geht an das Buch der Bibliothek.",
+    "mergeBody_other": "{{count}} erfasste Seiten gehen an das Buch der Bibliothek.",
+    "notSame": "Nicht dasselbe Buch",
+    "readings": "Lektüren",
+    "pagesRead": "Gelesene Seiten",
+    "timeRead": "Lesezeit",
+    "entries": "Einträge",
+    "lastReading": "Letzte Lektüre"
+  },
+  "welcome": {
+    "title": "Alle Bücher an einem Ort",
+    "find": "Bücher für mich suchen",
+    "addFiles": "Dateien hinzufügen",
+    "step1": "Ordner hinzufügen",
+    "step1Body": "Lyceum zeigt die Bücher darin. Die Dateien bleiben, wo sie sind, und neue erscheinen von selbst.",
+    "step2": "Buch öffnen",
+    "step2Body": "Cover doppelklicken. Die Seite wird gemerkt.",
+    "step3": "Markieren und notieren",
+    "step3Body": "Beim Lesen Text auswählen. Alles sammelt sich auf der Notizen-Seite."
   }
 }

@@ -67,6 +67,8 @@ import { LyceumFiles, nativePaths, supportsNativeFiles } from "./platform/native
 import { importBookNative } from "./library/importBooks";
 import { runBookIntake } from "./library/bookIntake";
 import { bookFileUrl } from "./library/bookFiles";
+import FolderPicker from "./sources/FolderPicker";
+import { describeFolders, type FoundFolder } from "./sources/folderSearch";
 import { enableDeviceAccess, makeSourceFolder } from "./sources/sourceAccess";
 import { rescanSourceFolders, useSourceFolderSync } from "./sources/useSourceFolderSync";
 
@@ -106,26 +108,6 @@ function EmptyState({ title, body, action }: { title: string; body: string; acti
     </div>
   );
 }
-
-function MobileStartupSkeleton() {
-  const { t } = useTranslation();
-
-  return (
-    <div className="mobile-app-skeleton mx-auto flex w-full max-w-[480px] flex-col px-4 pb-28 pt-[max(22px,env(safe-area-inset-top))]" role="status" aria-label={t("mobile:startup.ariaLabel")}>
-      <div className="flex items-center gap-3">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-muted text-primary"><BookOpen size={22} /></div>
-        <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-primary">Lyceum</p><p className="mt-1 text-sm text-foreground-subtle">{t("mobile:startup.preparingLibrary")}</p></div>
-      </div>
-      <div className="mobile-skeleton-block mt-8 h-40 rounded-3xl" />
-      <div className="mt-4 grid grid-cols-2 gap-3"><div className="mobile-skeleton-block h-28 rounded-2xl" /><div className="mobile-skeleton-block h-28 rounded-2xl" /></div>
-      <div className="mobile-skeleton-block mt-4 h-52 rounded-3xl" />
-      <span className="sr-only">{t("mobile:startup.srOnly")}</span>
-    </div>
-  );
-}
-
-
-
 
 type LibraryView = "grid" | "list";
 
@@ -562,11 +544,12 @@ function MobileApp() {
     })), sourceFolderRefreshId, detectedName);
   };
 
+  const [folderSearch, setFolderSearch] = useState<{ folders: FoundFolder[] | null; download: string } | null>(null);
   /**
    * With All files access, folders such as Download (which the Android picker
    * refuses) are read in place and watched; otherwise the system picker is used.
    */
-  const chooseDeviceFolder = async (): Promise<{ path: string; name: string } | "picker" | "cancel"> => {
+  const chooseDeviceFolder = async (): Promise<"searching" | "picker" | "cancel"> => {
     let access = await LyceumFiles.storageAccess().catch(() => ({ granted: false }));
     if (!access.granted) {
       const answer = await choose(t("mobile:m3.sources.accessBody"), [
@@ -579,31 +562,28 @@ function MobileApp() {
       if (!access.granted) return "picker";
     }
     const paths = await nativePaths();
-    const found = await LyceumFiles.discoverBookFolders({ maxDepth: 4 }).catch(() => ({ root: "", folders: [] }));
-    const known = new Set(state.sourceFolders.map((source) => source.path).filter(Boolean));
-    const options = [
-      { path: paths.download, name: "Download" },
-      ...found.folders.filter((folder) => folder.path !== paths.download).slice(0, 5).map((folder) => ({ path: folder.path, name: folder.name, count: folder.count })),
-    ].filter((option) => !known.has(option.path));
-    const answer = await choose(t("mobile:m3.sources.suggested"), [
-      ...options.map((option) => ({ value: option.path, label: "count" in option ? `${option.name} · ${t("mobile:m3.sources.suggestedCount", { count: option.count })}` : option.name })),
-      { value: "picker", label: t("mobile:m3.sources.pickFolder") },
-    ], { title: t("mobile:m3.sources.addTitle"), list: true });
-    if (!answer) return "cancel";
-    if (answer === "picker") return "picker";
-    return options.find((option) => option.path === answer) ?? "cancel";
+    setFolderSearch({ folders: null, download: paths.download });
+    void LyceumFiles.discoverBookFolders({ maxDepth: 12 }).catch(() => ({ root: "", folders: [] })).then((found) => {
+      const known = new Set(state.sourceFolders.map((source) => source.path).filter(Boolean));
+      const all = found.folders.some((folder) => folder.path === paths.download)
+        ? found.folders
+        : [{ path: paths.download, name: "Download", count: 0 }, ...found.folders];
+      const folders = describeFolders(all).filter((folder) => !known.has(folder.path));
+      setFolderSearch((current) => current && { ...current, folders });
+    });
+    return "searching";
   };
 
-  const addPathSourceFolder = (path: string, name: string) => {
-    const folder = { ...makeSourceFolder(name, { path, watch: true }), lastFileCount: 0 };
-    setState((current) => ({ ...current, sourceFolders: [folder, ...current.sourceFolders] }));
-    const watched = [...state.sourceFolders, folder].filter((source) => source.path && source.watch !== false).map((source) => source.path as string);
+  const addPathSourceFolders = (picked: Array<{ path: string; name: string }>) => {
+    const added = picked.map(({ path, name }) => ({ ...makeSourceFolder(name, { path, watch: true }), lastFileCount: 0 }));
+    setState((current) => ({ ...current, sourceFolders: [...added, ...current.sourceFolders] }));
+    const watched = [...state.sourceFolders, ...added].filter((source) => source.path && source.watch !== false).map((source) => source.path as string);
     void LyceumFiles.watch({ paths: watched }).catch(() => undefined);
     toast(t("mobile:m3.sources.scanning"));
-    window.setTimeout(() => { void rescanSourceFolders(folder.id); }, 50);
+    window.setTimeout(() => { void rescanSourceFolders(added.length === 1 ? added[0]!.id : undefined); }, 50);
   };
 
-  const connectOrRefreshSourceFolder = async (sourceFolderId?: string) => {
+  const connectOrRefreshSourceFolder = async (sourceFolderId?: string, forcePicker = false) => {
     if (!supportsPersistentSourceFolders()) {
       setSourceFolderRefreshId(sourceFolderId);
       sourceFolderInputRef.current?.click();
@@ -617,12 +597,7 @@ function MobileApp() {
         return;
       }
       if (!existingSource && supportsNativeFiles()) {
-        const picked = await chooseDeviceFolder();
-        if (picked === "cancel") return;
-        if (picked !== "picker") {
-          addPathSourceFolder(picked.path, picked.name);
-          return;
-        }
+        if (!forcePicker && await chooseDeviceFolder() !== "picker") return;
       }
       const selection = existingSource?.nativeUri
         ? { uri: existingSource.nativeUri, name: existingSource.name }
@@ -812,7 +787,9 @@ function MobileApp() {
     setState((current) => updateBook(current, bookId, { isFavorite: !book.isFavorite }));
   };
 
-  if (!repositoryReady || !auth.authReady) return <MobileStartupSkeleton />;
+  // Reading the library takes an instant: nothing is drawn for it, and the
+  // session check goes on behind the books.
+  if (!repositoryReady) return <div className="min-h-dvh bg-background" />;
 
   return (
     <div className="lyceum-app min-h-screen bg-background text-foreground">
@@ -828,6 +805,16 @@ function MobileApp() {
           },
         }}
       />
+      {folderSearch && (
+        <FolderPicker
+          open
+          folders={folderSearch.folders}
+          downloadPath={folderSearch.download}
+          onAdd={(folders) => { setFolderSearch(null); addPathSourceFolders(folders); }}
+          onSystemPicker={() => { setFolderSearch(null); void connectOrRefreshSourceFolder(undefined, true); }}
+          onClose={() => setFolderSearch(null)}
+        />
+      )}
       {!isOnline ? (
         <div className="fixed inset-x-0 top-0 z-50 mx-auto max-w-[480px] bg-warning px-4 py-2 text-center text-xs font-semibold text-warning-foreground" role="status">
           {t("mobile:offline.banner")}

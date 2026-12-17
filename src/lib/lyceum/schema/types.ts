@@ -71,6 +71,8 @@ export interface LyceumConversionOptions {
    * relative so the reader's font setting applies; "original" keeps them.
    */
   kindleFontSizes?: "kindle" | "original";
+  /** Language of generated titles ("Page 3"); the app sends its own. */
+  labelLanguage?: string;
 }
 
 export interface LyceumManifest {
@@ -171,10 +173,11 @@ export interface LyceumTextualResource {
  * least faithful to a printed edition.
  * - publisher: the source EPUB shipped a page-list / NCX pageList.
  * - pdf: real page boundaries of the source PDF.
+ * - images: a comic, one page per image.
  * - target-count: a known print page count spread over the text.
  * - estimate: a fixed number of visible characters per page.
  */
-export type LyceumPageMapSource = "publisher" | "pdf" | "target-count" | "estimate";
+export type LyceumPageMapSource = "publisher" | "pdf" | "images" | "target-count" | "estimate";
 
 export interface LyceumPageTarget {
   /** Label shown by the reader ("1", "xii", ...). */

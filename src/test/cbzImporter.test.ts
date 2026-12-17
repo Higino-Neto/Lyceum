@@ -102,7 +102,7 @@ describe("CBZ importer", () => {
         expect(html).toContain("comic_files/images/page-0001.jpg");
         expect(fs.existsSync(path.join(tempDir, "comic_files", "images", "page-0001.jpg"))).toBe(true);
       } else if (targetFormat === "txt") {
-        expect(fs.readFileSync(outputPath, "utf8")).toContain("Pagina 1");
+        expect(fs.readFileSync(outputPath, "utf8")).toContain("Page 1");
       } else if (targetFormat === "pdf") {
         expect(fs.readFileSync(outputPath).subarray(0, 4).toString("ascii")).toBe("%PDF");
       } else if (targetFormat === "azw3") {

@@ -1,4 +1,4 @@
-import { createReadingEntry, getOrCreateBook } from "../api/database";
+import { createReadingEntry, getOrCreateBook, updateBook } from "../api/database";
 import { translate } from "../i18n";
 
 interface ReadingEntry {
@@ -9,11 +9,14 @@ interface ReadingEntry {
   category_id: string;
   readingTime: string;
   date: string;
+  /** Pages of the whole book; saved with the book when it differs from `savedTotal`. */
+  totalPages?: string;
+  savedTotal?: number | null;
+  /** Library file to link to the book, when it has no link yet. */
+  fileHash?: string | null;
 }
 
 export default async function saveReadingEntries(entries: ReadingEntry[]) {
-  console.log("saveReadingEntries called with:", entries);
-
   try {
     const uniqueBooks = [...new Set(entries.map((e) => e.bookTitle))];
     const bookCategoryMap = new Map<string, string>();
@@ -38,6 +41,7 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
       
       if (existingBookId && !existingBookId.startsWith('local-') && existingBookId.length === 36) {
         bookIdMap.set(title, existingBookId);
+        await saveBookDetails(existingBookId, entriesWithThisTitle);
         continue;
       }
       
@@ -62,6 +66,7 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
         }
         
         bookIdMap.set(title, bookId);
+        await saveBookDetails(bookId, entriesWithThisTitle);
       } catch (err) {
         console.error(`Error creating book "${title}":`, err);
         throw new Error(
@@ -97,5 +102,18 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
   } catch (err) {
     console.error("saveReadingEntries error:", err);
     throw err;
+  }
+}
+
+/** Page total and library link of the book. The reading itself matters more, so a failure here never blocks it. */
+async function saveBookDetails(bookId: string, entries: ReadingEntry[]) {
+  try {
+    const typed = entries.find((entry) => Number(entry.totalPages) > 0);
+    const total = Math.min(32_000, Math.round(Number(typed?.totalPages)));
+    if (typed && total !== typed.savedTotal) await updateBook(bookId, { total_pages: total });
+    const fileHash = entries.find((entry) => entry.fileHash)?.fileHash;
+    if (fileHash && window.api) await window.api.updateBookId(fileHash, bookId);
+  } catch (error) {
+    console.warn("Could not save the book details:", error);
   }
 }

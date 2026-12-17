@@ -1,3 +1,4 @@
+import { useAvailableBetaFeatures } from "../../features/feature-flags/betaFeatures";
 import { PERFORMANCE_MODES } from "../../lib/performanceProfile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
@@ -32,6 +33,7 @@ import {
 } from "../../api/database";
 import Skeleton from "../Skeleton";
 import { useDictionary } from "../../hooks/useDictionary";
+import { ShortcutList } from "../ShortcutSheet";
 import Select from "../ui/Select";
 import { openWhatsNew } from "../../features/whats-new/whatsNewEvents";
 import { supabase } from "../../lib/supabase";
@@ -798,7 +800,7 @@ export function HotkeysSettingsPanel() {
                 <span className="text-sm text-foreground">
                   {getRouteLabel(route, t)}
                 </span>
-                <Select ariaLabel={t("settings:hotkeys.routeShortcutLabel", { route: getRouteLabel(route, t) })} value={bindings[route.id] || ""} onChange={(value) => setHotkeyBinding(route.id, value)} className="h-8 min-w-[110px] text-sm" items={[{ value: "", label: t("settings:hotkeys.noShortcut") }, ...Array.from({ length: 9 }, (_, index) => String(index + 1)).map((key) => ({ value: key, label: key }))]} />
+                <Select ariaLabel={t("settings:hotkeys.routeShortcutLabel", { route: getRouteLabel(route, t) })} value={bindings[route.id] || ""} onChange={(value) => setHotkeyBinding(route.id, value)} className="h-8 min-w-[110px] text-sm" items={[{ value: "", label: t("settings:hotkeys.noShortcut") }, ...Array.from({ length: 9 }, (_, index) => String(index + 1)).map((key) => ({ value: key, label: `Ctrl + ${key}` }))]} />
               </div>
             ))}
           </div>
@@ -813,6 +815,9 @@ export function HotkeysSettingsPanel() {
           </button>
           <InfoHint text={t("settings:hotkeys.automaticOrderNote")} className="ml-1" />
         </div>
+      </SettingsSection>
+      <SettingsSection title={t("common:shortcuts.title")}>
+        <ShortcutList />
       </SettingsSection>
     </div>
   );
@@ -1677,11 +1682,15 @@ function PluginToggleRow({
   );
 }
 
+const BETA_FEATURES = ["loggedBooks", "googleDrive", "kindleEmail"] as const;
+
 export function PluginsSettingsPanel() {
   const {
     settings,
     setBetaConversionEnabled,
+    setBetaFeature,
   } = useAppSettings();
+  const available = useAvailableBetaFeatures();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { t } = useTranslation();
@@ -1705,6 +1714,15 @@ export function PluginsSettingsPanel() {
             enabled={settings.betaConversionEnabled}
             onToggle={toggleConversion}
           />
+          {BETA_FEATURES.filter((feature) => available[feature]).map((feature) => (
+            <PluginToggleRow
+              key={feature}
+              label={t(`settings:beta.features.${feature}.label`)}
+              hint={t(`settings:beta.features.${feature}.hint`)}
+              enabled={settings.betaFeatures[feature]}
+              onToggle={() => setBetaFeature(feature, !settings.betaFeatures[feature])}
+            />
+          ))}
         </ul>
       </SettingsSection>
     </div>

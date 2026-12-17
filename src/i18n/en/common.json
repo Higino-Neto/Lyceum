@@ -38,7 +38,9 @@
     "stop": "Stop",
     "submit": "Submit",
     "undo": "Undo",
-    "view": "View"
+    "view": "View",
+    "copied": "Copied",
+    "copy": "Copy"
   },
   "states": {
     "active": "Active",
@@ -174,7 +176,8 @@
       "reader": "Reader and tabs",
       "notes": "Notes",
       "lists": "Selecting in lists",
-      "riffle": "Book edge and riffle"
+      "riffle": "Book edge and riffle",
+      "builder": "PDF Builder"
     },
     "items": {
       "sheet": "Show this list",
@@ -206,7 +209,21 @@
       "edgeZoom": "Zoom into the edge",
       "riffleMove": "Riffle page by page",
       "riffleJump": "Jump a screenful",
-      "rifflePick": "Pick a page for export"
+      "rifflePick": "Pick a page for export",
+      "palette": "Search everything",
+      "closeTab": "Close tab",
+      "nextTab": "Next tab",
+      "tabNumber": "Go to a tab",
+      "history": "Back and forward",
+      "openFile": "Open a file",
+      "notebook": "Show or hide the notebook",
+      "listMove": "Move through the books",
+      "listOpen": "Open the book",
+      "copyBooks": "Copy the selected books",
+      "cutBooks": "Cut the selected books",
+      "pasteBooks": "Move them to this folder",
+      "undo": "Undo",
+      "selectAllPages": "Select every page"
     },
     "keys": {
       "click": "click",

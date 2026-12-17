@@ -20,7 +20,6 @@
   },
   "sidebar": {
     "settings": "Settings",
-    "account": "Account",
     "signOut": "Sign out",
     "signIn": "Sign in",
     "friendRequests_one": "{{count}} friend request",

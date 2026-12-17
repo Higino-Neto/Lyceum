@@ -1,5 +1,4 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { BookOpen, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { TabProvider } from "../../../contexts/TabContext";
 import { useTranslation } from "../../../i18n";
@@ -58,30 +57,13 @@ export default function LibraryReadingPreviewPane({
       />
 
       <div className="flex h-full min-w-0 flex-col">
-        <header className="flex h-11 flex-shrink-0 items-center justify-between border-b border-border px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <BookOpen size={16} className="flex-shrink-0 text-primary" />
-            <span className="truncate text-sm font-medium text-foreground">
-              {t("library:preview.title")}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-sm text-foreground-subtle transition-colors hover:bg-surface-muted hover:text-foreground"
-            title={t("library:preview.close")}
-            aria-label={t("library:preview.close")}
-          >
-            <X size={16} />
-          </button>
-        </header>
-
         <div className="min-h-0 flex-1">
           <TabProvider scope="preview">
             <ReadingWorkspace
               incomingTab={incomingTab}
               onIncomingTabConsumed={onIncomingTabConsumed}
               onEmptyTabs={onClose}
+              onClosePanel={onClose}
               enableShortcuts={false}
             />
           </TabProvider>

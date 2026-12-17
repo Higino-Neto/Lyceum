@@ -1,6 +1,6 @@
 import { InfoHint } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useState } from "react";
-import { FolderSearch, HardDrive, LoaderCircle, ShieldCheck, Sparkles, X } from "lucide-react";
+import { FolderSearch, HardDrive, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../../components/ui/AnimatedModal";
 import { useTranslation } from "../../../../i18n";
@@ -101,7 +101,7 @@ export default function SourceFolderSuggestionsDialog({
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="text-primary" />
+          <FolderSearch size={16} className="text-primary" />
           <h2 id="smart-search-title" className="text-sm font-semibold text-foreground">
             {t("library:smartSearch.title")}
           </h2>

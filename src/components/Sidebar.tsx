@@ -1,13 +1,13 @@
 import {
   BookOpenText,
   Home,
+  Keyboard,
   LibraryBig,
   NotebookPen,
   LogIn,
   LogOut,
   Search,
   Settings,
-  UserCircle,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -15,6 +15,8 @@ import { FileConvert, PageBuilder } from "./icons/appIcons";
 import { openWhatsNew } from "../features/whats-new/whatsNewEvents";
 import { openCommandPalette } from "../features/search/commandPaletteEvents";
 import SidebarItem from "./SidebarItem";
+import { OPEN_SHORTCUTS_EVENT } from "./ShortcutSheet";
+import { Tip } from "./ui/Tip";
 import { useRouteState } from "../hooks/useRouteState";
 import { useAppSettings } from "../contexts/AppSettingsContext";
 import { useTranslation } from "../i18n";
@@ -34,10 +36,8 @@ interface SidebarProps {
   conversionOpen?: boolean;
   onOpenSettings?: () => void;
   onOpenConversion?: () => void;
-  onOpenAccountSettings?: () => void;
   onSignOut?: () => void;
   isLoggedIn?: boolean;
-  userEmail?: string | null;
   friendRequestCount?: number;
 }
 
@@ -52,10 +52,8 @@ export default function Sidebar({
   conversionOpen = false,
   onOpenSettings,
   onOpenConversion,
-  onOpenAccountSettings,
   onSignOut,
   isLoggedIn = true,
-  userEmail,
   friendRequestCount = 0,
 }: SidebarProps) {
   const { pathname } = useLocation();
@@ -92,7 +90,7 @@ export default function Sidebar({
         : "";
   const sidebarPosition = isOverlayMode
     ? "absolute bottom-0 left-0 top-10 z-40 border-r border-border-strong bg-overlay shadow-2xl shadow-shadow backdrop-blur"
-    : "bg-surface";
+    : "bg-chrome";
   const sidebarVisibility =
     isOverlayMode && isHidden
       ? "pointer-events-none -translate-x-full opacity-0"
@@ -108,7 +106,6 @@ export default function Sidebar({
       onMouseLeave={onHidePanels}
     >
       <nav className="flex flex-col gap-2 mt-4">
-        {isLoggedIn && (
         <SidebarItem
           Icon={Home}
           label={routeLabel("dashboard")}
@@ -117,7 +114,6 @@ export default function Sidebar({
           collapsed={collapsed}
           routeId="dashboard"
         />
-        )}
         <SidebarItem
           Icon={LibraryBig}
           label={routeLabel("library")}
@@ -181,32 +177,13 @@ export default function Sidebar({
           badgeCount={friendRequestCount}
         />
         {isLoggedIn ? (
-          <>
-            <SidebarItem
-              Icon={UserCircle}
-              label={t("navigation:sidebar.account")}
-              active={false}
-              onClick={() => onOpenAccountSettings?.()}
-              collapsed={collapsed}
-            />
-            <SidebarItem
-              Icon={LogOut}
-              label={t("navigation:sidebar.signOut")}
-              active={false}
-              onClick={() => onSignOut?.()}
-              collapsed={collapsed}
-            />
-            {userEmail && (
-              <div
-                aria-hidden={collapsed}
-                className={`mx-3 mt-1 truncate whitespace-nowrap text-left text-[11px] text-foreground-subtle transition-opacity duration-150 ease-out ${
-                  collapsed ? "opacity-0" : "opacity-100 delay-75"
-                }`}
-              >
-                {userEmail}
-              </div>
-            )}
-          </>
+          <SidebarItem
+            Icon={LogOut}
+            label={t("navigation:sidebar.signOut")}
+            active={false}
+            onClick={() => onSignOut?.()}
+            collapsed={collapsed}
+          />
         ) : (
           <SidebarItem
             Icon={LogIn}
@@ -216,7 +193,17 @@ export default function Sidebar({
             collapsed={collapsed}
           />
         )}
-        <div className="mt-2 text-xs">
+        <div className={`mt-2 flex items-center justify-center gap-1 text-xs ${collapsed ? "flex-col" : ""}`}>
+          <Tip content={t("common:shortcuts.open")} shortcut={["?"]}>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))}
+              aria-label={t("common:shortcuts.open")}
+              className="grid h-7 w-7 place-items-center rounded transition-colors hover:bg-surface-muted hover:text-foreground"
+            >
+              <Keyboard size={15} />
+            </button>
+          </Tip>
           <button
             type="button"
             onClick={openWhatsNew}

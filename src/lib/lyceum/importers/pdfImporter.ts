@@ -31,6 +31,7 @@ export class PdfImporter implements LyceumImporter {
         identifier: input.metadata?.identifier,
         publisher: input.metadata?.publisher,
         description: input.metadata?.description,
+        labelLanguage: input.conversionOptions?.labelLanguage,
         mode: input.conversionOptions?.epubLayout,
         lineHeight: input.conversionOptions?.epubLineHeight,
         paragraphSpacing: input.conversionOptions?.epubParagraphSpacingEm,

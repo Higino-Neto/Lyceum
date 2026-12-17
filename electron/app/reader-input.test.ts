@@ -20,6 +20,8 @@ describe("reader input", () => {
     expect(readingShortcutFor(key("w", { control: true }), false)).toEqual({ kind: "shortcut", payload: { key: "w", shift: false } });
     expect(readingShortcutFor(key("N", { control: true, shift: true }), false)).toEqual({ kind: "shortcut", payload: { key: "n", shift: true } });
     expect(readingShortcutFor(key("ArrowLeft", { alt: true }), false)).toEqual({ kind: "shortcut", payload: { key: "arrowleft", alt: true } });
+    expect(readingShortcutFor(key("2", { alt: true }), false)).toEqual({ kind: "shortcut", payload: { key: "2", alt: true } });
+    expect(readingShortcutFor(key("2", { control: true }), false)).toEqual({ kind: "shortcut", payload: { key: "2", shift: false } });
     expect(readingShortcutFor(key("F11"), false)).toEqual({ kind: "shortcut", payload: { key: "f11", shift: false } });
     expect(readingShortcutFor(key("Escape"), true)?.kind).toBe("shortcut");
     expect(readingShortcutFor(key("Escape"), false)).toBeNull();

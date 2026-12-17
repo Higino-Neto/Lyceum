@@ -125,7 +125,9 @@
     "today": "Heute",
     "yesterday": "Gestern",
     "register": "Lesesitzung erfassen",
-    "noCategory": "Keine Kategorie"
+    "noCategory": "Keine Kategorie",
+    "setTotal": "Seiten insgesamt",
+    "progress": "Heute {{today}} · diese Woche {{week}} · {{read}} von {{total}} Seiten"
   },
   "overview": {
     "continueReading": "Weiterlesen",

@@ -14,7 +14,8 @@ const ADDED_ORDER = "datetime(COALESCE(d.importedAt, d.createdAt))";
 // Books without the field always sort last, whatever the direction.
 const missing = (expression: string) => `CASE WHEN ${expression} IS NULL OR ${expression} = '' THEN 1 ELSE 0 END`;
 
-const TITLE_SORTS = new Set<LibrarySortOption>(["title", "title_asc"]);
+/** With these (the old and new default order) a search lists the best matches first. */
+const RELEVANCE_SORTS = new Set<LibrarySortOption>(["title", "title_asc", "recent", "recent_desc"]);
 const FUZZY_FALLBACK_SCAN_LIMIT = 20_000;
 
 const ORDER_BY: Record<LibrarySortOption, string> = {
@@ -226,7 +227,7 @@ export function createSqliteDocumentQueryRepository(
       const sort = query.sort || "title";
       // While searching with the default (title) order, best matches come
       // first: title hits weigh more than author, folder or format hits.
-      const orderBy = ftsQuery && TITLE_SORTS.has(sort)
+      const orderBy = ftsQuery && RELEVANCE_SORTS.has(sort)
         ? `bm25(documents_fts, 0.0, 10.0, 4.0, 1.0, 0.5) ASC, ${ORDER_BY[sort]}`
         : ORDER_BY[sort];
 

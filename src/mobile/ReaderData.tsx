@@ -10,7 +10,7 @@ import { translate } from "../i18n";
 const KEY = "lyceum_mobile_reader_data";
 const Context = createContext<{
   data: ReaderData; ready: boolean; setData: React.Dispatch<React.SetStateAction<ReaderData>>;
-  add: (bookId: string, type: ReaderAnnotation["type"], locator: ReaderLocator, text?: string, note?: string) => void;
+  add: (bookId: string, type: ReaderAnnotation["type"], locator: ReaderLocator, text?: string, note?: string, color?: string) => void;
   edit: (id: string, patch: Partial<Pick<ReaderAnnotation, "note" | "color" | "deletedAt">>) => void;
 } | null>(null);
 
@@ -49,10 +49,10 @@ export function ReaderDataProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(KEY, serialized);
     }).catch(() => { toast.error(translate("mobile:readerData.annotationsSaveFailed"), { id: "reader-save" }); });
   }, [data, ready]);
-  const add = useCallback((bookId: string, type: ReaderAnnotation["type"], locator: ReaderLocator, text = "", note = "") => {
+  const add = useCallback((bookId: string, type: ReaderAnnotation["type"], locator: ReaderLocator, text = "", note = "", color = "#facc15") => {
     if (!ready) return;
     const now = new Date().toISOString();
-    setData(current => ({ ...current, annotations: [...current.annotations, { id: makeMobileId("annotation"), bookId, type, locator, text, note, color: "#facc15", createdAt: now, updatedAt: now }] }));
+    setData(current => ({ ...current, annotations: [...current.annotations, { id: makeMobileId("annotation"), bookId, type, locator, text, note, color, createdAt: now, updatedAt: now }] }));
   }, [ready]);
   const edit = useCallback((id: string, patch: Partial<Pick<ReaderAnnotation, "note" | "color" | "deletedAt">>) => setData(current => ({ ...current, annotations: current.annotations.map(a => a.id === id ? { ...a, ...patch, updatedAt: new Date().toISOString() } : a) })), []);
   const contextValue = useMemo(() => ({ data, ready, setData, add, edit }), [add, data, edit, ready]);

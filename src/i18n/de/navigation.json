@@ -20,7 +20,6 @@
   },
   "sidebar": {
     "settings": "Einstellungen",
-    "account": "Konto",
     "signOut": "Abmelden",
     "signIn": "Anmelden",
     "friendRequests_one": "{{count}} Freundschaftsanfrage",

@@ -22,9 +22,45 @@ public class ReaderControlsPlugin extends Plugin {
     private TextToSpeech tts;
     private boolean speechReady;
     private PluginCall speechCall;
+    private boolean overridesBrightness;
+    private int settingsMode;
+    private float settingsLevel;
+    private final android.database.ContentObserver brightnessObserver = new android.database.ContentObserver(new android.os.Handler(android.os.Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange) { followSystemBrightness(); }
+    };
+
+    private int brightnessMode() {
+        return android.provider.Settings.System.getInt(getContext().getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE, 0);
+    }
+    /** What the person set on the phone: the level, or the adjustment when the phone adapts by itself. */
+    private float brightnessLevel(int mode) {
+        android.content.ContentResolver resolver = getContext().getContentResolver();
+        return mode == android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            ? android.provider.Settings.System.getFloat(resolver, "screen_auto_brightness_adj", 0f)
+            : android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128);
+    }
+    /** The phone's own brightness control always wins over the one chosen in the reader. */
+    private void followSystemBrightness() {
+        int mode = brightnessMode();
+        float level = brightnessLevel(mode);
+        boolean changed = mode != settingsMode || level != settingsLevel;
+        settingsMode = mode; settingsLevel = level;
+        if (!changed || !overridesBrightness || getActivity() == null) return;
+        overridesBrightness = false;
+        WindowManager.LayoutParams params = getActivity().getWindow().getAttributes();
+        params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getActivity().getWindow().setAttributes(params);
+        notifyListeners("systemBrightness", new JSObject());
+    }
+    @PluginMethod public void brightness(PluginCall call) {
+        int level = android.provider.Settings.System.getInt(getContext().getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS, 128);
+        JSObject result = new JSObject(); result.put("value", Math.max(0.02, Math.min(1.0, level / 255.0))); call.resolve(result);
+    }
 
     @Override public void load() {
         current = new WeakReference<>(this);
+        settingsMode = brightnessMode(); settingsLevel = brightnessLevel(settingsMode);
+        getContext().getContentResolver().registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, brightnessObserver);
         tts = new TextToSpeech(getContext(), status -> {
             speechReady = status == TextToSpeech.SUCCESS;
             if (!speechReady) return;
@@ -58,10 +94,18 @@ public class ReaderControlsPlugin extends Plugin {
             getActivity().setRequestedOrientation("portrait".equals(orientation) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : "landscape".equals(orientation) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             WindowManager.LayoutParams params = getActivity().getWindow().getAttributes();
             double brightness = call.getDouble("brightness", -1.0);
-            params.screenBrightness = brightness < 0 ? -1f : (float) Math.max(0.1, Math.min(1.0, brightness));
+            params.screenBrightness = brightness < 0 ? -1f : (float) Math.max(0.02, Math.min(1.0, brightness));
+            overridesBrightness = brightness >= 0;
             getActivity().getWindow().setAttributes(params);
             call.resolve();
         });
+    }
+    @PluginMethod public void shareText(PluginCall call) {
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(android.content.Intent.EXTRA_TEXT, call.getString("text", ""));
+        getActivity().startActivity(android.content.Intent.createChooser(intent, null));
+        call.resolve();
     }
     @PluginMethod public void shareBook(PluginCall call) {
         try {
@@ -113,5 +157,5 @@ public class ReaderControlsPlugin extends Plugin {
     }
     @PluginMethod public void stop(PluginCall call) { stopSpeech(); call.resolve(); }
     @Override protected void handleOnPause() { volumeKeys = false; stopSpeech(); }
-    @Override protected void handleOnDestroy() { stopSpeech(); if (tts != null) tts.shutdown(); current.clear(); }
+    @Override protected void handleOnDestroy() { getContext().getContentResolver().unregisterContentObserver(brightnessObserver); stopSpeech(); if (tts != null) tts.shutdown(); current.clear(); }
 }

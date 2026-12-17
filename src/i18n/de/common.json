@@ -38,7 +38,9 @@
     "stop": "Stoppen",
     "submit": "Absenden",
     "undo": "Rückgängig",
-    "view": "Ansehen"
+    "view": "Ansehen",
+    "copied": "Kopiert",
+    "copy": "Kopieren"
   },
   "states": {
     "active": "Aktiv",
@@ -174,7 +176,8 @@
       "reader": "Leser und Tabs",
       "notes": "Notizen",
       "lists": "Auswahl in Listen",
-      "riffle": "Buchkante und Blättern"
+      "riffle": "Buchkante und Blättern",
+      "builder": "PDF-Baukasten"
     },
     "items": {
       "sheet": "Diese Liste zeigen",
@@ -206,7 +209,21 @@
       "edgeZoom": "Kante vergrößern",
       "riffleMove": "Seitenweise blättern",
       "riffleJump": "Bildschirmweise springen",
-      "rifflePick": "Seite für Export wählen"
+      "rifflePick": "Seite für Export wählen",
+      "palette": "Alles durchsuchen",
+      "closeTab": "Tab schließen",
+      "nextTab": "Nächster Tab",
+      "tabNumber": "Zu einem Tab springen",
+      "history": "Zurück und vor",
+      "openFile": "Datei öffnen",
+      "notebook": "Notizbuch ein- oder ausblenden",
+      "listMove": "Durch die Bücher gehen",
+      "listOpen": "Buch öffnen",
+      "copyBooks": "Ausgewählte Bücher kopieren",
+      "cutBooks": "Ausgewählte Bücher ausschneiden",
+      "pasteBooks": "In diesen Ordner verschieben",
+      "undo": "Rückgängig",
+      "selectAllPages": "Alle Seiten auswählen"
     },
     "keys": {
       "click": "Klick",

@@ -13,6 +13,7 @@ import "./tabStrip.css";
 
 interface TabStripProps {
   canDetach: boolean;
+  onClosePanel?: () => void;
 }
 
 interface MenuState {
@@ -26,7 +27,7 @@ interface MenuState {
  * surface so it reads as one sheet with the page; inactive tabs sit on the
  * page background. No shadows, no boxed borders.
  */
-const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ canDetach }, ref) {
+const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ canDetach, onClosePanel }, ref) {
   const { t } = useTranslation();
   const {
     tabs, activeTabId, splits, visibleTabIds,
@@ -100,6 +101,17 @@ const TabStrip = forwardRef<HTMLDivElement, TabStripProps>(function TabStrip({ c
         <Plus size={17} />
       </button>
       <div className="h-full min-w-4 flex-1" onDoubleClick={() => openNewTab()} />
+      {onClosePanel && (
+        <button
+          type="button"
+          onClick={onClosePanel}
+          className="mb-1 flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+          title={t("library:preview.close")}
+          aria-label={t("library:preview.close")}
+        >
+          <X size={17} />
+        </button>
+      )}
 
       {menu && menuTab && (
         <TabContextMenu

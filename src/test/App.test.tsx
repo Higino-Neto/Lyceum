@@ -206,10 +206,10 @@ describe('App', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it('allows leaving the account settings tab after opening it from the sidebar', async () => {
+  it('allows leaving the settings tab the dialog was opened on', async () => {
     renderWithProviders(<App />);
     await flushBootstrap();
-    fireEvent.click(screen.getByRole('button', { name: 'Conta' }));
+    act(() => { window.dispatchEvent(new CustomEvent('lyceum:open-settings', { detail: { tab: 'account' } })); });
     // The settings dialog is code-split: it loads on first open.
     expect(await screen.findByRole('heading', { name: 'Conta', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Geral' }));
