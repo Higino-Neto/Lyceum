@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Loader2, NotebookPen, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
-import Select from "../../../../components/ui/Select";
+import { getAllBooks } from "../../../../api/database";
+import CategorySelect from "../../../../features/reading-log/CategorySelect";
 import { useRouteState } from "../../../../hooks/useRouteState";
 import saveReadingEntries from "../../../../utils/saveReadingEntries";
 import { formatNumber, useLanguage, useTranslation } from "../../../../i18n";
@@ -20,6 +21,11 @@ interface ReadingEntry {
   category_id: string;
   readingTime: string;
   date: string;
+  /** Pages of the whole book, as typed; `savedTotal` is what the account already has. */
+  totalPages?: string;
+  savedTotal?: number | null;
+  /** Library file picked for this row, to link it to the logged book. */
+  fileHash?: string | null;
 }
 
 const today = () => toIsoDate(new Date());
@@ -30,7 +36,7 @@ function emptyEntry(): ReadingEntry {
 
 /** One look for every field of a row: the same surface, border and height as the Select. */
 export const INPUT_CLASS =
-  "h-9 w-full rounded-md border border-border bg-surface px-2.5 text-sm text-foreground placeholder:text-input-placeholder transition-colors hover:border-border-strong focus:outline-none focus:border-primary [color-scheme:inherit]";
+  "h-9 w-full rounded-md border border-border bg-input px-2.5 text-sm text-foreground placeholder:text-input-placeholder transition-colors hover:border-border-strong focus:outline-none focus:border-primary [color-scheme:inherit]";
 
 /**
  * Multi-row reading log (formerly the /add_reading screen). Rows stay as a
@@ -42,6 +48,7 @@ export default function RegisterReadingForm() {
   const queryClient = useQueryClient();
   const { saveState, loadState, clearState } = useRouteState();
   const { data: categories } = useCategories();
+  const { data: loggedBooks } = useQuery({ queryKey: ["books"], queryFn: getAllBooks, staleTime: 5 * 60_000 });
   const { records } = useReadingRecords();
   const { dailyGoal } = useReadingGoals();
   const [freezeEnabled] = useStreakFreeze();
@@ -66,6 +73,11 @@ export default function RegisterReadingForm() {
 
   const recentBooks = useMemo(() => getFrequentRecentBooks(records as Parameters<typeof getFrequentRecentBooks>[0]).slice(0, 6), [records]);
 
+  const totalOf = (bookId?: string) => {
+    const total = loggedBooks?.find((book) => book.id === bookId)?.total_pages ?? null;
+    return { totalPages: total ? String(total) : "", savedTotal: total, fileHash: null };
+  };
+
   const updateEntry = (id: string, patch: Partial<ReadingEntry>) => {
     setEntries((current) => current.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)));
   };
@@ -74,10 +86,15 @@ export default function RegisterReadingForm() {
     setEntries((current) => current.map((entry) => {
       if (entry.id !== entryId) return entry;
       const isLocal = book !== null && "fileHash" in book;
+      const logged = isLocal ? (book as LocalBook).logged : (book as Book | null);
+      const total = logged?.total_pages ?? (isLocal ? (book as LocalBook).numPages : null);
       return {
         ...entry,
+        totalPages: total ? String(total) : book ? "" : entry.totalPages,
+        savedTotal: logged?.total_pages ?? null,
+        fileHash: isLocal && !(book as LocalBook).linked ? (book as LocalBook).fileHash : null,
         bookTitle: book?.title || entry.bookTitle,
-        bookId: book ? (isLocal ? (book as LocalBook).fileHash : (book as Book).id) : null,
+        bookId: book ? (logged?.id ?? (book as LocalBook).fileHash) : null,
         category_id: categoryId ?? entry.category_id,
       };
     }));
@@ -86,7 +103,7 @@ export default function RegisterReadingForm() {
   /** Fills the first empty row (or a new one) with a recently read book. */
   const fillWithRecentBook = (book: (typeof recentBooks)[number]) => {
     setEntries((current) => {
-      const filled = { bookTitle: book.title, bookId: book.bookId ?? null, category_id: book.categoryId ?? "" };
+      const filled = { bookTitle: book.title, bookId: book.bookId ?? null, category_id: book.categoryId ?? "", ...totalOf(book.bookId) };
       const emptyIndex = current.findIndex((entry) => !entry.bookTitle.trim());
       if (emptyIndex >= 0) return current.map((entry, index) => (index === emptyIndex ? { ...entry, ...filled } : entry));
       return [...current, { ...emptyEntry(), ...filled }];
@@ -99,7 +116,7 @@ export default function RegisterReadingForm() {
       const source = current[index];
       if (!source) return current;
       const next = [...current];
-      next.splice(index + 1, 0, { ...source, id: crypto.randomUUID(), bookId: null });
+      next.splice(index + 1, 0, { ...source, id: crypto.randomUUID() });
       return next;
     });
   };
@@ -179,6 +196,7 @@ export default function RegisterReadingForm() {
         <div className="mb-2 hidden grid-cols-12 gap-3 px-2 text-xs font-medium uppercase tracking-wider text-foreground-subtle lg:grid">
           <div className="col-span-4">{t("reading:add.columns.work")}</div>
           <div className="col-span-1">{t("reading:add.columns.pagesShort")}</div>
+          <div className="col-span-1" title={t("reading:add.totalHint")}>{t("reading:add.columns.total")}</div>
           <div className="col-span-1">{t("reading:add.columns.time")}</div>
           <div className="col-span-2">{t("reading:add.columns.category")}</div>
           <div className="col-span-2">{t("reading:add.columns.date")}</div>
@@ -188,9 +206,9 @@ export default function RegisterReadingForm() {
           {entries.map((entry) => (
             <div
               key={entry.id}
-              className="grid grid-cols-2 items-center gap-2 rounded-md px-1 py-1 sm:grid-cols-4 lg:grid-cols-12 lg:gap-3"
+              className="grid grid-cols-2 items-center gap-2 rounded-md px-1 py-1 sm:grid-cols-5 lg:grid-cols-12 lg:gap-3"
             >
-              <div className="col-span-2 sm:col-span-4 lg:col-span-4">
+              <div className="col-span-2 sm:col-span-5 lg:col-span-4">
                 <BookSearch
                   value={entry.bookTitle}
                   onChange={(value) => updateEntry(entry.id, { bookTitle: value })}
@@ -211,6 +229,19 @@ export default function RegisterReadingForm() {
               <div className="lg:col-span-1">
                 <input
                   type="number"
+                  value={entry.totalPages ?? ""}
+                  onChange={(event) => updateEntry(entry.id, { totalPages: event.target.value })}
+                  placeholder="—"
+                  aria-label={t("reading:add.totalHint")}
+                  title={t("reading:add.totalHint")}
+                  min="1"
+                  max="32000"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="lg:col-span-1">
+                <input
+                  type="number"
                   value={entry.readingTime}
                   onChange={(event) => updateEntry(entry.id, { readingTime: event.target.value })}
                   placeholder={t("reading:add.timePlaceholder")}
@@ -220,12 +251,12 @@ export default function RegisterReadingForm() {
                 />
               </div>
               <div className="lg:col-span-2">
-                <Select
+                <CategorySelect
                   value={entry.category_id || ""}
                   onChange={(value) => updateEntry(entry.id, { category_id: value })}
                   placeholder={t("reading:add.selectCategory")}
-                  className="!h-9 w-full !min-w-0 text-sm"
-                  items={(categories ?? []).map((category) => ({ value: category.id, label: `${category.name} (${category.points_per_page}x)` }))}
+                  ariaLabel={t("reading:add.columns.category")}
+                  categories={categories ?? []}
                 />
               </div>
               <div className="lg:col-span-2">
@@ -237,7 +268,7 @@ export default function RegisterReadingForm() {
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="col-span-2 flex items-center justify-end gap-4 px-2 sm:col-span-4 lg:col-span-2">
+              <div className="col-span-2 flex items-center justify-end gap-3 px-1 sm:col-span-5 lg:col-span-1">
                 <button
                   type="button"
                   onClick={() => duplicateEntry(entry.id)}

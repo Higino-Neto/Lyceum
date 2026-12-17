@@ -3,8 +3,7 @@
     "title": "Dossiers",
     "create": "Créer un dossier",
     "addBook": "Ajouter un livre",
-    "addSourceFolder": "Ajouter un dossier source",
-    "addExternalFolder": "Ajouter un dossier externe",
+    "addSourceFolder": "Ajouter un dossier de livres",
     "collapseAll": "Tout replier",
     "expandAll": "Tout déplier",
     "sync": "Synchroniser",
@@ -35,21 +34,20 @@
       "deleteFailed": "Impossible de supprimer le dossier",
       "moveBookFailed": "Impossible de déplacer le livre",
       "bookMovedWarning": "Livre déplacé hors de la bibliothèque",
-      "sourceAdded": "Dossier source ajouté",
-      "sourceFailed": "Impossible d’ajouter le dossier source",
+      "sourceAdded": "Dossier ajouté",
+      "sourceFailed": "Impossible d'ajouter le dossier",
       "deletedMany_one": "{{count}} dossier supprimé",
       "deletedMany_other": "{{count}} dossiers supprimés",
-      "unlinked": "Dossier source retiré de la bibliothèque",
-      "unlinkFailed": "Impossible de retirer le dossier source",
+      "unlinked": "Dossier retiré de la bibliothèque",
+      "unlinkFailed": "Impossible de retirer le dossier",
       "renaming": "Renommage du dossier…"
     },
     "removeWatchFolder": "Retirer le dossier surveillé",
-    "watchFolderAdded": "Dossier surveillé ajouté",
     "watchFolderRemoved": "Dossier surveillé retiré",
     "syncFailed": "Impossible de synchroniser",
     "syncDone": "Synchronisé : +{{added}} | -{{removed}} | {{updated}} mis à jour",
     "unlinkDialog": {
-      "title": "Retirer le dossier source",
+      "title": "Retirer le dossier de la bibliothèque",
       "message": "Ne plus suivre « {{name}} » dans Lyceum ?",
       "hint": "Rien n’est supprimé de votre ordinateur. Les livres quittent simplement la bibliothèque ; vous pouvez rajouter le dossier à tout moment.",
       "confirm": "Retirer de la bibliothèque"
@@ -76,8 +74,8 @@
     "subfolder_other": "{{count}} sous-dossiers"
   },
   "sections": {
-    "sourceFolders": "Dossiers sources",
-    "watchFolders": "Dossiers surveillés",
+    "sourceFolders": "Sur l'ordinateur",
+    "watchFolders": "Surveillés, hors bibliothèque",
     "readingStatus": "Statut de lecture",
     "addTo": "Ajouter {{label}}",
     "synced": "Synchronisé",
@@ -120,7 +118,6 @@
   },
   "preview": {
     "resize": "Redimensionner l’aperçu de lecture",
-    "title": "Aperçu de lecture",
     "close": "Fermer l’aperçu"
   },
   "dropMenu": {
@@ -236,7 +233,11 @@
       "reset": "Réinitialiser les colonnes",
       "alwaysVisible": "Toujours visible"
     },
-    "sortBy": "Trier par {{column}}"
+    "sortBy": "Trier par {{column}}",
+    "outsideFilters": "Aussi dans votre bibliothèque, masqué par les filtres",
+    "noResults": "Rien ici avec ces filtres.",
+    "showHidden_one": "Afficher {{count}} livre masqué",
+    "showHidden_other": "Afficher {{count}} livres masqués"
   },
   "books": {
     "loading": "Chargement des livres...",
@@ -417,10 +418,6 @@
     "selectedBooks_one": "{{count}} livre sélectionné",
     "selectedBooks_other": "{{count}} livres sélectionnés",
     "searching": "Recherche du Kindle...",
-    "noDevice": "Aucun Kindle trouvé",
-    "mtp": "Windows MTP",
-    "usb": "Stockage USB",
-    "connectPaperwhite": "Branchez le Paperwhite en USB",
     "refreshDevices": "Actualiser les appareils",
     "transferOptions": "Options de transfert",
     "convertAzw3": "Convertir en AZW3",
@@ -652,7 +649,12 @@
       "body": "Amazon livre les livres dès que votre Kindle est en ligne. Si rien n’apparaît, vérifiez que {{sender}} figure dans votre liste d’e-mails approuvés.",
       "openAmazon": "Ouvrir les paramètres Amazon"
     },
-    "authorFolder": "Auteur"
+    "authorFolder": "Auteur",
+    "notConnected": "Kindle non connecté",
+    "connected": "Connecté",
+    "plugIn": "Branchez-le avec le câble USB",
+    "devices": "Liseuses connectées",
+    "estimatedSize": "Taille estimée sur le Kindle. Sur cet ordinateur : {{size}}"
   },
   "page": {
     "title": "Bibliothèque",
@@ -835,7 +837,7 @@
   "smartSearch": {
     "open": "Trouver des dossiers de livres",
     "title": "Recherche intelligente de livres",
-    "consentMessage": "Lyceum peut parcourir votre dossier utilisateur à la recherche d’endroits contenant beaucoup de livres et vous les proposer comme dossiers sources, pratique pour les livres perdus dans des dossiers oubliés.",
+    "consentMessage": "Lyceum peut parcourir votre dossier utilisateur à la recherche d’endroits contenant beaucoup de livres et vous les proposer comme dossiers, pratique pour les livres perdus dans des dossiers oubliés.",
     "privacy": "La recherche se fait uniquement sur cet ordinateur et ne lit que les noms de fichiers. Rien n’est envoyé, déplacé ni modifié.",
     "notNow": "Pas maintenant",
     "allow": "Autoriser et rechercher",
@@ -849,8 +851,8 @@
     "rescan": "Relancer la recherche",
     "addSelected_one": "Ajouter {{count}} dossier",
     "addSelected_other": "Ajouter {{count}} dossiers",
-    "added_one": "{{count}} dossier source ajouté",
-    "added_other": "{{count}} dossiers sources ajoutés"
+    "added_one": "{{count}} dossier ajouté",
+    "added_other": "{{count}} dossiers ajoutés"
   },
   "drive": {
     "sidebarLabel": "Google Drive",
@@ -906,7 +908,7 @@
     "backupDialog": {
       "title": "Sauvegarder la bibliothèque dans Google Drive",
       "body": "Lyceum copiera vos livres dans un dossier « Lyceum » de votre Drive.",
-      "structure": "Vos dossiers sont conservés ; chaque dossier source a son propre sous-dossier.",
+      "structure": "Vos dossiers sont conservés ; chaque dossier a son propre sous-dossier.",
       "incremental": "Relancez-la quand vous voulez : seuls les nouveaux livres sont envoyés.",
       "metadata": "Le titre, l’auteur et la couverture sont inclus, pour que Drive affiche la vraie couverture.",
       "skipAnywhere": "Ignorer les livres déjà présents n’importe où dans mon Drive",
@@ -959,5 +961,43 @@
       "showLibrary": "Voir dans la bibliothèque",
       "showBackup": "Ouvrir le dossier de sauvegarde"
     }
+  },
+  "external": {
+    "title": "Livres enregistrés",
+    "hint": "Tous les livres de votre journal de lecture",
+    "search": "Chercher un livre enregistré",
+    "totalPages": "Nombre total de pages",
+    "sameBook": "C'est le même livre",
+    "pickTitle": "Quel livre de la bibliothèque est « {{title}} » ?",
+    "pickHint": "Le chercher dans la bibliothèque",
+    "linked": "Lectures réunies avec le livre de la bibliothèque",
+    "saveFailed": "Enregistrement impossible",
+    "logged_one": "{{count}} page enregistrée",
+    "logged_other": "{{count}} pages enregistrées",
+    "suggestions": "Probablement dans la bibliothèque",
+    "outside": "Hors de la bibliothèque",
+    "inside": "Dans la bibliothèque",
+    "merge": "Fusionner",
+    "mergeWith": "Fusionner avec « {{title}} »",
+    "mergeTitle": "Fusionner avec le livre de la bibliothèque ?",
+    "mergeBody_one": "{{count}} page enregistrée passe au livre de la bibliothèque.",
+    "mergeBody_other": "{{count}} pages enregistrées passent au livre de la bibliothèque.",
+    "notSame": "Ce n’est pas le même livre",
+    "readings": "Lectures",
+    "pagesRead": "Pages lues",
+    "timeRead": "Temps de lecture",
+    "entries": "Enregistrements",
+    "lastReading": "Dernière lecture"
+  },
+  "welcome": {
+    "title": "Rassemblez vos livres ici",
+    "find": "Trouver mes livres",
+    "addFiles": "Ajouter des fichiers",
+    "step1": "Ajoutez un dossier",
+    "step1Body": "Lyceum affiche ses livres. Les fichiers restent à leur place et les nouveaux apparaissent tout seuls.",
+    "step2": "Ouvrez un livre",
+    "step2Body": "Double-cliquez sur une couverture. Votre page est mémorisée.",
+    "step3": "Surlignez et annotez",
+    "step3Body": "Sélectionnez du texte en lisant. Tout est rassemblé sur la page Notes."
   }
 }

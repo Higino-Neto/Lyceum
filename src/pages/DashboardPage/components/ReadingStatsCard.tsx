@@ -13,13 +13,16 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { motion, useReducedMotion } from "motion/react";
-import { createReadingEntry, getAllBooks } from "../../../api/database";
+import { createReadingEntry, getAllBooks, updateBook } from "../../../api/database";
 import type { SupabaseBook } from "../../../api/database";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import { useSelectedUsers } from "../../../contexts/SelectedUsersContext";
 import type TableReading from "../../../types/TableReading";
 import getReadings from "../../../utils/getReadings";
 import { useTranslation } from "../../../i18n";
+import { useThumbnails } from "../hooks/useDashboardData";
+import BookProgress from "./BookProgress";
+import { BookCover } from "./ContinueReading";
 import { getFrequentRecentBooks, normalizeTitle, toLocalIsoDate, type FrequentReadingBook } from "./frequentBooks";
 
 type DraftDateMode = "today" | "yesterday";
@@ -33,7 +36,7 @@ interface QuickReadingDraft {
 const ICON_SIZE = 15;
 const STROKE_WIDTH = 1.5;
 const QUICK_CONTROL_SELECTOR = "[data-quick-reading-control]";
-const QUICK_BOOK_LIMIT_HEIGHT = "max-h-[184px]";
+const QUICK_BOOK_LIMIT_HEIGHT = "max-h-[236px]";
 const EMPTY_READINGS: TableReading[] = [];
 const EMPTY_REGISTERED_BOOKS: SupabaseBook[] = [];
 
@@ -81,6 +84,20 @@ function bookToQuickReading(book: SupabaseBook): FrequentReadingBook {
     todayPages: 0,
     latestRecentReadingTime: 0,
   };
+}
+
+interface LocalFile { numPages: number; thumbnailPath: string | null }
+
+/** Library file behind each quick-log book: gives its cover and, when no total was typed, its page count. */
+async function loadLocalFiles(books: Array<{ key: string; title: string; bookId?: string }>): Promise<Record<string, LocalFile>> {
+  const api = window.api;
+  if (!api?.getDocumentsByBookId) return {};
+  const found = await Promise.all(books.map(async (book) => {
+    const linked = book.bookId ? await api.getDocumentsByBookId(book.bookId).catch(() => []) : [];
+    const file = linked[0] ?? await api.getDocumentByTitle(book.title).catch(() => null);
+    return file ? [[book.key, { numPages: Number(file.numPages) || 0, thumbnailPath: file.thumbnailPath ?? null }] as const] : [];
+  }));
+  return Object.fromEntries(found.flat());
 }
 
 function handleFastKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -154,11 +171,31 @@ export default function ReadingStatsCard() {
     addedBookIds.forEach((bookId) => {
       const book = registeredBooksById.get(bookId);
       if (!book || hidden.has(book.id) || booksByKey.has(book.id)) return;
-      booksByKey.set(book.id, bookToQuickReading(book));
+      const read = readings.reduce((sum, reading) => (reading.book_id === bookId ? sum + reading.pages : sum), 0);
+      booksByKey.set(book.id, { ...bookToQuickReading(book), totalPages: read });
     });
 
     return Array.from(booksByKey.values());
-  }, [addedBookIds, frequentBooks, hiddenBookKeys, registeredBooksById]);
+  }, [addedBookIds, frequentBooks, hiddenBookKeys, readings, registeredBooksById]);
+
+  const { data: localFiles } = useQuery({
+    queryKey: ["books", "quick-log-files", quickBooks.map((book) => book.key)],
+    queryFn: () => loadLocalFiles(quickBooks),
+    enabled: quickBooks.length > 0 && Boolean(window.api?.getDocumentsByBookId),
+    staleTime: 60_000,
+  });
+  const thumbnails = useThumbnails(Object.values(localFiles ?? {}).map((file) => file.thumbnailPath));
+  const saveTotal = async (book: FrequentReadingBook, typed: string) => {
+    const total = typed.trim() ? Math.min(32_000, Math.max(1, Math.round(Number(typed)))) : null;
+    if (!book.bookId || Number.isNaN(total)) return;
+    try {
+      await updateBook(book.bookId, { total_pages: total });
+      await queryClient.invalidateQueries({ queryKey: ["books"] });
+      setActionMenuBookKey(null);
+    } catch {
+      toast.error(t("library:external.saveFailed"));
+    }
+  };
 
   const availableBooksToAdd = useMemo(() => {
     const visibleKeys = new Set(quickBooks.map((book) => book.key));
@@ -469,14 +506,18 @@ export default function ReadingStatsCard() {
           const tabStart = index * 4 + 1;
           const phase = feedbackPhase[book.key] ?? "idle";
           const canSubmit = Boolean(book.categoryId) && phase === "idle";
+          const registered = book.bookId ? registeredBooksById.get(book.bookId) : undefined;
+          const local = localFiles?.[book.key];
+          const bookTotal = registered?.total_pages || local?.numPages || 0;
+          const cover = (local?.thumbnailPath ? thumbnails[local.thumbnailPath] : null) ?? registered?.thumbnail_url;
 
           return (
             <form
               key={book.key}
               onSubmit={(event) => handleSubmit(event, book)}
-              className="relative grid grid-cols-[minmax(100px,1fr)_minmax(3rem,4rem)_minmax(3rem,4rem)_auto_auto] items-center gap-2 rounded-sm border border-border bg-surface-muted p-2"
+              className="relative grid grid-cols-[minmax(3rem,1fr)_minmax(3rem,1fr)_auto_auto] items-center gap-2 rounded-sm border border-border bg-surface-muted p-2"
             >
-              <div className="min-w-0 flex">
+              <div className="col-span-4 flex min-w-0 items-center">
                 <div>
                   <button
                     type="button"
@@ -510,17 +551,40 @@ export default function ReadingStatsCard() {
                         <Trash2 size={ICON_SIZE} strokeWidth={STROKE_WIDTH} />
                         {t("dashboard:quickReading.removeFromList")}
                       </button>
+                      {book.bookId && (
+                        <label className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-sm text-foreground">
+                          {t("dashboard:quickReading.setTotal")}
+                          <input
+                            type="number"
+                            min="1"
+                            max="32000"
+                            autoFocus
+                            defaultValue={bookTotal || ""}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter") return;
+                              event.preventDefault();
+                              void saveTotal(book, event.currentTarget.value);
+                            }}
+                            onBlur={(event) => {
+                              if (Number(event.currentTarget.value) !== bookTotal) void saveTotal(book, event.currentTarget.value);
+                            }}
+                            className="h-7 w-20 rounded-sm border border-border-strong bg-background px-2 text-sm text-foreground focus:border-primary"
+                          />
+                        </label>
+                      )}
                     </div>
                   ) : null}
                 </div>
-                <div className="min-w-0 ml-2">
-                  <div className="truncate text-sm font-medium text-foreground">
+                <BookCover src={cover} title={book.title} className="ml-1 h-11 w-8 rounded-[2px]" />
+                <div className="min-w-0 ml-2 flex-1">
+                  <div className="flex items-baseline gap-2">
+                  <div className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={book.title}>
                     {book.title}
                   </div>
-                  <div className="mt-0.5 text-xs text-foreground-subtle">
-                    {t("dashboard:quickReading.totalPages", {
-                      count: book.totalPages,
-                    })}{" "}
+                  <div className="shrink-0 text-xs tabular-nums text-foreground-subtle">
+                    {bookTotal > 0
+                      ? `${book.totalPages} / ${bookTotal}`
+                      : t("dashboard:quickReading.totalPages", { count: book.totalPages })}{" "}
                     {book.todayPages > 0 && (
                       <span className="font-semibold text-primary">
                         {t("dashboard:quickReading.todayPages", {
@@ -529,6 +593,10 @@ export default function ReadingStatsCard() {
                       </span>
                     )}
                   </div>
+                  </div>
+                  {bookTotal > 0 && (
+                    <BookProgress read={book.totalPages} week={book.recentPages} today={book.todayPages} total={bookTotal} />
+                  )}
                 </div>
               </div>
 

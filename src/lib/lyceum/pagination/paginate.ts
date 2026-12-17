@@ -257,6 +257,9 @@ export function resolvePageMap(
     return rest;
   }
 
+  // Comics have no text to spread other page counts over.
+  if (textual.pageMap?.source === "images") return textual;
+
   const realPages = textual.pageMap && (textual.pageMap.source === "publisher" || textual.pageMap.source === "pdf");
   if (mode === "auto" && realPages) return textual;
 

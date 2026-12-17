@@ -15,6 +15,8 @@ import type {
   LyceumTextualResource,
 } from "../schema/types";
 import { escapeXml, buildTextualContent } from "../textual";
+import { pageAnchorHtml, pageAnchorId } from "../pagination/pageAnchors";
+import { pageTitle } from "../pagination/pageLabel";
 import { textualRelativePath } from "../package/paths";
 import { writeLyceumPackageAsync } from "../package/write";
 
@@ -151,15 +153,16 @@ function hasImageSignature(data: Uint8Array, mediaType: string) {
 
 function renderComicPageXhtml(args: {
   pageNumber: number;
+  title: string;
   resourceHref: string;
   sourceHref: string;
 }) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
   <meta charset="utf-8" />
-  <title>Pagina ${args.pageNumber}</title>
+  <title>${escapeXml(args.title)}</title>
   <style>
     body { margin: 0; padding: 0; text-align: center; background: #fff; }
     img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
@@ -167,6 +170,7 @@ function renderComicPageXhtml(args: {
 </head>
 <body>
   <figure id="page">
+    ${pageAnchorHtml(String(args.pageNumber))}
     <img src="${escapeXml(args.sourceHref)}" alt="" />
   </figure>
 </body>
@@ -248,6 +252,7 @@ export async function extractCbzPage(sourcePath: string, pageIndex: number): Pro
 export async function parseCbzBuffer(
   cbzBuffer: Buffer | Uint8Array | ArrayBuffer,
   onProgress?: (progress: number, message: string) => void,
+  languages: Array<string | null | undefined> = [],
 ): Promise<ParsedCbz> {
   let zip: JSZip;
   try {
@@ -305,14 +310,15 @@ export async function parseCbzBuffer(
       properties,
       data: bytes,
     });
-    const pageTitle = `Pagina ${pageNumber}`;
+    const title = pageTitle(pageNumber, ...languages);
     chapters.push({
       id: fallbackId,
       href: chapterHref,
-      title: pageTitle,
+      title,
       mediaType: "application/xhtml+xml",
       xhtml: renderComicPageXhtml({
         pageNumber,
+        title,
         resourceHref,
         sourceHref: relativeImageHref,
       }),
@@ -320,7 +326,7 @@ export async function parseCbzBuffer(
     comicPages.push({
       id: fallbackId,
       href: chapterHref,
-      title: pageTitle,
+      title,
       mediaType: page.mediaType,
       byteLength: bytes.byteLength,
       width: metadata.width,
@@ -333,7 +339,19 @@ export async function parseCbzBuffer(
   }
 
   return {
-    textual: buildTextualContent(chapters, { resources }),
+    textual: {
+      ...buildTextualContent(chapters, { resources }),
+      // One real page per image: there is no text to estimate pages from, and
+      // without this map the Kindle stays on "Page 1" for the whole comic.
+      pageMap: {
+        source: "images",
+        pages: comicPages.map((page, index) => ({
+          label: String(index + 1),
+          href: page.href,
+          anchorId: pageAnchorId(index + 1),
+        })),
+      },
+    },
     comic: {
       pages: comicPages,
       pageCount: comicPages.length,
@@ -349,7 +367,11 @@ export class CbzImporter implements LyceumImporter {
 
   async import(input: ImportInput): Promise<ImportResult> {
     const stats = await fs.promises.stat(input.sourcePath);
-    const parsed = await parseCbzBuffer(await fs.promises.readFile(input.sourcePath), input.onProgress);
+    const parsed = await parseCbzBuffer(
+      await fs.promises.readFile(input.sourcePath),
+      input.onProgress,
+      [input.conversionOptions?.labelLanguage, input.metadata?.language],
+    );
     const fallbackTitle = path.basename(input.sourcePath, path.extname(input.sourcePath));
     const metadata = mergeBookMetadata(fallbackTitle, {
       ...input.metadata,

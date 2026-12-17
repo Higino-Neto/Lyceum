@@ -439,7 +439,17 @@
     },
     "converting": "Converting {{name}} with its Word layout…",
     "convertFailed": "Could not convert {{name}}: {{message}}",
-    "fromWord": "Word"
+    "fromWord": "Word",
+    "welcome": {
+      "title": "Build a PDF from pages of other files",
+      "fromLibrary": "Choose from the library",
+      "step1": "Add files",
+      "step2": "Arrange the pages",
+      "step2Body": "Drag to reorder, rotate, delete, or keep only a range of pages.",
+      "step3": "Export",
+      "step3Body": "Saves a new file; the originals are not changed.",
+      "formats": "Accepts PDF, Word and images"
+    }
   },
   "kindle": {
     "banner": "Send to {{device}}",

@@ -471,6 +471,10 @@ export async function buildApnxInWorker(payload: WorkerTaskPayloads["build-apnx"
   return runProcessingTask("build-apnx", payload);
 }
 
+export async function estimateConvertedSizeInWorker(payload: WorkerTaskPayloads["estimate-converted-size"]) {
+  return (await runProcessingTask("estimate-converted-size", payload)).bytes;
+}
+
 export type { BookFileType, PdfMetadata, EpubMetadata, FileConversionWorkerResult };
 
 export async function prepareLearningDocumentInWorker(

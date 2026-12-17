@@ -20,7 +20,6 @@
   },
   "sidebar": {
     "settings": "Paramètres",
-    "account": "Compte",
     "signOut": "Se déconnecter",
     "signIn": "Se connecter",
     "friendRequests_one": "{{count}} demande d’ami",

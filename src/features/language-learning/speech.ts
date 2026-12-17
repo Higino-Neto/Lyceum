@@ -53,10 +53,15 @@ export class WebSpeechProvider implements SpeechProvider {
     return pickVoice(await loadVoices(), lang) !== null;
   }
 
+  private request = 0;
+
   async speak(text: string, options: SpeakOptions) {
     const engine = synthesis();
     if (!engine) throw new Error("UNAVAILABLE");
+    const request = ++this.request;
     const voice = pickVoice(await loadVoices(), options.lang);
+    // Another word was asked for while the voices were loading.
+    if (request !== this.request) return;
     if (!voice) throw new Error("NO_VOICE");
     engine.cancel();
     await new Promise<void>((resolve, reject) => {
@@ -83,6 +88,7 @@ export class WebSpeechProvider implements SpeechProvider {
   }
 
   cancel() {
+    this.request += 1;
     synthesis()?.cancel();
   }
 }

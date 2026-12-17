@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bug, Minus, Sparkles, TrendingUp, X } from "lucide-react";
+import { Bug, Megaphone, Minus, Plus, TrendingUp, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import AnimatedModal from "../../components/ui/AnimatedModal";
 import Select from "../../components/ui/Select";
@@ -15,7 +15,7 @@ import { OPEN_WHATS_NEW_EVENT } from "./whatsNewEvents";
 const LAST_SEEN_KEY = "lyceum:whats-new:last-seen";
 
 const KIND_ICONS: Record<ReleaseNoteKind, LucideIcon> = {
-  new: Sparkles,
+  new: Plus,
   improved: TrendingUp,
   fixed: Bug,
   removed: Minus,
@@ -107,7 +107,7 @@ export default function WhatsNewDialog() {
     >
       <aside className="hidden w-48 shrink-0 flex-col border-r border-border bg-background/80 sm:flex">
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <Sparkles size={16} className="text-primary" />
+          <Megaphone size={16} className="text-primary" />
           <span className="text-sm font-semibold">{t("common:whatsNew.versions")}</span>
         </div>
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
@@ -190,6 +190,14 @@ export default function WhatsNewDialog() {
                           className="relative pl-4 text-sm leading-6 text-foreground-muted before:absolute before:left-0 before:top-[0.7em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-border-strong"
                         >
                           {localizedNote(item.text, language)}
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt=""
+                              loading="lazy"
+                              className="mb-3 mt-2 block h-auto max-w-full rounded-md border border-border"
+                            />
+                          )}
                         </li>
                       ))}
                     </ul>

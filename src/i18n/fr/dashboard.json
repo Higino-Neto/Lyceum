@@ -125,7 +125,9 @@
     "today": "Aujourd’hui",
     "yesterday": "Hier",
     "register": "Enregistrer la lecture",
-    "noCategory": "Sans catégorie"
+    "noCategory": "Sans catégorie",
+    "setTotal": "Nombre total de pages",
+    "progress": "Aujourd'hui {{today}} · cette semaine {{week}} · {{read}} pages sur {{total}}"
   },
   "overview": {
     "continueReading": "Reprendre la lecture",

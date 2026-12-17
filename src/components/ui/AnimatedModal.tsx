@@ -56,7 +56,9 @@ export default function AnimatedModal({
     // Children with autoFocus have already taken focus; otherwise start on the
     // first control so keyboard users land inside the dialog.
     if (dialog && !dialog.contains(document.activeElement)) {
-      (focusableIn(dialog)[0] ?? dialog).focus({ preventScroll: true });
+      const focusable = focusableIn(dialog);
+      // The close button comes first in the header, but the content is what matters.
+      (focusable.find((element) => !element.hasAttribute("data-dialog-close")) ?? focusable[0] ?? dialog).focus({ preventScroll: true });
     }
     return () => {
       if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });

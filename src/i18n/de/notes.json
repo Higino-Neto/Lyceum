@@ -164,6 +164,16 @@
     "emptySource": "Hier gibt es noch keine Notizen.",
     "emptyBody": "Markiere Text in einem beliebigen Reader, um ihn hervorzuheben oder darüber zu schreiben, oder beginne hier mit „Neue Notiz“. Alles, was du schreibst, erscheint auf dieser Seite, nach Buch geordnet.",
     "desktopOnly": "Notizen gibt es in der Desktop-App.",
-    "filters": "Filter"
+    "filters": "Filter",
+    "welcome": {
+      "title": "Alle Lesenotizen an einem Ort",
+      "openBook": "Buch öffnen",
+      "step1": "Text auswählen",
+      "step1Body": "In jedem Buch, PDF oder jeder Webseite im Reader.",
+      "step2": "Markieren oder schreiben",
+      "step2Body": "Im Menü eine Farbe wählen oder eine Notiz zur Stelle schreiben.",
+      "step3": "Hier wiederfinden",
+      "step3Body": "Nach Buch geordnet, mit Suche; ein Klick führt zur Stelle zurück."
+    }
   }
 }

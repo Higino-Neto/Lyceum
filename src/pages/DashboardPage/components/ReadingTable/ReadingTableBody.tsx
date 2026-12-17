@@ -69,7 +69,12 @@ export default function ReadingTableBody({ onlyTable = false, onEdit, onDelete, 
               event.preventDefault();
               onToggleSelected(reading.id);
             } : undefined}
-            className={`group border-t border-border transition hover:bg-surface-muted/40 ${selected?.has(reading.id) ? "bg-primary-muted/40" : ""}`}
+            onClick={onToggleSelected && selected && selected.size > 0 ? (event) => {
+              // Selection mode: a plain click selects too, except on the row's own controls.
+              if ((event.target as HTMLElement).closest("button, input")) return;
+              onToggleSelected(reading.id);
+            } : undefined}
+            className={`group border-t border-border transition hover:bg-surface-muted/40 ${selected && selected.size > 0 ? "cursor-pointer select-none" : ""} ${selected?.has(reading.id) ? "bg-primary-muted/40" : ""}`}
           >
             {onToggleSelected && (
               <td className="w-10 px-4 py-3">

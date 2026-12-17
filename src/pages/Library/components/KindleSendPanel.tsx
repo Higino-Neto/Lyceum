@@ -1,21 +1,21 @@
-import { InfoHint } from "../../../components/ui/Tip";
-import { useFeatureFlag } from "../../../features/feature-flags/featureFlags";
+import { InfoHint, Tip } from "../../../components/ui/Tip";
+import { useBetaFeature } from "../../../features/feature-flags/betaFeatures";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Clock,
   ExternalLink,
   FileText,
-  Folder,
   Info,
   Mail,
   RefreshCw,
   RotateCcw,
   Send,
   SlidersHorizontal,
-  Smartphone,
+  TabletSmartphone,
   Square,
   Usb,
   X,
@@ -234,10 +234,17 @@ function MiniCover({ book }: { book: BookWithThumbnail }) {
 }
 
 const MB = 1024 * 1024;
+
+/** "Kindle (Internal Storage)" or "Kindle (KINDLE)" → "Kindle": the part a person recognizes. */
+const friendlyDeviceName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim() || name;
+
+/** Formats whose converted size can be estimated from their images (same list as the worker's). */
+const ESTIMATED_FORMATS = new Set(["cbz", "epub"]);
+
 const toMb = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 
 export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { prepareKindleSend } = useConversionQueue();
   const [conversionOptions, setConversionOptionsState] = useState<ConversionOptions>(loadKindleConversionOptions);
   const [prefs, setPrefsState] = useState<SendPrefs>(() => readJson(PREFS_STORAGE_KEY, DEFAULT_PREFS));
@@ -254,9 +261,9 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const [progress, setProgress] = useState<Map<string, LiveProgress>>(new Map());
   const [results, setResults] = useState<Record<SendMode, Map<string, KindleSendResultItem>>>({ usb: new Map(), email: new Map() });
   const [lastEmailRun, setLastEmailRun] = useState(false);
-  // E-mail sending waits on Google OAuth verification: remote flag, off by default.
-  const emailFlag = useFeatureFlag("kindle_email");
-  const emailAvailable = emailFlag && Boolean(window.api?.getKindleEmailConfig);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [estimates, setEstimates] = useState<Map<string, number>>(new Map());
+  const emailAvailable = useBetaFeature("kindleEmail") && Boolean(window.api?.getKindleEmailConfig);
   const mode: SendMode = emailAvailable ? storedMode : "usb";
   const sendingRef = useRef(false);
 
@@ -359,7 +366,29 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const finished = !sending && modeResults.size > 0;
   const emailReady = Boolean(emailConfig?.configured) && !editingEmail;
   const canSend = mode === "usb" ? Boolean(selectedDevice) : emailReady;
-  const totalSize = books.reduce((sum, book) => sum + (book.fileSize || 0), 0);
+  /** Size on the Kindle when the book is converted; undefined while unknown. */
+  const convertedSize = (book: BookWithThumbnail) => (
+    mode === "usb" && usbPlans.get(book.fileHash)?.action === "convert" ? estimates.get(book.fileHash) : undefined
+  );
+  const totalSize = books.reduce((sum, book) => sum + (convertedSize(book) ?? book.fileSize ?? 0), 0);
+  const totalIsEstimate = books.some((book) => convertedSize(book) !== undefined);
+
+  const { imagePreset, imageMaxWidth, imageMaxHeight, imageQuality, imageGrayscale } = conversionOptions;
+  useEffect(() => {
+    if (mode !== "usb" || !prefs.convertToAzw3 || !window.api?.estimateKindleSize) return;
+    let canceled = false;
+    setEstimates(new Map());
+    void (async () => {
+      // One at a time: each estimate reads the whole file.
+      for (const book of books) {
+        if (canceled) return;
+        if (!ESTIMATED_FORMATS.has(getKindleBookFormat(book))) continue;
+        const bytes = await window.api.estimateKindleSize(book.fileHash, { imagePreset, imageMaxWidth, imageMaxHeight, imageQuality, imageGrayscale });
+        if (!canceled && bytes) setEstimates((current) => new Map(current).set(book.fileHash, bytes));
+      }
+    })();
+    return () => { canceled = true; };
+  }, [books, imageGrayscale, imageMaxHeight, imageMaxWidth, imagePreset, imageQuality, mode, prefs.convertToAzw3]);
 
   // Overall progress of the running batch.
   const runDone = runIds.filter((id) => modeResults.has(id)).length;
@@ -414,7 +443,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
             organizeByAuthor: prefs.organizeByAuthor,
             destination: DEFAULT_DESTINATION,
             pageNumbers,
-            conversionOptions,
+            conversionOptions: { ...conversionOptions, labelLanguage: i18n.language },
           })
         : await window.api.sendBooksToKindleEmail({
             books: targets.map(toKindleSendPayload),
@@ -484,7 +513,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold">{t("library:kindle.title")}</h2>
             <p className="mt-0.5 truncate text-xs text-foreground-subtle">
-              {t("library:kindle.selectedBooks", { count: books.length })} · {formatFileSize(totalSize)}
+              {t("library:kindle.selectedBooks", { count: books.length })} · {totalIsEstimate ? "≈ " : ""}{formatFileSize(totalSize)}
             </p>
           </div>
           <button
@@ -523,57 +552,29 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {mode === "usb" ? (
           <>
-            <Section>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Smartphone size={17} className={`flex-shrink-0 ${selectedDevice ? "text-primary" : "text-foreground-subtle"}`} />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {loadingDevices ? t("library:kindle.searching") : selectedDevice?.name || t("library:kindle.noDevice")}
-                    </p>
-                    <p className="truncate text-xs text-foreground-subtle">
-                      {selectedDevice?.isMtp ? t("library:kindle.mtp") : selectedDevice ? t("library:kindle.usb") : t("library:kindle.connectPaperwhite")}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void refreshDevices()}
-                  disabled={loadingDevices || sending}
-                  className="rounded-sm p-2 text-foreground-subtle hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
-                  title={t("library:kindle.refreshDevices")}
-                  aria-label={t("library:kindle.refreshDevices")}
-                >
-                  <RefreshCw size={15} className={loadingDevices ? "animate-spin" : ""} />
-                </button>
-              </div>
-              {devices.length > 1 && (
-                <Select value={selectedDevice?.id || ""} onChange={setSelectedDeviceId} className="mt-3 h-9 w-full text-sm" items={devices.map((device) => ({ value: device.id, label: device.name }))} />
-              )}
-              {selectedDevice && (
-                <div className="mt-3 flex items-center gap-2 rounded-sm border border-border bg-surface px-3 py-2 text-xs text-foreground-muted">
-                  <Folder size={14} className="flex-shrink-0 text-foreground-subtle" />
-                  <span className="truncate">{destinationLabel}</span>
-                </div>
-              )}
-            </Section>
+            <KindleDeviceCard
+              devices={devices}
+              selected={selectedDevice}
+              loading={loadingDevices}
+              disabled={sending}
+              destination={destinationLabel}
+              onSelect={setSelectedDeviceId}
+              onRefresh={() => void refreshDevices()}
+            />
 
-            <Section
-              title={t("library:kindle.options.title")}
-              action={(
-                <button
-                  type="button"
-                  onClick={openConversionWindow}
-                  disabled={sending || !selectedDevice}
-                  title={t("library:kindle.options.advancedHint")}
-                  className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <SlidersHorizontal size={13} />
-                  {t("library:kindle.options.advanced")}
-                </button>
-              )}
-            >
-              <div className="space-y-3.5">
+            <Section>
+              <button
+                type="button"
+                aria-expanded={optionsOpen}
+                onClick={() => setOptionsOpen((open) => !open)}
+                className="flex w-full items-center gap-2 text-sm text-foreground"
+              >
+                <SlidersHorizontal size={14} className="text-foreground-subtle" />
+                <span className="flex-1 text-left">{t("library:kindle.options.title")}</span>
+                <ChevronDown size={15} className={`text-foreground-subtle transition-transform ${optionsOpen ? "rotate-180" : ""}`} />
+              </button>
+              {optionsOpen && (
+              <div className="mt-3.5 space-y-3.5 border-t border-border pt-3.5">
                 <ToggleRow label={t("library:kindle.convertAzw3")} hint={t("library:kindle.convertAzw3Hint")} checked={prefs.convertToAzw3} disabled={sending} onChange={() => setPrefs({ convertToAzw3: !prefs.convertToAzw3 })} />
                 {prefs.convertToAzw3 && (
                   <>
@@ -615,7 +616,18 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
                 />
                 <ToggleRow label={t("library:kindle.preserveMetadata")} hint={t("library:kindle.preserveMetadataHint")} checked={prefs.preserveMetadata} disabled={sending} onChange={() => setPrefs({ preserveMetadata: !prefs.preserveMetadata })} />
                 <ToggleRow label={t("library:kindle.organizeByAuthor")} hint={t("library:kindle.organizeByAuthorHint")} checked={prefs.organizeByAuthor} disabled={sending} onChange={() => setPrefs({ organizeByAuthor: !prefs.organizeByAuthor })} />
+                <button
+                  type="button"
+                  onClick={openConversionWindow}
+                  disabled={sending || !selectedDevice}
+                  title={t("library:kindle.options.advancedHint")}
+                  className="flex items-center gap-1.5 text-xs text-foreground-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ExternalLink size={13} />
+                  {t("library:kindle.options.advanced")}
+                </button>
               </div>
+              )}
             </Section>
           </>
         ) : (
@@ -689,6 +701,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
                 key={book.fileHash}
                 book={book}
                 plan={planLabel(book)}
+                convertedSize={convertedSize(book)}
                 result={modeResults.get(book.fileHash)}
                 live={progress.get(book.fileHash)}
                 queued={sending && runIds.includes(book.fileHash) && !modeResults.has(book.fileHash) && !progress.has(book.fileHash)}
@@ -787,9 +800,87 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   );
 }
 
-function BookRow({ book, plan, result, live, queued, mode }: {
+/** Which e-readers are plugged in, readable at a glance: green means ready to receive. */
+function KindleDeviceCard({ devices, selected, loading, disabled, destination, onSelect, onRefresh }: {
+  devices: KindleSendDevice[];
+  selected?: KindleSendDevice;
+  loading: boolean;
+  disabled: boolean;
+  destination: string;
+  onSelect: (id: string) => void;
+  onRefresh: () => void;
+}) {
+  const { t } = useTranslation();
+  const refresh = (
+    <button
+      type="button"
+      onClick={onRefresh}
+      disabled={loading || disabled}
+      className="flex-shrink-0 rounded-sm p-2 text-foreground-subtle hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
+      title={t("library:kindle.refreshDevices")}
+      aria-label={t("library:kindle.refreshDevices")}
+    >
+      <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+    </button>
+  );
+
+  if (devices.length === 0) {
+    return (
+      <div role="status" className="mb-4 flex items-center gap-3 rounded-md border border-dashed border-border-strong p-3">
+        <span className="relative grid h-11 w-11 flex-shrink-0 place-items-center rounded-md bg-surface-muted text-foreground-subtle">
+          <TabletSmartphone size={22} />
+          {!loading && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-foreground-subtle" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-foreground">{loading ? t("library:kindle.searching") : t("library:kindle.notConnected")}</p>
+          {!loading && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-foreground-subtle"><Usb size={12} />{t("library:kindle.plugIn")}</p>
+          )}
+        </div>
+        {refresh}
+      </div>
+    );
+  }
+
+  return (
+    <div role="radiogroup" aria-label={t("library:kindle.devices")} className="mb-4 space-y-2">
+      {devices.map((device, index) => {
+        const active = device.id === selected?.id;
+        const name = friendlyDeviceName(device.name);
+        const repeated = devices.filter((other) => friendlyDeviceName(other.name) === name).length > 1;
+        return (
+          <div key={device.id} className={`flex items-center gap-1 rounded-md border pr-1 ${active ? "border-primary/60 bg-primary/10" : "border-border"}`}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={active}
+              disabled={disabled}
+              onClick={() => onSelect(device.id)}
+              title={active ? destination : device.destinationLabel}
+              className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left"
+            >
+              <span className={`relative grid h-11 w-11 flex-shrink-0 place-items-center rounded-md ${active ? "bg-primary/15 text-primary" : "bg-surface-muted text-foreground-muted"}`}>
+                <TabletSmartphone size={22} />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-success" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-foreground">{repeated ? device.name : name}</span>
+                <span className="mt-0.5 flex items-center gap-1 text-xs text-success"><Usb size={12} />{t("library:kindle.connected")}</span>
+              </span>
+            </button>
+            {index === 0 && refresh}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BookRow({ book, plan, convertedSize, result, live, queued, mode }: {
   book: BookWithThumbnail;
   plan: { text: string; blocked: boolean };
+  /** Estimated size on the Kindle, when the book is converted. */
+  convertedSize?: number;
   result?: KindleSendResultItem;
   live?: LiveProgress;
   queued: boolean;
@@ -805,8 +896,18 @@ function BookRow({ book, plan, result, live, queued, mode }: {
       <MiniCover book={book} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{getTitleWithoutExtension(book.title, book.fileType)}</p>
-        <p className="mt-0.5 truncate text-xs text-foreground-subtle">
-          {book.author || t("library:kindle.unknownAuthor")} · {formatFileSize(book.fileSize)}
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-foreground-subtle">
+          <span className="truncate">{book.author || t("library:kindle.unknownAuthor")}</span>
+          <span className="flex-shrink-0">·</span>
+          {result?.success && result.bytes ? (
+            <span className="flex-shrink-0 tabular-nums">{formatFileSize(result.bytes)}</span>
+          ) : convertedSize !== undefined ? (
+            <Tip content={t("library:kindle.estimatedSize", { size: formatFileSize(book.fileSize) })}>
+              <span tabIndex={0} className="flex-shrink-0 tabular-nums text-foreground-muted">≈ {formatFileSize(convertedSize)}</span>
+            </Tip>
+          ) : (
+            <span className="flex-shrink-0 tabular-nums">{formatFileSize(book.fileSize)}</span>
+          )}
         </p>
 
         {result?.success ? (

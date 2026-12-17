@@ -49,7 +49,7 @@ export function useSourceFolderSync({ ready, stateRef, setState, notify }: Optio
 
   const scanOne = useCallback(async (source: MobileSourceFolder) => {
     if (!source.path) return [] as MobileBook[];
-    const { files } = await LyceumFiles.listBooks({ root: source.path, maxDepth: 6, maxFiles: 3000 });
+    const { files } = await LyceumFiles.listBooks({ root: source.path, maxDepth: 12, maxFiles: 10000 });
     const scanned: ScannedFile[] = files;
     const diff = diffFolder(stateRef.current.books, scanned, source.id);
     const repaths = new Map<string, Partial<MobileBook>>();

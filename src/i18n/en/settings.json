@@ -76,10 +76,10 @@
   },
   "hotkeys": {
     "title": "Keyboard navigation",
-    "description": "Esc focuses the current route in the sidebar; the arrow keys browse and open routes. Numbers open a route directly.",
+    "description": "Ctrl + number opens a section from anywhere. Esc focuses the sidebar and the arrow keys browse it.",
     "enable": {
       "title": "Enable global shortcuts",
-      "description": "Shortcuts are ignored while you type in a field.",
+      "description": "Esc and ? are ignored while you type in a field.",
       "toggleLabel": "Toggle global shortcuts"
     },
     "routeShortcutLabel": "Shortcut for {{route}}",
@@ -249,7 +249,7 @@
         "blue": "Blue",
         "violet": "Violet",
         "amber": "Amber",
-        "rose": "Rose",
+        "rose": "Red",
         "cyan": "Cyan"
       }
     }
@@ -324,11 +324,23 @@
   "beta": {
     "title": "Sidebar tabs in development",
     "description": "Enable or disable each experimental feature in the sidebar.",
-    "toggleLabel": "Toggle {{feature}} tab",
+    "toggleLabel": "Toggle {{feature}}",
     "features": {
       "conversion": {
         "label": "Conversion",
         "hint": "Conversion between document formats."
+      },
+      "loggedBooks": {
+        "label": "Logged books",
+        "hint": "A place in the library for every book you logged, including those that are not files."
+      },
+      "googleDrive": {
+        "label": "Google Drive",
+        "hint": "Add books from Google Drive and back up the library to it."
+      },
+      "kindleEmail": {
+        "label": "Send to Kindle by e-mail",
+        "hint": "Sends books through your e-mail, without a USB cable."
       }
     }
   },

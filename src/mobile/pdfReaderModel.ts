@@ -1,4 +1,4 @@
-export type PdfReaderTheme = "paper" | "sepia" | "night";
+export type PdfReaderTheme = "paper" | "sepia" | "night" | "eink";
 export type PdfReaderLayout = "continuous" | "page";
 
 export interface PdfOutlineItem {
@@ -16,13 +16,11 @@ export interface FlatPdfOutlineItem extends PdfOutlineItem {
 export interface PdfReaderPreferences {
   theme: PdfReaderTheme;
   layout: PdfReaderLayout;
-  brightness: number;
 }
 
 export const DEFAULT_PDF_READER_PREFERENCES: PdfReaderPreferences = {
   theme: "paper",
   layout: "continuous",
-  brightness: 100,
 };
 
 export function clampPdfValue(value: number, min: number, max: number) {
@@ -80,9 +78,8 @@ export function parsePdfReaderPreferences(value: string | null): PdfReaderPrefer
   try {
     const parsed = JSON.parse(value) as Partial<PdfReaderPreferences>;
     return {
-      theme: parsed.theme === "sepia" || parsed.theme === "night" ? parsed.theme : "paper",
+      theme: parsed.theme === "sepia" || parsed.theme === "night" || parsed.theme === "eink" ? parsed.theme : "paper",
       layout: parsed.layout === "page" ? "page" : "continuous",
-      brightness: clampPdfValue(Number(parsed.brightness) || 100, 55, 100),
     };
   } catch {
     return DEFAULT_PDF_READER_PREFERENCES;

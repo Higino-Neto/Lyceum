@@ -3,8 +3,7 @@
     "title": "Folders",
     "create": "Create folder",
     "addBook": "Add book",
-    "addSourceFolder": "Add source folder",
-    "addExternalFolder": "Add external folder",
+    "addSourceFolder": "Add a folder of books",
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
     "sync": "Sync",
@@ -35,21 +34,20 @@
       "deleteFailed": "Could not delete the folder",
       "moveBookFailed": "Could not move the book",
       "bookMovedWarning": "Book moved outside the library",
-      "sourceAdded": "Source folder added",
-      "sourceFailed": "Could not add the source folder",
+      "sourceAdded": "Folder added",
+      "sourceFailed": "Could not add the folder",
       "deletedMany_one": "{{count}} folder deleted",
       "deletedMany_other": "{{count}} folders deleted",
-      "unlinked": "Source folder removed from the library",
-      "unlinkFailed": "Could not remove the source folder",
+      "unlinked": "Folder removed from the library",
+      "unlinkFailed": "Could not remove the folder",
       "renaming": "Renaming folder…"
     },
     "removeWatchFolder": "Remove watched folder",
-    "watchFolderAdded": "Watched folder added",
     "watchFolderRemoved": "Watched folder removed",
     "syncFailed": "Could not sync",
     "syncDone": "Synced: +{{added}} | -{{removed}} | {{updated}} updated",
     "unlinkDialog": {
-      "title": "Remove source folder",
+      "title": "Remove folder from the library",
       "message": "Stop tracking \"{{name}}\" in Lyceum?",
       "hint": "Nothing is deleted from your computer. The books just leave the library; you can add the folder again at any time.",
       "confirm": "Remove from library"
@@ -76,8 +74,8 @@
     "subfolder_other": "{{count}} subfolders"
   },
   "sections": {
-    "sourceFolders": "Source folders",
-    "watchFolders": "Watched folders",
+    "sourceFolders": "On this computer",
+    "watchFolders": "Watched, not in the library",
     "readingStatus": "Reading status",
     "addTo": "Add {{label}}",
     "synced": "Synced",
@@ -120,7 +118,6 @@
   },
   "preview": {
     "resize": "Resize reading preview",
-    "title": "Reading preview",
     "close": "Close preview"
   },
   "dropMenu": {
@@ -236,7 +233,11 @@
       "reset": "Reset columns",
       "alwaysVisible": "Always visible"
     },
-    "sortBy": "Sort by {{column}}"
+    "sortBy": "Sort by {{column}}",
+    "outsideFilters": "Also in your library, hidden by the filters",
+    "noResults": "Nothing here with these filters.",
+    "showHidden_one": "Show {{count}} hidden book",
+    "showHidden_other": "Show {{count}} hidden books"
   },
   "books": {
     "loading": "Loading books...",
@@ -417,10 +418,6 @@
     "selectedBooks_one": "{{count}} book selected",
     "selectedBooks_other": "{{count}} books selected",
     "searching": "Looking for Kindle...",
-    "noDevice": "No Kindle found",
-    "mtp": "Windows MTP",
-    "usb": "USB storage",
-    "connectPaperwhite": "Connect the Paperwhite via USB",
     "refreshDevices": "Refresh devices",
     "transferOptions": "Transfer options",
     "convertAzw3": "Convert to AZW3",
@@ -652,7 +649,12 @@
       "body": "Amazon delivers the books once your Kindle is online. If nothing shows up, check that {{sender}} is on your approved email list.",
       "openAmazon": "Open Amazon settings"
     },
-    "authorFolder": "Author"
+    "authorFolder": "Author",
+    "notConnected": "Kindle not connected",
+    "connected": "Connected",
+    "plugIn": "Plug it in with the USB cable",
+    "devices": "Connected e-readers",
+    "estimatedSize": "Estimated size on the Kindle. On this computer: {{size}}"
   },
   "page": {
     "title": "Library",
@@ -835,7 +837,7 @@
   "smartSearch": {
     "open": "Find folders with books",
     "title": "Smart search for books",
-    "consentMessage": "Lyceum can look through your user folder for places that hold many books and suggest them as source folders — handy for books lost in obscure folders.",
+    "consentMessage": "Lyceum can look through your user folder for places that hold many books and suggest them as folders — handy for books lost in obscure folders.",
     "privacy": "The search runs only on this computer and only reads file names. Nothing is uploaded, moved or changed.",
     "notNow": "Not now",
     "allow": "Allow and search",
@@ -849,8 +851,8 @@
     "rescan": "Search again",
     "addSelected_one": "Add {{count}} folder",
     "addSelected_other": "Add {{count}} folders",
-    "added_one": "{{count}} source folder added",
-    "added_other": "{{count}} source folders added"
+    "added_one": "{{count}} folder added",
+    "added_other": "{{count}} folders added"
   },
   "drive": {
     "sidebarLabel": "Google Drive",
@@ -906,7 +908,7 @@
     "backupDialog": {
       "title": "Back up library to Google Drive",
       "body": "Lyceum will copy your books to a “Lyceum” folder in your Drive.",
-      "structure": "Your folders are kept; each source folder gets its own subfolder.",
+      "structure": "Your folders are kept; each folder gets its own subfolder.",
       "incremental": "Run it again any time: only new books are sent.",
       "metadata": "Title, author and cover go along, so Drive shows the real cover.",
       "skipAnywhere": "Skip books that are already anywhere in my Drive",
@@ -959,5 +961,43 @@
       "showLibrary": "Show in library",
       "showBackup": "Open backup folder"
     }
+  },
+  "external": {
+    "title": "Logged books",
+    "hint": "Every book in your reading log",
+    "search": "Search logged books",
+    "totalPages": "Total pages",
+    "sameBook": "Same book",
+    "pickTitle": "Which library book is “{{title}}”?",
+    "pickHint": "Find it in the library",
+    "linked": "Readings joined with the library book",
+    "saveFailed": "Could not save",
+    "logged_one": "{{count}} page logged",
+    "logged_other": "{{count}} pages logged",
+    "suggestions": "Probably in the library",
+    "outside": "Not in the library",
+    "inside": "In the library",
+    "merge": "Merge",
+    "mergeWith": "Merge with “{{title}}”",
+    "mergeTitle": "Merge with the library book?",
+    "mergeBody_one": "{{count}} logged page goes to the library book.",
+    "mergeBody_other": "{{count}} logged pages go to the library book.",
+    "notSame": "Not the same book",
+    "readings": "Readings",
+    "pagesRead": "Pages read",
+    "timeRead": "Reading time",
+    "entries": "Log entries",
+    "lastReading": "Last reading"
+  },
+  "welcome": {
+    "title": "Bring your books together",
+    "find": "Find books for me",
+    "addFiles": "Add files",
+    "step1": "Add a folder",
+    "step1Body": "Lyceum lists the books in it. The files stay where they are, and new ones show up by themselves.",
+    "step2": "Open a book",
+    "step2Body": "Double-click a cover. Your page is remembered.",
+    "step3": "Highlight and take notes",
+    "step3Body": "Select text while reading. Everything is gathered on the Notes page."
   }
 }

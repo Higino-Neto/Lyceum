@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CalendarDays, Check, ChevronDown, Clock3, Edit3, Loader2, Minus, Plus, Search, Tags, Trash2, X } from "lucide-react";
 import MobileAccountGate from "./MobileAccountGate";
 import MobileQueryError from "./MobileQueryError";
-import { MobileFieldFrame, MobileInput, MobileSelect } from "./MobileControls";
+import MobileCategoryField from "./MobileCategoryField";
+import { MobileFieldFrame, MobileInput } from "./MobileControls";
 import { createReadingEntry, deleteReadingEntry, getCategories, isAccountQueryEnabled, getUserReadings, getOrCreateBookRecord, updateReadingEntry, type Category, type ReadingEntry } from "../api/database";
 import { formatReadingMinutes, toLocalIsoDate } from "./mobileReadingStats";
 import { getActiveLocale, translate, useTranslation } from "../i18n";
@@ -125,7 +126,7 @@ function ReadingForm({ draft, onChange, books, readings, categories, pending, er
     </div>}
     <div><span className="mb-2 block text-sm font-semibold text-foreground">{t("mobile:readingEntry.whenDidYouRead")}</span><div className="grid grid-cols-3 gap-2">{[{ label: t("mobile:readingEntry.today"), value: today() }, { label: t("mobile:readingEntry.yesterday"), value: yesterday() }].map((item) => <button key={item.label} className={`mobile-choice ${draft.date === item.value ? "mobile-choice-active" : ""}`} onClick={() => { change("date", item.value); setShowCalendar(false); }} type="button" aria-pressed={draft.date === item.value}>{item.label}</button>)}<button className={`mobile-choice ${draft.date !== today() && draft.date !== yesterday() ? "mobile-choice-active" : ""}`} onClick={() => setShowCalendar(true)} type="button">{t("mobile:readingEntry.otherDate")}</button></div>{showCalendar && <input aria-label={t("mobile:readingEntry.readingDateAriaLabel")} className="mobile-field mt-2" type="date" max={today()} value={draft.date} onChange={(event) => change("date", event.target.value)} />}{errors.date && <p className="mobile-field-error">{errors.date}</p>}</div>
     <MobileFieldFrame label={t("mobile:readingEntry.categoryLabel")} htmlFor="reading-category" error={errors.categoryId} hint={t("mobile:readingEntry.categoryHint")}>
-      <MobileSelect id="reading-category" icon={Tags} value={draft.categoryId} onChange={(event) => change("categoryId", event.target.value)}><option value="">{t("mobile:readingEntry.chooseCategory")}</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</MobileSelect>
+      <MobileCategoryField id="reading-category" icon={Tags} title={t("mobile:readingEntry.categoryLabel")} emptyLabel={t("mobile:readingEntry.chooseCategory")} value={draft.categoryId} onChange={(id) => change("categoryId", id)} categories={categories} />
     </MobileFieldFrame>
     </>)}
     {editing && submitButton}

@@ -345,6 +345,12 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
       const { writeApnxForMobiFile } = await import("../../src/lib/lyceum");
       return writeApnxForMobiFile(input.filePath, input) as WorkerTaskResults[K];
     }
+    case "estimate-converted-size": {
+      const input = payload as WorkerTaskPayloads["estimate-converted-size"];
+      const { estimateConvertedSize } = await import("../../src/lib/lyceum/images/estimateOutputSize");
+      const bytes = await estimateConvertedSize(input.filePath, input.sourceFormat, input.conversionOptions);
+      return { bytes } as WorkerTaskResults[K];
+    }
     case "validate-azw3": {
       const input = payload as WorkerTaskPayloads["validate-azw3"];
       const { validateAzw3File } = await import("../../src/lib/lyceum");

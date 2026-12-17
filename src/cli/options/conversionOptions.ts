@@ -174,6 +174,10 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "chars-per-page", type: "integer", min: 200, max: 20000, group: GROUP_PAGES, valueName: "N",
     description: "Visible characters per page for --page-numbers estimate.",
   }),
+  labelLanguage: flag("labelLanguage", { all: true }, {
+    name: "label-language", type: "string", group: GROUP_GENERAL, valueName: "LANG",
+    description: "Language of generated titles such as \"Page 1\" (en, pt-br, es, fr, de).",
+  }),
 };
 
 export const CONVERSION_FLAG_LIST: ConversionFlag[] = Object.values(CONVERSION_FLAGS);

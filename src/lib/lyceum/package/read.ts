@@ -200,7 +200,7 @@ function validateResources(value: unknown): LyceumTextualResource[] {
   });
 }
 
-const PAGE_MAP_SOURCES = new Set<LyceumPageMap["source"]>(["publisher", "pdf", "target-count", "estimate"]);
+const PAGE_MAP_SOURCES = new Set<LyceumPageMap["source"]>(["publisher", "pdf", "images", "target-count", "estimate"]);
 
 /** pages.json is optional and advisory: a malformed one is dropped, never fatal. */
 function validatePageMap(value: unknown): LyceumPageMap | undefined {

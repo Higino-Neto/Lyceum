@@ -88,9 +88,6 @@
     "profile": "Ajustes"
   },
   "startup": {
-    "ariaLabel": "Carregando o Lyceum",
-    "preparingLibrary": "Preparando sua biblioteca",
-    "srOnly": "Carregando sessão e dados locais…",
     "loading": "Carregando…"
   },
   "updater": {
@@ -176,7 +173,9 @@
       "little": "Pouco",
       "lot": "Muito"
     },
-    "settingsAriaLabel": "Aparência do texto"
+    "settingsAriaLabel": "Aparência do texto",
+    "eink": "Modo e-ink",
+    "systemBrightness": "Usar o brilho do celular"
   },
   "imports": {
     "title": "Progresso das importações",
@@ -498,7 +497,9 @@
     "booksMoved_one": "{{count}} livro movido",
     "booksMoved_other": "{{count}} livros movidos",
     "booksRemoved_one": "{{count}} livro removido",
-    "booksRemoved_other": "{{count}} livros removidos"
+    "booksRemoved_other": "{{count}} livros removidos",
+    "move": "Mover",
+    "exitSelection": "Sair da seleção"
   },
   "readingEntry": {
     "bookLabel": "Livro",
@@ -663,7 +664,12 @@
     "passwordError": "Senha incorreta. Tente novamente.",
     "passwordPlaceholder": "Senha do PDF",
     "open": "Abrir",
-    "brightnessAriaLabel": "Brilho"
+    "brightnessAriaLabel": "Brilho",
+    "selectionActions": "Texto selecionado",
+    "shareSelection": "Compartilhar ou traduzir",
+    "highlightSelection": "Destacar",
+    "removeHighlight": "Remover destaque",
+    "copyFailed": "Não foi possível copiar"
   },
   "readerData": {
     "annotationsSaveFailed": "Não foi possível salvar anotações. Exporte uma cópia antes de fechar."
@@ -1109,15 +1115,14 @@
       "removeConfirm_one": "Parar de ler “{{name}}”? {{count}} livro lido dela sai da biblioteca; o arquivo não é apagado.",
       "removeConfirm_other": "Parar de ler “{{name}}”? {{count}} livros lidos dela saem da biblioteca; os arquivos não são apagados.",
       "addTitle": "Adicionar pasta-fonte",
-      "suggested": "Os livros destas pastas entram na biblioteca e os novos aparecem sozinhos.",
-      "suggestedCount_one": "{{count}} livro",
-      "suggestedCount_other": "{{count}} livros",
       "pickFolder": "Escolher uma pasta",
       "pickFolderHint": "Funciona com Drive e cartão SD; os livros são copiados para o Lyceum.",
       "scanning": "Procurando livros…",
       "foundOne": "Livro novo: “{{title}}”",
       "foundMany_one": "{{count}} livro novo encontrado",
-      "foundMany_other": "{{count}} livros novos encontrados"
+      "foundMany_other": "{{count}} livros novos encontrados",
+      "searchFolders": "Buscar pastas",
+      "noFolderFound": "Nenhuma pasta com livros encontrada"
     },
     "onboarding": {
       "skip": "Pular",

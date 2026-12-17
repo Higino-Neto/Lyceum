@@ -464,7 +464,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
       window.clearTimeout(resetTimer);
       resetTimer = window.setTimeout(() => { if (!pointer && zoomed()) setView({ from: 0, to: total }); }, 600);
     };
-    if (immediate) run(); else hideTimer = window.setTimeout(run, 260);
+    if (immediate) run(); else hideTimer = window.setTimeout(run, 420);
   }
 
   edge.addEventListener("pointermove", event => showPeekFor(event.clientY));
@@ -531,17 +531,15 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     const fraction = Math.max(0, Math.min(1, fractionOf(last - 0.5)));
     const y = box.top + fraction * box.height;
     let top = Math.max(box.top, Math.min(box.bottom - 26, y - 13));
-    // While the card is out and covers that height, the tab docks on the card's left side,
-    // like a second tab of the same folder, instead of floating loose next to it.
+    // While the card is out the tab always docks at the same corner of it, like a second
+    // tab of the same folder: it must not move while the pointer is on its way to it.
     let right = "";
     let docked = false;
     if (!peek.hidden) {
       const card = peek.getBoundingClientRect();
-      if (top + 26 > card.top - 4 && top < card.bottom + 4) {
-        docked = true;
-        right = `${window.innerWidth - card.left - 1}px`;
-        top = Math.max(card.top + 10, Math.min(card.bottom - 36, top));
-      }
+      docked = true;
+      right = `${window.innerWidth - card.left - 1}px`;
+      top = card.top + 10;
     }
     backTab.style.top = `${top}px`;
     backTab.style.right = right;
@@ -560,8 +558,13 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
       if (!pointer && !backTab.matches(":hover, :focus-within")) backTab.classList.add("isResting");
     }, delay);
   }
-  backTab.addEventListener("pointerenter", wakeBack);
-  backTab.addEventListener("pointerleave", () => restBackSoon());
+  // Part of the card while the pointer is on it: the preview stays, the tab stays put.
+  backTab.addEventListener("pointerenter", () => {
+    window.clearTimeout(hideTimer);
+    window.clearTimeout(resetTimer);
+    wakeBack();
+  });
+  backTab.addEventListener("pointerleave", () => { if (peek.hidden) restBackSoon(); else hidePeek(); });
 
   backTab.querySelector(".backGo").onclick = async () => {
     const last = backStack.pop();

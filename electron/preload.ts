@@ -234,6 +234,9 @@ const api = {
   }) => ipcRenderer.invoke("kindle:send-book", input),
 
   /** Stops the running USB or e-mail batch after the current step. */
+  estimateKindleSize: (fileHash: string, conversionOptions?: import("../src/lib/lyceum/schema/types").LyceumConversionOptions) =>
+    invoke<number | null>("kindle:estimate-size", fileHash, conversionOptions),
+
   cancelKindleSend: () => invoke<boolean>("kindle:cancel-send"),
 
   /** Amazon's "Content & Devices" page (approved senders, @kindle.com address). */

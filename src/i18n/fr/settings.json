@@ -76,10 +76,10 @@
   },
   "hotkeys": {
     "title": "Navigation au clavier",
-    "description": "Échap place le focus sur la route actuelle dans la barre latérale ; les flèches parcourent et ouvrent les routes. Les chiffres ouvrent directement une route.",
+    "description": "Ctrl + chiffre ouvre une section depuis n’importe où. Échap place le focus sur la barre latérale et les flèches la parcourent.",
     "enable": {
       "title": "Activer les raccourcis globaux",
-      "description": "Les raccourcis sont ignorés pendant que vous tapez dans un champ.",
+      "description": "Échap et ? sont ignorés pendant que vous tapez dans un champ.",
       "toggleLabel": "Activer ou désactiver les raccourcis globaux"
     },
     "routeShortcutLabel": "Raccourci pour {{route}}",
@@ -249,7 +249,7 @@
         "blue": "Bleu",
         "violet": "Violet",
         "amber": "Ambre",
-        "rose": "Rose",
+        "rose": "Rouge",
         "cyan": "Cyan"
       }
     }
@@ -324,11 +324,23 @@
   "beta": {
     "title": "Onglets de la barre latérale en développement",
     "description": "Activez ou désactivez chaque fonctionnalité expérimentale de la barre latérale.",
-    "toggleLabel": "Activer ou désactiver l’onglet {{feature}}",
+    "toggleLabel": "Activer ou désactiver {{feature}}",
     "features": {
       "conversion": {
         "label": "Conversion",
         "hint": "Conversion entre formats de document."
+      },
+      "loggedBooks": {
+        "label": "Livres enregistrés",
+        "hint": "Un endroit dans la bibliothèque pour chaque livre enregistré, même sans fichier."
+      },
+      "googleDrive": {
+        "label": "Google Drive",
+        "hint": "Ajouter des livres depuis Google Drive et y sauvegarder la bibliothèque."
+      },
+      "kindleEmail": {
+        "label": "Envoyer au Kindle par e-mail",
+        "hint": "Envoie des livres par votre e-mail, sans câble USB."
       }
     }
   },

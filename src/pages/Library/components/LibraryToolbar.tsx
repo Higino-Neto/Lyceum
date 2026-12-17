@@ -2,6 +2,7 @@ import {
   BookOpen,
   CopyCheck,
   FolderOpen,
+  FolderSearch,
   LayoutGrid,
   List,
   PanelLeft,
@@ -10,6 +11,7 @@ import {
   Usb,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import MoreMenu from "../../../components/ui/MoreMenu";
 import { useTranslation } from "../../../i18n";
 import type { LibrarySection } from "../../../types/LibraryTypes";
 import type { GridDensity } from "./BookGrid";
@@ -30,6 +32,8 @@ interface LibraryToolbarProps {
   /** Hides the density switch on narrow windows. */
   compact: boolean;
   onFindDuplicates: () => void;
+  /** Looks for folders with books on this computer; left out when unavailable. */
+  onFindFolders?: () => void;
   regeneratingThumbnails: boolean;
   onRegenerateThumbnails: () => void;
 }
@@ -39,6 +43,9 @@ const DENSITIES: [GridDensity, string][] = [
   ["comfortable", "M"],
   ["large", "G"],
 ];
+
+const TOOLBAR_BUTTON_CLASS =
+  "flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
 
 function ToolbarIconButton({
   label,
@@ -61,7 +68,7 @@ function ToolbarIconButton({
       title={label}
       aria-label={label}
       aria-pressed={pressed}
-      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      className={TOOLBAR_BUTTON_CLASS}
     >
       {children}
     </button>
@@ -111,6 +118,7 @@ export default function LibraryToolbar({
   onGridDensityChange,
   compact,
   onFindDuplicates,
+  onFindFolders,
   regeneratingThumbnails,
   onRegenerateThumbnails,
 }: LibraryToolbarProps) {
@@ -120,6 +128,13 @@ export default function LibraryToolbar({
   return (
     <header className="flex flex-shrink-0 flex-col gap-3 border-b border-border px-2 py-3 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+        <ToolbarIconButton
+          label={showSidebar ? t("library:page.hideFoldersPanel") : t("library:page.showFoldersPanel")}
+          onClick={onToggleSidebar}
+          pressed={showSidebar}
+        >
+          {showSidebar ? <PanelLeftClose size={16} /> : <PanelLeft size={16} />}
+        </ToolbarIconButton>
         <BookOpen size={20} className="text-foreground-muted" aria-hidden />
         <h1 className="text-base font-semibold tracking-tight">{t("library:page.title")}</h1>
         <span className="hidden text-foreground sm:inline" aria-hidden>|</span>
@@ -136,20 +151,17 @@ export default function LibraryToolbar({
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
-        <ToolbarIconButton
-          label={showSidebar ? t("library:page.hideFoldersPanel") : t("library:page.showFoldersPanel")}
-          onClick={onToggleSidebar}
-          pressed={showSidebar}
-        >
-          {showSidebar ? <PanelLeftClose size={16} /> : <PanelLeft size={16} />}
-        </ToolbarIconButton>
+        {usb && (
+          <ToolbarIconButton label={t("library:page.scanUsb")} onClick={onOpenFolder}>
+            <Usb size={16} />
+          </ToolbarIconButton>
+        )}
 
-        <ToolbarIconButton
-          label={usb ? t("library:page.scanUsb") : t("library:page.openLibraryFolder")}
-          onClick={onOpenFolder}
-        >
-          {usb ? <Usb size={16} /> : <FolderOpen size={16} />}
-        </ToolbarIconButton>
+        {!usb && onFindFolders && (
+          <ToolbarIconButton label={t("library:smartSearch.open")} onClick={onFindFolders}>
+            <FolderSearch size={16} />
+          </ToolbarIconButton>
+        )}
 
         <div className="flex items-center rounded-sm border border-border bg-surface p-0.5" role="group">
           <SegmentButton label={t("library:page.viewGrid")} active={viewMode === "grid"} onClick={() => onViewModeChange("grid")}>
@@ -182,13 +194,23 @@ export default function LibraryToolbar({
           </ToolbarIconButton>
         )}
 
-        <ToolbarIconButton
-          label={t("library:page.regenerateAllThumbnails")}
-          onClick={onRegenerateThumbnails}
-          disabled={regeneratingThumbnails}
-        >
-          <RefreshCw size={14} className={regeneratingThumbnails ? "animate-spin" : ""} />
-        </ToolbarIconButton>
+        <MoreMenu
+          label={t("library:folderTree.moreActions")}
+          buttonClassName={TOOLBAR_BUTTON_CLASS}
+          iconSize={16}
+          actions={[...(usb ? [] : [{
+            id: "open-folder",
+            title: t("library:page.openLibraryFolder"),
+            icon: <FolderOpen size={14} />,
+            onClick: onOpenFolder,
+          }]), {
+            id: "thumbnails",
+            title: t("library:page.regenerateAllThumbnails"),
+            icon: <RefreshCw size={14} className={regeneratingThumbnails ? "animate-spin" : ""} />,
+            onClick: onRegenerateThumbnails,
+            disabled: regeneratingThumbnails,
+          }]}
+        />
       </div>
     </header>
   );

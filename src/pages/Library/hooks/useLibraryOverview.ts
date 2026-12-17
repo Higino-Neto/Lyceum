@@ -42,7 +42,9 @@ export function useLibraryOverview({ enabled, refreshBooks, refreshFolders }: Li
         result.items
           .filter((book: BookWithThumbnail) => {
             const openedAt = new Date(book.lastOpenedAt).getTime();
-            return (book.lastOpenedAt && !Number.isNaN(openedAt)) || book.currentPage > 0;
+            // Adding a book stamps both dates: only a later one means it was opened.
+            const opened = book.lastOpenedAt && !Number.isNaN(openedAt) && book.lastOpenedAt !== book.importedAt;
+            return opened || book.currentPage > 1;
           })
           .slice(0, 8),
       );

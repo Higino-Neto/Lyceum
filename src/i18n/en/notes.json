@@ -164,6 +164,16 @@
     "emptySource": "No notes here yet.",
     "emptyBody": "Select text in any reader to highlight it or write about it, or start a note here with “New note”. Everything you write shows up on this page, organised by book.",
     "desktopOnly": "Notes are available in the desktop app.",
-    "filters": "Filters"
+    "filters": "Filters",
+    "welcome": {
+      "title": "Everything you note while reading, in one place",
+      "openBook": "Open a book",
+      "step1": "Select text",
+      "step1Body": "In any book, PDF or web page open in the reader.",
+      "step2": "Highlight or write",
+      "step2Body": "Pick a colour in the menu that appears, or write a note about the passage.",
+      "step3": "Find it here",
+      "step3Body": "Organised by book, with search, and one click takes you back to the passage."
+    }
   }
 }

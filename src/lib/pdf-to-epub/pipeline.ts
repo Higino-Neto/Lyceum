@@ -15,6 +15,7 @@ import {
 import { repairPrivateUseGlyphs } from "./glyphRepair";
 import { PdfPageMarkerTracker, renderDefaultCss, renderSectionToXhtml } from "./html";
 import { pageAnchorHtml, pageAnchorId } from "../lyceum/pagination/pageAnchors";
+import { pageTitle } from "../lyceum/pagination/pageLabel";
 import { escapeXml } from "./text";
 import { applyReadingOrder } from "./layout";
 import { removeNoiseLines } from "./noise";
@@ -176,8 +177,8 @@ function fixedLayoutCandidate(page: PageModel): import("./types").ImageCandidate
   };
 }
 
-function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset, language: string) {
-  const title = `Pagina ${page.pageNumber}`;
+function renderFixedLayoutChapter(page: PageModel, asset: import("./types").EpubAsset, language: string, labelLanguage?: string) {
+  const title = pageTitle(page.pageNumber, labelLanguage, language);
   const text = page.orderedLines.map((line) => line.text).filter(Boolean).join("\n");
   return {
     id: `page-${String(page.pageNumber).padStart(4, "0")}`,
@@ -461,7 +462,7 @@ export async function convertPdfToEpub(
     const completePages = renderedPages as Array<{ page: PageModel; asset: import("./types").EpubAsset }>;
     if (completePages[0]) completePages[0].asset.properties = "cover-image";
     const metadata = buildMetadata(pdfData, [], options, language);
-    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset, metadata.language));
+    const chapters = completePages.map(({ page, asset }) => renderFixedLayoutChapter(page, asset, metadata.language, options.labelLanguage));
     const epub = await packageEpub({
       metadata,
       chapters,

@@ -201,4 +201,17 @@ describe("ReadingTable", () => {
     fireEvent.click(deleteButtons[0]);
     expect(screen.getByText("Cancelar")).toBeInTheDocument();
   });
+
+  it("selects with a plain click once the first row was picked with the right button", () => {
+    renderWithProviders(<ReadingTable />);
+    const row = (name: string) => screen.getByText(name).closest("tr")!;
+    const checked = () => screen.getAllByRole("checkbox").filter((box) => (box as HTMLInputElement).checked && box.closest("tbody")).length;
+    fireEvent.click(row("Test Book"));
+    expect(checked()).toBe(0);
+    fireEvent.contextMenu(row("Test Book"));
+    fireEvent.click(screen.getByText("Another Book"));
+    expect(checked()).toBe(2);
+    fireEvent.click(screen.getByText("Test Book"));
+    expect(checked()).toBe(1);
+  });
 });

@@ -439,7 +439,17 @@
     },
     "converting": "{{name}} wird mit seinem Word-Layout umgewandelt…",
     "convertFailed": "{{name}} konnte nicht umgewandelt werden: {{message}}",
-    "fromWord": "Word"
+    "fromWord": "Word",
+    "welcome": {
+      "title": "PDF aus Seiten anderer Dateien erstellen",
+      "fromLibrary": "Aus der Bibliothek wählen",
+      "step1": "Dateien hinzufügen",
+      "step2": "Seiten ordnen",
+      "step2Body": "Zum Ordnen ziehen, drehen, löschen oder nur einen Seitenbereich behalten.",
+      "step3": "Exportieren",
+      "step3Body": "Speichert eine neue Datei; die Originale bleiben unverändert.",
+      "formats": "Nimmt PDF, Word und Bilder"
+    }
   },
   "kindle": {
     "banner": "An {{device}} senden",

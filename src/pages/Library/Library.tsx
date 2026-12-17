@@ -16,9 +16,17 @@ import BookGrid, { type GridDensity } from "./components/BookGrid";
 import { getBookFiles } from "./components/BookGrid/bookFiles";
 import KindleSendPanel from "./components/KindleSendPanel";
 import DriveLibraryView from "./components/drive/DriveLibraryView";
+import EmptyFolder from "./components/EmptyFolder";
+import LibraryWelcome from "./components/LibraryWelcome";
+import LoggedBookPanel from "./components/logged-books/LoggedBookPanel";
+import LoggedBooksView from "./components/logged-books/LoggedBooksView";
+import ReadingSummary from "./components/logged-books/ReadingSummary";
+import { useLoggedBookActions } from "./components/logged-books/useLoggedBookActions";
+import SourceFolderSuggestionsDialog from "./components/folder-tree/SourceFolderSuggestionsDialog";
 import DuplicateFinderDialog from "./components/DuplicateFinderDialog";
 import LibraryToolbar from "./components/LibraryToolbar";
 import SelectionToolbar from "./components/SelectionToolbar";
+import OutsideFiltersSection from "./components/OutsideFiltersSection";
 import RecentBooksSection from "./components/RecentBooksSection";
 import LibrarySidebar from "./components/LibrarySidebar";
 import LibraryDetailPane, { DrawerBackdrop } from "./components/LibraryDetailPane";
@@ -39,12 +47,13 @@ import ImportBookDialog from "../../components/ImportBookDialog";
 import type { BookWithThumbnail, FolderInfo, LibrarySection, ReadingStatus } from "../../types/LibraryTypes";
 import { getFolderChildren, normalizeFolderPath } from "./utils";
 import { useConversionQueue } from "../../contexts/ConversionQueueContext";
+import { LIBRARY_STATUS_FILTER_VALUES } from "../../lib/readingStatus";
 import { useTranslation } from "../../i18n";
 import { useAppSettings } from "../../contexts/AppSettingsContext";
 import { LibraryProvider, useLibraryContext } from "../../contexts/LibraryContext";
 import { useFolderDragDrop } from "../../hooks/useFolderDragDrop";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { useFeatureFlag } from "../../features/feature-flags/featureFlags";
+import { useBetaFeature } from "../../features/feature-flags/betaFeatures";
 import { sendDesktopBooksToDevices } from "../../features/device-sync/useDesktopDeviceSync";
 import { buildLibraryQuery } from "../../features/library/application/libraryQuery";
 import { buildDisplayBooks, type MergedBookCacheEntry } from "../../features/library/model/libraryView";
@@ -77,18 +86,18 @@ function LibraryContent() {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [folderGridCollapsed, setFolderGridCollapsed] = useLocalStorage("library_folderGridCollapsed", false);
-  const [sort, setSort] = useLocalStorage<SortOption>("library_sort", "title_asc");
+  const [sort, setSort] = useLocalStorage<SortOption>("library_sort", "recent_desc");
   const [fileTypeFilter, setFileTypeFilter] = useState<FileTypeFilter[]>([]);
-  // Eye filters: which statuses are visible in the grid. By default books
-  // marked "not a book" and untouched books ("unknown") are hidden.
+  // Eye filters: which statuses are visible in the grid. By default only
+  // files marked "not a book" are hidden.
   const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>(
     "library_visibleStatuses",
-    ["reading", "want_to_read", "read", "paused"],
+    ["reading", "want_to_read", "read", "paused", "unknown"],
   );
   const [activeSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "synced");
   const usbSection = activeSection === "usb";
-  // Google Drive waits on Google OAuth verification: remote flag, off by default.
-  const driveEnabled = useFeatureFlag("google_drive") && Boolean(window.api?.getDriveStatus);
+  const driveEnabled = useBetaFeature("googleDrive");
+  const loggedEnabled = useBetaFeature("loggedBooks");
   const [driveOpenState, setDriveOpen] = useState(false);
   const driveOpen = driveEnabled && driveOpenState;
 
@@ -164,6 +173,7 @@ function LibraryContent() {
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [confirmMergeBooks, setConfirmMergeBooks] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [findingFolders, setFindingFolders] = useState(false);
   const [syncRequest, setSyncRequest] = useState<SyncRequest | null>(null);
   /** Import target; undefined while the import dialog is closed. */
   const [importTarget, setImportTarget] = useState<string | null | undefined>(undefined);
@@ -193,9 +203,25 @@ function LibraryContent() {
     [libraryRoots],
   );
 
+  const [loggedOpenState, setLoggedOpen] = useState(false);
+  const [selectedLoggedId, setSelectedLoggedId] = useState<string | null>(null);
+  const logged = useLoggedBookActions({
+    enabled: loggedEnabled,
+    onMerged: (file) => {
+      setSelectedLoggedId(null);
+      setSelectedBook(file as unknown as BookWithThumbnail);
+      void refreshLibraryState();
+    },
+  });
+  const loggedCount = logged.external.length + logged.linked.length;
+  const loggedOpen = loggedEnabled && loggedOpenState;
+  const selectedLogged = loggedOpen ? logged.external.find(({ book }) => book.id === selectedLoggedId) ?? null : null;
+
   /** Leaves Drive and closes everything tied to the books on screen. */
   const resetBookView = useCallback(() => {
     setDriveOpen(false);
+    setLoggedOpen(false);
+    setSelectedLoggedId(null);
     setSelectedBook(null);
     resetSelection();
     clearDrag();
@@ -227,6 +253,17 @@ function LibraryContent() {
     setDriveOpen(true);
     if (sidebarIsDrawer) setShowSidebar(false);
   }, [resetBookView, setShowSidebar, sidebarIsDrawer]);
+
+  const openLoggedBooks = useCallback(() => {
+    resetBookView();
+    setLoggedOpen(true);
+    if (sidebarIsDrawer) setShowSidebar(false);
+  }, [resetBookView, setShowSidebar, sidebarIsDrawer]);
+
+  // The file's link may be newer than the copy of the book held by the selection.
+  const selectedBookId = selectedBook ? logged.files.find((file) => file.fileHash === selectedBook.fileHash)?.bookId ?? selectedBook.bookId : null;
+  const selectedTotals = selectedBookId ? logged.totals.get(selectedBookId) : undefined;
+  const selectedRecord = selectedBookId ? logged.books.find((book) => book.id === selectedBookId) : undefined;
 
   const toggleStatusVisibility = useCallback((status: ReadingStatus) => {
     setVisibleStatuses((current) =>
@@ -378,6 +415,8 @@ function LibraryContent() {
 
   // The folder grid and its "New folder / Add book" bar are deprecated (opt-in from
   // Settings → Library). By default only a compact breadcrumb remains.
+  const libraryIsEmpty = activeSection === "synced" && selectedFolder === null && !deferredSearch.trim()
+    && counts.synced === 0 && Object.keys(folderBookCounts).length === 0;
   const legacyFolderGrid = settings.legacyFolderGridEnabled === true;
   const bookGridTopContent = (
     <>
@@ -438,6 +477,9 @@ function LibraryContent() {
           visibleStatuses={visibleStatuses}
           driveSelected={driveOpen}
           onDriveSelect={driveEnabled ? openDrive : undefined}
+          externalBookCount={loggedEnabled ? loggedCount : 0}
+          externalSelected={loggedOpen}
+          onExternalSelect={openLoggedBooks}
           onToggleStatus={toggleStatusVisibility}
         />
       </LibrarySidebar>
@@ -462,6 +504,7 @@ function LibraryContent() {
             onGridDensityChange={setGridDensity}
             compact={layout.compactHeader}
             onFindDuplicates={() => setDuplicatesOpen(true)}
+            onFindFolders={typeof window.api?.suggestSourceFolders === "function" ? () => setFindingFolders(true) : undefined}
             regeneratingThumbnails={regeneratingAllThumbnails}
             onRegenerateThumbnails={regenerateAllThumbnails}
           />
@@ -469,6 +512,26 @@ function LibraryContent() {
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
             {driveOpen ? (
               <DriveLibraryView onClose={() => setDriveOpen(false)} />
+            ) : loggedOpen ? (
+              <LoggedBooksView
+                actions={logged}
+                search={search}
+                onSearchChange={setSearch}
+                viewMode={viewMode}
+                gridDensity={gridDensity}
+                selectedId={selectedLoggedId}
+                selectedHash={selectedBook?.fileHash ?? null}
+                onSelect={({ book }) => {
+                  setSelectedBook(null);
+                  setSelectedLoggedId(book.id);
+                }}
+                onSelectFile={(file) => {
+                  setSelectedLoggedId(null);
+                  setSelectedBook(file as unknown as BookWithThumbnail);
+                }}
+                onOpenFile={(file) => void openInReader(file.filePath, file.fileHash)}
+                onLeave={() => handleFolderSelect(null)}
+              />
             ) : (
               <>
                 <div className="flex-shrink-0 border-border">
@@ -533,6 +596,24 @@ function LibraryContent() {
                     loadingMore={loadingMore}
                     onLoadMore={fetchNextPage}
                     topContent={bookGridTopContent}
+                    bottomContent={!usbSection && deferredSearch.trim() && !hasMore ? (
+                      <OutsideFiltersSection
+                        search={deferredSearch}
+                        sort={sort}
+                        shown={displayBooks}
+                        onSelect={setSelectedBook}
+                        onOpen={(book) => void openInReader(book.filePath, book.fileHash)}
+                      />
+                    ) : undefined}
+                    emptyContent={libraryIsEmpty ? <LibraryWelcome onAddFiles={() => setImportTarget(null)} onAdded={refreshLibraryState} /> : usbSection || deferredSearch.trim() || fileTypeFilter.length > 0 ? undefined : (
+                      <EmptyFolder
+                        section={activeSection}
+                        folderPath={selectedFolder}
+                        folders={visibleFolders}
+                        onFolderSelect={handleFolderSelect}
+                        onShowAll={() => setVisibleStatuses([...LIBRARY_STATUS_FILTER_VALUES])}
+                      />
+                    )}
                     folders={unifiedLibraryView ? visibleFolders : undefined}
                     onFolderSelect={unifiedLibraryView ? handleFolderSelect : undefined}
                     selectedFolder={selectedFolder}
@@ -552,13 +633,16 @@ function LibraryContent() {
         </div>
 
         <LibraryDetailPane
-          open={Boolean(selectedBook) && !kindlePanelOpen}
+          open={Boolean(selectedBook ?? selectedLogged) && !kindlePanelOpen}
           drawer={rightPanelsAreDrawer}
           width={layout.detailPanelWidth}
           reduceMotion={reduceMotion}
-          onClose={() => setSelectedBook(null)}
+          onClose={() => { setSelectedBook(null); setSelectedLoggedId(null); }}
           onResizeStart={(event) => layout.startPaneResize("details", event)}
         >
+          {!selectedBook && selectedLogged && (
+            <LoggedBookPanel entry={selectedLogged} actions={logged} onClose={() => setSelectedLoggedId(null)} />
+          )}
           {selectedBook && (
             <BookDetailPanel
               book={selectedBook}
@@ -574,6 +658,7 @@ function LibraryContent() {
               onRefresh={actions.refreshSelectedBook}
               readOnly={usbSection}
               previewOpen={readingPreviewOpen}
+              readingSummary={selectedTotals && <ReadingSummary totals={selectedTotals} totalPages={selectedRecord?.total_pages || selectedBook.numPages || null} />}
             />
           )}
         </LibraryDetailPane>
@@ -610,6 +695,8 @@ function LibraryContent() {
         onImport={handleImportConfirm}
         onClose={() => setImportTarget(undefined)}
       />
+      {logged.dialogs}
+      <SourceFolderSuggestionsDialog open={findingFolders} onClose={() => setFindingFolders(false)} onAdded={refreshLibraryState} />
       <DuplicateFinderDialog
         open={duplicatesOpen}
         onClose={() => setDuplicatesOpen(false)}

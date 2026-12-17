@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { isSameBook } from "../../../../features/reading-log/externalBooks";
 import { useTranslation } from "../../../../i18n";
 
 export interface Book {
@@ -7,15 +8,20 @@ export interface Book {
   title: string;
   author: string | null;
   thumbnail_url: string | null;
+  total_pages?: number | null;
   category_id?: string | null;
 }
 
 export interface LocalBook {
-  id: number;
+  id: string;
   title: string;
   fileHash: string;
   thumbnailPath: string | null;
   numPages: number;
+  /** Already belongs to a logged book or format group. */
+  linked: boolean;
+  /** The logged book this file is, when there is one. */
+  logged: Book | null;
 }
 
 interface BookSearchProps {
@@ -61,7 +67,7 @@ export default function BookSearch({ value, onChange, onBookSelect }: BookSearch
     const [supabaseResults, localResults] = await Promise.all([
       supabase
         .from("books")
-        .select("id, title, author, thumbnail_url, category_id")
+        .select("id, title, author, thumbnail_url, category_id, total_pages, isbn")
         .ilike("title", `%${query}%`)
         .limit(8),
       window.api?.searchLocalBooks 
@@ -69,22 +75,23 @@ export default function BookSearch({ value, onChange, onBookSelect }: BookSearch
         : Promise.resolve([]),
     ]);
 
-    const combinedResults: (Book | LocalBook)[] = [];
-
-    if (supabaseResults.data) {
-      combinedResults.push(...supabaseResults.data);
-    }
-
-    if (localResults && localResults.length > 0) {
-      const localBooks = localResults.map((doc) => ({
+    // Files of the library come first; a logged book that is one of them is not listed twice.
+    const logged = (supabaseResults.data ?? []) as Book[];
+    const taken = new Set<string>();
+    const localBooks = (localResults ?? []).map((doc): LocalBook => {
+      const match = logged.find((book) => isSameBook(book, doc)) ?? null;
+      if (match) taken.add(match.id);
+      return {
         id: doc.fileHash || `local-${doc.id}`,
         title: doc.title,
         fileHash: doc.fileHash,
         thumbnailPath: doc.thumbnailPath,
         numPages: doc.numPages,
-      }));
-      combinedResults.push(...localBooks);
-    }
+        linked: Boolean(doc.bookId),
+        logged: match,
+      };
+    });
+    const combinedResults: (Book | LocalBook)[] = [...localBooks, ...logged.filter((book) => !taken.has(book.id))];
 
     if (combinedResults.length > 0) {
       setResults(combinedResults);
@@ -104,7 +111,7 @@ export default function BookSearch({ value, onChange, onBookSelect }: BookSearch
   };
 
   const handleSelect = (book: Book | LocalBook) => {
-    const categoryId = (book as Book).category_id ?? null;
+    const categoryId = ("fileHash" in book ? book.logged?.category_id : book.category_id) ?? null;
     onBookSelect(book, categoryId);
     setInputValue(book.title);
     setShowResults(false);

@@ -20,7 +20,6 @@
   },
   "sidebar": {
     "settings": "Configuración",
-    "account": "Cuenta",
     "signOut": "Cerrar sesión",
     "signIn": "Iniciar sesión",
     "friendRequests_one": "{{count}} solicitud de amistad",

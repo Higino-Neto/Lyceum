@@ -8,6 +8,7 @@ export const SEMANTIC_TOKENS = {
   background: "Application background.",
   foreground: "Primary text and icons.",
   surface: "Cards, panels and raised areas.",
+  chrome: "Cards, panels and raised areas.",
   "surface-muted": "Secondary or recessed surfaces.",
   "foreground-muted": "Secondary text.",
   "foreground-subtle": "Tertiary text, hints and placeholders.",
@@ -84,6 +85,7 @@ const DARK_BASE: BaseTokenValues = {
   background: ZINC[950],
   foreground: ZINC[100],
   surface: ZINC[900],
+  chrome: ZINC[900],
   "surface-muted": ZINC[800],
   "foreground-muted": ZINC[400],
   "foreground-subtle": "#82828c",
@@ -112,19 +114,19 @@ const DARK_BASE: BaseTokenValues = {
 };
 
 const LIGHT_BASE: BaseTokenValues = {
-  // Light theme with clear layering: a slightly tinted canvas, pure white
-  // surfaces that lift off it, and muted fills/borders dark enough to read
-  // as structure (the previous values were all within a few % of white).
-  background: "#eef0f3",
+  // Four greys instead of one white: a frame (title bar, sidebar) darker than
+  // the canvas, panels lighter than it, and white only where text is typed.
+  background: "#e9ecf0",
   foreground: "#0f172a",
-  surface: "#ffffff",
-  "surface-muted": "#e6e9ee",
+  surface: "#f8f9fb",
+  chrome: "#dde1e8",
+  "surface-muted": "#dfe3e9",
   "foreground-muted": "#3f4654",
-  "foreground-subtle": "#566070",
-  border: "#d5d9e0",
-  "border-strong": "#aeb6c2",
+  "foreground-subtle": "#515b6b",
+  border: "#ced4dc",
+  "border-strong": "#a7b0bd",
   input: "#ffffff",
-  "input-border": "#aeb6c2",
+  "input-border": "#a7b0bd",
   "input-placeholder": "#6b7483",
   "selection-foreground": "#0b1220",
   success: "#166534",
@@ -140,7 +142,7 @@ const LIGHT_BASE: BaseTokenValues = {
   info: "#1d4ed8",
   "info-muted": "color-mix(in srgb, #1d4ed8 10%, transparent)",
   "info-foreground": "#ffffff",
-  overlay: "rgb(255 255 255 / 0.97)",
+  overlay: "rgb(250 251 252 / 0.98)",
   backdrop: "rgb(15 23 42 / 0.45)",
   shadow: "rgb(15 23 42 / 0.16)",
 };

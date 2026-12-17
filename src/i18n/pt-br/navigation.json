@@ -20,7 +20,6 @@
   },
   "sidebar": {
     "settings": "Configurações",
-    "account": "Conta",
     "signOut": "Sair",
     "signIn": "Login",
     "friendRequests_one": "{{count}} pedido de amizade",

@@ -22,6 +22,9 @@
    the app theme. */
 .lx-swatch-sepia { background: #f4ecd8; }
 .lx-surface[data-theme="sepia"] { --lx-bg: #f4ecd8; --lx-fg: #3b2f22; --lx-muted: #7a6a55; --lx-unknown: #1d4ed8; --lx-learning: #a16207; --lx-known: #166534; }
+/* The word states keep apart by darkness alone, like on a real e-ink screen. */
+.lx-surface[data-theme="eink"] { --lx-bg: #e4e2db; --lx-fg: #2b2b29; --lx-muted: #6b6a65; --lx-unknown: #1f1f1d; --lx-learning: #55544f; --lx-known: #8b8a84; }
+.lx-surface[data-theme="eink"] img { filter: grayscale(1) contrast(.9); }
 
 .lx-content {
   max-width: var(--lx-width);

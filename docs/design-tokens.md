@@ -104,18 +104,19 @@ This produces utilities such as:
 
 | Token | Role | Dark | Light |
 | --- | --- | --- | --- |
-| `background` | Application background | `#09090b` | `#f4f5f7` |
-| `foreground` | Primary text and icons | `#f4f4f5` | `#111827` |
-| `surface` | Cards, panels, raised areas | `#18181b` | `#fcfcfd` |
-| `surface-muted` | Recessed/secondary surfaces | `#27272a` | `#f2f4f7` |
-| `foreground-muted` | Secondary text | `#a1a1aa` | `#52525b` |
-| `foreground-subtle` | Hints and tertiary text | `#82828c` | `#64748b` |
-| `border` | Default dividers | `#27272a` | `#e4e4e7` |
-| `border-strong` | Controls and emphasized borders | `#3f3f46` | `#cbd5e1` |
+| `background` | Application background | `#09090b` | `#e9ecf0` |
+| `chrome` | Window frame: title bar and sidebar | `#18181b` | `#dde1e8` |
+| `foreground` | Primary text and icons | `#f4f4f5` | `#0f172a` |
+| `surface` | Cards, panels, raised areas | `#18181b` | `#f8f9fb` |
+| `surface-muted` | Recessed/secondary surfaces | `#27272a` | `#dfe3e9` |
+| `foreground-muted` | Secondary text | `#a1a1aa` | `#3f4654` |
+| `foreground-subtle` | Hints and tertiary text | `#82828c` | `#515b6b` |
+| `border` | Default dividers | `#27272a` | `#ced4dc` |
+| `border-strong` | Controls and emphasized borders | `#3f3f46` | `#a7b0bd` |
 | `input` | Editable field background | `#18181b` | `#ffffff` |
-| `input-border` | Editable field border | `#3f3f46` | `#cbd5e1` |
-| `input-placeholder` | Field placeholder | `#8a8a93` | `#94a3b8` |
-| `overlay` | Floating chrome | `rgb(24 24 27 / 0.95)` | `rgb(255 255 255 / 0.96)` |
+| `input-border` | Editable field border | `#3f3f46` | `#a7b0bd` |
+| `input-placeholder` | Field placeholder | `#8a8a93` | `#6b7483` |
+| `overlay` | Floating chrome | `rgb(24 24 27 / 0.95)` | `rgb(250 251 252 / 0.98)` |
 | `backdrop` | Modal dimming | `rgb(0 0 0 / 0.5)` | `rgb(15 23 42 / 0.4)` |
 | `shadow` | Shadow color | `rgb(0 0 0 / 0.4)` | `rgb(15 23 42 / 0.12)` |
 

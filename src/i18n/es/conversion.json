@@ -439,7 +439,17 @@
     },
     "converting": "Convirtiendo {{name}} con el diseño de Word…",
     "convertFailed": "No se pudo convertir {{name}}: {{message}}",
-    "fromWord": "Word"
+    "fromWord": "Word",
+    "welcome": {
+      "title": "Crea un PDF con páginas de otros archivos",
+      "fromLibrary": "Elegir de la biblioteca",
+      "step1": "Añade archivos",
+      "step2": "Ordena las páginas",
+      "step2Body": "Arrastra para reordenar, gira, elimina o conserva solo un intervalo.",
+      "step3": "Exporta",
+      "step3Body": "Guarda un archivo nuevo; los originales no cambian.",
+      "formats": "Acepta PDF, Word e imágenes"
+    }
   },
   "kindle": {
     "banner": "Enviar a {{device}}",

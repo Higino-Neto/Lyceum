@@ -45,12 +45,10 @@ describe("mobile PDF reader model", () => {
     expect(parsePdfReaderPreferences('{"theme":"night","layout":"page","brightness":12}')).toEqual({
       theme: "night",
       layout: "page",
-      brightness: 55,
     });
     expect(parsePdfReaderPreferences('{"theme":"unknown","brightness":120}')).toEqual({
       theme: "paper",
       layout: "continuous",
-      brightness: 100,
     });
     expect(parsePdfReaderPreferences("invalid").theme).toBe("paper");
   });

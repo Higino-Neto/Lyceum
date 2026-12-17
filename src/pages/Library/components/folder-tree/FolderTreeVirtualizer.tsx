@@ -72,7 +72,7 @@ function itemKey(item: FolderTreeListItem, index: number) {
   if (item.kind === "watch") return `watch:${item.folder.id}`;
   if (item.kind === "create") return `create:${item.parentPath ?? "root"}`;
   if (item.kind === "section") return `section:${item.id}`;
-  if (item.kind === "drive") return "drive";
+  if (item.kind === "drive" || item.kind === "external") return item.kind;
   const loose = item as { kind: string; id?: string };
   if (loose.kind === "filter") return `filter:${loose.id}`;
   return `root:${index}`;

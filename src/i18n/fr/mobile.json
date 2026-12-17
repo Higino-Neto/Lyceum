@@ -88,9 +88,6 @@
     "profile": "Paramètres"
   },
   "startup": {
-    "ariaLabel": "Chargement de Lyceum",
-    "preparingLibrary": "Préparation de votre bibliothèque",
-    "srOnly": "Chargement de la session et des données locales…",
     "loading": "Chargement…"
   },
   "updater": {
@@ -176,7 +173,9 @@
       "little": "Un peu",
       "lot": "Beaucoup"
     },
-    "settingsAriaLabel": "Apparence du texte"
+    "settingsAriaLabel": "Apparence du texte",
+    "eink": "Mode e-ink",
+    "systemBrightness": "Utiliser la luminosité du téléphone"
   },
   "imports": {
     "title": "Progression de l’import",
@@ -498,7 +497,9 @@
     "booksMoved_one": "{{count}} livre déplacé",
     "booksMoved_other": "{{count}} livres déplacés",
     "booksRemoved_one": "{{count}} livre retiré",
-    "booksRemoved_other": "{{count}} livres retirés"
+    "booksRemoved_other": "{{count}} livres retirés",
+    "move": "Déplacer",
+    "exitSelection": "Quitter la sélection"
   },
   "readingEntry": {
     "bookLabel": "Livre",
@@ -663,7 +664,12 @@
     "passwordError": "Mot de passe incorrect. Réessayez.",
     "passwordPlaceholder": "Mot de passe du PDF",
     "open": "Ouvrir",
-    "brightnessAriaLabel": "Luminosité"
+    "brightnessAriaLabel": "Luminosité",
+    "selectionActions": "Texte sélectionné",
+    "shareSelection": "Partager ou traduire",
+    "highlightSelection": "Surligner",
+    "removeHighlight": "Retirer le surlignage",
+    "copyFailed": "Copie impossible"
   },
   "readerData": {
     "annotationsSaveFailed": "Impossible d’enregistrer les annotations. Exportez une copie avant de fermer."
@@ -1109,15 +1115,14 @@
       "removeConfirm_one": "Ne plus lire « {{name}} » ? {{count}} livre qui en provient quitte la bibliothèque ; le fichier n’est pas supprimé.",
       "removeConfirm_other": "Ne plus lire « {{name}} » ? {{count}} livres qui en proviennent quittent la bibliothèque ; les fichiers ne sont pas supprimés.",
       "addTitle": "Ajouter un dossier source",
-      "suggested": "Les livres de ces dossiers entrent dans la bibliothèque et les nouveaux apparaissent tout seuls.",
-      "suggestedCount_one": "{{count}} livre",
-      "suggestedCount_other": "{{count}} livres",
       "pickFolder": "Choisir un dossier",
       "pickFolderHint": "Fonctionne avec Drive et les cartes SD ; les livres sont copiés dans Lyceum.",
       "scanning": "Recherche de livres…",
       "foundOne": "Nouveau livre : « {{title}} »",
       "foundMany_one": "{{count}} nouveau livre trouvé",
-      "foundMany_other": "{{count}} nouveaux livres trouvés"
+      "foundMany_other": "{{count}} nouveaux livres trouvés",
+      "searchFolders": "Chercher un dossier",
+      "noFolderFound": "Aucun dossier avec des livres"
     },
     "onboarding": {
       "skip": "Passer",

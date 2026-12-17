@@ -52,15 +52,10 @@ export default function Select({
           outline-none transition-colors
 
           hover:border-border-strong
-
-          outline-none
-          focus:outline-none
-          focus-visible:outline-none
-          focus:ring-0
-          focus-visible:ring-0
+          focus-visible:border-border-strong
+          data-[state=open]:border-border-strong
 
           data-[placeholder]:text-foreground-subtle
-          data-[state=open]:border-primary
 
           disabled:cursor-not-allowed
           disabled:opacity-50

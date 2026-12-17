@@ -35,6 +35,9 @@ export class PdfPageLayers {
       rotation: () => number;
       busy: () => boolean;
       onLink: (target: PdfLinkTarget) => void;
+      /** Width of the page at zoom 1 right now (it changes when the phone is turned). */
+      baseWidth: (page: number) => number;
+      onBuilt: (page: number) => void;
     },
   ) {}
 
@@ -93,13 +96,18 @@ export class PdfPageLayers {
     if (this.pending.size) this.schedule(16);
   }
 
-  private async build(page: number, layers: HTMLElement, baseWidth: number) {
+  private async build(page: number, layers: HTMLElement, requestedWidth: number) {
     const proxy: PDFPageProxy = await this.pdf.getPage(page);
     if (this.disposed || !layers.isConnected) return;
+    const baseWidth = this.options.baseWidth(page) || requestedWidth;
     const rotation = (proxy.rotate + this.options.rotation()) % 360;
     const unit = proxy.getViewport({ scale: 1, rotation });
     const viewport = proxy.getViewport({ scale: baseWidth / unit.width, rotation });
     layers.style.setProperty("--scale-factor", String(viewport.scale));
+    layers.dataset.builtWidth = String(baseWidth);
+    layers.style.width = `${viewport.width}px`;
+    layers.style.height = `${viewport.height}px`;
+    layers.style.setProperty("--pdf-fit", "1");
     layers.replaceChildren();
 
     const content = await this.textContent(page);
@@ -118,6 +126,7 @@ export class PdfPageLayers {
     };
     this.rendered.set(page, rendered);
     if (this.highlight?.page === page) this.applyHighlight();
+    this.options.onBuilt(page);
 
     const annotations = await proxy.getAnnotations({ intent: "display" }).catch(() => []);
     if (this.disposed || !layers.isConnected) return;

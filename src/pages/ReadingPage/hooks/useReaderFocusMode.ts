@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setReaderImmersive } from "../../../features/reader-tabs/readerChrome";
+import { setReaderChromeAutoHide, setReaderImmersive } from "../../../features/reader-tabs/readerChrome";
 
 /** Pointer this close to the top edge reveals the hidden toolbar. */
 const PEEK_EDGE_PX = 6;
@@ -31,6 +31,11 @@ export function useReaderFocusMode(enabled: boolean) {
   const fullscreenRef = useRef(false);
   const hideTimerRef = useRef<number | null>(null);
   const chromeHidden = enabled && (autoHide || fullscreen);
+
+  useEffect(() => {
+    setReaderChromeAutoHide(chromeHidden);
+    return () => setReaderChromeAutoHide(false);
+  }, [chromeHidden]);
 
   const applyFullscreen = useCallback((next: boolean) => {
     if (fullscreenRef.current === next) return;
@@ -112,7 +117,9 @@ export function useReaderFocusMode(enabled: boolean) {
     // sees the pointer over them, so the hot strip and the chrome's own
     // enter/leave events do most of the work; this covers the rest.
     const onMove = (event: PointerEvent) => {
-      if (event.clientY <= PEEK_EDGE_PX) reveal();
+      // The chrome itself decides first: the app bar can push it further down.
+      if ((event.target as Element | null)?.closest?.("[data-reader-chrome]")) clearHide();
+      else if (event.clientY <= PEEK_EDGE_PX) reveal();
       else if (event.clientY > PEEK_AREA_PX) scheduleHide();
       else clearHide();
     };

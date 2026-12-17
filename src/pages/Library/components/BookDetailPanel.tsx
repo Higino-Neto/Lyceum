@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { isLearningSourceFormat } from "../../../core/language-learning/learningFormats";
 import {
   AlertTriangle,
@@ -80,6 +80,8 @@ interface BookDetailPanelProps {
   onRefresh: (preferredFileHash?: string) => void | Promise<void>;
   readOnly?: boolean;
   previewOpen?: boolean;
+  /** What the reading log holds about this book. */
+  readingSummary?: ReactNode;
 }
 
 type EditMode = "title" | "author" | null;
@@ -127,6 +129,7 @@ export default function BookDetailPanel({
   onRefresh,
   readOnly = false,
   previewOpen = false,
+  readingSummary,
 }: BookDetailPanelProps) {
   const { t } = useTranslation();
   const formatVariants = book.mergedBooks?.length ? book.mergedBooks : [book];
@@ -728,6 +731,8 @@ export default function BookDetailPanel({
             )}
           </div>
         </div>
+
+        {readingSummary}
 
         <div className="space-y-3">
           <div>

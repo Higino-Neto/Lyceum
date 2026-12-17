@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { ReaderControls, defaultReaderControls, hasNativeReaderControls, loadReaderControls, saveReaderControls, type ReaderControlSettings } from "./readerControls";
+import { ReaderControls, defaultReaderControls, hasNativeReaderControls, updateReaderControls, useReaderControls } from "./readerControls";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
@@ -39,18 +39,27 @@ export function ReaderTools({ bookId, onTurn }: {
   history?: ReturnType<typeof useReaderHistory>;
 }) {
   const { t } = useTranslation();
-  const [controls, setControls] = useState<ReaderControlSettings>(loadReaderControls);
+  const controls = useReaderControls();
   const turnRef = useRef(onTurn); turnRef.current = onTurn;
-  const brightnessTouch = useRef(0);
   const native = hasNativeReaderControls();
+  // Without pages to turn, the volume keys keep changing the volume.
+  const canTurn = Boolean(onTurn);
   useEffect(() => {
-    if (!bookId) return;
-    saveReaderControls(controls);
-    if (!native) return;
-    const apply = () => { if (!document.hidden) void ReaderControls.configure(controls).catch(() => toast.error(translate("mobile:readerTools.controlsUnavailable"))); };
+    if (!bookId || !native) return;
+    const apply = () => { if (!document.hidden) void ReaderControls.configure({ ...controls, volumeKeys: controls.volumeKeys && canTurn }).catch(() => toast.error(translate("mobile:readerTools.controlsUnavailable"))); };
     apply(); document.addEventListener("visibilitychange", apply);
-    return () => { document.removeEventListener("visibilitychange", apply); void ReaderControls.configure(defaultReaderControls).catch(() => undefined); };
-  }, [controls, native, bookId]);
+    return () => document.removeEventListener("visibilitychange", apply);
+  }, [controls, native, bookId, canTurn]);
+  // Closing the book gives the screen back to the phone. Kept apart from the
+  // effect above so moving the slider never flashes the system brightness.
+  useEffect(() => {
+    if (!bookId || !native) return;
+    const listener = ReaderControls.addListener("systemBrightness", () => updateReaderControls({ brightness: -1, brightnessChosen: false }));
+    return () => {
+      void listener.then(l => l.remove());
+      void ReaderControls.configure(defaultReaderControls).catch(() => undefined);
+    };
+  }, [native, bookId]);
   useEffect(() => {
     if (!native || !bookId) return;
     const listener = ReaderControls.addListener("pageTurn", e => { turnRef.current?.(e.direction); navigator.vibrate?.(10); });
@@ -61,6 +70,5 @@ export function ReaderTools({ bookId, onTurn }: {
   // reader's top bar instead.
   return <div onClick={e => e.stopPropagation()}>
     {bookId && controls.tapZones && onTurn && <><button className="absolute bottom-[25%] left-0 z-20 h-[40%] w-[6%]" aria-label={t("mobile:readerTools.previousPageAriaLabel")} onClick={() => onTurn(-1)} /><button className="absolute bottom-[25%] right-0 z-20 h-[40%] w-[6%]" aria-label={t("mobile:readerTools.nextPageAriaLabel")} onClick={() => onTurn(1)} /></>}
-    {bookId && native && <div className="absolute bottom-[25%] left-0 z-30 h-[40%] w-3 touch-none" onTouchStart={e => { brightnessTouch.current = e.touches[0].clientY; }} onTouchMove={e => { const y = e.touches[0].clientY; const delta = (brightnessTouch.current - y) / 400; brightnessTouch.current = y; setControls(c => ({ ...c, brightness: Math.max(0.1, Math.min(1, (c.brightness < 0 ? 1 : c.brightness) + delta)) })); }} />}
   </div>;
 }

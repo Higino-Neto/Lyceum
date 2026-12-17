@@ -5,11 +5,21 @@ import { dynamicT } from "./uiHelpers";
 
 let currentAudio: HTMLAudioElement | null = null;
 
-/** Plays a Wiktionary pronunciation recording (one at a time). Resolves false if it cannot play. */
+/** Stops the recording that is playing or still loading. */
+export function stopAudio() {
+  currentAudio?.pause();
+  currentAudio = null;
+}
+
+/**
+ * Plays a Wiktionary pronunciation recording (one at a time). Resolves false if
+ * it cannot play; a recording replaced by another one is not a failure.
+ */
 export function playAudio(url: string): Promise<boolean> {
   currentAudio?.pause();
-  currentAudio = new Audio(url);
-  return currentAudio.play().then(() => true, () => false);
+  const audio = new Audio(url);
+  currentAudio = audio;
+  return audio.play().then(() => true, () => currentAudio !== audio);
 }
 
 /** Localized grammatical label for a Wiktionary tag (`plural` → "plural", `first-person` → "1ª pessoa"). */

@@ -37,6 +37,9 @@ import {
 export { ACCENT_COLORS };
 export type { AccentColorId, AppTheme, EffectiveTheme };
 
+/** Features that stay off until turned on in Settings → Beta features. */
+export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks";
+
 export interface AppSettings {
   theme: AppTheme;
   accentColor: AccentColorId;
@@ -46,6 +49,7 @@ export interface AppSettings {
   showSubfolderBooks: boolean;
   unifiedLibraryView: boolean;
   betaConversionEnabled: boolean;
+  betaFeatures: Record<BetaFeature, boolean>;
   reducedEffects: boolean;
   /** Soft fade-in of the text selection highlight in the readers. */
   selectionAnimation: boolean;
@@ -77,6 +81,7 @@ interface AppSettingsContextValue {
   setShowSubfolderBooks: (value: boolean) => void;
   setUnifiedLibraryView: (value: boolean) => void;
   setBetaConversionEnabled: (value: boolean) => void;
+  setBetaFeature: (feature: BetaFeature, value: boolean) => void;
   setReducedEffects: (value: boolean) => void;
   setSelectionAnimation: (value: boolean) => void;
   /** Selection animation in effect (setting on and effects not reduced). */
@@ -99,6 +104,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showSubfolderBooks: false,
   unifiedLibraryView: false,
   betaConversionEnabled: true,
+  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false },
   reducedEffects: false,
   selectionAnimation: true,
   performanceMode: "auto",
@@ -160,6 +166,7 @@ function loadSettings(): AppSettings {
       unifiedLibraryView: parsed.unifiedLibraryView ?? DEFAULT_SETTINGS.unifiedLibraryView,
       betaConversionEnabled:
         parsed.betaConversionEnabled ?? DEFAULT_SETTINGS.betaConversionEnabled,
+      betaFeatures: { ...DEFAULT_SETTINGS.betaFeatures, ...parsed.betaFeatures },
       reducedEffects: parsed.reducedEffects ?? DEFAULT_SETTINGS.reducedEffects,
       selectionAnimation: typeof parsed.selectionAnimation === "boolean" ? parsed.selectionAnimation : DEFAULT_SETTINGS.selectionAnimation,
       performanceMode: isPerformanceMode(parsed.performanceMode) ? parsed.performanceMode : DEFAULT_SETTINGS.performanceMode,
@@ -297,6 +304,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           ...current,
           betaConversionEnabled: value,
         })),
+      setBetaFeature: (feature, value) =>
+        setSettings((current) => ({ ...current, betaFeatures: { ...current.betaFeatures, [feature]: value } })),
       setReducedEffects: (value) =>
         setSettings((current) => ({
           ...current,

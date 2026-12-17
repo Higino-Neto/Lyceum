@@ -1,3 +1,4 @@
+import { GRID_DENSITY, type GridDensity } from "./gridDensity";
 import { BookOpen, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -49,7 +50,7 @@ import {
   type ListColumnsState,
 } from "../../../../features/library/model/listColumns";
 
-export type GridDensity = "compact" | "comfortable" | "large";
+export type { GridDensity } from "./gridDensity";
 
 interface BookGridProps {
   books: BookWithThumbnail[];
@@ -78,6 +79,10 @@ interface BookGridProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   topContent?: ReactNode;
+  /** Shown after the last book, inside the scroll area. */
+  bottomContent?: ReactNode;
+  /** Replaces the "no books" message. */
+  emptyContent?: ReactNode;
   folders?: FolderInfo[];
   onFolderSelect?: (folderPath: string | null) => void;
   selectedFolder?: string | null;
@@ -107,12 +112,6 @@ interface FolderContextMenuState {
   y: number;
   folder: FolderInfo | null;
 }
-
-const GRID_DENSITY: Record<GridDensity, { minWidth: number; rowHeight: number; gap: number }> = {
-  compact: { minWidth: 144, rowHeight: 238, gap: 16 },
-  comfortable: { minWidth: 178, rowHeight: 292, gap: 16 },
-  large: { minWidth: 220, rowHeight: 374, gap: 24 },
-};
 
 const WIDTH_THRESHOLD = 5;
 const EMPTY_FOLDERS: FolderInfo[] = [];
@@ -181,6 +180,8 @@ export default function BookGrid({
   loadingMore = false,
   onLoadMore,
   topContent,
+  bottomContent,
+  emptyContent,
   folders = EMPTY_FOLDERS,
   onFolderSelect,
   selectedFolder = null,
@@ -668,10 +669,13 @@ export default function BookGrid({
           style={{ scrollbarGutter: "stable" }}
         >
           <div ref={staticContentRef}>{topContent}</div>
-          <div className="flex min-h-72 flex-col items-center justify-center gap-3 py-20">
-            <BookOpen size={22} className="text-foreground-subtle" />
-            <p className="text-sm text-foreground-subtle">{t("library:list.empty")}</p>
-          </div>
+          {emptyContent ?? (
+            <div className={`flex flex-col items-center justify-center gap-3 ${bottomContent ? "py-8" : "min-h-72 py-20"}`}>
+              <BookOpen size={22} className="text-foreground-subtle" />
+              <p className="text-sm text-foreground-subtle">{t(bottomContent ? "library:list.noResults" : "library:list.empty")}</p>
+            </div>
+          )}
+          {bottomContent}
           {folderContextMenu}
           {dropActionMenu}
         </div>
@@ -733,6 +737,7 @@ export default function BookGrid({
             })}
           </div>
           {loadingIndicator}
+          {bottomContent}
           {folderContextMenu}
           {dropActionMenu}
         </div>
@@ -833,6 +838,7 @@ export default function BookGrid({
           </div>
         </div>
         {loadingIndicator}
+        {bottomContent}
         {folderContextMenu}
         {dropActionMenu}
       </div>

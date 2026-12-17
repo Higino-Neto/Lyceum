@@ -1,3 +1,4 @@
+import { ReaderDisplayControls } from "../ReaderDisplayControls";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Check, Download, Loader2, Minus, Plus, Trash2 } from "lucide-react";
@@ -195,6 +196,10 @@ export function LearningSettingsSheet({ open, settings, documentLanguage, onSett
               <button key={theme} type="button" onClick={() => onSettings({ theme })} className={`mobile-choice ${settings.theme === theme ? "mobile-choice-active" : ""}`}>{t(`learning:settings.themes.${theme}`)}</button>
             ))}
           </div>
+        </div>
+        <div className="py-1">
+          <span className="mb-2 block text-sm font-medium text-foreground">{t("mobile:pdf.brightnessLabel")}</span>
+          <ReaderDisplayControls eink={settings.theme === "eink"} onEink={(eink) => onSettings({ theme: eink ? "eink" : "app" })} />
         </div>
       </Section>
 

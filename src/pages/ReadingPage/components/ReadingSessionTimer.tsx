@@ -13,7 +13,7 @@ import {
 import type { TimerState, SessionTimerData } from "../../../types/ReadingTypes";
 import { getCategories } from "../../../api/database";
 import { useTranslation, type TranslationKey } from "../../../i18n";
-import Select from "../../../components/ui/Select";
+import CategorySelect from "../../../features/reading-log/CategorySelect";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ export default function ReadingSessionTimer({
     fileName?.replace(".pdf", "") ?? "",
   );
   const [category, setCategory] = useState("");
-  const [categories, setCategories] = useState<{ id: string; name: string; points_per_page?: number }[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -362,7 +362,7 @@ export default function ReadingSessionTimer({
               <p className="text-[10px] text-foreground-subtle uppercase tracking-widest mb-1">
                 {t("reading:session.category")}
               </p>
-              <Select value={category} onChange={setCategory} placeholder={t("reading:session.selectCategory")} className="h-10 w-full text-sm" items={categories.map((c) => ({ value: c.id, label: `${c.name} (${c.points_per_page}x)` }))} />
+              <CategorySelect value={category} onChange={setCategory} placeholder={t("reading:session.selectCategory")} className="h-10" ariaLabel={t("reading:session.category")} categories={categories} />
             </div>
 
             {/* Timer circular */}

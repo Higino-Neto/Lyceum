@@ -215,6 +215,13 @@ export class PdfSurface {
     this.animateTo(target, 220);
   }
 
+  /** A long press took over the finger: the page stops following it. */
+  cancelGesture() {
+    this.pointers.clear();
+    this.gesture = null;
+    this.scheduleSettle();
+  }
+
   destroy() {
     this.destroyed = true;
     this.stopAnimation();
@@ -297,8 +304,12 @@ export class PdfSurface {
     pageStyle.top = `${-this.crop * fullHeight * zoom}px`;
     pageStyle.width = `${fullWidth * zoom}px`;
     pageStyle.height = `${fullHeight * zoom}px`;
-    view.layers.style.width = `${fullWidth}px`;
-    view.layers.style.height = `${fullHeight}px`;
+    // The text was laid out for the width the page had then. When the phone is
+    // turned the whole layer is scaled, so the text stays on the glyphs.
+    const built = Number(view.layers.dataset.builtWidth) || fullWidth;
+    view.layers.style.width = `${built}px`;
+    view.layers.style.height = `${fullHeight * (built / fullWidth)}px`;
+    view.layers.style.setProperty("--pdf-fit", String(fullWidth / built));
   }
 
   /** CSS width of the whole (uncropped) page at zoom 1. */

@@ -3,8 +3,10 @@ import { translate, useTranslation } from "../i18n";
 
 import { rotateReaderRect } from "./readerModel";
 import { ReaderTools, useReaderHistory } from "./ReaderTools";
+import { ReaderDisplayControls } from "./ReaderDisplayControls";
+import { BACK_EVENT } from "./useBackNavigation";
 import { useReaderData } from "./ReaderData";
-import type { ReaderLocator } from "./readerModel";
+import type { ReaderAnnotation } from "./readerModel";
 import {
   ArrowLeft,
   Bookmark,
@@ -39,6 +41,8 @@ import "./PdfPane.css";
 import { isInteractiveTarget, tapAction } from "./reader/tapZones";
 import { PdfSurface } from "./reader/pdf/surface/PdfSurface";
 import { PdfPageLayers, type PdfLinkTarget } from "./reader/pdf/surface/pdfLayers";
+import { PdfTextSelection, type PdfSelection } from "./reader/pdf/surface/pdfSelection";
+import { PdfSelectionBar } from "./PdfSelectionBar";
 import { openNativePages, openPdfJsPages, rememberedPreviewUrl, supportsNativePdf, type PageImageSource } from "./reader/pdf/surface/pageImages";
 import { findInText, normalizeQuery } from "./reader/pdf/surface/pdfText";
 import {
@@ -176,7 +180,8 @@ export default function PdfPane({
   const [pageLabels, setPageLabels] = useState<string[] | null>(null);
   const [scale, setScale] = useState(initialSurfaceZoom(initialZoom));
   const [rotation, setRotation] = useState(initialRotation);
-  const [selection, setSelection] = useState<{ locator: ReaderLocator; text: string }>();
+  const [selection, setSelection] = useState<PdfSelection | null>(null);
+  const textSelectionRef = useRef<PdfTextSelection | null>(null);
   const [crop, setCrop] = useState(0);
   const [column, setColumn] = useState<"full" | "left" | "right">("full");
   const [contrast, setContrast] = useState(100);
@@ -373,6 +378,8 @@ export default function PdfPane({
         rotation: () => surfaceRef.current?.pageRotation ?? 0,
         busy: () => surfaceRef.current?.busy ?? false,
         onLink: (target) => followLinkRef.current(target),
+        baseWidth: (page) => surfaceRef.current?.baseWidth(page) ?? 0,
+        onBuilt: (page) => textSelectionRef.current?.pageBuilt(page),
       });
       setPdfDoc(pdf);
       setFingerprint(pdf.fingerprints?.[0] || "");
@@ -456,20 +463,20 @@ export default function PdfPane({
   }, [crop, pageCount]);
 
   useEffect(() => {
-    const changed = () => {
-      const selected = window.getSelection();
-      if (!selected?.rangeCount || !selected.toString().trim()) return;
-      const range = selected.getRangeAt(0);
-      const element = range.startContainer.parentElement;
-      const page = element?.closest<HTMLElement>(".page[data-page-number]");
-      if (!page || !viewportRef.current?.contains(page) || !page.contains(range.endContainer)) return;
-      const bounds = page.getBoundingClientRect();
-      const rects = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0).map(r => ({ x: Math.max(0, (r.left - bounds.left) / bounds.width), y: Math.max(0, (r.top - bounds.top) / bounds.height), width: Math.min(1, r.width / bounds.width), height: Math.min(1, r.height / bounds.height) }));
-      setSelection({ locator: { format: "pdf", page: Number(page.dataset.pageNumber), rotation: surfaceRef.current?.pageRotation || 0, rects }, text: selected.toString() });
-    };
-    document.addEventListener("selectionchange", changed);
-    return () => document.removeEventListener("selectionchange", changed);
-  }, []);
+    if (!viewportRef.current || !pageCount) return;
+    const textSelection = new PdfTextSelection(viewportRef.current, () => surfaceRef.current, setSelection);
+    textSelectionRef.current = textSelection;
+    return () => { textSelection.destroy(); textSelectionRef.current = null; setSelection(null); };
+  }, [pageCount]);
+  const clearSelection = useCallback(() => textSelectionRef.current?.clear(), []);
+  const hasSelection = selection !== null;
+  // Android back lets go of the selection before it closes the book.
+  useEffect(() => {
+    if (!hasSelection) return;
+    const onBack = (event: Event) => { event.preventDefault(); clearSelection(); };
+    window.addEventListener(BACK_EVENT, onBack);
+    return () => window.removeEventListener(BACK_EVENT, onBack);
+  }, [clearSelection, hasSelection]);
 
   // Saved highlights on the pages on screen (re-applied as pages mount).
   useEffect(() => {
@@ -522,12 +529,13 @@ export default function PdfPane({
     const surface = surfaceRef.current;
     if (!surface) return;
     const next = (surface.pageRotation + 90) % 360;
+    clearSelection();
     layersRef.current?.reset();
     surface.setRotation(next);
     setRotation(next);
     onRotationChangeRef.current?.(next);
     showControls();
-  }, [showControls]);
+  }, [clearSelection, showControls]);
 
   // Search: every page's text is scanned in the background (accents and case
   // ignored); results show as they are found.
@@ -646,7 +654,9 @@ export default function PdfPane({
   const handleReaderTap = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (isInteractiveTarget(target)) return;
-    if (window.getSelection()?.toString().trim()) return;
+    const textSelection = textSelectionRef.current;
+    if (textSelection?.justEnded) return;
+    if (textSelection?.active) { textSelection.clear(); return; }
     const bounds = rootRef.current?.getBoundingClientRect();
     const action = tapAction(event.clientX - (bounds?.left ?? 0), bounds?.width ?? window.innerWidth, { pagedEdges: preferences.layout === "page" });
     if (action === "toggle") tapSequencer.tap(event.clientX, event.clientY);
@@ -663,9 +673,8 @@ export default function PdfPane({
   };
 
   const themeStyle = useMemo(() => ({
-    "--pdf-reader-brightness": String(preferences.brightness / 100),
     "--pdf-reader-contrast": String(contrast / 100),
-  } as React.CSSProperties), [preferences.brightness, contrast]);
+  } as React.CSSProperties), [contrast]);
 
   return (
     <div
@@ -673,14 +682,26 @@ export default function PdfPane({
       className="lyceum-pdf-reader relative isolate h-full min-h-[100dvh] overflow-hidden"
       data-controls={controlsVisible ? "visible" : "hidden"}
       data-theme={preferences.theme}
-      data-page-effects={preferences.theme !== "paper" || preferences.brightness !== 100 || contrast !== 100 ? "on" : "off"}
+      data-page-effects={preferences.theme !== "paper" || contrast !== 100 ? "on" : "off"}
       data-testid={pageCount && !isLoading ? "reader-ready" : "reader-loading"}
       style={themeStyle}
       onClick={handleReaderTap}
     >
       <div ref={viewportRef} className="lyceum-pdf-reader__viewport" aria-label={`Leitor de ${documentTitle}`} />
 
-      <ReaderTools onTurn={direction => goToPage(pageNumber + direction)} bookId={bookId} locator={{ format: "pdf", page: pageNumber }} selection={selection} clearSelection={() => { setSelection(undefined); window.getSelection()?.removeAllRanges(); }} history={history} navigate={l => { if (l.format === "pdf") surfaceRef.current?.goToPage(l.page); }} getText={async () => { const page = await pdfRef.current?.getPage(pageNumber); const text = await page?.getTextContent(); return text?.items.map(item => "str" in item ? item.str : "").join(" ") || ""; }} />
+      <ReaderTools onTurn={direction => goToPage(pageNumber + direction)} bookId={bookId} locator={{ format: "pdf", page: pageNumber }} history={history} navigate={l => { if (l.format === "pdf") surfaceRef.current?.goToPage(l.page); }} getText={async () => { const page = await pdfRef.current?.getPage(pageNumber); const text = await page?.getTextContent(); return text?.items.map(item => "str" in item ? item.str : "").join(" ") || ""; }} />
+      {selection && (
+        <PdfSelectionBar
+          text={selection.text}
+          highlights={overlappingHighlights(readerData.annotations, bookId, selection)}
+          onHighlight={bookId && annotationsReady ? (color) => {
+            addAnnotation(bookId, "highlight", { format: "pdf", page: selection.page, rotation: selection.rotation, rects: selection.rects }, selection.text, "", color);
+            clearSelection();
+          } : undefined}
+          onRemove={(ids) => { const deletedAt = new Date().toISOString(); ids.forEach((id) => editAnnotation(id, { deletedAt })); clearSelection(); }}
+          onClose={clearSelection}
+        />
+      )}
       {isLoading && !error && instantPreview && (
         <div className="lyceum-pdf-reader__open-preview pointer-events-none absolute inset-0 z-20" aria-hidden="true">
           <img src={instantPreview} alt="" decoding="async" />
@@ -766,7 +787,7 @@ export default function PdfPane({
             <SettingLabel>{t("mobile:pdf.pageAppearanceLabel")}</SettingLabel>
             <div className="grid grid-cols-3 gap-2">{([ ["paper", t("mobile:pdf.themes.paper"), Sun, "bg-[#ffffff] text-[#1f2937]"], ["sepia", t("mobile:pdf.themes.sepia"), BookOpen, "bg-[#e9dfc5] text-[#584b34]"], ["night", t("mobile:pdf.themes.night"), Moon, "bg-[#17212b] text-[#f1f5f9]"] ] as const).map(([id, label, Icon, preview]) => <button key={id} className={`relative rounded-2xl border p-2 text-left ${preferences.theme === id ? "border-primary bg-primary-muted" : "border-border bg-surface/[0.025]"}`} onClick={() => setPreferences((current) => ({ ...current, theme: id as PdfReaderTheme }))} type="button"><span className={`grid h-14 place-items-center rounded-xl ${preview}`}><Icon size={20} /></span><span className="mt-2 flex items-center justify-between px-1 text-xs font-semibold text-foreground">{label}{preferences.theme === id && <Check size={14} className="text-primary" />}</span></button>)}</div>
             <SettingLabel>{t("mobile:pdf.brightnessLabel")}</SettingLabel>
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface/[0.025] px-4 py-3"><Moon size={16} className="text-foreground-subtle" /><input className="lyceum-pdf-reader__progress flex-1" min={55} max={100} style={{ "--pdf-progress": `${((preferences.brightness - 55) / 45) * 100}%` } as React.CSSProperties} type="range" value={preferences.brightness} onChange={(event) => setPreferences((current) => ({ ...current, brightness: Number(event.target.value) }))} aria-label={t("mobile:pdf.brightnessAriaLabel")} /><Sun size={17} className="text-foreground" /><span className="w-9 text-right text-xs tabular-nums text-foreground-muted">{preferences.brightness}%</span></div>
+            <ReaderDisplayControls eink={preferences.theme === "eink"} onEink={(eink) => setPreferences((current) => ({ ...current, theme: eink ? "eink" : "paper" }))} />
             <SettingLabel>{t("mobile:pdf.scannedPdfLabel")}</SettingLabel>
             <label className="block text-sm">{t("mobile:pdf.contrastLabel", { value: contrast })} <input type="range" min="75" max="200" value={contrast} onChange={e => setContrast(Number(e.target.value))} /></label>
             <label className="block text-sm">{t("mobile:pdf.cropLabel", { value: crop })} <input type="range" min="0" max="15" value={crop} onChange={e => setCrop(Number(e.target.value))} /></label>
@@ -787,6 +808,18 @@ export default function PdfPane({
       {passwordOpen && <div className="absolute inset-0 z-[60] grid place-items-center bg-background/95 p-6" onClick={(event) => event.stopPropagation()}><form className="w-full max-w-sm rounded-3xl border border-border bg-surface p-6 shadow-2xl" onSubmit={(event) => { event.preventDefault(); submitPassword(); }}><div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-muted text-primary"><FileText size={23} /></div><h2 className="mt-5 text-xl font-semibold text-foreground">{t("mobile:pdf.protectedTitle")}</h2><p className="mt-2 text-sm leading-6 text-foreground-muted">{t("mobile:pdf.protectedBody")}</p>{passwordError && <p className="mt-3 text-sm font-medium text-destructive">{t("mobile:pdf.passwordError")}</p>}<input autoFocus className="mt-5 h-12 w-full rounded-2xl border border-border bg-surface/[0.06] px-4 text-foreground outline-none focus:border-primary" placeholder={t("mobile:pdf.passwordPlaceholder")} type="password" value={password} onChange={(event) => setPassword(event.target.value)} /><div className="mt-4 grid grid-cols-2 gap-2"><button className="h-11 rounded-xl border border-border text-sm font-semibold text-foreground" onClick={onClose} type="button">{t("common:actions.cancel")}</button><button className="h-11 rounded-xl bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-40" disabled={!password} type="submit">{t("mobile:pdf.open")}</button></div></form></div>}
     </div>
   );
+}
+
+/** Ids of the saved highlights the selection touches. */
+function overlappingHighlights(annotations: ReaderAnnotation[], bookId: string | undefined, selection: PdfSelection) {
+  return annotations.filter((annotation) => {
+    const { locator } = annotation;
+    if (annotation.deletedAt || annotation.bookId !== bookId || annotation.type !== "highlight" || locator.format !== "pdf" || locator.page !== selection.page) return false;
+    return (locator.rects || []).some((rect) => {
+      const saved = rotateReaderRect(rect, (selection.rotation - (locator.rotation || 0) + 360) % 360);
+      return selection.rects.some((box) => saved.x < box.x + box.width && box.x < saved.x + saved.width && saved.y < box.y + box.height && box.y < saved.y + saved.height);
+    });
+  }).map((annotation) => annotation.id);
 }
 
 function PanelEmpty({ icon: Icon, title, body }: { icon: typeof Bookmark; title: string; body: string }) {

@@ -6,7 +6,7 @@
 import { DEFAULT_CUSTOM_IMAGE_SETTINGS } from "../images/imagePresets";
 import type { LyceumConversionOptions } from "../schema/types";
 
-type OptionalDefaults = "pageNumbers" | "printPageCount" | "charsPerPage" | "kindleFontSizes";
+type OptionalDefaults = "pageNumbers" | "printPageCount" | "charsPerPage" | "kindleFontSizes" | "labelLanguage";
 
 export type ConversionDefaults = Required<Omit<LyceumConversionOptions, OptionalDefaults>> & LyceumConversionOptions;
 

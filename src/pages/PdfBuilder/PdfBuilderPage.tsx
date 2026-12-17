@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { InfoHint } from "../../components/ui/Tip";
+import { InfoHint, Tip } from "../../components/ui/Tip";
+import WelcomePanel, { WelcomeAction, WelcomeFormats } from "../../components/ui/WelcomePanel";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
@@ -575,12 +576,50 @@ export default function PdfBuilderPage() {
     return <div className="p-6 text-sm text-foreground-subtle">{t("conversion:builder.desktopOnly")}</div>;
   }
 
+  const welcome = pages.length === 0 && sources.length === 0;
+
   return (
     <div className="lyceum-page-pdf-builder flex h-full min-h-0 flex-col bg-background p-3 text-foreground outline-none" tabIndex={-1} onKeyDown={onKeyDown}>
+      {welcome ? (
+        <div className="relative min-h-0 flex-1 overflow-y-auto" {...drop.handlers}>
+          <WelcomePanel
+            icon={<PageBuilder size={28} strokeWidth={1.75} className={adding ? "animate-pulse" : ""} />}
+            title={t("conversion:builder.welcome.title")}
+            actions={(
+              <>
+                <WelcomeAction primary icon={<FilePlus size={16} />} onClick={() => void pick()} disabled={adding}>{t("conversion:builder.addFiles")}</WelcomeAction>
+                <WelcomeAction icon={<Library size={16} />} onClick={() => setPickerOpen(true)} disabled={adding}>{t("conversion:builder.welcome.fromLibrary")}</WelcomeAction>
+              </>
+            )}
+            steps={[
+              { icon: <FilePlus size={16} />, title: t("conversion:builder.welcome.step1"), body: t("conversion:builder.emptyHint") },
+              { icon: <ArrowUpDown size={16} />, title: t("conversion:builder.welcome.step2"), body: t("conversion:builder.welcome.step2Body") },
+              { icon: <FileText size={16} />, title: t("conversion:builder.welcome.step3"), body: t("conversion:builder.welcome.step3Body") },
+            ]}
+            footer={(
+              <>
+                <WelcomeFormats label={t("conversion:builder.welcome.formats")} formats={["PDF", "DOCX", "JPG", "PNG", "WEBP"]} />
+                <Tip content={t("conversion:builder.exercises.onlyExercisesHint")}>
+                  <label className="mt-6 flex cursor-pointer items-center gap-2 text-xs text-foreground-muted">
+                    <input type="checkbox" checked={onlyExercises} onChange={(event) => setOnlyExercises(event.target.checked)} className="h-4 w-4 accent-primary" />
+                    {t("conversion:builder.exercises.onlyExercises")}
+                  </label>
+                </Tip>
+              </>
+            )}
+          />
+          {drop.dragging && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary bg-overlay text-sm font-medium text-foreground">
+              <FilePlus size={26} className="text-primary" />
+              {t("conversion:builder.dropHere")}
+            </div>
+          )}
+        </div>
+      ) : (
       <ToolLayout
         title={t("conversion:builder.title")}
         description={t("conversion:builder.description")}
-        actions={pages.length > 0 || sources.length > 0 ? addButtons : undefined}
+        actions={addButtons}
         dropzone={{ ...drop, label: t("conversion:builder.dropHere") }}
         toolbar={pages.length > 0 ? (
           selection.size > 0 ? (
@@ -762,6 +801,7 @@ export default function PdfBuilderPage() {
           </SortableGrid>
         )}
       </ToolLayout>
+      )}
 
       <LibraryPickerDialog
         open={pickerOpen}

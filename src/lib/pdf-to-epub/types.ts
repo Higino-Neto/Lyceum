@@ -242,6 +242,8 @@ export interface ConvertPdfToEpubOptions {
   publisher?: string;
   description?: string;
   minTextTokensPerPage?: number;
+  /** Language of generated page titles (defaults to the book's). */
+  labelLanguage?: string;
   mode?: "auto" | "reflow" | "fixed-layout";
   lineHeight?: number;
   paragraphSpacing?: number;

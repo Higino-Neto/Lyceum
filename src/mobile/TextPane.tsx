@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReaderTools, useReaderHistory } from "./ReaderTools";
 import { useReaderData } from "./ReaderData";
 import type { ReaderLocator } from "./readerModel";
-import { FONT_LABELS, FONT_MAP, THEME_COLORS, THEME_LABELS, loadSettings, persistSettings, type FontFamily, type ReaderTheme } from "./textReaderSettings";
+import { FONT_LABELS, FONT_MAP, THEME_COLORS, THEME_LABELS, loadSettings, persistSettings, themeSurface, type FontFamily, type ReaderTheme } from "./textReaderSettings";
 import { useTranslation } from "../i18n";
 import { MobileSelect } from "./MobileControls";
 import { GraduationCap } from "lucide-react";
@@ -91,7 +91,7 @@ export default function TextPane({ bookId, dataUrl, initialProgress, initialOffs
       <button className={cls} disabled={!hits.length} onClick={() => { const next = (hit + 1) % hits.length; setHit(next); history.jump({ format: "txt", offset: hits[next] }); }}>{hits.length ? t("mobile:textPane.searchProgress", { hit: hit + 1, total: hits.length }) : t("mobile:textPane.noResults")}</button>
     </div>
     {error && <p role="alert">{error}</p>}
-    <div ref={viewport} className={`h-[65dvh] overflow-auto p-5 ${READING_SELECTION_CLASS}`} style={{ background: THEME_COLORS[settings.theme].background, color: THEME_COLORS[settings.theme].foreground, ["--lyceum-selection-bg" as string]: resolveSelectionColor(settings.theme === "paper" ? "light" : settings.theme, currentAccentColor()) }} onMouseUp={selected} onTouchEnd={selected} onScroll={() => {
+    <div ref={viewport} className={`h-[65dvh] overflow-auto p-5 ${READING_SELECTION_CLASS}`} style={{ background: THEME_COLORS[settings.theme].background, color: THEME_COLORS[settings.theme].foreground, ["--lyceum-selection-bg" as string]: resolveSelectionColor(themeSurface(settings.theme), currentAccentColor()) }} onMouseUp={selected} onTouchEnd={selected} onScroll={() => {
       const view = viewport.current; if (!view) return;
       const top = view.getBoundingClientRect().top + 12;
       const visible = [...(text.current?.querySelectorAll<HTMLElement>("[data-offset]") || [])].find(el => el.getBoundingClientRect().bottom >= top);

@@ -47,6 +47,8 @@ interface LibraryPickerDialogProps {
   multiple?: boolean;
   onSelectMany?: (books: BookWithThumbnail[]) => void;
   title?: string;
+  /** Text already in the search field when the dialog opens. */
+  initialSearch?: string;
   description?: string;
   /** Extra controls shown next to the selection count in multi mode (e.g. an import option). */
   footerExtra?: ReactNode;
@@ -64,6 +66,7 @@ export function LibraryPickerDialog({
   multiple = false,
   onSelectMany,
   title,
+  initialSearch = "",
   description,
   footerExtra,
 }: LibraryPickerDialogProps) {
@@ -77,7 +80,10 @@ export function LibraryPickerDialog({
   const anchorRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      if (initialSearch) setSearch(initialSearch);
+      return;
+    }
     setSearch("");
     setSort("title_asc");
     setFileType([]);
@@ -85,7 +91,7 @@ export function LibraryPickerDialog({
     setFolder(null);
     setSelected(new Map());
     anchorRef.current = null;
-  }, [open]);
+  }, [initialSearch, open]);
 
   const folders = useMemo(() => buildPickerFolders(books), [books]);
 

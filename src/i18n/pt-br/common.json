@@ -38,7 +38,9 @@
     "stop": "Parar",
     "submit": "Enviar",
     "undo": "Desfazer",
-    "view": "Visualizar"
+    "view": "Visualizar",
+    "copied": "Copiado",
+    "copy": "Copiar"
   },
   "states": {
     "active": "Ativo",
@@ -174,7 +176,8 @@
       "reader": "Leitor e abas",
       "notes": "Notas",
       "lists": "Seleção em listas",
-      "riffle": "Borda do livro e Folhear"
+      "riffle": "Borda do livro e Folhear",
+      "builder": "Montador de PDF"
     },
     "items": {
       "sheet": "Mostrar esta lista",
@@ -206,7 +209,21 @@
       "edgeZoom": "Aproximar a borda",
       "riffleMove": "Folhear página a página",
       "riffleJump": "Saltar uma tela",
-      "rifflePick": "Selecionar página para exportar"
+      "rifflePick": "Selecionar página para exportar",
+      "palette": "Buscar em tudo",
+      "closeTab": "Fechar aba",
+      "nextTab": "Próxima aba",
+      "tabNumber": "Ir para uma aba",
+      "history": "Voltar e avançar",
+      "openFile": "Abrir um arquivo",
+      "notebook": "Mostrar ou ocultar o caderno",
+      "listMove": "Andar pelos livros",
+      "listOpen": "Abrir o livro",
+      "copyBooks": "Copiar os livros selecionados",
+      "cutBooks": "Recortar os livros selecionados",
+      "pasteBooks": "Mover para esta pasta",
+      "undo": "Desfazer",
+      "selectAllPages": "Selecionar todas as páginas"
     },
     "keys": {
       "click": "clique",

@@ -203,10 +203,10 @@ export function buildDisplayBooks(input: DisplayBooksInput): {
 } {
   if (input.section === "usb") return { books: input.books, cache: input.previousCache };
 
-  // While searching with the default title order the server returns the best
+  // While searching with a default order (newest or title) the server returns the best
   // matches first (relevance); keep that order instead of re-sorting by title.
   const keepRelevanceOrder = input.search.trim().length > 0
-    && (input.sort === "title" || input.sort === "title_asc");
+    && ["title", "title_asc", "recent", "recent_desc"].includes(input.sort);
   const booksForGrouping = keepRelevanceOrder ? input.books : sortBooksForLibraryView(input.books, input.sort);
   const grouped = new Map<string, BookWithThumbnail[]>();
   for (const book of booksForGrouping) {

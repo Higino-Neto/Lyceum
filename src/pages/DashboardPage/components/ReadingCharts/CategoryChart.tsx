@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartTooltip from "./ChartTooltip";
 import { CHART_COLORS, UserReadingData } from "../../../../types/ChartTypes";
+import { categoryLabel } from "../../../../features/reading-log/categories";
 import { useTranslation, type TranslationKey } from "../../../../i18n";
 
 type CategoryChartType = "bar" | "treemap";
@@ -51,14 +52,14 @@ export default function CategoryChart({ usersData, categories }: CategoryChartPr
         const category = categories.find((c) => c.id === categoryId);
         return {
           id: categoryId,
-          name: category?.name || categoryId,
+          name: categoryLabel(category?.name, t) || categoryId,
           ...userPages,
           total: totals[categoryId],
         };
       })
       .sort((a, b) => b.total - a.total)
       .slice(0, 8);
-  }, [usersData, categories]);
+  }, [usersData, categories, t]);
 
 
   if (categoryData.length === 0 || usersData.every((u) => u.readings.length === 0)) {

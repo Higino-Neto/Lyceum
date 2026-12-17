@@ -25,6 +25,7 @@ import {
   saveLearningSettings,
   type LearningReaderSettings,
 } from "../../features/language-learning/settings";
+import { ReaderTools } from "../ReaderTools";
 import { createDefaultTranslationService } from "../../features/language-learning/translation";
 import { prepareLearningDocumentInBrowser, type BrowserLearningFormat } from "../../features/language-learning/browser/prepareInBrowser";
 import { getCurrentSession } from "../../lib/supabaseAuth";
@@ -520,6 +521,7 @@ function LearningReader({ book, loadBytes, onBack, onOpenOriginal, userId }: Mob
   return (
     <DictionaryOfferContext.Provider value={dictionaryOffer}>
       <div className="relative flex h-dvh flex-col bg-surface">
+        <ReaderTools bookId={book.id} />
         <header
           className={`absolute inset-x-0 top-0 z-20 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] transition-transform duration-200 ${chromeVisible ? "" : "-translate-y-full"}`}
         >

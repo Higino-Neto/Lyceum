@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { updateReadingEntry, getCategories, Category } from "../api/database";
-import Select from "./ui/Select";
+import CategorySelect from "../features/reading-log/CategorySelect";
 
 interface EditReadingDialogProps {
   isOpen: boolean;
@@ -137,9 +137,9 @@ export default function EditReadingDialog({
 
           <div>
             <label className="block text-sm text-foreground-muted mb-1">
-              Categoria
+              {t("reading:add.columns.category")}
             </label>
-            <Select value={categoryId} onChange={setCategoryId} placeholder={t("dialogs:editReading.selectPlaceholder")} className="h-10 w-full text-sm" items={categories.map((cat) => ({ value: cat.id, label: cat.name }))} />
+            <CategorySelect value={categoryId} onChange={setCategoryId} placeholder={t("dialogs:editReading.selectPlaceholder")} className="h-10" ariaLabel={t("reading:add.columns.category")} categories={categories} />
           </div>
 
           <div>

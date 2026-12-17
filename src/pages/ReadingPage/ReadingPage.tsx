@@ -69,6 +69,8 @@ interface ReadingWorkspaceProps {
   incomingTab?: ReadingLaunchState | null;
   onIncomingTabConsumed?: () => void;
   onEmptyTabs?: () => void;
+  /** Shown as a ✕ at the end of the tab strip when the workspace lives in a side panel. */
+  onClosePanel?: () => void;
   enableShortcuts?: boolean;
   className?: string;
 }
@@ -82,6 +84,7 @@ export function ReadingWorkspace({
   incomingTab = null,
   onIncomingTabConsumed,
   onEmptyTabs,
+  onClosePanel,
   enableShortcuts = true,
   className = "",
 }: ReadingWorkspaceProps) {
@@ -339,7 +342,7 @@ export function ReadingWorkspace({
                 onPointerEnter={focusMode ? clearHide : undefined}
                 onPointerLeave={focusMode ? scheduleHide : undefined}
               >
-                <TabStrip ref={stripRef} canDetach={canDetach} />
+                <TabStrip ref={stripRef} canDetach={canDetach} onClosePanel={onClosePanel} />
                 <BrowserToolbar
                   ref={omniboxRef}
                   autoHide={autoHide}

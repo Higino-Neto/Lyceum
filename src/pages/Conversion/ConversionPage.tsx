@@ -24,9 +24,8 @@ import {
   LibraryBig,
   Play,
   SlidersHorizontal,
-  ChevronRight,
 } from "lucide-react";
-import { InfoHint, Tip } from "../../components/ui/Tip";
+import { InfoHint } from "../../components/ui/Tip";
 import { FileConvert } from "../../components/icons/appIcons";
 import {
   useConversionQueue,
@@ -49,6 +48,7 @@ import { useLazyThumbnail } from "../Library/components/BookGrid/useLazyThumbnai
 import Select from "../../components/ui/Select";
 import { useTranslation } from "../../i18n/useTranslation";
 import { formatNumber, getActiveLocale, normalizeCase, type TranslationKey } from "../../i18n";
+import WelcomePanel, { WelcomeAction, WelcomeFormats } from "../../components/ui/WelcomePanel";
 import { LibraryPickerDialog } from "../../components/library/LibraryPickerDialog";
 import { NumberOption, RangeOption, ToggleOption } from "./components/OptionControls";
 import { translateConversionMessage } from "../../features/conversion/conversionMessages";
@@ -419,55 +419,21 @@ function LibrarySearchPanel({
     ];
     return (
       <>
-        <section className="mb-3 flex flex-col items-center rounded-md border border-border bg-surface px-6 py-10 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-muted text-primary">
-            <FileConvert size={28} strokeWidth={1.75} />
-          </span>
-          <h2 className="mt-4 text-xl font-semibold text-foreground">{t("conversion:welcome.title")}</h2>
-          {apiAvailable ? (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
-              >
-                <LibraryBig size={16} />
-                <span>{t("conversion:welcome.fromLibrary")}</span>
-              </button>
+        <WelcomePanel
+          className="mb-3"
+          icon={<FileConvert size={28} strokeWidth={1.75} />}
+          title={t("conversion:welcome.title")}
+          actions={apiAvailable ? (
+            <>
+              <WelcomeAction primary icon={<LibraryBig size={16} />} onClick={() => setOpen(true)}>{t("conversion:welcome.fromLibrary")}</WelcomeAction>
               {canPickFiles && (
-                <button
-                  type="button"
-                  onClick={() => void addFromComputer()}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-border-strong px-4 text-sm font-medium text-foreground transition hover:bg-surface-muted"
-                >
-                  <HardDrive size={16} />
-                  <span>{t("conversion:libraryPanel.addFromComputer")}</span>
-                </button>
+                <WelcomeAction icon={<HardDrive size={16} />} onClick={() => void addFromComputer()}>{t("conversion:libraryPanel.addFromComputer")}</WelcomeAction>
               )}
-            </div>
-          ) : (
-            <p className="mt-6 text-sm text-foreground-subtle">{t("conversion:libraryPanel.desktopOnly")}</p>
-          )}
-          {/* The three steps as one quiet line of icons; the detail of each lives in its tip. */}
-          <ol className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm text-foreground-muted">
-            {steps.map((step, index) => (
-              <li key={step.title} className="flex items-center gap-2">
-                {index > 0 && <ChevronRight size={14} className="text-foreground-subtle" aria-hidden="true" />}
-                <Tip content={step.body}>
-                  <span tabIndex={0} className="inline-flex items-center gap-2 rounded-md px-2 py-1 outline-none focus-visible:ring-1 focus-visible:ring-focus-ring">
-                    <span className="text-foreground-subtle">{step.icon}</span>
-                    {step.title}
-                  </span>
-                </Tip>
-              </li>
-            ))}
-          </ol>
-          <ul className="mt-5 flex flex-wrap justify-center gap-1.5" aria-label={t("conversion:welcome.formats")}>
-            {["EPUB", "PDF", "MOBI", "AZW3", "DOCX", "CBZ", "FB2", "TXT"].map((format) => (
-              <li key={format} className="rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide text-foreground-subtle">{format}</li>
-            ))}
-          </ul>
-        </section>
+            </>
+          ) : <p className="text-sm text-foreground-subtle">{t("conversion:libraryPanel.desktopOnly")}</p>}
+          steps={steps}
+          footer={<WelcomeFormats label={t("conversion:welcome.formats")} formats={["EPUB", "PDF", "MOBI", "AZW3", "DOCX", "CBZ", "FB2", "TXT"]} />}
+        />
         {picker}
       </>
     );

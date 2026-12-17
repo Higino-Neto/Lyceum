@@ -62,7 +62,7 @@ export default function TitleBar({
   const titleBarHeight = isHidden && !autoHideOverlay ? "h-0 overflow-hidden" : "h-10";
   const titleBarPosition = isOverlayMode
     ? "absolute left-0 right-0 top-0 z-50 border-b border-border-strong bg-overlay shadow-2xl shadow-shadow backdrop-blur"
-    : "bg-surface";
+    : "bg-chrome";
   const titleBarVisibility = isOverlayMode && isHidden
     ? "pointer-events-none -translate-y-14 opacity-0"
     : "translate-y-0 opacity-100";
