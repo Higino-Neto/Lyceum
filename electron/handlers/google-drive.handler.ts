@@ -31,8 +31,8 @@ export function registerGoogleDriveHandlers(ipcMain: IpcMain, deps: GoogleDriveH
 
   ipcMain.handle("drive:connect", async () => {
     try {
-      const { status, picked } = await deps.service().connect();
-      return { success: true as const, status, picked };
+      const { status, pickedIds } = await deps.service().connect();
+      return { success: true as const, status, pickedIds };
     } catch (error) {
       return failure(error);
     } finally {
@@ -87,13 +87,26 @@ export function registerGoogleDriveHandlers(ipcMain: IpcMain, deps: GoogleDriveH
     }
   });
 
+  ipcMain.handle("drive:backup-candidates", async () => {
+    try {
+      return { success: true as const, candidates: await deps.service().backupCandidates() };
+    } catch (error) {
+      return failure(error);
+    }
+  });
+
   ipcMain.handle("drive:backup", async (_, options: DriveBackupOptions | undefined) => {
     activeTransfer?.abort();
     const controller = new AbortController();
     activeTransfer = controller;
     try {
       const result = await deps.service().backup(
-        { skipExistingAnywhere: options?.skipExistingAnywhere !== false },
+        {
+          skipExistingAnywhere: options?.skipExistingAnywhere !== false,
+          fileHashes: Array.isArray(options?.fileHashes)
+            ? options.fileHashes.filter((hash): hash is string => typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash)).slice(0, 100_000)
+            : undefined,
+        },
         deps.sendProgress,
         controller.signal,
       );

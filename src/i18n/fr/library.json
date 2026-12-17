@@ -859,7 +859,7 @@
     "benefits": {
       "browse": "Choisissez des livres dans le sélecteur de fichiers de Google, avec couvertures et détails",
       "download": "Téléchargez n’importe quel livre ou un dossier entier dans votre bibliothèque",
-      "backup": "Sauvegardez toute votre bibliothèque dans Drive en un clic"
+      "backup": "Sauvegardez toute la bibliothèque ou seulement les dossiers et livres choisis"
     },
     "connect": "Connecter Google Drive",
     "waitingBrowser": "Terminez la connexion dans votre navigateur…",
@@ -911,23 +911,30 @@
       "metadata": "Le titre, l’auteur et la couverture sont inclus, pour que Drive affiche la vraie couverture.",
       "skipAnywhere": "Ignorer les livres déjà présents n’importe où dans mon Drive",
       "skipAnywhereHint": "Compare le contenu des fichiers, les copies renommées sont donc aussi reconnues.",
-      "start": "Lancer la sauvegarde"
+      "modeAll": "Toute la bibliothèque",
+      "modeChoose": "Choisir dossiers et livres",
+      "checking": "Vérification de ce qui est déjà dans Drive…",
+      "search": "Filtrer les livres",
+      "selectAll": "Tout cocher",
+      "selectNone": "Effacer",
+      "inDrive": "Déjà dans Drive",
+      "summary_one": "{{count}} livre sélectionné · {{pending}} à envoyer",
+      "summary_other": "{{count}} livres sélectionnés · {{pending}} à envoyer",
+      "more_one": "et {{count}} de plus (utilisez le filtre)",
+      "more_other": "et {{count}} de plus (utilisez le filtre)",
+      "start_one": "Sauvegarder {{count}} livre",
+      "start_other": "Sauvegarder {{count}} livres",
+      "root": {
+        "library": "Bibliothèque",
+        "other": "Autres fichiers"
+      },
+      "summaryAll_one": "{{count}} livre dans la bibliothèque · {{pending}} à envoyer",
+      "summaryAll_other": "{{count}} livres dans la bibliothèque · {{pending}} à envoyer"
     },
     "toasts": {
       "connected": "Google Drive connecté",
       "disconnected": "Google Drive déconnecté",
-      "canceled": "Transfert annulé",
-      "downloaded_one": "{{count}} livre téléchargé dans votre bibliothèque",
-      "downloaded_other": "{{count}} livres téléchargés dans votre bibliothèque",
-      "alreadyInLibrary_one": "{{count}} livre était déjà dans votre bibliothèque",
-      "alreadyInLibrary_other": "{{count}} livres étaient déjà dans votre bibliothèque",
-      "downloadErrors_one": "{{count}} livre n’a pas pu être téléchargé",
-      "downloadErrors_other": "{{count}} livres n’ont pas pu être téléchargés",
-      "backupDone": "Sauvegarde terminée : {{uploaded}} envoyés, {{skipped}} déjà dans Drive",
-      "backupErrors_one": "{{count}} livre n’a pas pu être envoyé",
-      "backupErrors_other": "{{count}} livres n’ont pas pu être envoyés",
-      "picked_one": "{{count}} livre ajouté depuis Drive",
-      "picked_other": "{{count}} livres ajoutés depuis Drive"
+      "canceled": "Transfert annulé"
     },
     "errors": {
       "authExpired": "Votre accès à Google Drive a expiré. Déconnectez-vous et reconnectez-vous.",
@@ -935,6 +942,22 @@
       "downloadFailed": "Échec du téléchargement",
       "backupFailed": "Échec de la sauvegarde"
     },
-    "pick": "Ajouter depuis Drive"
+    "pick": "Ajouter depuis Drive",
+    "waitingPicker": "Choisissez les livres dans la fenêtre Google ouverte dans votre navigateur…",
+    "notice": {
+      "downloaded_one": "{{count}} livre ajouté à votre bibliothèque",
+      "downloaded_other": "{{count}} livres ajoutés à votre bibliothèque",
+      "uploaded_one": "{{count}} livre envoyé vers Drive",
+      "uploaded_other": "{{count}} livres envoyés vers Drive",
+      "alreadyInLibrary_one": "{{count}} était déjà dans la bibliothèque",
+      "alreadyInLibrary_other": "{{count}} étaient déjà dans la bibliothèque",
+      "alreadyInDrive_one": "{{count}} était déjà dans Drive",
+      "alreadyInDrive_other": "{{count}} étaient déjà dans Drive",
+      "failed_one": "{{count}} a échoué",
+      "failed_other": "{{count}} ont échoué",
+      "details": "Détails",
+      "showLibrary": "Voir dans la bibliothèque",
+      "showBackup": "Ouvrir le dossier de sauvegarde"
+    }
   }
 }

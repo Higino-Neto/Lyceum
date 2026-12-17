@@ -859,7 +859,7 @@
     "benefits": {
       "browse": "Wähle Bücher in Googles eigener Dateiauswahl, mit Covern und Details",
       "download": "Lade beliebige Bücher oder ganze Ordner in deine Bibliothek herunter",
-      "backup": "Sichere deine ganze Bibliothek mit einem Klick in Drive"
+      "backup": "Sichere die ganze Bibliothek oder nur die Ordner und Bücher deiner Wahl"
     },
     "connect": "Google Drive verbinden",
     "waitingBrowser": "Schließe die Anmeldung in deinem Browser ab…",
@@ -911,23 +911,30 @@
       "metadata": "Titel, Autor und Cover werden mitgeschickt, sodass Drive das echte Cover anzeigt.",
       "skipAnywhere": "Bücher überspringen, die bereits irgendwo in meinem Drive liegen",
       "skipAnywhereHint": "Vergleicht den Dateiinhalt, daher werden auch umbenannte Kopien erkannt.",
-      "start": "Sicherung starten"
+      "modeAll": "Ganze Bibliothek",
+      "modeChoose": "Ordner und Bücher wählen",
+      "checking": "Prüfe, was schon in Drive ist…",
+      "search": "Bücher filtern",
+      "selectAll": "Alle wählen",
+      "selectNone": "Leeren",
+      "inDrive": "Schon in Drive",
+      "summary_one": "{{count}} Buch ausgewählt · {{pending}} zu senden",
+      "summary_other": "{{count}} Bücher ausgewählt · {{pending}} zu senden",
+      "more_one": "und {{count}} weitere (Filter nutzen)",
+      "more_other": "und {{count}} weitere (Filter nutzen)",
+      "start_one": "{{count}} Buch sichern",
+      "start_other": "{{count}} Bücher sichern",
+      "root": {
+        "library": "Bibliothek",
+        "other": "Andere Dateien"
+      },
+      "summaryAll_one": "{{count}} Buch in der Bibliothek · {{pending}} zu senden",
+      "summaryAll_other": "{{count}} Bücher in der Bibliothek · {{pending}} zu senden"
     },
     "toasts": {
       "connected": "Google Drive verbunden",
       "disconnected": "Google Drive getrennt",
-      "canceled": "Übertragung abgebrochen",
-      "downloaded_one": "{{count}} Buch in deine Bibliothek heruntergeladen",
-      "downloaded_other": "{{count}} Bücher in deine Bibliothek heruntergeladen",
-      "alreadyInLibrary_one": "{{count}} Buch war bereits in deiner Bibliothek",
-      "alreadyInLibrary_other": "{{count}} Bücher waren bereits in deiner Bibliothek",
-      "downloadErrors_one": "{{count}} Buch konnte nicht heruntergeladen werden",
-      "downloadErrors_other": "{{count}} Bücher konnten nicht heruntergeladen werden",
-      "backupDone": "Sicherung abgeschlossen: {{uploaded}} gesendet, {{skipped}} bereits in Drive",
-      "backupErrors_one": "{{count}} Buch konnte nicht gesendet werden",
-      "backupErrors_other": "{{count}} Bücher konnten nicht gesendet werden",
-      "picked_one": "{{count}} Buch aus Drive hinzugefügt",
-      "picked_other": "{{count}} Bücher aus Drive hinzugefügt"
+      "canceled": "Übertragung abgebrochen"
     },
     "errors": {
       "authExpired": "Dein Zugriff auf Google Drive ist abgelaufen. Trenne die Verbindung und verbinde dich erneut.",
@@ -935,6 +942,22 @@
       "downloadFailed": "Download fehlgeschlagen",
       "backupFailed": "Sicherung fehlgeschlagen"
     },
-    "pick": "Aus Drive hinzufügen"
+    "pick": "Aus Drive hinzufügen",
+    "waitingPicker": "Wähle die Bücher im Google-Fenster aus, das sich im Browser geöffnet hat…",
+    "notice": {
+      "downloaded_one": "{{count}} Buch zur Bibliothek hinzugefügt",
+      "downloaded_other": "{{count}} Bücher zur Bibliothek hinzugefügt",
+      "uploaded_one": "{{count}} Buch an Drive gesendet",
+      "uploaded_other": "{{count}} Bücher an Drive gesendet",
+      "alreadyInLibrary_one": "{{count}} war schon in der Bibliothek",
+      "alreadyInLibrary_other": "{{count}} waren schon in der Bibliothek",
+      "alreadyInDrive_one": "{{count}} war schon in Drive",
+      "alreadyInDrive_other": "{{count}} waren schon in Drive",
+      "failed_one": "{{count}} fehlgeschlagen",
+      "failed_other": "{{count}} fehlgeschlagen",
+      "details": "Details",
+      "showLibrary": "In der Bibliothek zeigen",
+      "showBackup": "Sicherungsordner öffnen"
+    }
   }
 }

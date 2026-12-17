@@ -1,4 +1,4 @@
-import { InfoHint, Tip } from "../../../../components/ui/Tip";
+import { Tip } from "../../../../components/ui/Tip";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  CircleCheck,
   CloudUpload,
   Download,
   ExternalLink,
@@ -21,7 +22,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import AnimatedModal from "../../../../components/ui/AnimatedModal";
+import DriveBackupDialog, { type DriveBackupRequest } from "./DriveBackupDialog";
 import { useTranslation } from "../../../../i18n";
 import { formatFileSize, formatShortDate } from "../../utils";
 
@@ -40,6 +41,7 @@ type DriveApi = Pick<
   | "listDrive"
   | "getDriveThumbnail"
   | "downloadFromDrive"
+  | "getDriveBackupCandidates"
   | "backupToDrive"
   | "cancelDriveTransfer"
   | "onDriveProgress"
@@ -74,6 +76,7 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<"download" | "backup" | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
   const [downloadedIds, setDownloadedIds] = useState<Set<string>>(() => new Set());
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     if (!api) return;
@@ -104,23 +107,32 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
     if (status?.connected) void load(folderId, activeQuery);
   }, [status?.connected, folderId, activeQuery, load]);
 
+  /** Google's consent screen and file picker; the books picked there are downloaded right away. */
   const connect = async () => {
-    if (!api) return;
+    if (!api || connecting) return;
     setConnecting(true);
+    setNotice(null);
+    let pickedIds: string[] = [];
     try {
       const wasConnected = Boolean(status?.connected);
       const response = await api.connectDrive();
       if (response.success && response.status) {
         setStatus(response.status);
-        const picked = response.picked ?? 0;
-        if (picked > 0) toast.success(t("library:drive.toasts.picked", { count: picked }));
-        else if (!wasConnected) toast.success(t("library:drive.toasts.connected"));
-        if (wasConnected) void load(folderId, activeQuery);
+        pickedIds = response.pickedIds ?? [];
+        if (pickedIds.length === 0 && !wasConnected) toast.success(t("library:drive.toasts.connected"));
       } else if (response.code !== "canceled") {
         toast.error(response.error || t("library:drive.errors.connectFailed"));
       }
     } finally {
       setConnecting(false);
+    }
+    if (pickedIds.length > 0) {
+      setSelected(null);
+      setActiveQuery("");
+      setQuery("");
+      setFolderId("root");
+      await runDownload({ fileIds: pickedIds });
+      void load("root", "");
     }
   };
 
@@ -144,6 +156,7 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
     if (!api || busy) return;
     setBusy("download");
     setProgress(null);
+    setNotice(null);
     try {
       const response = await api.downloadFromDrive(input);
       if (!response.success || !response.result) {
@@ -151,10 +164,8 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
         else toast(t("library:drive.toasts.canceled"));
         return;
       }
-      const { downloaded, skipped, failed } = response.result;
-      if (downloaded > 0) toast.success(t("library:drive.toasts.downloaded", { count: downloaded }));
-      if (skipped > 0) toast(t("library:drive.toasts.alreadyInLibrary", { count: skipped }));
-      if (failed > 0) toast.error(t("library:drive.toasts.downloadErrors", { count: failed }));
+      const { downloaded, skipped, failed, errors } = response.result;
+      setNotice({ kind: "download", done: downloaded, skipped, failed, errors });
       if (input.fileIds) setDownloadedIds((current) => new Set([...current, ...input.fileIds!]));
       if (downloaded > 0) void load(folderId, activeQuery);
     } finally {
@@ -163,40 +174,22 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const runBackup = async (skipExistingAnywhere: boolean) => {
+  const runBackup = async (request: DriveBackupRequest) => {
     if (!api || busy) return;
     setBackupOpen(false);
     setBusy("backup");
     setProgress(null);
+    setNotice(null);
     try {
-      const response = await api.backupToDrive({ skipExistingAnywhere });
+      const response = await api.backupToDrive(request);
       if (!response.success || !response.result) {
         if (response.code !== "canceled") toast.error(response.error || t("library:drive.errors.backupFailed"));
         else toast(t("library:drive.toasts.canceled"));
         return;
       }
-      const { uploaded, skipped, failed, folderLink } = response.result;
-      toast.success(
-        (toastItem) => (
-          <span className="flex items-center gap-3">
-            <span>{t("library:drive.toasts.backupDone", { uploaded, skipped })}</span>
-            {folderLink && (
-              <button
-                type="button"
-                className="cursor-pointer whitespace-nowrap text-primary underline"
-                onClick={() => {
-                  toast.dismiss(toastItem.id);
-                  void api.webOpenExternal(folderLink);
-                }}
-              >
-                {t("library:drive.openInDrive")}
-              </button>
-            )}
-          </span>
-        ),
-        { duration: 8000 },
-      );
-      if (failed > 0) toast.error(t("library:drive.toasts.backupErrors", { count: failed }));
+      const { uploaded, skipped, failed, errors, folderId: backupFolderId, folderLink } = response.result;
+      setNotice({ kind: "backup", done: uploaded, skipped, failed, errors, folderId: backupFolderId, folderLink });
+      if (!activeQuery && folderId === "root") void load("root", "");
     } finally {
       setBusy(null);
       setProgress(null);
@@ -372,6 +365,28 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
           <AccountMenu email={status.email} onDisconnect={() => void disconnect()} onClose={onClose} />
         </div>
 
+        {connecting && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-sm border border-border bg-surface px-3 py-2 text-xs">
+            <span className="flex min-w-0 items-center gap-2 text-foreground-muted">
+              <LoaderCircle size={13} className="flex-shrink-0 animate-spin" />
+              <span className="truncate">{t("library:drive.waitingPicker")}</span>
+            </span>
+            <button type="button" onClick={() => void api.cancelConnectDrive()} className="flex-shrink-0 cursor-pointer text-foreground-subtle hover:text-foreground">
+              {t("common:actions.cancel")}
+            </button>
+          </div>
+        )}
+
+        {notice && !busy && (
+          <NoticeBar
+            notice={notice}
+            onDismiss={() => setNotice(null)}
+            onShowLibrary={onClose}
+            onOpenBackupFolder={notice.folderId ? () => { setNotice(null); openFolder(notice.folderId!); } : undefined}
+            onOpenInDrive={notice.folderLink ? () => void api.webOpenExternal(notice.folderLink!) : undefined}
+          />
+        )}
+
         {busy && (
           <TransferBar
             busy={busy}
@@ -459,7 +474,7 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
         />
       )}
 
-      <BackupDialog open={backupOpen} onCancel={() => setBackupOpen(false)} onConfirm={(skip) => void runBackup(skip)} />
+      <DriveBackupDialog open={backupOpen} onCancel={() => setBackupOpen(false)} onConfirm={(request) => void runBackup(request)} />
     </div>
   );
 }
@@ -578,13 +593,86 @@ function TransferBar({ busy, progress, onCancel }: { busy: "download" | "backup"
               : t("library:drive.progress.preparing")}
           </span>
         </span>
-        <button type="button" onClick={onCancel} className="flex-shrink-0 cursor-pointer text-foreground-subtle hover:text-foreground">
-          {t("common:actions.cancel")}
-        </button>
+        <span className="flex flex-shrink-0 items-center gap-3">
+          {progress && progress.total > 0 && <span className="tabular-nums text-foreground-subtle">{percent}%</span>}
+          <button type="button" onClick={onCancel} className="cursor-pointer text-foreground-subtle hover:text-foreground">
+            {t("common:actions.cancel")}
+          </button>
+        </span>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-surface-muted">
         <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
       </div>
+    </div>
+  );
+}
+
+interface Notice {
+  kind: "download" | "backup";
+  /** Downloaded or uploaded. */
+  done: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+  folderId?: string;
+  folderLink?: string;
+}
+
+/** Result of the last transfer; stays until dismissed so the reader knows what happened. */
+function NoticeBar({
+  notice,
+  onDismiss,
+  onShowLibrary,
+  onOpenBackupFolder,
+  onOpenInDrive,
+}: {
+  notice: Notice;
+  onDismiss: () => void;
+  onShowLibrary: () => void;
+  onOpenBackupFolder?: () => void;
+  onOpenInDrive?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [showErrors, setShowErrors] = useState(false);
+  const download = notice.kind === "download";
+  const parts = [
+    notice.done > 0 || (notice.skipped === 0 && notice.failed === 0)
+      ? t(download ? "library:drive.notice.downloaded" : "library:drive.notice.uploaded", { count: notice.done })
+      : null,
+    notice.skipped > 0 ? t(download ? "library:drive.notice.alreadyInLibrary" : "library:drive.notice.alreadyInDrive", { count: notice.skipped }) : null,
+    notice.failed > 0 ? t("library:drive.notice.failed", { count: notice.failed }) : null,
+  ].filter(Boolean);
+  const link = "cursor-pointer whitespace-nowrap text-xs font-medium text-primary hover:underline";
+  return (
+    <div className={`mb-3 rounded-sm border px-3 py-2 ${notice.failed > 0 ? "border-destructive/40 bg-destructive/5" : "border-primary/40 bg-primary-muted"}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <CircleCheck size={15} className={`flex-shrink-0 ${notice.failed > 0 ? "text-destructive" : "text-primary"}`} />
+          <span>{parts.join(" · ")}</span>
+        </span>
+        {notice.failed > 0 && (
+          <button type="button" className={link} onClick={() => setShowErrors((value) => !value)}>
+            {t("library:drive.notice.details")}
+          </button>
+        )}
+        {download && (notice.done > 0 || notice.skipped > 0) && (
+          <button type="button" className={link} onClick={onShowLibrary}>{t("library:drive.notice.showLibrary")}</button>
+        )}
+        {!download && onOpenBackupFolder && (
+          <button type="button" className={link} onClick={onOpenBackupFolder}>{t("library:drive.notice.showBackup")}</button>
+        )}
+        {!download && onOpenInDrive && (
+          <button type="button" className={link} onClick={onOpenInDrive}>{t("library:drive.openInDrive")}</button>
+        )}
+        <button type="button" onClick={onDismiss} aria-label={t("common:actions.close")} className="cursor-pointer rounded-sm p-0.5 text-foreground-subtle hover:text-foreground">
+          <X size={13} />
+        </button>
+      </div>
+      {showErrors && (
+        <ul className="mt-2 max-h-32 overflow-y-auto text-[11px] text-foreground-muted">
+          {notice.errors.map((error) => <li key={error} className="truncate" title={error}>{error}</li>)}
+        </ul>
+      )}
     </div>
   );
 }
@@ -770,53 +858,5 @@ function DriveBookDetails({
         </dl>
       </div>
     </aside>
-  );
-}
-
-function BackupDialog({ open, onCancel, onConfirm }: { open: boolean; onCancel: () => void; onConfirm: (skipExistingAnywhere: boolean) => void }) {
-  const { t } = useTranslation();
-  const [skipAnywhere, setSkipAnywhere] = useState(true);
-  return (
-    <AnimatedModal open={open} onBackdropClick={onCancel} ariaLabel={t("library:drive.backupDialog.title")} className="w-full max-w-md">
-      <div className="rounded-sm border border-border bg-overlay p-5 shadow-xl">
-        <div className="mb-3 flex items-center gap-2">
-          <CloudUpload size={18} className="text-primary" />
-          <h2 className="text-base font-semibold">{t("library:drive.backupDialog.title")}</h2>
-          <InfoHint
-            text={[
-              t("library:drive.backupDialog.structure"),
-              t("library:drive.backupDialog.incremental"),
-              t("library:drive.backupDialog.metadata"),
-            ].join(" ")}
-          />
-        </div>
-        <p className="mb-4 text-sm text-foreground-muted">{t("library:drive.backupDialog.body")}</p>
-        <label className="mb-5 flex cursor-pointer items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={skipAnywhere}
-            onChange={(event) => setSkipAnywhere(event.target.checked)}
-            className="mt-0.5 accent-primary"
-          />
-          <span className="inline-flex items-center gap-1">
-            {t("library:drive.backupDialog.skipAnywhere")}
-            <InfoHint text={t("library:drive.backupDialog.skipAnywhereHint")} />
-          </span>
-        </label>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="cursor-pointer rounded-sm px-3 py-2 text-xs text-foreground-muted hover:bg-surface-muted">
-            {t("common:actions.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(skipAnywhere)}
-            className="flex cursor-pointer items-center gap-2 rounded-sm bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover"
-          >
-            <CloudUpload size={14} />
-            {t("library:drive.backupDialog.start")}
-          </button>
-        </div>
-      </div>
-    </AnimatedModal>
   );
 }

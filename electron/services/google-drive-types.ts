@@ -71,6 +71,23 @@ export interface DriveDownloadResult {
 export interface DriveBackupOptions {
   /** Skip books whose bytes already exist anywhere in Drive (not only in the backup folder). */
   skipExistingAnywhere?: boolean;
+  /** Back up only these books (library file hashes); the whole library when omitted. */
+  fileHashes?: string[];
+}
+
+/** One library book offered in the backup picker. */
+export interface DriveBackupCandidate {
+  fileHash: string;
+  fileName: string;
+  title: string;
+  author?: string;
+  size?: number;
+  /** Folder path the backup mirrors, first segment is the library or source folder label. */
+  folder: string[];
+  /** What the first folder segment is: the library itself, a source folder, or neither ("Outros"). */
+  root: "library" | "source" | "other";
+  /** The same bytes are already in Drive (Lyceum backup or a file Lyceum can see). */
+  inDrive: boolean;
 }
 
 export interface DriveBackupResult {

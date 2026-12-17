@@ -32,6 +32,30 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.26.0",
+    date: "2026-12-16",
+    title: {
+      en: "Google Drive: back up chosen folders and see every transfer",
+      "pt-BR": "Google Drive: backup de pastas escolhidas e progresso visível",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "Back up to Drive: back up the whole library or tick the folders and books you want. Lyceum remembers the choice, and a folder ticked as a whole also takes the books you add to it later.",
+          "pt-BR": "Backup no Drive: envie a biblioteca inteira ou marque as pastas e livros que quiser. O Lyceum lembra a escolha, e uma pasta marcada inteira também leva os livros que você adicionar a ela depois.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Add from Drive: the books you pick in Google's window are downloaded right away, with a progress bar and a result you can open in the library.",
+          "pt-BR": "Adicionar do Drive: os livros escolhidos na janela do Google são baixados na hora, com barra de progresso e um resultado que abre direto na biblioteca.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-12-16",
     title: {

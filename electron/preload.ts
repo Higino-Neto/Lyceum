@@ -23,6 +23,7 @@ import type { OutputPreviewRequest, OutputPreviewResult } from "./services/outpu
 import type { ExerciseAnalysis, PdfToolThumbnail, ToolFileKind, ToolPickedFile, ToolRunRequest } from "./services/pdf-tools-types";
 import type { KindleEmailPublicConfig, KindleEmailSaveInput } from "./services/kindle-email-types";
 import type {
+  DriveBackupCandidate,
   DriveBackupOptions,
   DriveBackupResult,
   DriveDownloadResult,
@@ -308,13 +309,14 @@ const api = {
 
   // Google Drive (library source + backup)
   getDriveStatus: () => invoke<DriveStatus>("drive:status"),
-  connectDrive: () => invoke<DriveResult<{ status: DriveStatus; picked: number }>>("drive:connect"),
+  connectDrive: () => invoke<DriveResult<{ status: DriveStatus; pickedIds: string[] }>>("drive:connect"),
   cancelConnectDrive: () => invoke<boolean>("drive:cancel-connect"),
   disconnectDrive: () => invoke<DriveStatus>("drive:disconnect"),
   listDrive: (options?: DriveListOptions) => invoke<DriveResult<{ listing: DriveListing }>>("drive:list", options),
   getDriveThumbnail: (fileId: string) => invoke<string | null>("drive:thumbnail", fileId),
   downloadFromDrive: (input: { fileIds?: string[]; folderId?: string; targetFolder?: string }) =>
     invoke<DriveResult<{ result: DriveDownloadResult }>>("drive:download", input),
+  getDriveBackupCandidates: () => invoke<DriveResult<{ candidates: DriveBackupCandidate[] }>>("drive:backup-candidates"),
   backupToDrive: (options?: DriveBackupOptions) => invoke<DriveResult<{ result: DriveBackupResult }>>("drive:backup", options),
   cancelDriveTransfer: () => invoke<boolean>("drive:cancel-transfer"),
   onDriveProgress: (callback: (payload: DriveProgressPayload) => void) => {

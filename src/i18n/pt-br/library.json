@@ -859,7 +859,7 @@
     "benefits": {
       "browse": "Escolha livros no seletor de arquivos do próprio Google, com capas e detalhes",
       "download": "Baixe qualquer livro, ou uma pasta inteira, para a sua biblioteca",
-      "backup": "Faça backup da biblioteca inteira no Drive com um clique"
+      "backup": "Faça backup da biblioteca inteira ou só das pastas e livros que escolher"
     },
     "connect": "Conectar Google Drive",
     "waitingBrowser": "Conclua o login no navegador…",
@@ -911,23 +911,30 @@
       "metadata": "Título, autor e capa vão junto, então o Drive mostra a capa de verdade.",
       "skipAnywhere": "Pular livros que já estão em qualquer lugar do meu Drive",
       "skipAnywhereHint": "Compara o conteúdo dos arquivos, então cópias renomeadas também são reconhecidas.",
-      "start": "Iniciar backup"
+      "modeAll": "Biblioteca inteira",
+      "modeChoose": "Escolher pastas e livros",
+      "checking": "Verificando o que já está no Drive…",
+      "search": "Filtrar livros",
+      "selectAll": "Marcar tudo",
+      "selectNone": "Limpar",
+      "inDrive": "Já está no Drive",
+      "summary_one": "{{count}} livro selecionado · {{pending}} a enviar",
+      "summary_other": "{{count}} livros selecionados · {{pending}} a enviar",
+      "more_one": "e mais {{count}} (use o filtro)",
+      "more_other": "e mais {{count}} (use o filtro)",
+      "start_one": "Fazer backup de {{count}} livro",
+      "start_other": "Fazer backup de {{count}} livros",
+      "root": {
+        "library": "Biblioteca",
+        "other": "Outros arquivos"
+      },
+      "summaryAll_one": "{{count}} livro na biblioteca · {{pending}} a enviar",
+      "summaryAll_other": "{{count}} livros na biblioteca · {{pending}} a enviar"
     },
     "toasts": {
       "connected": "Google Drive conectado",
       "disconnected": "Google Drive desconectado",
-      "canceled": "Transferência cancelada",
-      "downloaded_one": "{{count}} livro baixado para a biblioteca",
-      "downloaded_other": "{{count}} livros baixados para a biblioteca",
-      "alreadyInLibrary_one": "{{count}} livro já estava na biblioteca",
-      "alreadyInLibrary_other": "{{count}} livros já estavam na biblioteca",
-      "downloadErrors_one": "{{count}} livro não pôde ser baixado",
-      "downloadErrors_other": "{{count}} livros não puderam ser baixados",
-      "backupDone": "Backup concluído: {{uploaded}} enviados, {{skipped}} já estavam no Drive",
-      "backupErrors_one": "{{count}} livro não pôde ser enviado",
-      "backupErrors_other": "{{count}} livros não puderam ser enviados",
-      "picked_one": "{{count}} livro adicionado do Drive",
-      "picked_other": "{{count}} livros adicionados do Drive"
+      "canceled": "Transferência cancelada"
     },
     "errors": {
       "authExpired": "O acesso ao Google Drive expirou. Desconecte e conecte de novo.",
@@ -935,6 +942,22 @@
       "downloadFailed": "Falha no download",
       "backupFailed": "Falha no backup"
     },
-    "pick": "Adicionar do Drive"
+    "pick": "Adicionar do Drive",
+    "waitingPicker": "Escolha os livros na janela do Google que abriu no navegador…",
+    "notice": {
+      "downloaded_one": "{{count}} livro adicionado à biblioteca",
+      "downloaded_other": "{{count}} livros adicionados à biblioteca",
+      "uploaded_one": "{{count}} livro enviado ao Drive",
+      "uploaded_other": "{{count}} livros enviados ao Drive",
+      "alreadyInLibrary_one": "{{count}} já estava na biblioteca",
+      "alreadyInLibrary_other": "{{count}} já estavam na biblioteca",
+      "alreadyInDrive_one": "{{count}} já estava no Drive",
+      "alreadyInDrive_other": "{{count}} já estavam no Drive",
+      "failed_one": "{{count}} falhou",
+      "failed_other": "{{count}} falharam",
+      "details": "Detalhes",
+      "showLibrary": "Ver na biblioteca",
+      "showBackup": "Abrir pasta do backup"
+    }
   }
 }

@@ -190,6 +190,41 @@ describe("GoogleDriveService", () => {
     expect(progress).toHaveBeenLastCalledWith({ operation: "backup", done: 2, total: 2 });
   });
 
+  it("backs up only the chosen books and lists candidates with their folder and Drive state", async () => {
+    const library = path.join(tempDir, "library");
+    fs.mkdirSync(path.join(library, "Francês"), { recursive: true });
+    const chosen = path.join(library, "Francês", "chosen.epub");
+    const other = path.join(library, "other.pdf");
+    fs.writeFileSync(chosen, "chosen bytes");
+    fs.writeFileSync(other, "other bytes");
+    const uploads: string[] = [];
+    const { impl } = router([
+      [/lyceumBackupRoot/, () => json({ files: [{ id: "root-folder" }] })],
+      [/key='lyceumBackup' and value='1'/, () => json({ files: [{ id: "x", appProperties: { lyceumHash: "otherhash" } }] })],
+      [/mimeType != /, () => json({ files: [] })],
+      [/name = 'Franc/, () => json({ files: [{ id: "fr-folder" }] })],
+      [/upload\/drive\/v3\/files\?uploadType=resumable/, (_url, init) => {
+        uploads.push(String(JSON.parse(String(init.body)).name));
+        return new Response(null, { status: 200, headers: { Location: "https://www.googleapis.com/upload/session/2" } });
+      }],
+      [/upload\/session\/2/, () => json({ id: "uploaded" })],
+    ]);
+    const service = makeService(impl, {
+      listLocalBooks: () => [
+        { fileHash: "CHOSENHASH", filePath: chosen, title: "Escolhido" },
+        { fileHash: "OTHERHASH", filePath: other },
+      ],
+    });
+    const candidates = await service.backupCandidates();
+    expect(candidates).toEqual([
+      expect.objectContaining({ fileHash: "chosenhash", title: "Escolhido", folder: ["Biblioteca", "Francês"], root: "library", inDrive: false }),
+      expect.objectContaining({ fileHash: "otherhash", title: "other", folder: ["Biblioteca"], inDrive: true }),
+    ]);
+    const result = await service.backup({ fileHashes: ["chosenhash"] });
+    expect(result).toMatchObject({ uploaded: 1, skipped: 0, failed: 0 });
+    expect(uploads).toEqual(["chosen.epub"]);
+  });
+
   it("drops tokens granted for the old full-Drive scope", async () => {
     const service = makeService(router([]).impl);
     fs.writeFileSync(path.join(tempDir, "google-drive.json"), JSON.stringify({ email: "me@gmail.com", encryptedRefreshToken: Buffer.from("enc:refresh").toString("base64") }));

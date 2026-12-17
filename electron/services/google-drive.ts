@@ -9,6 +9,7 @@ import {
 } from "./google-oauth";
 import type { SecretStore } from "./kindle-email";
 import type {
+  DriveBackupCandidate,
   DriveBackupOptions,
   DriveBackupResult,
   DriveBookEntry,
@@ -185,6 +186,18 @@ export function backupFolderSegments(filePath: string, roots: LibraryRootRef[]):
   return [OTHER_FOLDER_NAME];
 }
 
+/** Where a book lives, for the backup picker: the library or source folder label, then its subfolders. */
+export function displayFolderSegments(filePath: string, roots: LibraryRootRef[]): { folder: string[]; root: "library" | "source" | "other" } {
+  const resolved = path.resolve(filePath);
+  const sorted = [...roots].sort((a, b) => b.path.length - a.path.length);
+  for (const root of sorted) {
+    const relative = path.relative(path.resolve(root.path), resolved);
+    if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) continue;
+    return { folder: [root.label, ...relative.split(path.sep).filter(Boolean).slice(0, -1)], root: root.type };
+  }
+  return { folder: [OTHER_FOLDER_NAME], root: "other" };
+}
+
 export function safeLocalFileName(name: string) {
   const cleaned = Array.from(name, (char) => (char.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(char) ? "_" : char)).join("").trim();
   return cleaned.replace(/^\.+/, "") || "book";
@@ -262,7 +275,7 @@ export class GoogleDriveService {
    * Opens Google's consent screen followed by the Google Picker: connecting
    * and adding books are the same step. Returns how many files were picked.
    */
-  async connect(): Promise<{ status: DriveStatus; picked: number }> {
+  async connect(): Promise<{ status: DriveStatus; pickedIds: string[] }> {
     const client = this.client();
     if (!client || !this.deps.openBrowser) throw new DriveError("not-available");
     this.signInController?.abort();
@@ -283,7 +296,7 @@ export class GoogleDriveService {
       this.accessToken = { value: tokens.accessToken, expiresAt: tokens.expiresAt };
       const email = tokens.email ?? await this.accountEmail(tokens.accessToken);
       this.write({ email, encryptedRefreshToken, scopeVersion: SCOPE_VERSION });
-      return { status: this.getStatus(), picked: tokens.pickedFileIds?.length ?? 0 };
+      return { status: this.getStatus(), pickedIds: tokens.pickedFileIds ?? [] };
     } finally {
       if (this.signInController === controller) this.signInController = undefined;
     }
@@ -589,18 +602,8 @@ export class GoogleDriveService {
 
   // ── Backup ─────────────────────────────────────────────────────────────
 
-  /**
-   * Uploads every library book to "My Drive/Lyceum", mirroring local folders
-   * (source folders become subfolders named after them). Books whose bytes are
-   * already backed up (or, optionally, anywhere in Drive) are skipped, so the
-   * backup can be run again at any time and only sends what is new.
-   */
-  async backup(
-    options: DriveBackupOptions = {},
-    onProgress?: (progress: DriveProgressPayload) => void,
-    signal?: AbortSignal,
-  ): Promise<DriveBackupResult> {
-    const rootId = await this.ensureBackupRoot(signal);
+  /** Hashes of the books already in Drive: Lyceum's backup and, optionally, every book Lyceum can see. */
+  private async driveHashes(anywhere: boolean, signal?: AbortSignal) {
     const existing = new Set<string>();
     const backedUp = await this.listFiles(
       "appProperties has { key='lyceumBackup' and value='1' } and trashed = false",
@@ -611,18 +614,64 @@ export class GoogleDriveService {
       const hash = (file.sha256Checksum || file.appProperties?.lyceumHash)?.toLowerCase();
       if (hash) existing.add(hash);
     }
-    if (options.skipExistingAnywhere !== false) {
+    if (anywhere) {
       const everything = await this.listFiles(`mimeType != '${FOLDER_MIME}' and trashed = false`, "id,name,sha256Checksum", signal);
       for (const file of everything) if (file.sha256Checksum && isDriveBookName(file.name)) existing.add(file.sha256Checksum.toLowerCase());
     }
+    return existing;
+  }
 
+  /** Library books, one per distinct file. */
+  private localBooks() {
     const seen = new Set<string>();
-    const books = this.deps.listLocalBooks().filter((book) => {
+    return this.deps.listLocalBooks().filter((book) => {
       const hash = book.fileHash?.toLowerCase();
       if (!hash || seen.has(hash) || !book.filePath) return false;
       seen.add(hash);
       return true;
     });
+  }
+
+  /** Every library book with the Drive folder it would go to and whether Drive already has it. */
+  async backupCandidates(signal?: AbortSignal): Promise<DriveBackupCandidate[]> {
+    const inDrive = await this.driveHashes(true, signal);
+    const roots = this.deps.libraryRoots();
+    return this.localBooks().map((book) => {
+      const fileName = path.basename(book.filePath);
+      let size: number | undefined;
+      try {
+        size = fs.statSync(book.filePath).size;
+      } catch {
+        size = undefined;
+      }
+      return {
+        fileHash: book.fileHash.toLowerCase(),
+        fileName,
+        title: book.title || guessBookFromFileName(fileName).title,
+        author: book.author || undefined,
+        size,
+        ...displayFolderSegments(book.filePath, roots),
+        inDrive: inDrive.has(book.fileHash.toLowerCase()),
+      };
+    });
+  }
+
+  /**
+   * Uploads library books to "My Drive/Lyceum" (all of them, or only
+   * `fileHashes`), mirroring local folders (source folders become subfolders
+   * named after them). Books whose bytes are already backed up (or,
+   * optionally, anywhere in Drive) are skipped, so the backup can be run
+   * again at any time and only sends what is new.
+   */
+  async backup(
+    options: DriveBackupOptions = {},
+    onProgress?: (progress: DriveProgressPayload) => void,
+    signal?: AbortSignal,
+  ): Promise<DriveBackupResult> {
+    const rootId = await this.ensureBackupRoot(signal);
+    const existing = await this.driveHashes(options.skipExistingAnywhere !== false, signal);
+    const only = options.fileHashes ? new Set(options.fileHashes.map((hash) => hash.toLowerCase())) : undefined;
+    const books = this.localBooks().filter((book) => !only || only.has(book.fileHash.toLowerCase()));
     const roots = this.deps.libraryRoots();
     const folderCache = new Map<string, string>([["", rootId]]);
     const result: DriveBackupResult = {
