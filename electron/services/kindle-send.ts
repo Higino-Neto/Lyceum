@@ -380,7 +380,7 @@ async function copyApnxToKindle(
  */
 async function prepareKindleEmailFile(
   book: KindleSendBookInput,
-  options: { preserveMetadata?: boolean; convertPdfToEpub?: boolean; compressImages?: boolean; maxBytes: number },
+  options: { preserveMetadata?: boolean; convertPdfToEpub?: boolean; compressImages?: boolean; conversionOptions?: Pick<LyceumConversionOptions, "engine">; maxBytes: number },
   onProgress?: KindleSendProgress,
   signal?: AbortSignal,
 ): Promise<{ success: boolean; filePath?: string; fileName?: string; converted?: boolean; outputFormat?: string; error?: KindleSendError; tempDir?: string }> {
@@ -448,7 +448,7 @@ async function prepareKindleEmailFile(
         pdfImageTempDir: sourceFormat === "pdf"
           ? path.join(app.getPath("temp"), "lyceum-pdf-to-epub-images", `kindle-email-${sourceHash}`)
           : undefined,
-        conversionOptions: plan.compress ? { ...EMAIL_COMPRESSED_IMAGES } : undefined,
+        conversionOptions: { ...options.conversionOptions, ...(plan.compress ? EMAIL_COMPRESSED_IMAGES : {}) },
       }, {
         signal,
         onProgress: onProgress
@@ -1006,6 +1006,7 @@ export interface KindleEmailSendOptions {
   preserveMetadata?: boolean;
   convertPdfToEpub?: boolean;
   compressImages?: boolean;
+  conversionOptions?: Pick<LyceumConversionOptions, "engine">;
 }
 
 /** Sends a batch by e-mail; "kindle:cancel-send" aborts it like a USB batch. */
@@ -1032,6 +1033,7 @@ export async function sendBooksByEmail(service: KindleEmailService, options: Kin
           preserveMetadata: options?.preserveMetadata ?? true,
           convertPdfToEpub: options?.convertPdfToEpub ?? false,
           compressImages: options?.compressImages ?? false,
+          conversionOptions: options?.conversionOptions,
           maxBytes: config.maxAttachmentBytes,
         }, onProgress, controller.signal);
         tempDir = prepared.tempDir;

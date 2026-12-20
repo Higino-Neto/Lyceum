@@ -4,6 +4,7 @@ export * from "./package/paths";
 export * from "./package/read";
 export * from "./package/write";
 export * from "./conversion/convert";
+export * from "./conversion/nextEngine";
 export * from "./conversion/registry";
 export * from "./conversion/reports";
 export * from "./validation/packageValidator";

@@ -289,6 +289,7 @@ const api = {
     preserveMetadata?: boolean;
     convertPdfToEpub?: boolean;
     compressImages?: boolean;
+    conversionOptions?: Pick<LyceumConversionOptions, "engine">;
   }) =>
     invoke<{
       success: boolean;
@@ -393,6 +394,9 @@ const api = {
 
   listConversionTargets: (fileHash: string) =>
     ipcRenderer.invoke("conversion:list-targets", fileHash),
+
+  /** Does this build carry the new converter? */
+  hasNextConverter: () => invoke<boolean>("conversion:has-next-engine"),
 
   convertBook: (fileHash: string, targetFormat: BookFormat, requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
     ipcRenderer.invoke("conversion:run", fileHash, targetFormat, requestOptions),

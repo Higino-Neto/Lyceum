@@ -56,7 +56,9 @@
   "extraResources": [
     { "from": "resources/cli/lyceum", "to": "cli/lyceum" },
     { "from": "dist-cli/man", "to": "cli/man" },
-    { "from": "dist-cli/completions", "to": "cli/completions" }
+    { "from": "dist-cli/completions", "to": "cli/completions" },
+    // The new converter; not versioned (scripts/sync-convert-engine.mjs), skipped when absent.
+    { "from": "resources/convert-engine", "to": "convert-engine", "filter": ["**/*"] }
   ],
   "files": [
     "dist/**",

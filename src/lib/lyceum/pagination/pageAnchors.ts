@@ -5,10 +5,14 @@ export const XHTML_NS = "http://www.w3.org/1999/xhtml";
 export const PAGE_ANCHOR_PREFIX = "lyceum-pg-";
 
 /**
- * Typical printed book density (~300 words of ~6 characters including spaces).
- * Used when no real pages and no print page count are available.
+ * Visible characters on a printed page, for a book that states no page count.
+ * Long books are set denser than short ones; against books that mark the pages
+ * of their printed edition this is off by 7% (median), a flat 1800 by 23%.
  */
-export const DEFAULT_CHARS_PER_PAGE = 1800;
+export function usualCharsPerPage(totalLength: number): number {
+  const density = 1250 + 375 * Math.log2(Math.max(1, totalLength) / 300_000);
+  return Math.round(Math.min(2050, Math.max(1250, density)));
+}
 
 export function pageAnchorId(label: string | number): string {
   const safe = String(label).trim().replace(/[^A-Za-z0-9_-]+/g, "-") || "x";

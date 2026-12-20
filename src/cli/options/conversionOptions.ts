@@ -53,6 +53,10 @@ function flag(key: ConversionOptionKey, scope: OptionScope, spec: Omit<OptionSpe
 }
 
 export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
+  engine: flag("engine", { input: ["epub", "pdf"], output: ["epub", "pdf", "azw3"] }, {
+    name: "engine", type: "enum", choices: ["current", "next"], group: GROUP_GENERAL, defaultText: "current",
+    description: "Converter to use. next is the new one, still in test; what it does not cover stays with the current one.",
+  }),
   preserveCover: flag("preserveCover", { all: true }, {
     name: "preserve-cover", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Keep the source cover in the output (--no-preserve-cover drops it).",

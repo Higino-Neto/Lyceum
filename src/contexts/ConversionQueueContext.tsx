@@ -16,6 +16,7 @@ import { type ImagePresetId } from "../lib/lyceum/images/imagePresets";
 import { translate } from "../i18n";
 import { isPathBasedBook } from "../utils/localBooks";
 import { canSendToKindle, toKindleSendPayload, type KindleDelivery } from "../features/kindle/kindleConversion";
+import { selectedEngine } from "../features/conversion/converterEngine";
 import { describeKindleError } from "../features/kindle/kindleSendMessages";
 import {
   canConvertBook,
@@ -259,7 +260,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
          });
          const requestOptions = {
            jobId: item.id,
-           conversionOptions: { ...item.options, labelLanguage: i18next.language },
+           conversionOptions: { ...item.options, ...selectedEngine(), labelLanguage: i18next.language },
            outputDirectory: item.outputPath,
            outputFileName: item.outputFileName,
          };
@@ -271,7 +272,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
              convertToAzw3: true,
              preserveMetadata: item.options.preserveMetadata,
              pageNumbers: item.options.pageNumbers === "target-count" ? "auto" : item.options.pageNumbers,
-             conversionOptions: { ...item.options, labelLanguage: i18next.language },
+             conversionOptions: { ...item.options, ...selectedEngine(), labelLanguage: i18next.language },
            });
            if (canceledRef.current.has(item.id) || sent?.canceled) {
              canceledRef.current.delete(item.id);

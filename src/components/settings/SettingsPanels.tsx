@@ -1682,7 +1682,7 @@ function PluginToggleRow({
   );
 }
 
-const BETA_FEATURES = ["loggedBooks", "googleDrive", "kindleEmail"] as const;
+const BETA_FEATURES = ["nextConverter", "loggedBooks", "googleDrive", "kindleEmail"] as const;
 
 export function PluginsSettingsPanel() {
   const {

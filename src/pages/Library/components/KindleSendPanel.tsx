@@ -1,4 +1,5 @@
 import { InfoHint, Tip } from "../../../components/ui/Tip";
+import { selectedEngine } from "../../../features/conversion/converterEngine";
 import { useBetaFeature } from "../../../features/feature-flags/betaFeatures";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -443,13 +444,14 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
             organizeByAuthor: prefs.organizeByAuthor,
             destination: DEFAULT_DESTINATION,
             pageNumbers,
-            conversionOptions: { ...conversionOptions, labelLanguage: i18n.language },
+            conversionOptions: { ...conversionOptions, ...selectedEngine(), labelLanguage: i18n.language },
           })
         : await window.api.sendBooksToKindleEmail({
             books: targets.map(toKindleSendPayload),
             preserveMetadata: prefs.preserveMetadata,
             convertPdfToEpub: prefs.pdfAsEpub,
             compressImages: prefs.compressImages,
+            conversionOptions: selectedEngine(),
           });
       const items = (response.results || []) as KindleSendResultItem[];
       store(items);

@@ -26,10 +26,13 @@ import {
 } from "../services/conversion-service";
 import { copyWindowsMtpBookToTemp } from "../services/usb-devices";
 import { THUMBNAILS_DIR } from "../services/file-service";
+import { findNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 
 const { app } = electron;
 
 export function registerConversionHandlers(ipcMain: IpcMain): void {
+  ipcMain.handle("conversion:has-next-engine", () => findNextEngine() !== null);
+
   ipcMain.handle("conversion:list-targets", async (_, fileHash: string) => {
     const {
       inferBookFormatFromPath,

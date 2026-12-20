@@ -17,6 +17,7 @@ import type {
   LyceumConversionOptions,
 } from "../schema/types";
 import { convertViaLyceum, inferBookFormatFromPath, type ConvertViaLyceumResult } from "../conversion/convert";
+import { usesNextEngine } from "../conversion/nextEngine";
 import { buildConversionQualityReport } from "../conversion/reports";
 import { createDefaultConversionRegistry } from "../conversion/registry";
 import type { HtmlToPdfRenderer } from "../render/ports";
@@ -37,15 +38,16 @@ export const CHROMIUM_PDF_SOURCES: readonly BookFormat[] = ["epub", "html", "txt
 
 export type ConversionRoute = "docx-layout" | "chromium-html" | "pipeline";
 
-export function conversionRoute(source: BookFormat, target: BookFormat): ConversionRoute {
+export function conversionRoute(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions): ConversionRoute {
+  if (usesNextEngine(source, target, options)) return "pipeline";
   if (target === "pdf" && source === "docx") return "docx-layout";
   if (target === "pdf" && CHROMIUM_PDF_SOURCES.includes(source)) return "chromium-html";
   return "pipeline";
 }
 
 /** Does this conversion need a Chromium engine? */
-export function conversionNeedsPdfRenderer(source: BookFormat, target: BookFormat) {
-  return conversionRoute(source, target) !== "pipeline";
+export function conversionNeedsPdfRenderer(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions) {
+  return conversionRoute(source, target, options) !== "pipeline";
 }
 
 export class ConversionInputError extends Error {}
@@ -172,7 +174,7 @@ export async function convertFile(request: ConvertFileRequest): Promise<ConvertF
   if (!output.includes(targetFormat)) throw new UnsupportedConversionError(`Output format ${targetFormat.toUpperCase()} is not supported. Supported: ${output.join(", ")}.`);
   if (request.coverImagePath && !fs.existsSync(request.coverImagePath)) throw new ConversionInputError(`Cover image not found: ${request.coverImagePath}`);
 
-  const route = conversionRoute(sourceFormat, targetFormat);
+  const route = conversionRoute(sourceFormat, targetFormat, request.conversionOptions);
   // Write next to the destination and rename at the end, so a failed or
   // interrupted conversion never leaves a truncated file at OUTPUT. HTML keeps
   // its final name because its resource folder is named after it.

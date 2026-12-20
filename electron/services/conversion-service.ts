@@ -24,6 +24,7 @@ import { generateThumbnail } from "./thumbnails";
 
 import { copyWindowsMtpBookToTemp } from "./usb-devices";
 import { ElectronPdfRenderer } from "../infrastructure/electron-pdf-renderer";
+import { usesNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 import { printBookHtmlToPdf } from "../../src/lib/lyceum/render/printBook";
 import { THUMBNAILS_DIR, isPathWithin } from "./file-service";
 
@@ -187,8 +188,8 @@ export async function convertTextualToPdfWithChromium(
 /** Formats whose PDF is paginated by Chromium from the book's HTML. */
 const CHROMIUM_PDF_SOURCES: BookFormat[] = ["epub", "html", "txt", "mobi", "azw", "azw3", "prc", "fb2"];
 
-export function shouldUseChromiumPdf(sourceFormat: BookFormat, targetFormat: BookFormat) {
-  return targetFormat === "pdf" && CHROMIUM_PDF_SOURCES.includes(sourceFormat);
+export function shouldUseChromiumPdf(sourceFormat: BookFormat, targetFormat: BookFormat, options?: LyceumConversionOptions) {
+  return targetFormat === "pdf" && !usesNextEngine(sourceFormat, targetFormat, options) && CHROMIUM_PDF_SOURCES.includes(sourceFormat);
 }
 
 /** Word documents keep their own page layout in PDF (see docx-pdf.ts). */
@@ -302,7 +303,7 @@ export async function runGenericDocumentConversion(
     };
     const converted = shouldUseDocxPdf(sourceFormat, targetFormat)
       ? await convertDocxToPdfConversion(conversionPayload, signal, onProgress)
-      : shouldUseChromiumPdf(sourceFormat, targetFormat)
+      : shouldUseChromiumPdf(sourceFormat, targetFormat, requestOptions.conversionOptions)
         ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
         : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
     throwIfConversionAborted(signal);
@@ -409,7 +410,7 @@ export async function runGenericFileConversion(
     };
     const converted = shouldUseDocxPdf(sourceFormat, targetFormat)
       ? await convertDocxToPdfConversion(conversionPayload, signal, onProgress)
-      : shouldUseChromiumPdf(sourceFormat, targetFormat)
+      : shouldUseChromiumPdf(sourceFormat, targetFormat, requestOptions.conversionOptions)
         ? await convertTextualToPdfWithChromium(conversionPayload, signal, onProgress)
         : await convertViaLyceumInWorker(conversionPayload, { signal, onProgress });
     throwIfConversionAborted(signal);

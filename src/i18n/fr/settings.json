@@ -330,6 +330,10 @@
         "label": "Conversion",
         "hint": "Conversion entre formats de document."
       },
+      "nextConverter": {
+        "label": "Nouveau convertisseur (en test)",
+        "hint": "Second moteur de conversion, d'EPUB et PDF vers EPUB, PDF et AZW3. Le reste garde le moteur actuel."
+      },
       "loggedBooks": {
         "label": "Livres enregistrés",
         "hint": "Un endroit dans la bibliothèque pour chaque livre enregistré, même sans fichier."

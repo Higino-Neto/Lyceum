@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import { readMobiBookText } from "../mobi/azw3Pipeline";
 import { computePageStarts } from "../pagination/paginate";
-import { DEFAULT_CHARS_PER_PAGE } from "../pagination/pageAnchors";
 import { apnxSidecarPath, buildApnx } from "./apnxWriter";
 
 const SKIPPED_ELEMENTS = new Set(["head", "style", "script", "title"]);
@@ -72,7 +71,7 @@ export function estimateMobiPageOffsets(html: Uint8Array, htmlLength: number, op
   const scan = scanVisibleText(html, htmlLength);
   const starts = computePageStarts(scan.count, options.mode === "target-count"
     ? { mode: "target-count", printPageCount: options.printPageCount }
-    : { mode: "estimate", charsPerPage: options.charsPerPage || DEFAULT_CHARS_PER_PAGE });
+    : { mode: "estimate", charsPerPage: options.charsPerPage });
   return starts.map((start, index) => (index === 0 ? 0 : scan.positions[Math.min(start, scan.count - 1)]));
 }
 

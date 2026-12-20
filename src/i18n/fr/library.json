@@ -521,7 +521,7 @@
       "off": "Désactivés",
       "hint": {
         "auto": "Utilise les pages du PDF ou de l’éditeur ; sinon les estime",
-        "estimate": "Environ une page imprimée tous les 1 800 caractères",
+        "estimate": "Proches d'une édition imprimée, selon la longueur du livre",
         "off": "Le Kindle n’affiche que les emplacements"
       },
       "added_one": "{{count}} page numérotée sur le Kindle",

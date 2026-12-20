@@ -521,7 +521,7 @@
       "off": "Aus",
       "hint": {
         "auto": "Verwendet die Seiten des PDFs oder des Verlags; sonst geschätzt",
-        "estimate": "Etwa eine Druckseite pro 1.800 Zeichen",
+        "estimate": "Nahe an einer gedruckten Ausgabe, nach der Länge des Buchs",
         "off": "Der Kindle zeigt nur Positionen an"
       },
       "added_one": "{{count}} Seite auf dem Kindle nummeriert",

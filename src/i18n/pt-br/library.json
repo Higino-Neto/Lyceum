@@ -521,7 +521,7 @@
       "off": "Desligado",
       "hint": {
         "auto": "Usa as páginas do PDF ou da editora; senão, estima",
-        "estimate": "Cerca de uma página impressa a cada 1.800 caracteres",
+        "estimate": "Próximas às de uma edição impressa, pelo tamanho do livro",
         "off": "O Kindle mostra só a posição (Loc)"
       },
       "added_one": "{{count}} página numerada no Kindle",

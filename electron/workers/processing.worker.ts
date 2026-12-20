@@ -128,9 +128,10 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
 type ConversionProgress = (progress: number, message: string) => void;
 
 async function convertViaLyceum(payload: WorkerTaskPayloads["convert-via-lyceum"], onProgress?: ConversionProgress): Promise<FileConversionWorkerResult> {
-  const { convertViaLyceum: convert, flattenConversionStats } = await import("../../src/lib/lyceum");
+  const { convertViaLyceum: convert, flattenConversionStats, usesNextEngine } = await import("../../src/lib/lyceum");
   const { generateThumbnail, getEpubChapterCount, getPdfPageCount } = await import("../services/document-processing");
-  const stagedPdfPath = payload.sourceFormat === "pdf" && payload.pdfImageTempDir
+  const ownImages = usesNextEngine(payload.sourceFormat, payload.targetFormat, payload.conversionOptions);
+  const stagedPdfPath = payload.sourceFormat === "pdf" && payload.pdfImageTempDir && !ownImages
     ? path.join(payload.pdfImageTempDir, "source.pdf")
     : null;
   try {

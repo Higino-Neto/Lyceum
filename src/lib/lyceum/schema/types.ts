@@ -20,6 +20,8 @@ export type BookFormat =
 export type LyceumContentKind = "textual" | "pdf" | "comic" | "audio";
 
 export interface LyceumConversionOptions {
+  /** "next" tries the new converter (EPUB and PDF to EPUB, PDF and AZW3); "current" is the default. */
+  engine?: "current" | "next";
   preserveCover?: boolean;
   /** EPUB/AZW3/KFX: draw a title and author cover when the book has none. */
   generateCover?: boolean;

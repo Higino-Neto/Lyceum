@@ -38,7 +38,7 @@ export { ACCENT_COLORS };
 export type { AccentColorId, AppTheme, EffectiveTheme };
 
 /** Features that stay off until turned on in Settings → Beta features. */
-export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks";
+export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter";
 
 export interface AppSettings {
   theme: AppTheme;
@@ -104,7 +104,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showSubfolderBooks: false,
   unifiedLibraryView: false,
   betaConversionEnabled: true,
-  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false },
+  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false },
   reducedEffects: false,
   selectionAnimation: true,
   performanceMode: "auto",

@@ -8,18 +8,18 @@ import type {
   LyceumTextualContent,
 } from "../schema/types";
 import {
-  DEFAULT_CHARS_PER_PAGE,
   EPUB_NS,
   PAGE_ANCHOR_PREFIX,
   XHTML_NS,
   pageAnchorId,
+  usualCharsPerPage,
 } from "./pageAnchors";
 
 export interface PaginateOptions {
   mode: "target-count" | "estimate";
   /** Required for "target-count". */
   printPageCount?: number;
-  /** Used by "estimate". Defaults to {@link DEFAULT_CHARS_PER_PAGE}. */
+  /** Used by "estimate". Defaults to {@link usualCharsPerPage}. */
   charsPerPage?: number;
 }
 
@@ -215,7 +215,7 @@ export function computePageStarts(totalLength: number, options: PaginateOptions)
     count = Math.floor(options.printPageCount || 0);
     if (count <= 0) return [];
   } else {
-    const perPage = Math.max(200, Math.floor(options.charsPerPage || DEFAULT_CHARS_PER_PAGE));
+    const perPage = Math.max(200, Math.floor(options.charsPerPage || usualCharsPerPage(totalLength)));
     count = Math.max(1, Math.ceil(totalLength / perPage));
   }
   count = Math.min(count, MAX_PAGES);

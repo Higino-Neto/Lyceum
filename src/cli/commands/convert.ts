@@ -260,7 +260,7 @@ async function run(context: CommandContext, args: ParsedArgs): Promise<number> {
     offline: options["allow-network"] !== true,
   };
   let engine: ReturnType<typeof resolvePdfEngine> | undefined;
-  if (conversionNeedsPdfRenderer(formats.sourceFormat, formats.targetFormat)) {
+  if (conversionNeedsPdfRenderer(formats.sourceFormat, formats.targetFormat, resolved.options)) {
     try {
       engine = resolvePdfEngine(engineRequest);
     } catch (error) {

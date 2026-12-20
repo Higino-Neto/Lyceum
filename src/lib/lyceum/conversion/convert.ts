@@ -16,6 +16,7 @@ import { packageHasCover, withDefaultCover } from "../images/defaultCover";
 import { splitLargeChapters } from "../structure/splitChapters";
 import { forgetFacts } from "../dom/xmlStream";
 import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
+import { convertWithNextEngine, nextEngineFallbackWarning, usesNextEngine } from "./nextEngine";
 import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
@@ -119,8 +120,14 @@ export function preparePackageForExport(pkg: LyceumPackage, options?: LyceumConv
 }
 
 export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promise<ConvertViaLyceumResult> {
+  if (usesNextEngine(options.sourceFormat, options.targetFormat, options.conversionOptions)) {
+    return convertWithNextEngine(options);
+  }
   try {
-    return await runConversion(options);
+    const result = await runConversion(options);
+    const fallback = nextEngineFallbackWarning(options.sourceFormat, options.targetFormat, options.conversionOptions);
+    if (fallback) result.exportReport.warnings.unshift(fallback);
+    return result;
   } finally {
     forgetFacts();
   }

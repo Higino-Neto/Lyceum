@@ -521,7 +521,7 @@
       "off": "Off",
       "hint": {
         "auto": "Uses the PDF's or the publisher's pages; otherwise estimates",
-        "estimate": "About one printed page every 1,800 characters",
+        "estimate": "Close to a printed edition, from the length of the book",
         "off": "The Kindle only shows locations"
       },
       "added_one": "{{count}} page numbered on the Kindle",
