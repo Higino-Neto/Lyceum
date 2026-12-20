@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import JSZip from "jszip";
 import { renderDefaultCss } from "../../pdf-to-epub/html";
 import { mergeDefinedBookMetadata } from "../schema/manifest";
 import type {
@@ -16,6 +15,8 @@ import type {
 } from "../schema/types";
 import { escapeXml, isPlaceholderTitle } from "../textual";
 import { textualRelativePath, textualResourcePath } from "../package/paths";
+import { writeZip, type ZipWriteEntry } from "../package/zipArchive";
+import { knownFacts } from "../dom/xmlStream";
 import { countBodyWords, sanitizeHtmlDocument } from "../epub/htmlSanitizer";
 import { collectIds, documentNeedsRepair, repairContentDocument, repairStylesheet, type RepairTargets } from "../epub/repair";
 import { validateEpubBuffer } from "../epub/epubValidator";
@@ -85,6 +86,8 @@ function chapterExportHref(pkg: LyceumPackage, chapter: LyceumTextualChapter, in
 }
 
 function ensureExportableXhtml(chapter: LyceumTextualChapter, metadata: LyceumBookMetadata) {
+  // Straight from the sanitizer: a second pass would change nothing.
+  if (knownFacts(chapter.xhtml)?.sanitized) return chapter.xhtml;
   const title = isPlaceholderTitle(chapter.title) ? metadata.title : chapter.title;
   return sanitizeHtmlDocument(chapter.xhtml.trim(), title).xhtml;
 }
@@ -495,7 +498,8 @@ async function createEpubArchive(
   const metadata = merged.identifiers?.some((entry) => entry.value) || merged.identifier
     ? merged
     : { ...merged, identifier: normalizeIdentifier("") };
-  const zip = new JSZip();
+  const files: ZipWriteEntry[] = [];
+  const addFile = (name: string, data: string | Uint8Array, store = false) => files.push({ name, data, store });
   const warnings: string[] = [];
   const usedIds = new Set(["nav", "lyceum-css"]);
   const chapterHrefs = new Map<string, string>();
@@ -562,9 +566,9 @@ async function createEpubArchive(
       return fragment && ids && !ids.has(decodeURIComponent(fragment)) && !ids.has(fragment) ? { ...item, href: file! } : item;
     });
 
-  zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
-  zip.file("META-INF/container.xml", renderContainerXml());
-  zip.file("OEBPS/content.opf", renderOpf({
+  addFile("mimetype", "application/epub+zip", true);
+  addFile("META-INF/container.xml", renderContainerXml());
+  addFile("OEBPS/content.opf", renderOpf({
     metadata,
     chapters,
     resources,
@@ -578,7 +582,7 @@ async function createEpubArchive(
       const isTitle = /title/i.test(resource.href);
       return { href: resource.href, title: isCover ? "Cover" : isTitle ? "Title page" : resource.id, type: isCover ? "cover" : isTitle ? "titlepage" : "frontmatter" };
     });
-  zip.file("OEBPS/toc.xhtml", renderToc(metadata, toc, nonLinear));
+  addFile("OEBPS/toc.xhtml", renderToc(metadata, toc, nonLinear));
   for (const resource of resources) {
     if (resource.mediaType !== "application/x-dtbncx+xml") continue;
     // An NCX needs at least one navPoint.
@@ -587,22 +591,18 @@ async function createEpubArchive(
   }
 
   if (!hasCssResource) {
-    zip.file("OEBPS/styles/book.css", renderDefaultCss());
+    addFile("OEBPS/styles/book.css", renderDefaultCss());
   }
 
   for (const chapter of chapters) {
-    zip.file(`OEBPS/${chapter.href}`, chapter.xhtml);
+    addFile(`OEBPS/${chapter.href}`, chapter.xhtml);
   }
 
   for (const resource of resources) {
-    zip.file(`OEBPS/${resource.href}`, resource.data);
+    addFile(`OEBPS/${resource.href}`, resource.data);
   }
 
-  const buffer = await zip.generateAsync({
-    type: "arraybuffer",
-    mimeType: "application/epub+zip",
-    compression: "DEFLATE",
-  });
+  const buffer = await writeZip(files);
 
   const validation = await validateEpubBuffer(buffer);
   if (!validation.valid) {
@@ -653,7 +653,7 @@ export class EpubExporter implements LyceumExporter {
     await fs.promises.mkdir(path.dirname(input.outputPath), { recursive: true });
     const epub = await createEpubArchive(input.package, input.metadata, input.conversionOptions);
 
-    await fs.promises.writeFile(input.outputPath, Buffer.from(epub.buffer));
+    await fs.promises.writeFile(input.outputPath, epub.buffer);
 
     return {
       outputPath: input.outputPath,

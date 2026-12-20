@@ -3,8 +3,8 @@ import path from "node:path";
 import type { LyceumPackage } from "../schema/types";
 import { textualResourcePath } from "../package/paths";
 import { extractCssReferences } from "../epub/cssSanitizer";
-import { parseValidXhtml } from "../epub/htmlSanitizer";
-import { parseXmlDocument } from "../dom/sharedDom";
+import { inspectXhtml } from "../epub/htmlSanitizer";
+import type { DocumentFacts } from "../dom/xmlStream";
 
 export interface LyceumPackageValidation {
   valid: boolean;
@@ -51,19 +51,14 @@ function duplicateValues(values: string[]) {
   return [...duplicates];
 }
 
-function chapterReferences(document: Document) {
+function chapterReferences(facts: DocumentFacts) {
   const references: string[] = [];
-  for (const element of Array.from(document.querySelectorAll("[href],[src],[data],[poster],[srcset],[style]"))) {
-    for (const attr of ["href", "src", "data", "poster"]) {
-      const value = element.getAttribute(attr);
-      if (value) references.push(value);
-    }
-    const srcset = element.getAttribute("srcset");
-    if (srcset) references.push(...srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean));
-    const style = element.getAttribute("style");
-    if (style) references.push(...extractCssReferences(style));
+  for (const { href, src, data, poster, srcset, style } of facts.references) {
+    for (const value of [href, src, data, poster]) if (value) references.push(value);
+    if (srcset) references.push(...srcset.split(",").map((part) => part.trim().split(/\s+/)[0]!).filter(Boolean));
+    if (style && /url/i.test(style)) references.push(...extractCssReferences(style));
   }
-  for (const style of Array.from(document.querySelectorAll("style"))) references.push(...extractCssReferences(style.textContent || ""));
+  for (const style of facts.styles) references.push(...extractCssReferences(style));
   return references;
 }
 
@@ -96,8 +91,9 @@ export function validateLyceumPackage(pkg: LyceumPackage): LyceumPackageValidati
   for (const spine of textual.spine) {
     if (!chapters.has(canonicalPath(spine.href).toLowerCase())) errors.push(`Spine referencia capitulo ausente: ${spine.href}`);
   }
+  const spineTargets = new Set(textual.spine.map((item) => canonicalPath(item.href).toLowerCase()));
   for (const chapter of textual.chapters) {
-    if (!textual.spine.some((item) => canonicalPath(item.href).toLowerCase() === canonicalPath(chapter.href).toLowerCase())) {
+    if (!spineTargets.has(canonicalPath(chapter.href).toLowerCase())) {
       warnings.push(`Capitulo fora do spine preservado como conteudo extra: ${chapter.href}`);
     }
   }
@@ -110,30 +106,27 @@ export function validateLyceumPackage(pkg: LyceumPackage): LyceumPackageValidati
     if (!dataExists(pkg, resource.href, resource.data)) errors.push(`Dados do recurso ausentes: ${resource.href}`);
   }
 
-  // ids per chapter, parsed once (books with many footnote links would
-  // otherwise re-parse the target chapter for every link).
-  const idsByChapter = new Map<string, Set<string>>();
-  const idsOf = (xhtml: string, key: string) => {
-    let ids = idsByChapter.get(key);
+  const factsByChapter = new Map<string, DocumentFacts>();
+  for (const chapter of textual.chapters) {
+    const { facts, error } = inspectXhtml(chapter.xhtml, chapter.href);
+    if (facts) factsByChapter.set(canonicalPath(chapter.href).toLowerCase(), facts);
+    else errors.push(error);
+  }
+  const idSets = new Map<string, Set<string>>();
+  const idsOf = (key: string) => {
+    let ids = idSets.get(key);
     if (!ids) {
-      try {
-        ids = new Set(Array.from(parseXmlDocument(xhtml).querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""));
-      } catch {
-        ids = new Set();
-      }
-      idsByChapter.set(key, ids);
+      ids = new Set(factsByChapter.get(key)?.ids);
+      idSets.set(key, ids);
     }
     return ids;
   };
   for (const chapter of textual.chapters) {
-    const { document, error } = parseValidXhtml(chapter.xhtml, chapter.href);
-    if (!document) {
-      errors.push(error);
-      continue;
-    }
-    const ids = new Set(Array.from(document.querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""));
-    idsByChapter.set(canonicalPath(chapter.href).toLowerCase(), ids);
-    for (const reference of chapterReferences(document)) {
+    const chapterKey = canonicalPath(chapter.href).toLowerCase();
+    const facts = factsByChapter.get(chapterKey);
+    if (!facts) continue;
+    const ids = idsOf(chapterKey);
+    for (const reference of chapterReferences(facts)) {
       checkedReferenceCount += 1;
       if (!reference || isExternal(reference)) continue;
       if (reference.startsWith("#")) {
@@ -148,7 +141,7 @@ export function validateLyceumPackage(pkg: LyceumPackage): LyceumPackageValidati
       } else if (fragment) {
         const targetChapter = chapters.get(targetPath.toLowerCase());
         if (targetChapter) {
-          if (!idsOf(targetChapter.xhtml, targetPath.toLowerCase()).has(decodeFragment(fragment))) warnings.push(`Anchor de destino ausente em ${chapter.href}: ${reference}`);
+          if (!idsOf(targetPath.toLowerCase()).has(decodeFragment(fragment))) warnings.push(`Anchor de destino ausente em ${chapter.href}: ${reference}`);
         }
       }
     }

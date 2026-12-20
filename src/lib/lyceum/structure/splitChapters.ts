@@ -38,8 +38,19 @@ function byteLength(text: string) {
   return Buffer.byteLength(text, "utf8");
 }
 
+/**
+ * The child nodes, without touching `childNodes`: once read, jsdom keeps that
+ * live list up to date on every removal, which made moving the thousands of
+ * paragraphs of a huge chapter quadratic.
+ */
+function childNodesOf(node: Node) {
+  const nodes: Node[] = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) nodes.push(child);
+  return nodes;
+}
+
 function elementChildren(element: Element) {
-  return Array.from(element.childNodes).filter((node): node is Element => node.nodeType === 1);
+  return childNodesOf(element).filter((node): node is Element => node.nodeType === 1);
 }
 
 /** The heading a node opens with: itself, or the first element of a section. */
@@ -117,7 +128,7 @@ function splitBody(document: Document, options: SplitChaptersOptions) {
   let container: Element = body;
   for (;;) {
     const elements = elementChildren(container);
-    const textOutside = Array.from(container.childNodes).some((node) => node.nodeType === 3 && (node.textContent || "").trim());
+    const textOutside = childNodesOf(container).some((node) => node.nodeType === 3 && (node.textContent || "").trim());
     if (elements.length !== 1 || textOutside || !WRAPPERS.has(elements[0]!.localName)) break;
     container = elements[0]!;
     wrappers.push(container);
@@ -127,13 +138,13 @@ function splitBody(document: Document, options: SplitChaptersOptions) {
   // Split at the top heading rank that occurs more than once (a book's
   // single h1 title does not count), so a book of h2 chapters is not also
   // cut at every h3 subsection.
-  let items: Item[] = Array.from(container.childNodes).map((node) => ({ node, path: [] }));
+  let items: Item[] = childNodesOf(container).map((node) => ({ node, path: [] }));
   let splitRank = options.splitAtHeadings ? repeatedRank(items.map((item) => item.node)) : null;
   for (let depth = 0; depth < 4; depth += 1) {
     let expanded = false;
     items = items.flatMap((item) => {
       if (item.node.nodeType !== 1 || !WRAPPERS.has((item.node as Element).localName)) return [item];
-      const inner = Array.from(item.node.childNodes);
+      const inner = childNodesOf(item.node);
       const holdsHeadings = options.splitAtHeadings && !splitRank && repeatedRank(inner) !== null;
       const tooBig = options.maxBytes > 0 && sizeOf(item.node) > options.maxBytes;
       if (!holdsHeadings && !tooBig) return [item];
@@ -209,12 +220,15 @@ export function splitLargeChapters(textual: LyceumTextualContent, options: Split
     const tocItems: LyceumTocItem[] = [];
     let generated = 0;
     const placedIds = new Set<Element>();
+    let currentBody: Element = split.body;
     split.parts.forEach((part, index) => {
       const href = partHref(chapter.href, index);
       // Rebuild the body: the wrapper chain, then this part's nodes inside
       // copies of the wrappers they came from. A wrapper's id goes on its
       // first copy only.
-      while (split.body.firstChild) split.body.removeChild(split.body.firstChild);
+      const body = split.body.cloneNode(false) as Element;
+      currentBody.replaceWith(body);
+      currentBody = body;
       const copyOf = (wrapper: Element, parent: Element) => {
         const copy = wrapper.cloneNode(false) as Element;
         if (placedIds.has(wrapper)) copy.removeAttribute("id");
@@ -225,7 +239,7 @@ export function splitLargeChapters(textual: LyceumTextualContent, options: Split
         parent.appendChild(copy);
         return copy;
       };
-      let root: Element = split.body;
+      let root: Element = body;
       for (const wrapper of split.wrappers) root = copyOf(wrapper, root);
       const stack: Array<{ wrapper: Element; copy: Element }> = [];
       for (const item of part.items) {

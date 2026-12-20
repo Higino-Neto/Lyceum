@@ -4,6 +4,8 @@ import type { LyceumTextualResource } from "../schema/types";
 import { textualRelativePath } from "../package/paths";
 import type { ParsedOpf, ParsedOpfManifestItem } from "./opfParser";
 import { extractCssReferences } from "./cssSanitizer";
+import type { DocumentFacts } from "../dom/xmlStream";
+import { contentDocumentFacts } from "./htmlSanitizer";
 
 export interface EpubResourceGraphItem extends ParsedOpfManifestItem {
   zipPath: string;
@@ -141,7 +143,29 @@ function srcsetUrls(value: string) {
     .filter(Boolean);
 }
 
+/** References of a well-formed document, in the order htmlReferences finds them. */
+function streamedReferences(facts: DocumentFacts) {
+  const references = new Set<string>();
+  for (const element of facts.references) {
+    if (element.localName !== "img" && element.localName !== "image" && element.localName !== "source") continue;
+    const src = element.src || element.href || element.xlinkHref;
+    if (src) references.add(src);
+    if (element.srcset) srcsetUrls(element.srcset).forEach((item) => references.add(item));
+  }
+  for (const element of facts.references) {
+    if (element.localName === "link" && element.href) references.add(element.href);
+    else if (element.localName === "object" && element.data) references.add(element.href || element.data);
+  }
+  for (const style of facts.styles) extractCssReferences(style).forEach((item) => references.add(item));
+  for (const element of facts.references) {
+    if (element.style && /url/i.test(element.style)) extractCssReferences(element.style).forEach((item) => references.add(item));
+  }
+  return [...references];
+}
+
 function htmlReferences(html: string) {
+  const facts = contentDocumentFacts(html);
+  if (facts) return streamedReferences(facts);
   const references = new Set<string>();
   const document = parseHtmlDocument(html);
 

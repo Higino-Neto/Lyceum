@@ -138,8 +138,12 @@ const XHTML_ENTITY_MAP: Record<string, string> = {
 // eslint-disable-next-line no-control-regex
 const XML_DISALLOWED = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
+// Cheap test first: the full expression needs lookarounds on every surrogate.
+// eslint-disable-next-line no-control-regex
+const MAYBE_XML_DISALLOWED = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/;
+
 export function stripXmlDisallowedCharacters(value: string): string {
-  return value.replace(XML_DISALLOWED, "");
+  return MAYBE_XML_DISALLOWED.test(value) ? value.replace(XML_DISALLOWED, "") : value;
 }
 
 export function escapeXml(value: string) {
@@ -151,6 +155,7 @@ export function escapeXml(value: string) {
 }
 
 export function decodeHtmlEntities(value: string) {
+  if (!value.includes("&")) return value;
   return value
     .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
     .replace(/&#x([a-f0-9]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)))
@@ -158,6 +163,7 @@ export function decodeHtmlEntities(value: string) {
 }
 
 export function normalizeHtmlEntitiesForXhtml(value: string) {
+  if (!value.includes("&")) return value;
   return value.replace(/&([a-z][a-z0-9]+);/gi, (match, entity) => {
     const normalized = entity.toLowerCase();
     if (XML_ENTITY_NAMES.has(normalized)) return match;
@@ -165,13 +171,42 @@ export function normalizeHtmlEntitiesForXhtml(value: string) {
   });
 }
 
+/** Entities that decode to markup, and raw-text elements: they need the regular expressions below. */
+const ESCAPED_MARKUP = /&(?:lt|gt|#0*6[02]|#x0*3[ce]);|<(?:script|style)/i;
+
+function collapseWhitespace(value: string) {
+  // Single plain spaces, nearly every match of /\s+/, are left alone.
+  return value.replace(/[^\S ]\s*| \s+/g, " ").trim();
+}
+
+/** Replaces each `<…>` with a space. */
+function dropTags(value: string) {
+  let open = value.indexOf("<");
+  if (open < 0) return value;
+  let output = "";
+  let position = 0;
+  while (open >= 0) {
+    const close = value.indexOf(">", open + 1);
+    if (close < 0) break;
+    if (close === open + 1) {
+      open = value.indexOf("<", open + 1);
+      continue;
+    }
+    output += `${value.slice(position, open)} `;
+    position = close + 1;
+    open = value.indexOf("<", position);
+  }
+  return output + value.slice(position);
+}
+
 export function stripHtml(value: string) {
-  return stripXmlDisallowedCharacters(decodeHtmlEntities(value))
+  if (!ESCAPED_MARKUP.test(value)) {
+    return collapseWhitespace(stripXmlDisallowedCharacters(decodeHtmlEntities(dropTags(value))));
+  }
+  return collapseWhitespace(stripXmlDisallowedCharacters(decodeHtmlEntities(value))
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/<[^>]+>/g, " "));
 }
 
 const BLOCK_TAGS = "address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul";

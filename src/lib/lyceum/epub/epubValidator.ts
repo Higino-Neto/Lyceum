@@ -1,8 +1,9 @@
-import JSZip from "jszip";
+import { openZip } from "../package/zipArchive";
 import { decodeTextBytes, parseContainerXml } from "./containerParser";
 import { parseOpfDocument } from "./opfParser";
 import { dirname, normalizeZipPath, resolveZipPath, splitHref } from "./resourceGraph";
-import { parseValidXhtml } from "./htmlSanitizer";
+import { inspectXhtml } from "./htmlSanitizer";
+import type { DocumentFacts } from "../dom/xmlStream";
 import { extractCssReferences } from "./cssSanitizer";
 
 export interface EpubValidationResult {
@@ -28,24 +29,19 @@ function isExternalReference(href: string) {
   return !href || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 }
 
-function referencedHrefs(document: Document) {
+function referencedHrefs(facts: DocumentFacts) {
   const refs: string[] = [];
-  for (const element of Array.from(document.querySelectorAll("[href],[src],[data],[poster],[srcset]"))) {
-    for (const name of ["href", "src", "data", "poster"]) {
-      const value = element.getAttribute(name);
-      if (value) refs.push(value);
-    }
-    const srcset = element.getAttribute("srcset");
-    if (srcset) refs.push(...srcset.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean));
+  for (const { href, src, data, poster, srcset } of facts.references) {
+    for (const value of [href, src, data, poster]) if (value) refs.push(value);
+    if (srcset) refs.push(...srcset.split(",").map((part) => part.trim().split(/\s+/)[0]!).filter(Boolean));
   }
   return refs;
 }
 
-function duplicateIds(document: Document) {
+function duplicateIds(ids: string[]) {
   const seen = new Set<string>();
   const duplicates = new Set<string>();
-  for (const element of Array.from(document.querySelectorAll("[id]"))) {
-    const id = element.getAttribute("id") || "";
+  for (const id of ids) {
     if (seen.has(id)) duplicates.add(id);
     seen.add(id);
   }
@@ -62,22 +58,18 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
   let resourceCount = 0;
 
   try {
-    const zip = await JSZip.loadAsync(input);
-    const entries = new Map(
-      Object.values(zip.files)
-        .filter((entry) => !entry.dir)
-        .map((entry) => [normalizeZipPath(entry.name).toLowerCase(), entry] as const),
-    );
-    const mimetypeEntry = zip.file("mimetype");
-    const mimetype = mimetypeEntry ? await mimetypeEntry.async("text") : "";
+    const zip = await openZip(input);
+    const entries = new Map(zip.names.map((name) => [normalizeZipPath(name).toLowerCase(), name] as const));
+    const readText = async (name: string) => decodeTextBytes((await zip.read(name)) ?? new Uint8Array());
+    const mimetype = zip.names.includes("mimetype") ? await readText("mimetype") : "";
     if (mimetype !== "application/epub+zip") errors.push("mimetype ausente ou incorreto.");
 
     const containerEntry = entries.get("meta-inf/container.xml");
     if (!containerEntry) throw new Error("META-INF/container.xml ausente.");
-    const container = parseContainerXml(decodeTextBytes(await containerEntry.async("uint8array")));
+    const container = parseContainerXml(await readText(containerEntry));
     const opfEntry = entries.get(normalizeZipPath(container.opfPath).toLowerCase());
     if (!opfEntry) throw new Error(`OPF ausente: ${container.opfPath}`);
-    const opf = parseOpfDocument(decodeTextBytes(await opfEntry.async("uint8array")));
+    const opf = parseOpfDocument(await readText(opfEntry));
     const opfDirectory = dirname(container.opfPath);
     const idsByDocument = new Map<string, Set<string>>();
     const pendingReferences: Array<{ from: string; href: string }> = [];
@@ -97,7 +89,7 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
       }
       resourceCount += 1;
       if (item.mediaType === "text/css" || /\.css$/i.test(entryPath)) {
-        const css = decodeTextBytes(await entry.async("uint8array"));
+        const css = await readText(entry);
         for (const href of extractCssReferences(css)) {
           if (isExternalReference(href) || href.startsWith("data:")) continue;
           const target = resolveZipPath(dirname(entryPath), splitHref(href).pathname);
@@ -107,18 +99,15 @@ export async function validateEpubBuffer(input: Uint8Array | ArrayBuffer | Buffe
       if (!/xhtml|html/i.test(item.mediaType) && !/\.x?html?$/i.test(entryPath)) continue;
 
       xhtmlCount += 1;
-      const xhtml = decodeTextBytes(await entry.async("uint8array"));
-      const { document, error } = parseValidXhtml(xhtml, entryPath);
-      if (!document) {
+      const xhtml = await readText(entry);
+      const { facts, error } = inspectXhtml(xhtml, entryPath);
+      if (!facts) {
         errors.push(error);
         continue;
       }
-      const ids = new Set<string>();
-      const withId = document.querySelectorAll("[id]");
-      for (let index = 0; index < withId.length; index += 1) ids.add(withId[index]!.getAttribute("id") || "");
-      idsByDocument.set(entryPath.toLowerCase(), ids);
-      for (const id of duplicateIds(document)) repairable.push(`ID duplicado em ${entryPath}: #${id}`);
-      for (const href of referencedHrefs(document)) {
+      idsByDocument.set(entryPath.toLowerCase(), new Set(facts.ids));
+      for (const id of duplicateIds(facts.ids)) repairable.push(`ID duplicado em ${entryPath}: #${id}`);
+      for (const href of referencedHrefs(facts)) {
         if (isExternalReference(href)) continue;
         pendingReferences.push({ from: entryPath, href });
         const pathname = splitHref(href).pathname;

@@ -14,6 +14,7 @@ export { inferBookFormatFromPath };
 import { validateLyceumPackage } from "../validation/packageValidator";
 import { packageHasCover, withDefaultCover } from "../images/defaultCover";
 import { splitLargeChapters } from "../structure/splitChapters";
+import { forgetFacts } from "../dom/xmlStream";
 import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
 import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
@@ -118,6 +119,14 @@ export function preparePackageForExport(pkg: LyceumPackage, options?: LyceumConv
 }
 
 export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promise<ConvertViaLyceumResult> {
+  try {
+    return await runConversion(options);
+  } finally {
+    forgetFacts();
+  }
+}
+
+async function runConversion(options: ConvertViaLyceumOptions): Promise<ConvertViaLyceumResult> {
   const registry = createDefaultConversionRegistry();
   const importer = registry.getImporter(options.sourceFormat);
   if (!importer) {

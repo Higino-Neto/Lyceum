@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { JSDOM } from "jsdom";
-import JSZip, { type JSZipObject } from "jszip";
 import { createManifest, mergeBookMetadata } from "../schema/manifest";
 import type {
   ImportInput,
@@ -17,8 +15,11 @@ import type {
 import { buildTextualContent, isPlaceholderTitle, stripHtml } from "../textual";
 import { textualRelativePath } from "../package/paths";
 import { writeLyceumPackageAsync } from "../package/write";
+import { openZip, type ZipReader } from "../package/zipArchive";
 import { ADOBE_OBFUSCATION, IDPF_OBFUSCATION, deobfuscateFont, parseEncryptionXml } from "../epub/fontObfuscation";
-import { decodeTextBytes, parseContainerXml, parseXmlDocument } from "../epub/containerParser";
+import { decodeTextBytes, parseContainerXml } from "../epub/containerParser";
+import { parseHtmlDocument } from "../dom/sharedDom";
+import { parseXmlTree, type XmlNode } from "../dom/xmlStream";
 import {
   hasManifestProperty,
   isContentDocument,
@@ -75,19 +76,31 @@ interface ParsedEpub {
 
 const XHTML_MEDIA_TYPE = "application/xhtml+xml";
 
-function getEntry(zip: JSZip, entryPath: string): JSZipObject | null {
-  const normalized = normalizeZipPath(entryPath);
-  return zip.file(normalized)
-    || Object.values(zip.files).find((entry) => !entry.dir && normalizeZipPath(entry.name).toLowerCase() === normalized.toLowerCase())
-    || null;
+/** Reads entries by exact name first, then ignoring case, as many books need. */
+class EpubArchive {
+  private readonly byLowerName = new Map<string, string>();
+  private readonly names: Set<string>;
+
+  constructor(private readonly zip: ZipReader) {
+    this.names = new Set(zip.names);
+    for (const name of zip.names) {
+      const key = normalizeZipPath(name).toLowerCase();
+      if (!this.byLowerName.has(key)) this.byLowerName.set(key, name);
+    }
+  }
+
+  async read(entryPath: string): Promise<Uint8Array | null> {
+    const normalized = normalizeZipPath(entryPath);
+    const name = this.names.has(normalized) ? normalized : this.byLowerName.get(normalized.toLowerCase());
+    return name === undefined ? null : this.zip.read(name);
+  }
 }
 
-async function getEntryBytes(zip: JSZip, entryPath: string): Promise<Uint8Array | null> {
-  const entry = getEntry(zip, entryPath);
-  return entry ? entry.async("uint8array") : null;
+async function getEntryBytes(zip: EpubArchive, entryPath: string): Promise<Uint8Array | null> {
+  return zip.read(entryPath);
 }
 
-async function getEntryText(zip: JSZip, entryPath: string): Promise<string | null> {
+async function getEntryText(zip: EpubArchive, entryPath: string): Promise<string | null> {
   const bytes = await getEntryBytes(zip, entryPath);
   return bytes ? decodeTextBytes(bytes) : null;
 }
@@ -158,7 +171,7 @@ function parseNavList(args: {
 }
 
 function parseNavigationItems(nav: string, navDirectory: string, baseDirectory: string): ParsedNavigation {
-  const document = new JSDOM(nav, { contentType: "text/html" }).window.document;
+  const document = parseHtmlDocument(nav);
   const titlesByPath = new Map<string, string>();
   const toc: LyceumTocItem[] = [];
   let coverPageHref: string | undefined;
@@ -193,30 +206,52 @@ function parseNavigationItems(nav: string, navDirectory: string, baseDirectory: 
   return { titlesByPath, toc, coverPageHref, pages };
 }
 
+/** Descendants named `localName`, in document order. */
+function descendants(node: XmlNode, localName: string, found: XmlNode[] = []) {
+  for (const child of node.children) {
+    if (child.localName === localName) found.push(child);
+    descendants(child, localName, found);
+  }
+  return found;
+}
+
+function firstDescendant(node: XmlNode, localName: string): XmlNode | undefined {
+  for (const child of node.children) {
+    const found = child.localName === localName ? child : firstDescendant(child, localName);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function childrenNamed(node: XmlNode, localName: string) {
+  return node.children.filter((child) => child.localName === localName);
+}
+
 function parseNcxNavPoint(args: {
-  navPoint: Element;
+  navPoint: XmlNode;
   level: number;
   ncxDirectory: string;
   baseDirectory: string;
   titlesByPath: Map<string, string>;
   toc: LyceumTocItem[];
 }) {
-  const text = stripHtml(args.navPoint.querySelector("navLabel text")?.textContent || "");
-  const href = args.navPoint.querySelector("content")?.getAttribute("src") || "";
+  const label = firstDescendant(args.navPoint, "navLabel");
+  const text = stripHtml((label && firstDescendant(label, "text"))?.text || "");
+  const href = firstDescendant(args.navPoint, "content")?.attributes.get("src") || "";
   if (text && href) {
     const { suffix } = splitHref(href);
     const targetPath = resolveZipPath(args.ncxDirectory, href);
     const packageHref = packageHrefForZipPath(args.baseDirectory, targetPath, `toc-ncx-${args.toc.length + 1}.xhtml`, suffix);
     args.titlesByPath.set(targetPath.toLowerCase(), text);
     args.toc.push({
-      id: safeId(attr(args.navPoint, "id"), `toc-ncx-${String(args.toc.length + 1).padStart(3, "0")}`),
+      id: safeId(args.navPoint.attributes.get("id") || "", `toc-ncx-${String(args.toc.length + 1).padStart(3, "0")}`),
       href: packageHref,
       title: text,
       level: args.level,
     });
   }
 
-  for (const child of directElementChildren(args.navPoint, "navPoint")) {
+  for (const child of childrenNamed(args.navPoint, "navPoint")) {
     parseNcxNavPoint({ ...args, navPoint: child, level: args.level + 1 });
   }
 }
@@ -224,31 +259,28 @@ function parseNcxNavPoint(args: {
 function parseNcxNavMap(ncx: string, ncxDirectory: string, baseDirectory: string): ParsedNavigation {
   const titlesByPath = new Map<string, string>();
   const toc: LyceumTocItem[] = [];
-  const document = parseXmlDocument(ncx, "NCX");
-  const allElements = Array.from(document.getElementsByTagName("*"));
-  const pageList = allElements.find((element) => element.localName === "pageList");
+  const document = parseXmlTree(ncx, "NCX");
+  const pageList = firstDescendant(document, "pageList");
   const pages = pageList
-    ? Array.from(pageList.getElementsByTagName("*"))
-      .filter((element) => element.localName === "pageTarget")
+    ? descendants(pageList, "pageTarget")
       .map((target) => {
-        const label = Array.from(target.getElementsByTagName("*")).find((element) => element.localName === "text")?.textContent
-          || attr(target, "value");
-        const src = Array.from(target.getElementsByTagName("*")).find((element) => element.localName === "content")?.getAttribute("src") || "";
+        const label = firstDescendant(target, "text")?.text || target.attributes.get("value");
+        const src = firstDescendant(target, "content")?.attributes.get("src") || "";
         return pageTargetFromHref(label || "", src, ncxDirectory, baseDirectory);
       })
       .filter((page): page is LyceumPageTarget => Boolean(page))
     : [];
-  const navMap = allElements.find((element) => element.localName === "navMap");
+  const navMap = firstDescendant(document, "navMap");
   if (!navMap) return { titlesByPath, toc, pages };
 
-  for (const navPoint of directElementChildren(navMap, "navPoint")) {
+  for (const navPoint of childrenNamed(navMap, "navPoint")) {
     parseNcxNavPoint({ navPoint, level: 1, ncxDirectory, baseDirectory, titlesByPath, toc });
   }
 
   return { titlesByPath, toc, pages };
 }
 
-async function parseNavigation(zip: JSZip, baseDirectory: string, graphItems: EpubResourceGraphItem[]) {
+async function parseNavigation(zip: EpubArchive, baseDirectory: string, graphItems: EpubResourceGraphItem[]) {
   const titlesByPath = new Map<string, string>();
   const toc: LyceumTocItem[] = [];
   let coverPageHref: string | undefined;
@@ -304,7 +336,7 @@ function chooseChapterTitle(args: {
     || `Capitulo ${args.index}`;
 }
 
-async function readItemBytesWithFallback(zip: JSZip, item: EpubResourceGraphItem, graphItems: Map<string, EpubResourceGraphItem>, warnings: string[]) {
+async function readItemBytesWithFallback(zip: EpubArchive, item: EpubResourceGraphItem, graphItems: Map<string, EpubResourceGraphItem>, warnings: string[]) {
   const data = await getEntryBytes(zip, item.zipPath);
   if (data) return { data, item };
 
@@ -323,7 +355,7 @@ async function readItemBytesWithFallback(zip: JSZip, item: EpubResourceGraphItem
 }
 
 export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array | ArrayBuffer): Promise<ParsedEpub> {
-  const zip = await JSZip.loadAsync(epubBuffer);
+  const zip = new EpubArchive(await openZip(epubBuffer));
   const container = await getEntryText(zip, "META-INF/container.xml");
   if (!container) throw new Error("EPUB invalido: container.xml nao encontrado");
 
@@ -377,7 +409,7 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     if (loss) warnings.push(loss);
     sourceWordCount += sanitized.inputWords;
 
-    if (!hasMeaningfulHtmlContent(sanitized.xhtml)) {
+    if (sanitized.outputWords === 0 && !hasMeaningfulHtmlContent(sanitized.xhtml)) {
       warnings.push(`Capitulo sem conteudo exportavel: ${item.zipPath}`);
       return;
     }

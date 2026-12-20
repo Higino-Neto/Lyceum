@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { deflateSync } from "node:zlib";
 import { looksLikeFont } from "../epub/fontObfuscation";
 import { parseXmlDocument, serializeXml } from "../dom/sharedDom";
+import { rewriteXml } from "../dom/xmlStream";
 import { countWords } from "../epub/htmlSanitizer";
 import { renderDefaultCss } from "../../pdf-to-epub/html";
 import type { LyceumBookMetadata, LyceumTextualContent, LyceumTextualResource } from "../schema/types";
@@ -599,6 +600,24 @@ function buildKf8Css(textual: LyceumTextualContent, fontSizes: "kindle" | "origi
   return fontSizes === "kindle" ? normalizeKindleFontSizes(css) : css;
 }
 
+type MarkupElement = Pick<Element, "localName" | "getAttribute" | "hasAttribute" | "setAttribute" | "removeAttribute">;
+
+/**
+ * Applies `change` to every element, in document order, and serialises the
+ * result. `restart` undoes what `change` recorded: markup that streaming does
+ * not support is only found half-way, and starts again on a DOM.
+ */
+function rewriteMarkup(markup: string, change: (element: MarkupElement) => void, restart: () => void): string {
+  try {
+    return rewriteXml(markup, { open: change }).xml;
+  } catch {
+    restart();
+  }
+  const document = parseXmlDocument(markup);
+  for (const element of Array.from(document.querySelectorAll("*"))) change(element);
+  return serializeXml(document.documentElement);
+}
+
 function rewriteResourceReferences(
   html: string,
   chapterHref: string,
@@ -607,11 +626,10 @@ function rewriteResourceReferences(
   internalLinks: InternalLinkReference[],
 ): { html: string; unresolved: number } {
   let unresolved = 0;
+  const firstLink = internalLinks.length;
   // Declare the prefixes EPUB bodies commonly use (epub:type on footnotes and
   // page breaks, xlink:href on SVG); without them the XML parse fails.
-  const document = parseXmlDocument(
-    `<root xmlns="http://www.w3.org/1999/xhtml"${namespaceDeclarations(html, ["epub", "xlink"])}>${html}</root>`,
-  );
+  const wrapped = `<root xmlns="http://www.w3.org/1999/xhtml"${namespaceDeclarations(html, ["epub", "xlink"])}>${html}</root>`;
   const rewrite = (value: string) => {
     if (!value || /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith("#")) return value;
     const resolved = resolveContentHref(chapterHref, value).toLowerCase();
@@ -623,48 +641,47 @@ function rewriteResourceReferences(
     return kindleEmbedHref(embed);
   };
 
-  for (const anchor of Array.from(document.querySelectorAll("a[href]"))) {
-    const value = anchor.getAttribute("href") || "";
-    if (!value || /^[a-z][a-z0-9+.-]*:/i.test(value)) continue;
-    const [targetPath, fragment = ""] = value.split("#", 2);
-    const resolved = targetPath
-      ? resolveContentHref(chapterHref, targetPath).toLowerCase()
-      : normalizeContentPath(chapterHref).toLowerCase();
-    if (!targetPath || chapterPaths.has(resolved)) {
-      const placeholder = internalLinkPlaceholder(internalLinks.length + 1);
-      internalLinks.push({
-        placeholder,
-        target: { chapterHref: resolved, fragment: normalizeLinkFragment(fragment) },
-      });
-      anchor.setAttribute("href", placeholder);
+  const rewriteElement = (element: MarkupElement) => {
+    if (element.localName === "a") {
+      const value = element.getAttribute("href") || "";
+      if (!value || /^[a-z][a-z0-9+.-]*:/i.test(value)) return;
+      const [targetPath, fragment = ""] = value.split("#", 2);
+      const resolved = targetPath
+        ? resolveContentHref(chapterHref, targetPath).toLowerCase()
+        : normalizeContentPath(chapterHref).toLowerCase();
+      if (!targetPath || chapterPaths.has(resolved)) {
+        const placeholder = internalLinkPlaceholder(internalLinks.length + 1);
+        internalLinks.push({
+          placeholder,
+          target: { chapterHref: resolved, fragment: normalizeLinkFragment(fragment) },
+        });
+        element.setAttribute("href", placeholder);
+      } else {
+        unresolved += 1;
+        element.removeAttribute("href");
+      }
     } else {
-      unresolved += 1;
-      anchor.removeAttribute("href");
+      for (const name of ["src", "href", "xlink:href", "poster"]) {
+        const value = element.getAttribute(name);
+        if (value) element.setAttribute(name, rewrite(value));
+      }
     }
-  }
-
-  for (const element of Array.from(document.querySelectorAll("[src],[href],[xlink\\:href],[poster]"))) {
-    if (element.localName === "a") continue;
-    for (const name of ["src", "href", "xlink:href", "poster"]) {
-      const value = element.getAttribute(name);
-      if (value) element.setAttribute(name, rewrite(value));
+    const srcset = element.getAttribute("srcset");
+    if (srcset !== null) {
+      const candidates = srcset.split(",").map((candidate) => {
+        const [value, descriptor] = candidate.trim().split(/\s+/, 2);
+        return `${rewrite(value!)}${descriptor ? ` ${descriptor}` : ""}`;
+      });
+      element.setAttribute("srcset", candidates.join(", "));
     }
-  }
+  };
 
-  for (const element of Array.from(document.querySelectorAll("[srcset]"))) {
-    const candidates = (element.getAttribute("srcset") || "").split(",").map((candidate) => {
-      const [value, descriptor] = candidate.trim().split(/\s+/, 2);
-      return `${rewrite(value)}${descriptor ? ` ${descriptor}` : ""}`;
-    });
-    element.setAttribute("srcset", candidates.join(", "));
-  }
-
-  const root = document.documentElement;
-
-  // Serialize the wrapper as a whole so children inherit its namespace
-  // declarations (per-node serialization renames epub:type to ns1:type),
-  // then strip the wrapper tags.
-  const serializedRoot = serializeXml(root);
+  // The wrapper is serialized with its children so they inherit its namespace
+  // declarations, then its tags are cut off.
+  const serializedRoot = rewriteMarkup(wrapped, rewriteElement, () => {
+    internalLinks.length = firstLink;
+    unresolved = 0;
+  });
   const innerStart = serializedRoot.indexOf(">") + 1;
   const innerEnd = serializedRoot.lastIndexOf("</root>");
   const rewrittenHtml = innerEnd >= innerStart && !serializedRoot.slice(0, innerStart).endsWith("/>")
@@ -708,16 +725,20 @@ ${bodyHtml}
 </html>`;
 }
 
+const AID_ELEMENTS = new Set((
+  "p,div,h1,h2,h3,h4,h5,h6,li,ul,ol,table,tr,td,th,section,article,aside,nav,header,footer,figure,figcaption,blockquote,span,a,em,strong,b,i,body"
+).split(","));
+
 function addAidAttributes(html: string, aidCounterRef: { value: number }): string {
-  const document = parseXmlDocument(html);
-  const selector = "p,div,h1,h2,h3,h4,h5,h6,li,ul,ol,table,tr,td,th,section,article,aside,nav,header,footer,figure,figcaption,blockquote,span,a,em,strong,b,i,body";
-  for (const element of Array.from(document.querySelectorAll(selector))) {
-    if (element.hasAttribute("aid")) continue;
-    const aid = encodeAidBase32(aidCounterRef.value);
+  const firstAid = aidCounterRef.value;
+  const aided = rewriteMarkup(html, (element) => {
+    if (!AID_ELEMENTS.has(element.localName) || element.hasAttribute("aid")) return;
+    element.setAttribute("aid", encodeAidBase32(aidCounterRef.value));
     aidCounterRef.value += 1;
-    element.setAttribute("aid", aid);
-  }
-  return `<?xml version="1.0" encoding="utf-8"?>\n${serializeXml(document.documentElement)}`;
+  }, () => {
+    aidCounterRef.value = firstAid;
+  });
+  return `<?xml version="1.0" encoding="utf-8"?>\n${aided}`;
 }
 
 interface BodySplit {
@@ -1065,67 +1086,65 @@ function isPalmDocDirectByte(byte: number): boolean {
   return byte === 0 || (byte >= 0x09 && byte <= 0x7f);
 }
 
-function compressPalmDocRecord(input: Uint8Array): Uint8Array {
-  const output: number[] = [];
-  const recent = new Map<string, number[]>();
-  const maxDistance = 2047;
-  const maxLength = 10;
-  const maxCandidates = 32;
+const PALMDOC_HASH_SIZE = 1 << 13;
+const PALMDOC_MAX_DISTANCE = 2047;
+const PALMDOC_MAX_LENGTH = 10;
+const PALMDOC_MAX_CANDIDATES = 32;
+/** Newest position per three-byte hash, and the previous position with that hash. */
+const palmDocHeads = new Int32Array(PALMDOC_HASH_SIZE);
+const palmDocPrevious = new Int32Array(TEXT_RECORD_SIZE * 2);
 
-  const keyAt = (offset: number) => (
-    offset + 2 < input.length
-      ? `${input[offset]},${input[offset + 1]},${input[offset + 2]}`
-      : ""
+/** PalmDoc LZ77 of one text record (at most two record sizes long). */
+function compressPalmDocRecord(input: Uint8Array): Uint8Array {
+  const length = input.length;
+  const previous = length <= palmDocPrevious.length ? palmDocPrevious : new Int32Array(length);
+  palmDocHeads.fill(-1);
+  // Two bytes per input byte at worst, plus one for the length of a literal run.
+  const output = new Uint8Array(length * 2 + 8);
+  let written = 0;
+  let matchDistance = 0;
+
+  const hashAt = (offset: number) => (
+    ((input[offset]! << 10) ^ (input[offset + 1]! << 5) ^ input[offset + 2]!) & (PALMDOC_HASH_SIZE - 1)
   );
 
   const remember = (offset: number) => {
-    const key = keyAt(offset);
-    if (!key) return;
-    const positions = recent.get(key) || [];
-    positions.push(offset);
-    while (positions.length > 0 && offset - positions[0] > maxDistance) positions.shift();
-    while (positions.length > maxCandidates) positions.shift();
-    recent.set(key, positions);
+    if (offset + 2 >= length) return;
+    const hash = hashAt(offset);
+    previous[offset] = palmDocHeads[hash]!;
+    palmDocHeads[hash] = offset;
   };
 
-  const bestMatchAt = (offset: number) => {
-    const key = keyAt(offset);
-    const positions = key ? recent.get(key) : undefined;
-    if (!positions?.length) return { distance: 0, length: 0 };
-
-    let bestDistance = 0;
-    let bestLength = 0;
-    for (let index = positions.length - 1; index >= 0; index -= 1) {
-      const position = positions[index];
-      const distance = offset - position;
-      if (distance <= 0 || distance > maxDistance) continue;
-
-      let length = 0;
-      while (
-        length < maxLength
-        && offset + length < input.length
-        && input[position + length] === input[offset + length]
-      ) {
-        length += 1;
+  /** Length of the longest match (0 below three bytes); its distance goes to matchDistance. */
+  const longestMatch = (offset: number) => {
+    if (offset + 2 >= length) return 0;
+    const limit = Math.min(PALMDOC_MAX_LENGTH, length - offset);
+    let best = 2;
+    let candidates = PALMDOC_MAX_CANDIDATES;
+    for (let position = palmDocHeads[hashAt(offset)]!; position >= 0 && offset - position <= PALMDOC_MAX_DISTANCE; position = previous[position]!) {
+      // Other sequences can share the hash; only real candidates count.
+      if (input[position] !== input[offset] || input[position + 1] !== input[offset + 1] || input[position + 2] !== input[offset + 2]) continue;
+      let matched = 3;
+      while (matched < limit && input[position + matched] === input[offset + matched]) matched += 1;
+      if (matched > best) {
+        best = matched;
+        matchDistance = offset - position;
+        if (best === limit) break;
       }
-
-      if (length > bestLength) {
-        bestLength = length;
-        bestDistance = distance;
-        if (bestLength === maxLength) break;
-      }
+      candidates -= 1;
+      if (candidates === 0) break;
     }
-
-    return bestLength >= 3 ? { distance: bestDistance, length: bestLength } : { distance: 0, length: 0 };
+    return best >= 3 ? best : 0;
   };
 
   for (let index = 0; index < input.length; index += 1) {
-    const match = bestMatchAt(index);
-    if (match.length >= 3) {
-      const pair = (match.distance << 3) | (match.length - 3);
-      output.push(0x80 | ((pair >> 8) & 0x3f), pair & 0xff);
-      for (let offset = 0; offset < match.length; offset += 1) remember(index + offset);
-      index += match.length - 1;
+    const match = longestMatch(index);
+    if (match > 0) {
+      const pair = (matchDistance << 3) | (match - 3);
+      output[written++] = 0x80 | ((pair >> 8) & 0x3f);
+      output[written++] = pair & 0xff;
+      for (let offset = 0; offset < match; offset += 1) remember(index + offset);
+      index += match - 1;
       continue;
     }
 
@@ -1133,7 +1152,7 @@ function compressPalmDocRecord(input: Uint8Array): Uint8Array {
     const next = input[index + 1];
 
     if (byte === 0x20 && next >= 0x40 && next <= 0x7f) {
-      output.push(next ^ 0x80);
+      output[written++] = next ^ 0x80;
       remember(index);
       remember(index + 1);
       index += 1;
@@ -1141,7 +1160,7 @@ function compressPalmDocRecord(input: Uint8Array): Uint8Array {
     }
 
     if (isPalmDocDirectByte(byte)) {
-      output.push(byte);
+      output[written++] = byte;
       remember(index);
       continue;
     }
@@ -1157,19 +1176,19 @@ function compressPalmDocRecord(input: Uint8Array): Uint8Array {
     }
 
     if (literalLength === 0) {
-      output.push(byte);
+      output[written++] = byte;
       continue;
     }
 
-    output.push(literalLength);
+    output[written++] = literalLength;
     for (let offset = 0; offset < literalLength; offset += 1) {
-      output.push(input[literalStart + offset]);
+      output[written++] = input[literalStart + offset];
       remember(literalStart + offset);
     }
     index += literalLength - 1;
   }
 
-  return new Uint8Array(output);
+  return output.slice(0, written);
 }
 
 function safeUtf8RecordEnd(input: Uint8Array, start: number): number {

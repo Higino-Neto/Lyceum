@@ -8,6 +8,12 @@ import { resolveKindleFirmwareProfile, type KindleFirmwareProfile } from "../../
 
 type SharpFactory = typeof sharpType;
 const require = createRequire(import.meta.url);
+/** MathJax draws with 1000 units per em, whatever the declared size. */
+const MATHJAX_UNITS_PER_EM = 1000;
+/** Sharp on a 300 ppi screen at the larger reading sizes. */
+const EQUATION_PIXELS_PER_EM = 80;
+/** libvips works on the four threads of Node's pool. */
+const PARALLEL_IMAGES = 4;
 let sharpFactoryPromise: Promise<SharpFactory> | null = null;
 
 export interface KindleImagePreparation {
@@ -81,13 +87,26 @@ async function convertImageForKindle(resource: LyceumTextualResource, profile: K
 
   const normalizedType = resource.mediaType.toLowerCase();
   const sharp = await getSharp();
-  const image = sharp(Buffer.from(data), { animated: normalizedType === "image/gif" });
-  const metadata = await image.metadata();
+  let source = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  let metadata = await sharp(source, { animated: normalizedType === "image/gif" }).metadata();
+  const sourceEdge = Math.max(metadata.width || 0, metadata.height || 0);
+  if (metadata.format === "svg") {
+    // Equations often declare sizes of tens of thousands of pixels. Drawing
+    // them that large only to shrink them afterwards took minutes per book,
+    // so the vector is drawn at its final size.
+    const unitsPerEm = /\bid="MJX-/.test(source.toString("latin1")) ? MATHJAX_UNITS_PER_EM : 0;
+    const wantedEdge = Math.min(profile.maxImageEdge, unitsPerEm ? Math.ceil(sourceEdge * (EQUATION_PIXELS_PER_EM / unitsPerEm)) : sourceEdge);
+    if (wantedEdge < sourceEdge) {
+      const density = Math.max(1, (metadata.density || 72) * (wantedEdge / sourceEdge));
+      source = await sharp(source, { density }).png({ compressionLevel: 1 }).toBuffer();
+      metadata = await sharp(source).metadata();
+    }
+  }
   const longestEdge = Math.max(metadata.width || 0, metadata.height || 0);
   // An alpha channel that is fully opaque (e.g. rendered PDF pages) is dead
   // weight: multi-MB RGBA PNGs stall the Kindle renderer. Those become JPEG.
   const hasAlpha = Boolean(metadata.hasAlpha);
-  const needsTransparency = hasAlpha && !(await sharp(Buffer.from(data), { animated: false }).stats()).isOpaque;
+  const needsTransparency = hasAlpha && !(await sharp(source, { animated: false }).stats()).isOpaque;
   const opaqueAlpha = hasAlpha && !needsTransparency;
   const tooLarge = longestEdge > profile.maxImageEdge || data.length > profile.maxImageBytes;
   const shouldConvert = !profile.safeImageTypes.has(normalizedType) || opaqueAlpha;
@@ -96,7 +115,7 @@ async function convertImageForKindle(resource: LyceumTextualResource, profile: K
     return { resource, converted: false, resized: false };
   }
 
-  const base = sharp(Buffer.from(data), { animated: false }).rotate();
+  const base = sharp(source, { animated: false }).rotate();
   const resized = longestEdge > profile.maxImageEdge
     ? base.resize({
       width: profile.maxImageEdge,
@@ -108,7 +127,8 @@ async function convertImageForKindle(resource: LyceumTextualResource, profile: K
   let output: Buffer;
   let mediaType: string;
   if (needsTransparency) {
-    output = await resized.png({ compressionLevel: 9, palette: data.length > profile.maxImageBytes }).toBuffer();
+    // Drawings compress as well at level 6, several times faster.
+    output = await resized.png({ compressionLevel: normalizedType === "image/svg+xml" ? 6 : 9, palette: data.length > profile.maxImageBytes }).toBuffer();
     mediaType = "image/png";
   } else {
     output = await resized.flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
@@ -127,7 +147,7 @@ async function convertImageForKindle(resource: LyceumTextualResource, profile: K
       data: Uint8Array.from(output),
     },
     converted: shouldConvert || mediaType !== normalizedType,
-    resized: longestEdge > profile.maxImageEdge,
+    resized: sourceEdge > profile.maxImageEdge,
   };
 }
 
@@ -172,24 +192,28 @@ export async function prepareKindleImages(pkg: LyceumPackage, profileId?: string
   const warnings: string[] = [];
   let convertedImageCount = 0;
   let resizedImageCount = 0;
-  const resources: LyceumTextualResource[] = [];
+  const sources = pkg.textual.resources;
+  const resources = [...sources];
 
-  for (const resource of pkg.textual.resources) {
-    if (!resource.mediaType.startsWith("image/")) {
-      resources.push(resource);
-      continue;
+  // Each conversion decodes a whole image, so only a few run at once.
+  let next = 0;
+  const work = async () => {
+    while (next < sources.length) {
+      const index = next;
+      next += 1;
+      const resource = sources[index]!;
+      if (!resource.mediaType.startsWith("image/")) continue;
+      try {
+        const prepared = await convertImageForKindle(resource, profile);
+        resources[index] = prepared.resource;
+        if (prepared.converted) convertedImageCount += 1;
+        if (prepared.resized) resizedImageCount += 1;
+      } catch (error) {
+        warnings.push(`Imagem ${resource.href} nao pode ser preparada para Kindle (${error instanceof Error ? error.message : "erro desconhecido"}); sera omitida se o formato nao for suportado.`);
+      }
     }
-
-    try {
-      const prepared = await convertImageForKindle(resource, profile);
-      resources.push(prepared.resource);
-      if (prepared.converted) convertedImageCount += 1;
-      if (prepared.resized) resizedImageCount += 1;
-    } catch (error) {
-      resources.push(resource);
-      warnings.push(`Imagem ${resource.href} nao pode ser preparada para Kindle (${error instanceof Error ? error.message : "erro desconhecido"}); sera omitida se o formato nao for suportado.`);
-    }
-  }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_IMAGES }, work));
 
   const coverResource = resources.find((resource) => hasManifestProperty(resource, "cover-image"));
   let thumbnailGenerated = false;

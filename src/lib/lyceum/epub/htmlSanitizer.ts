@@ -1,5 +1,7 @@
 import { domWindow, parseHtmlDocument, parseXmlDocument, serializeXml } from "../dom/sharedDom";
+import { documentFacts, rememberFacts, rewriteXml, type DocumentFacts, type ReferenceElement, type StreamElement } from "../dom/xmlStream";
 import {
+  escapeXml,
   extractBodyHtml,
   isPlaceholderTitle,
   stripHtml,
@@ -60,6 +62,9 @@ const LEGACY_STYLE_ATTRIBUTES: Record<string, Record<string, string>> = {
   br: { clear: "clear" },
 };
 
+/** The attribute methods DOM elements and streamed tags share. */
+type LegacyElement = Pick<Element, "localName" | "getAttribute" | "hasAttribute" | "setAttribute" | "removeAttribute">;
+
 function cssLength(value: string) {
   return /^\d+(?:\.\d+)?$/.test(value) ? `${value}px` : value;
 }
@@ -70,7 +75,7 @@ function cssLength(value: string) {
  * to CSS, `charset` on links and old `http-equiv` metas go. Returns true when
  * the element itself should be removed.
  */
-function normalizeLegacyMarkup(element: Element): boolean {
+function normalizeLegacyMarkup(element: LegacyElement): boolean {
   const tag = element.localName.toLowerCase();
   if (tag === "meta") {
     const equiv = element.getAttribute("http-equiv");
@@ -176,11 +181,11 @@ export type ParseMode = "xml" | "html";
  * pairs so even recovered files keep their structure.
  */
 export function parseContentDocument(markup: string): { document: Document; mode: ParseMode; xmlError?: string } {
-  const looksLikeXhtml = /<html\b[^>]*\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/i.test(markup) || /^\s*(?:\uFEFF)?<\?xml\b/.test(markup);
+  const looksLikeXhtml = LOOKS_LIKE_XHTML.test(markup) || /^\s*(?:\uFEFF)?<\?xml\b/.test(markup);
   let xmlError: string | undefined;
   if (looksLikeXhtml) {
     try {
-      const document = parseXmlDocument(stripXmlDisallowedCharacters(numericEntitiesForXml(markup.replace(/^\uFEFF/, ""))));
+      const document = parseXmlDocument(prepareForXml(markup));
       const root = document.documentElement;
       if (root && root.localName === "html" && root.namespaceURI === XHTML_NS) return { document, mode: "xml" };
       xmlError = "root element is not XHTML <html>";
@@ -260,17 +265,37 @@ function normalizeTitle(document: Document, title: string, replaceExisting: bool
 export { stripXmlDisallowedCharacters };
 
 function serializeXhtml(document: Document) {
-  const serialized = stripXmlDisallowedCharacters(serializeXml(document.documentElement));
-  return `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n${serialized}`;
+  return `${XHTML_PROLOG}${stripXmlDisallowedCharacters(serializeXml(document.documentElement))}`;
 }
 
-/** Parses a content document strictly; the document, or why it is invalid. */
-export function parseValidXhtml(xhtml: string, label = "Documento XHTML"): { document: Document; error?: undefined } | { document?: undefined; error: string } {
+/** The facts of a parsed document, for markup streaming does not support. */
+function factsFromDocument(document: Document): DocumentFacts {
+  const references: ReferenceElement[] = [];
+  for (const element of Array.from(document.querySelectorAll("[href],[src],[data],[poster],[srcset],[style],image"))) {
+    const reference: ReferenceElement = { localName: element.localName };
+    for (const name of ["href", "src", "data", "poster", "srcset", "style"] as const) {
+      const value = element.getAttribute(name);
+      if (value !== null) reference[name] = value;
+    }
+    const xlinkHref = element.getAttribute("xlink:href");
+    if (xlinkHref !== null) reference.xlinkHref = xlinkHref;
+    references.push(reference);
+  }
+  return {
+    rootName: document.documentElement?.localName ?? "",
+    ids: Array.from(document.querySelectorAll("[id]")).map((element) => element.getAttribute("id") || ""),
+    references,
+    styles: Array.from(document.querySelectorAll("style")).map((style) => style.textContent || ""),
+  };
+}
+
+/** Ids and references of a content document, or why it is not valid XHTML. */
+export function inspectXhtml(xhtml: string, label = "Documento XHTML"): { facts: DocumentFacts; error?: undefined } | { facts?: undefined; error: string } {
   try {
-    const document = parseXmlDocument(xhtml);
-    const root = document.documentElement;
-    if (!root || root.localName.toLowerCase() !== "html") return { error: `${label}: elemento raiz <html> ausente.` };
-    return { document };
+    // The DOM parse throws with the reason when the markup is malformed.
+    const facts = documentFacts(xhtml) ?? factsFromDocument(parseXmlDocument(xhtml));
+    if (facts.rootName.toLowerCase() !== "html") return { error: `${label}: elemento raiz <html> ausente.` };
+    return { facts };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     return { error: `${label}: XML invalido (${detail}).` };
@@ -278,8 +303,8 @@ export function parseValidXhtml(xhtml: string, label = "Documento XHTML"): { doc
 }
 
 export function validateXhtmlDocument(xhtml: string, label = "Documento XHTML") {
-  const parsed = parseValidXhtml(xhtml, label);
-  return parsed.document ? { valid: true as const } : { valid: false as const, error: parsed.error };
+  const parsed = inspectXhtml(xhtml, label);
+  return parsed.facts ? { valid: true as const } : { valid: false as const, error: parsed.error };
 }
 
 export function assertValidXhtmlDocument(xhtml: string, label?: string) {
@@ -293,10 +318,31 @@ export function countBodyWords(markup: string) {
   return countWords(stripHtml(body));
 }
 
+const CharClass = { Space: 1, Word: 2, Other: 3 } as const;
+/** Class of each UTF-16 unit, filled in as characters are met. */
+const charClasses = new Uint8Array(0x10000);
+
+function classifyChar(code: number): number {
+  const char = String.fromCharCode(code);
+  const charClass = /\s/.test(char) ? CharClass.Space : /[\p{L}\p{N}]/u.test(char) ? CharClass.Word : CharClass.Other;
+  charClasses[code] = charClass;
+  return charClass;
+}
+
 /** Words of plain text: tokens with a letter or digit (markup and dashes do not count). */
 export function countWords(text: string) {
   let count = 0;
-  for (const token of text.split(/\s+/)) if (/[\p{L}\p{N}]/u.test(token)) count += 1;
+  let counted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    const charClass = charClasses[code] || classifyChar(code);
+    if (charClass === CharClass.Space) counted = false;
+    else if (!counted && (charClass === CharClass.Word
+      || (code >= 0xd800 && code <= 0xdbff && /[\p{L}\p{N}]/u.test(String.fromCodePoint(text.codePointAt(index)!))))) {
+      counted = true;
+      count += 1;
+    }
+  }
   return count;
 }
 
@@ -308,6 +354,107 @@ export function wordLossWarning(label: string, inputWords: number, outputWords: 
   const lost = inputWords - outputWords;
   if (lost / inputWords <= WORD_LOSS_WARNING_RATIO) return undefined;
   return `TEXT LOSS: ${label} kept ${outputWords} of ${inputWords} words (${((lost / inputWords) * 100).toFixed(1)}% lost).`;
+}
+
+const LOOKS_LIKE_XHTML = /<html\b[^>]*\bxmlns\s*=\s*["']http:\/\/www\.w3\.org\/1999\/xhtml["']/i;
+const XHTML_PROLOG = `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n`;
+
+/** Markup as the strict parser needs it: numeric entities, no forbidden characters. */
+function prepareForXml(markup: string) {
+  return stripXmlDisallowedCharacters(numericEntitiesForXml(markup.replace(/^\uFEFF/, "")));
+}
+
+/** Facts of a source document as it came in the book; null unless it is well-formed XHTML. */
+export function contentDocumentFacts(markup: string): DocumentFacts | null {
+  try {
+    const { facts } = rewriteXml(prepareForXml(markup));
+    return facts.rootName === "html" ? facts : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sanitises well-formed XHTML in a single streaming pass, with the result the
+ * DOM path gives. Returns null for anything that needs the DOM: malformed
+ * markup, missing head/title/body, a placeholder heading to rewrite.
+ */
+function sanitizeXhtmlStream(prepared: string, rawHtml: string, title: string, options: SanitizeOptions) {
+  if (!LOOKS_LIKE_XHTML.test(prepared) && !/^\s*(?:\uFEFF)?<\?xml\b/.test(prepared)) return null;
+  const needsEpub = /\bepub:/i.test(rawHtml);
+  const needsXlink = /\bxlink:/i.test(rawHtml);
+  let headSeen = false;
+  let bodySeen = false;
+  let inHead = false;
+  let inBody = false;
+  let titleStart = -1;
+  let titleEnd = -1;
+  let titleText = "";
+  let titleDepth = -1;
+  let headingDepth = -1;
+  let headingSeen = false;
+  let headingText = "";
+  let unsupported = false;
+
+  const open = (element: StreamElement, depth: number): void | "remove" => {
+    const name = element.localName.toLowerCase();
+    if (depth === 0) {
+      if (element.localName !== "html" || element.namespaceURI !== XHTML_NS) unsupported = true;
+      if (needsEpub && !element.hasAttribute("xmlns:epub")) element.declareNamespace("epub", "http://www.idpf.org/2007/ops");
+      if (needsXlink && !element.hasAttribute("xmlns:xlink")) element.declareNamespace("xlink", "http://www.w3.org/1999/xlink");
+    }
+    if (ACTIVE_TAGS.has(name)) return "remove";
+    const attributes = element.attributes;
+    for (let index = attributes.length - 1; index >= 0; index -= 1) {
+      if (/^on./i.test(attributes[index]!.name)) attributes.splice(index, 1);
+    }
+    if (element.namespaceURI === XHTML_NS && attributes.length && normalizeLegacyMarkup(element)) return "remove";
+  };
+  const opened = (element: StreamElement, depth: number, position: number) => {
+    if (depth === 1) {
+      if (element.localName === "head" && !headSeen) headSeen = inHead = true;
+      else if (element.localName === "body" && !bodySeen) bodySeen = inBody = true;
+    } else if (inHead && depth === 2 && titleStart < 0 && element.localName === "title") {
+      titleStart = position;
+      titleDepth = depth;
+    } else if (inBody && !headingSeen && HEADING.test(element.localName)) {
+      headingSeen = true;
+      headingDepth = depth;
+    }
+  };
+  const closing = (_element: StreamElement, depth: number, position: number) => {
+    if (depth === 1) inHead = inBody = false;
+    if (depth === titleDepth) {
+      titleEnd = position;
+      titleDepth = -1;
+    }
+    if (depth === headingDepth) headingDepth = -1;
+  };
+  const text = (value: string) => {
+    if (titleDepth >= 0) titleText += value;
+    if (headingDepth >= 0) headingText += value;
+  };
+
+  let rewritten: { xml: string; facts: DocumentFacts };
+  try {
+    rewritten = rewriteXml(prepareForXml(prepared), { open, opened, closing, text });
+  } catch {
+    return null;
+  }
+  if (unsupported || !headSeen || !bodySeen || titleStart < 0) return null;
+  const htmlTitle = stripHtml(titleText) || undefined;
+  const headingTitle = stripHtml(headingText) || undefined;
+  // A blank or placeholder heading may have to take the title: DOM work.
+  if (headingSeen && isPlaceholderTitle(headingTitle)) return null;
+  const finalTitle = options.chooseTitle ? options.chooseTitle({ title: htmlTitle, headingTitle }) : title;
+  const body = isPlaceholderTitle(htmlTitle) || !titleText.trim()
+    ? `${rewritten.xml.slice(0, titleStart)}${escapeXml(finalTitle).replace(/&quot;/g, "\"")}${rewritten.xml.slice(titleEnd)}`
+    : rewritten.xml;
+  const xhtml = `${XHTML_PROLOG}${body}`;
+  // A literal CR (from `&#13;`) would become a line feed on the next parse.
+  const sanitized = !isPlaceholderTitle(finalTitle) && !xhtml.includes("\r");
+  rememberFacts(xhtml, { ...rewritten.facts, sanitized });
+  return { xhtml, htmlTitle, headingTitle, finalTitle };
 }
 
 export interface SanitizeOptions {
@@ -326,6 +473,18 @@ export interface SanitizedHtmlDocumentDetails extends SanitizedHtmlDocument {
 
 export function sanitizeHtmlDocumentDetailed(rawHtml: string, title: string, options: SanitizeOptions = {}): SanitizedHtmlDocumentDetails {
   const prepared = ensureDocument(rawHtml, title);
+  const streamed = sanitizeXhtmlStream(prepared, rawHtml, title, options);
+  if (streamed) {
+    return {
+      xhtml: streamed.xhtml,
+      title: streamed.htmlTitle,
+      headingTitle: streamed.headingTitle,
+      mode: "xml",
+      inputWords: countBodyWords(prepared),
+      outputWords: countBodyWords(streamed.xhtml),
+      finalTitle: streamed.finalTitle,
+    };
+  }
   const { document, mode, xmlError } = parseContentDocument(prepared);
   const head = childElement(document.documentElement, "head");
   const htmlTitle = stripHtml(childElement(head, "title")?.textContent || "") || undefined;

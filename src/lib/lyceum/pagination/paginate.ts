@@ -1,4 +1,5 @@
 import { parseXmlDocument, serializeXhtmlDocument } from "../dom/sharedDom";
+import { XmlStreamUnsupported, escapeAttribute, escapeText, rewriteXml, type StreamElement } from "../dom/xmlStream";
 import type {
   LyceumConversionOptions,
   LyceumPageMap,
@@ -36,20 +37,24 @@ interface ParsedChapter {
 }
 
 function isWhitespace(char: string): boolean {
-  return /\s/.test(char);
+  const code = char.charCodeAt(0);
+  if (code < 0x80) return code === 0x20 || (code >= 0x09 && code <= 0x0d);
+  return code < 0x3001 ? /\s/.test(char) : code === 0xfeff;
 }
 
 /** Visible length: every non-space character plus one per whitespace run. */
 export function visibleLength(text: string): number {
   let count = 0;
   let inSpace = false;
-  for (const char of text) {
-    if (isWhitespace(char)) {
-      if (!inSpace) count += 1;
-      inSpace = true;
-    } else {
-      count += 1;
-      inSpace = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    const space = code < 0x80 ? code === 0x20 || (code >= 0x09 && code <= 0x0d) : isWhitespace(text[index]!);
+    if (!space || !inSpace) count += 1;
+    inSpace = space;
+    // A surrogate pair is one character.
+    if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length) {
+      const low = text.charCodeAt(index + 1);
+      if (low >= 0xdc00 && low <= 0xdfff) index += 1;
     }
   }
   return count;
@@ -112,7 +117,71 @@ function parseForPagination(xhtml: string): { document: Document; textNodes: Tex
   return { document, textNodes: collectTextNodes(document) };
 }
 
+/**
+ * Streams a chapter, calling `visit` for each text node pages may start in.
+ * Null when it needs the DOM: markers of an earlier run to remove, or markup
+ * streaming does not support.
+ */
+function streamTextNodes(xhtml: string, visit: (text: string, parent: StreamElement) => string | void): string | null {
+  if (xhtml.includes(PAGE_ANCHOR_PREFIX)) return null;
+  let inBody = false;
+  let bodySeen = false;
+  try {
+    return rewriteXml(xhtml, {
+      open: (element, depth) => {
+        if (depth === 0 && !element.getAttribute("xmlns:epub")) element.declareNamespace("epub", EPUB_NS);
+        if (depth === 1 && element.localName === "body" && !bodySeen) inBody = bodySeen = true;
+      },
+      closing: (_element, depth) => {
+        if (depth === 1) inBody = false;
+      },
+      text: (text, parent, cdata) => (
+        !inBody || cdata || SKIPPED_TEXT_PARENTS.has(parent.localName.toLowerCase()) ? undefined : visit(text, parent)
+      ),
+    }).xml;
+  } catch {
+    return null;
+  }
+}
+
+interface PlacedMarker {
+  local: number;
+  label: string;
+}
+
+/** A text node as markup, with the page markers inside it. */
+function textWithMarkers(text: string, markers: PlacedMarker[], parent: StreamElement) {
+  if (parent.namespaceURI !== XHTML_NS) throw new XmlStreamUnsupported("page marker outside XHTML");
+  let output = "";
+  let cursor = 0;
+  for (const { local, label } of markers) {
+    const offset = Math.max(cursor, Math.min(rawOffsetForVisible(text, local), text.length));
+    const name = escapeAttribute(label);
+    output += `${escapeText(text.slice(cursor, offset))}<span id="${escapeAttribute(pageAnchorId(label))}" epub:type="pagebreak" role="doc-pagebreak" aria-label="${name}" title="${name}"></span>`;
+    cursor = offset;
+  }
+  return output + escapeText(text.slice(cursor));
+}
+
+/** Inserts the markers of a chapter by streaming; null when it needs the DOM. */
+function insertMarkers(xhtml: string, byNode: Map<number, PlacedMarker[]>) {
+  let nodeIndex = -1;
+  const xml = streamTextNodes(xhtml, (text, parent) => {
+    nodeIndex += 1;
+    const markers = byNode.get(nodeIndex);
+    return markers && textWithMarkers(text, markers, parent);
+  });
+  return xml === null ? null : `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n${xml}`;
+}
+
 function measureChapter(chapter: LyceumTextualChapter, start: number): ParsedChapter {
+  const streamed: number[] = [];
+  let total = 0;
+  if (streamTextNodes(chapter.xhtml, (text) => {
+    const length = visibleLength(text);
+    streamed.push(length);
+    total += length;
+  }) !== null) return { chapter, parsable: true, nodeLengths: streamed, start, length: total };
   const parsed = parseForPagination(chapter.xhtml);
   if (!parsed) return { chapter, parsable: false, nodeLengths: [], start, length: 0 };
   const nodeLengths = parsed.textNodes.map((node) => visibleLength(node.nodeValue || ""));
@@ -174,7 +243,7 @@ export function paginateTextual(textual: LyceumTextualContent, options: Paginate
 
   const pages: LyceumPageTarget[] = [];
   // Group insertions per text node so they can be applied back-to-front.
-  const insertions = new Map<ParsedChapter, Map<number, { local: number; label: string }[]>>();
+  const insertions = new Map<ParsedChapter, Map<number, PlacedMarker[]>>();
   const lastWithText = [...parsed].reverse().find((item) => item.parsable && item.length > 0);
   let chapterIndex = 0;
 
@@ -205,6 +274,11 @@ export function paginateTextual(textual: LyceumTextualContent, options: Paginate
 
   const updated = new Map<LyceumTextualChapter, string>();
   for (const [chapter, byNode] of insertions) {
+    const streamed = insertMarkers(chapter.chapter.xhtml, byNode);
+    if (streamed !== null) {
+      updated.set(chapter.chapter, streamed);
+      continue;
+    }
     const reparsed = parseForPagination(chapter.chapter.xhtml);
     if (!reparsed) continue;
     const { document, textNodes } = reparsed;
