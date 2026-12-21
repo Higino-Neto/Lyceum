@@ -186,7 +186,8 @@
       "grayscaleHint": "Los Kindle en blanco y negro no muestran color de todos modos, y las páginas en escala de grises pesan mucho menos.",
       "colorDeviceWarning": "El Colorsoft muestra color. La escala de grises quitará los colores de este libro.",
       "textOptionsHidden": "Las opciones de diseño de texto no se aplican a libros basados en imágenes y se ocultaron."
-    }
+    },
+    "bookDetailsPage": "Página con los datos del libro"
   },
   "libraryPanel": {
     "title": "Añadir libros",

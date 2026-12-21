@@ -65,6 +65,10 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "generate-cover", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Draw a title and author cover when the book has none (--no-generate-cover leaves it without).",
   }),
+  bookDetailsPage: flag("bookDetailsPage", { output: ["epub", "azw3"] }, {
+    name: "book-details-page", type: "boolean", negatable: true, group: GROUP_GENERAL,
+    description: "Add a page after the cover with title, authors, series and description (new converter).",
+  }),
   preserveMetadata: flag("preserveMetadata", { all: true }, {
     name: "preserve-metadata", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Carry the source metadata into the output; --no-preserve-metadata keeps only title and language.",

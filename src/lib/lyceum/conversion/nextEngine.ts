@@ -200,6 +200,7 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
   if (conversionOptions.generateCover === false && ["epub", "kepub", "azw3"].includes(targetFormat)) {
     choices.push(["draw-cover", "no"]);
   }
+  if (conversionOptions.bookDetailsPage) choices.push(["jacket", "yes"]);
   if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
     choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
   }

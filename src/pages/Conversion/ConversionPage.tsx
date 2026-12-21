@@ -186,6 +186,7 @@ function FormatOptions({
       <div className="space-y-4">
         <TextOptionsHiddenNote />
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
+        <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
       </div>
     );
   }
@@ -269,6 +270,7 @@ function FormatOptions({
           <NumberOption label={t("conversion:options.epub.paragraphSpacing")} value={options.epubParagraphSpacingEm} min={0} max={3} step={0.05} suffix="em" onChange={(value) => onChange({ epubParagraphSpacingEm: value })} />
         </div>
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
+        <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
       </div>
     );
   }
@@ -302,6 +304,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.kindle.preserveCover")} checked={options.preserveCover} onChange={() => onChange({ preserveCover: !options.preserveCover })} />
         <ToggleOption label={t("conversion:options.kindle.preserveMetadata")} checked={options.preserveMetadata} onChange={() => onChange({ preserveMetadata: !options.preserveMetadata })} />
         <ToggleOption label={t("conversion:options.kindle.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
+        <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
       </div>
     );
   }

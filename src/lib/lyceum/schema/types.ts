@@ -31,6 +31,8 @@ export interface LyceumConversionOptions {
   preserveCover?: boolean;
   /** EPUB/AZW3/KFX: draw a title and author cover when the book has none. */
   generateCover?: boolean;
+  /** EPUB/AZW3: a page after the cover with title, authors, series and description (new converter). */
+  bookDetailsPage?: boolean;
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */

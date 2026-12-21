@@ -186,7 +186,8 @@
       "grayscaleHint": "Kindles preto e branco não mostram cor de qualquer jeito, e páginas em cinza ficam bem menores.",
       "colorDeviceWarning": "O Colorsoft exibe cores. Com tons de cinza, este livro perde as cores.",
       "textOptionsHidden": "As opções de layout de texto não se aplicam a livros de imagens e foram ocultadas."
-    }
+    },
+    "bookDetailsPage": "Página com os dados do livro"
   },
   "libraryPanel": {
     "title": "Adicionar livros",
