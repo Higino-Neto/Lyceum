@@ -31,4 +31,4 @@ export const NEXT_ENGINE_ONLY_SOURCES: ReadonlySet<string> = new Set([
 ]);
 
 /** Outputs only the new converter writes. */
-export const NEXT_ENGINE_ONLY_OUTPUTS: ReadonlySet<string> = new Set(["kepub", "md", "fb2", "htmlz"]);
+export const NEXT_ENGINE_ONLY_OUTPUTS: ReadonlySet<string> = new Set(["kepub", "md", "fb2", "htmlz", "docx"]);

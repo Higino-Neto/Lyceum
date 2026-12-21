@@ -25,7 +25,7 @@ import {
   isSupportedConversionInput,
 } from "./conversionOptions";
 
-export type ConversionOutputFormat = "epub" | "kepub" | "pdf" | "txt" | "html" | "md" | "fb2" | "htmlz" | "azw3" | "kfx" | "lyceum";
+export type ConversionOutputFormat = "epub" | "kepub" | "pdf" | "txt" | "html" | "md" | "fb2" | "htmlz" | "docx" | "azw3" | "kfx" | "lyceum";
 export type ConversionProfile = "ereader" | "light" | "compatible";
 export type ConversionQueueStatus = "pending" | "running" | "done" | "error" | "canceled";
 

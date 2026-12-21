@@ -26,13 +26,14 @@ const COMIC_SIZE_SAMPLES = 6;
  * with the current options and rendered as a final PDF page or e-reader
  * screen. Navigation is by final page; chapters are crossed automatically.
  */
-type PreviewedFormat = Exclude<ConversionOutputFormat, "kepub" | "fb2" | "md" | "htmlz">;
+type PreviewedFormat = Exclude<ConversionOutputFormat, "kepub" | "fb2" | "md" | "htmlz" | "docx">;
 
 const PREVIEW_STAND_INS: Partial<Record<ConversionOutputFormat, PreviewedFormat>> = {
   kepub: "epub",
   fb2: "epub",
   md: "txt",
   htmlz: "html",
+  docx: "pdf",
 };
 
 function previewTargetFor(format: ConversionOutputFormat): PreviewedFormat {

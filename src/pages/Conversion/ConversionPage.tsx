@@ -82,6 +82,7 @@ const outputFormats: {
   { value: "md", descriptionKey: "conversion:formats.md" },
   { value: "fb2", descriptionKey: "conversion:formats.fb2" },
   { value: "htmlz", descriptionKey: "conversion:formats.htmlz" },
+  { value: "docx", descriptionKey: "conversion:formats.docx" },
 ];
 
 function bookKey(book: BookWithThumbnail) {

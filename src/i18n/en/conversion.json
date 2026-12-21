@@ -6,6 +6,7 @@
     "md": "Text with markup",
     "fb2": "FictionBook",
     "htmlz": "Web page in a ZIP",
+    "docx": "Word document",
     "azw3": "Kindle KF8",
     "kfx": "Kindle Previewer",
     "lyceum": "Canonical package",
