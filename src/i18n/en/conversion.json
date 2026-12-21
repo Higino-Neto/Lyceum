@@ -203,7 +203,8 @@
       "left": "Left",
       "tocSelector": "Contents from (CSS)",
       "breakSelector": "New chapter before (CSS)"
-    }
+    },
+    "polishFiles": "Remove unused files and compress images"
   },
   "libraryPanel": {
     "title": "Add books",

@@ -203,7 +203,8 @@
       "left": "À gauche",
       "tocSelector": "Table des matières depuis (CSS)",
       "breakSelector": "Nouveau chapitre avant (CSS)"
-    }
+    },
+    "polishFiles": "Retirer les fichiers inutilisés et compresser les images"
   },
   "libraryPanel": {
     "title": "Ajouter des livres",

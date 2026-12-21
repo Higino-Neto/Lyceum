@@ -203,7 +203,8 @@
       "left": "Linksbündig",
       "tocSelector": "Inhaltsverzeichnis aus (CSS)",
       "breakSelector": "Neues Kapitel vor (CSS)"
-    }
+    },
+    "polishFiles": "Ungenutzte Dateien entfernen und Bilder komprimieren"
   },
   "libraryPanel": {
     "title": "Bücher hinzufügen",

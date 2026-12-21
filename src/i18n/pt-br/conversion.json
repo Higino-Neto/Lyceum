@@ -203,7 +203,8 @@
       "left": "À esquerda",
       "tocSelector": "Sumário a partir de (CSS)",
       "breakSelector": "Novo capítulo antes de (CSS)"
-    }
+    },
+    "polishFiles": "Tirar arquivos sem uso e compactar imagens"
   },
   "libraryPanel": {
     "title": "Adicionar livros",

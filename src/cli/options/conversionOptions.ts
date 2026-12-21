@@ -101,6 +101,10 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "pdf-footer", type: "string", group: GROUP_PDF, valueName: "TEXT",
     description: "Line at the foot of each page, as for --pdf-header (new converter).",
   }),
+  polishFiles: flag("polishFiles", { output: ["epub", "azw3"] }, {
+    name: "polish", type: "boolean", negatable: true, group: GROUP_GENERAL,
+    description: "Take out files nothing uses and pack pictures tighter, losing nothing (new converter).",
+  }),
   preserveMetadata: flag("preserveMetadata", { all: true }, {
     name: "preserve-metadata", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Carry the source metadata into the output; --no-preserve-metadata keeps only title and language.",

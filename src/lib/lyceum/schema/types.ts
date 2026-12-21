@@ -35,6 +35,8 @@ export interface LyceumConversionOptions {
   bookDetailsPage?: boolean;
   /** New converter: curly quotes, dashes and ellipses in the manner of the book's language. */
   typographicPunctuation?: boolean;
+  /** New converter: take out files nothing uses and pack pictures tighter, losing nothing. */
+  polishFiles?: boolean;
   /** New converter: text size in percent of the book's own (100 leaves it). */
   textSizePercent?: number;
   /** New converter: how paragraphs are told apart. */

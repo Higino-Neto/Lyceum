@@ -15,6 +15,7 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   generateCover: true,
   bookDetailsPage: false,
   typographicPunctuation: false,
+  polishFiles: false,
   textSizePercent: 100,
   textParagraphs: "book",
   textAlign: "book",

@@ -188,6 +188,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
+        <ToggleOption label={t("conversion:options.polishFiles")} checked={options.polishFiles === true} onChange={() => onChange({ polishFiles: !options.polishFiles })} />
       </div>
     );
   }
@@ -275,6 +276,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
+        <ToggleOption label={t("conversion:options.polishFiles")} checked={options.polishFiles === true} onChange={() => onChange({ polishFiles: !options.polishFiles })} />
         <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
@@ -311,6 +313,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.kindle.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
+        <ToggleOption label={t("conversion:options.polishFiles")} checked={options.polishFiles === true} onChange={() => onChange({ polishFiles: !options.polishFiles })} />
         <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
