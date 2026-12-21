@@ -197,7 +197,9 @@
       "indent": "Indent",
       "space": "Blank line",
       "justify": "Justified",
-      "left": "Left"
+      "left": "Left",
+      "tocSelector": "Contents from (CSS)",
+      "breakSelector": "New chapter before (CSS)"
     }
   },
   "libraryPanel": {

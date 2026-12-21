@@ -85,6 +85,14 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "text-align", type: "enum", group: GROUP_GENERAL, choices: ["book", "justify", "left"],
     description: "Justified or ragged text (new converter).",
   }),
+  tocSelector: flag("tocSelector", { output: ["epub", "azw3", "pdf"] }, {
+    name: "toc-selector", type: "string", group: GROUP_GENERAL, valueName: "CSS",
+    description: "Titles of the contents, as CSS selectors (new converter).",
+  }),
+  chapterBreakSelector: flag("chapterBreakSelector", { output: ["epub", "azw3"] }, {
+    name: "chapter-break-selector", type: "string", group: GROUP_GENERAL, valueName: "CSS",
+    description: "Elements before which a chapter starts, as CSS selectors (new converter).",
+  }),
   preserveMetadata: flag("preserveMetadata", { all: true }, {
     name: "preserve-metadata", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Carry the source metadata into the output; --no-preserve-metadata keeps only title and language.",

@@ -18,6 +18,8 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   textSizePercent: 100,
   textParagraphs: "book",
   textAlign: "book",
+  tocSelector: "",
+  chapterBreakSelector: "",
   preserveMetadata: true,
   generateIndex: true,
   imagePreset: "original",

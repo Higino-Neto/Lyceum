@@ -197,7 +197,9 @@
       "indent": "Einzug",
       "space": "Leerzeile",
       "justify": "Blocksatz",
-      "left": "Linksbündig"
+      "left": "Linksbündig",
+      "tocSelector": "Inhaltsverzeichnis aus (CSS)",
+      "breakSelector": "Neues Kapitel vor (CSS)"
     }
   },
   "libraryPanel": {

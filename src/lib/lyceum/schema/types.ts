@@ -41,6 +41,10 @@ export interface LyceumConversionOptions {
   textParagraphs?: "book" | "indent" | "space";
   /** New converter: justified or ragged text. */
   textAlign?: "book" | "justify" | "left";
+  /** New converter: CSS selectors of the titles of the contents (first level). */
+  tocSelector?: string;
+  /** New converter: CSS selectors before which a chapter starts. */
+  chapterBreakSelector?: string;
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */

@@ -197,7 +197,9 @@
       "indent": "Sangría",
       "space": "Línea en blanco",
       "justify": "Justificado",
-      "left": "A la izquierda"
+      "left": "A la izquierda",
+      "tocSelector": "Índice a partir de (CSS)",
+      "breakSelector": "Nuevo capítulo antes de (CSS)"
     }
   },
   "libraryPanel": {

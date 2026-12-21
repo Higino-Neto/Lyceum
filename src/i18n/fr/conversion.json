@@ -197,7 +197,9 @@
       "indent": "Retrait",
       "space": "Ligne vide",
       "justify": "Justifié",
-      "left": "À gauche"
+      "left": "À gauche",
+      "tocSelector": "Table des matières depuis (CSS)",
+      "breakSelector": "Nouveau chapitre avant (CSS)"
     }
   },
   "libraryPanel": {

@@ -343,7 +343,19 @@ function TextLookOptions({ options, onChange }: { options: ConversionOptions; on
         <span>{t("conversion:options.look.align")}</span>
         <Select value={options.textAlign ?? "book"} onChange={(value) => onChange({ textAlign: value as ConversionOptions["textAlign"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "justify", label: t("conversion:options.look.justify") }, { value: "left", label: t("conversion:options.look.left") }]} />
       </label>
+      <SelectorOption label={t("conversion:options.look.tocSelector")} value={options.tocSelector ?? ""} placeholder="h1, h2" onChange={(value) => onChange({ tocSelector: value })} />
+      <SelectorOption label={t("conversion:options.look.breakSelector")} value={options.chapterBreakSelector ?? ""} placeholder="h1" onChange={(value) => onChange({ chapterBreakSelector: value })} />
     </div>
+  );
+}
+
+/** A CSS selector typed by hand. */
+function SelectorOption({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (value: string) => void }) {
+  return (
+    <label className="col-span-3 block space-y-1 text-xs text-foreground-muted sm:col-span-3">
+      <span>{label}</span>
+      <input type="text" value={value} placeholder={placeholder} spellCheck={false} onChange={(event) => onChange(event.target.value)} className="h-9 w-full rounded-sm border border-border bg-background px-3 font-mono text-sm text-foreground outline-none placeholder:text-foreground-subtle focus:border-primary" />
+    </label>
   );
 }
 

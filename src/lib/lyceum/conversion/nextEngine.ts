@@ -210,6 +210,10 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
   }
   if (conversionOptions.textAlign === "justify") choices.push(["justify", "yes"]);
   if (conversionOptions.textAlign === "left") choices.push(["justify", "no"]);
+  if (conversionOptions.tocSelector?.trim()) choices.push(["toc-1", conversionOptions.tocSelector.trim()]);
+  if (conversionOptions.chapterBreakSelector?.trim()) {
+    choices.push(["break-before", conversionOptions.chapterBreakSelector.trim()]);
+  }
   if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
     choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
   }

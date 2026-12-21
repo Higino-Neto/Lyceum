@@ -197,7 +197,9 @@
       "indent": "Recuo",
       "space": "Linha em branco",
       "justify": "Justificado",
-      "left": "À esquerda"
+      "left": "À esquerda",
+      "tocSelector": "Sumário a partir de (CSS)",
+      "breakSelector": "Novo capítulo antes de (CSS)"
     }
   },
   "libraryPanel": {
