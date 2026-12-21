@@ -23,12 +23,14 @@ const target = process.env.CARGO_TARGET_DIR || path.join(source, "target");
 const jobs = String(Math.max(1, Math.floor(os.cpus().length / 2)));
 const run = (command, args) => execFileSync(command, args, { cwd: source, stdio: "inherit" });
 
-run("cargo", ["build", "-p", "lyceum-wasm", "--target", "wasm32-unknown-unknown", "--release", "-j", jobs]);
+// The "wasm" profile links the whole program at once: a smaller file, as fast.
+const profile = fs.readFileSync(path.join(source, "Cargo.toml"), "utf8").includes("[profile.wasm]") ? "wasm" : "release";
+run("cargo", ["build", "-p", "lyceum-wasm", "--target", "wasm32-unknown-unknown", "--profile", profile, "-j", jobs]);
 const staging = fs.mkdtempSync(path.join(os.tmpdir(), "lyceum-engine-"));
 try {
   run(process.env.WASM_BINDGEN || "wasm-bindgen", [
     "--target", "nodejs", "--no-typescript", "--out-dir", staging,
-    path.join(target, "wasm32-unknown-unknown", "release", "lyceum_wasm.wasm"),
+    path.join(target, "wasm32-unknown-unknown", profile, "lyceum_wasm.wasm"),
   ]);
   fs.mkdirSync(output, { recursive: true });
   // .cjs: the glue is CommonJS and this package is not.
