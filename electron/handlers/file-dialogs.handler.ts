@@ -1,5 +1,6 @@
 import type { IpcMain } from "electron";
 import type { DocumentRecord } from "../../src/types/LibraryTypes";
+import { nextEngineInputExtensions } from "../../src/lib/lyceum/conversion/nextEngine";
 
 type ReadableDocument = DocumentRecord & {
   fileBuffer: ArrayBuffer;
@@ -43,7 +44,7 @@ export function registerFileDialogHandlers(
   ipcMain.handle("dialog:open-readable-file", async () => {
     const result = await dependencies.showOpenDialog({
       properties: ["openFile"],
-      filters: [{ name: "Livros", extensions: READABLE_BOOK_EXTENSIONS }],
+      filters: [{ name: "Livros", extensions: [...READABLE_BOOK_EXTENSIONS, ...nextEngineInputExtensions()] }],
     });
     if (result.canceled || !result.filePaths[0]) return null;
     const document = await dependencies.openReadableFile(result.filePaths[0]);

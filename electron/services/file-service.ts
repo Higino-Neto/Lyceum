@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import electron from "electron";
+import { nextEngineInputFormat } from "../../src/lib/lyceum/conversion/nextEngine";
 
 const { app } = electron;
 
@@ -22,7 +23,7 @@ export const ALL_BOOK_EXTENSIONS = new Set([
 export function isBookFileName(fileName: string): boolean {
   const name = path.basename(fileName);
   if (name.startsWith("~$")) return false;
-  return ALL_BOOK_EXTENSIONS.has(path.extname(name).toLowerCase());
+  return ALL_BOOK_EXTENSIONS.has(path.extname(name).toLowerCase()) || nextEngineInputFormat(name) !== null;
 }
 
 export function ensureLibraryFolder(): string {

@@ -73,6 +73,11 @@ const fileTypeLabels: Record<Exclude<FileTypeFilter, "all">, string> = {
   txt: "TXT",
   fb2: "FB2",
   cbr: "CBR",
+  md: "MD",
+  odt: "ODT",
+  rtf: "RTF",
+  htmlz: "HTMLZ",
+  fbz: "FBZ",
   lyceum: "LYCEUM",
 };
 

@@ -79,6 +79,9 @@ const outputFormats: {
   { value: "lyceum", descriptionKey: "conversion:formats.lyceum" },
   { value: "txt", descriptionKey: "conversion:formats.txt" },
   { value: "html", descriptionKey: "conversion:formats.html" },
+  { value: "md", descriptionKey: "conversion:formats.md" },
+  { value: "fb2", descriptionKey: "conversion:formats.fb2" },
+  { value: "htmlz", descriptionKey: "conversion:formats.htmlz" },
 ];
 
 function bookKey(book: BookWithThumbnail) {

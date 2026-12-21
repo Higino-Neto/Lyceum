@@ -17,7 +17,8 @@ import type {
   LyceumConversionOptions,
 } from "../schema/types";
 import { convertViaLyceum, inferBookFormatFromPath, type ConvertViaLyceumResult } from "../conversion/convert";
-import { usesNextEngine } from "../conversion/nextEngine";
+import { findNextEngine, nextEngineCapabilities, usesNextEngine } from "../conversion/nextEngine";
+import { NEXT_ENGINE_ONLY_OUTPUTS, NEXT_ENGINE_ONLY_SOURCES } from "../conversion/inputFormats";
 import { buildConversionQualityReport } from "../conversion/reports";
 import { createDefaultConversionRegistry } from "../conversion/registry";
 import type { HtmlToPdfRenderer } from "../render/ports";
@@ -150,7 +151,18 @@ export function resolveConversionFormats(request: Pick<ConvertFileRequest, "inpu
 /** Input formats the engine imports and output formats it exports. */
 export function supportedConversionFormats() {
   const registry = createDefaultConversionRegistry();
-  return { input: registry.listInputFormats(), output: registry.listOutputFormats() };
+  const input: BookFormat[] = registry.listInputFormats();
+  const output: BookFormat[] = registry.listOutputFormats();
+  // Formats only the new converter knows, when this build has it.
+  if (findNextEngine()) {
+    const { read, write } = nextEngineCapabilities().formats;
+    const add = (list: BookFormat[], known: ReadonlySet<string>, offered: string[]) => {
+      for (const format of offered) if (known.has(format) && !list.includes(format as BookFormat)) list.push(format as BookFormat);
+    };
+    add(input, NEXT_ENGINE_ONLY_SOURCES, read);
+    add(output, NEXT_ENGINE_ONLY_OUTPUTS, write);
+  }
+  return { input, output };
 }
 
 export async function convertFile(request: ConvertFileRequest): Promise<ConvertFileResult> {

@@ -16,6 +16,11 @@ export type BookFormat =
   | "fb2"
   | "cbr"
   | "kepub"
+  | "md"
+  | "odt"
+  | "rtf"
+  | "htmlz"
+  | "fbz"
   | "lyceum";
 
 export type LyceumContentKind = "textual" | "pdf" | "comic" | "audio";

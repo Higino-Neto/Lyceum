@@ -13,6 +13,11 @@ export type BookFileType =
   | "txt"
   | "fb2"
   | "cbr"
+  | "md"
+  | "odt"
+  | "rtf"
+  | "htmlz"
+  | "fbz"
   | "lyceum";
 
 export type LibraryBookFileType = BookFileType;

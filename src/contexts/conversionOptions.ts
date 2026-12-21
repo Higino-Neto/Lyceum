@@ -1,7 +1,7 @@
 import type { BookWithThumbnail } from "../types/LibraryTypes";
 import { DEFAULT_CONVERSION_OPTIONS, conversionOptionsForProfile } from "../lib/lyceum/conversion/defaults";
 import { translate } from "../i18n";
-import { CONVERTIBLE_INPUT_FORMATS } from "../lib/lyceum/conversion/inputFormats";
+import { CONVERTIBLE_INPUT_FORMATS, NEXT_ENGINE_ONLY_OUTPUTS, NEXT_ENGINE_ONLY_SOURCES } from "../lib/lyceum/conversion/inputFormats";
 import type { ConversionOptions, ConversionOutputFormat, ConversionProfile } from "./ConversionQueueContext";
 
 // Pure conversion defaults and format rules, kept apart from the provider so
@@ -24,7 +24,7 @@ function inferFormat(book: BookWithThumbnail): string {
 }
 
 /** Outputs only the new converter writes. */
-export const NEXT_ENGINE_ONLY_TARGETS: ReadonlySet<ConversionOutputFormat> = new Set(["kepub"]);
+export const NEXT_ENGINE_ONLY_TARGETS = NEXT_ENGINE_ONLY_OUTPUTS as ReadonlySet<ConversionOutputFormat>;
 
 export function canConvertBook(
   book: BookWithThumbnail,
@@ -32,8 +32,8 @@ export function canConvertBook(
   nextEngine?: { read: string[]; write: string[] } | null,
 ): boolean {
   const sourceFormat = inferFormat(book);
-  if (NEXT_ENGINE_ONLY_TARGETS.has(targetFormat)) {
-    return Boolean(nextEngine?.write.includes(targetFormat) && nextEngine.read.includes(sourceFormat));
+  if (NEXT_ENGINE_ONLY_TARGETS.has(targetFormat) || NEXT_ENGINE_ONLY_SOURCES.has(sourceFormat)) {
+    return sourceFormat !== targetFormat && Boolean(nextEngine?.write.includes(targetFormat) && nextEngine.read.includes(sourceFormat));
   }
   return supportedInputs.has(sourceFormat) && sourceFormat !== targetFormat;
 }

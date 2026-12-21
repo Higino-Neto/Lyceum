@@ -3,6 +3,7 @@ import path from "node:path";
 import electron from "electron";
 import type { BookFormat } from "../../src/lib/lyceum/schema/types";
 import { convertViaLyceumInWorker } from "../workers/processingClient";
+import { nextEngineInputFormat } from "../../src/lib/lyceum/conversion/nextEngine";
 
 const { app } = electron;
 
@@ -61,7 +62,7 @@ export function readerStrategyForPath(filePath: string): ReaderStrategy {
   const extension = path.extname(lower);
   if (extension === ".azw4") return { kind: "print-replica" };
   if (extension === ".kfx") return { kind: "unsupported", code: "kfx" };
-  const format = CONVERTIBLE_EXTENSIONS[extension];
+  const format = CONVERTIBLE_EXTENSIONS[extension] ?? nextEngineInputFormat(lower);
   return format ? { kind: "convert", format } : { kind: "unsupported", code: "unsupported" };
 }
 

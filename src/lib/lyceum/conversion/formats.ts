@@ -7,6 +7,7 @@ export function inferBookFormatFromPath(filePath: string): BookFormat | null {
   if (lowerPath.endsWith(".kepub.epub")) return "epub";
   if (lowerPath.endsWith(".fb2.zip")) return "fb2";
   if (lowerPath.endsWith(".htm")) return "html";
+  if (lowerPath.endsWith(".markdown")) return "md";
   const extension = path.extname(lowerPath).replace(/^\./, "");
   const known: BookFormat[] = [
     "pdf",
@@ -24,6 +25,11 @@ export function inferBookFormatFromPath(filePath: string): BookFormat | null {
     "fb2",
     "cbr",
     "lyceum",
+    "md",
+    "odt",
+    "rtf",
+    "htmlz",
+    "fbz",
   ];
 
   return known.includes(extension as BookFormat) ? extension as BookFormat : null;

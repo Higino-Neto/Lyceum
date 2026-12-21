@@ -26,6 +26,19 @@ const COMIC_SIZE_SAMPLES = 6;
  * with the current options and rendered as a final PDF page or e-reader
  * screen. Navigation is by final page; chapters are crossed automatically.
  */
+type PreviewedFormat = Exclude<ConversionOutputFormat, "kepub" | "fb2" | "md" | "htmlz">;
+
+const PREVIEW_STAND_INS: Partial<Record<ConversionOutputFormat, PreviewedFormat>> = {
+  kepub: "epub",
+  fb2: "epub",
+  md: "txt",
+  htmlz: "html",
+};
+
+function previewTargetFor(format: ConversionOutputFormat): PreviewedFormat {
+  return PREVIEW_STAND_INS[format] ?? (format as PreviewedFormat);
+}
+
 export function ConversionPreview({ book, targetFormat, options, settings }: {
   book: BookWithThumbnail;
   targetFormat: ConversionOutputFormat;
@@ -56,8 +69,8 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
   segmentBytesRef.current = segmentBytes;
 
   const request = useCallback(async (segment: number, page: number, measureOnly = false) => {
-    // A KEPUB looks like the EPUB it is.
-    const payload = { targetFormat: targetFormat === "kepub" ? "epub" as const : targetFormat, conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly };
+    // Outputs only the new converter writes look like their nearest kin.
+    const payload = { targetFormat: previewTargetFor(targetFormat), conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly };
     return isPathBasedBook(book)
       ? window.api.previewConversionOutputFile(book.filePath, payload)
       : window.api.previewConversionOutput(book.fileHash, payload);

@@ -4,7 +4,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { convertFile, conversionRoute } from "../lib/lyceum/headless/convertFile";
-import { findNextEngine, nextEngineFallbackWarning, nextEngineLimit } from "../lib/lyceum/conversion/nextEngine";
+import { findNextEngine, nextEngineFallbackWarning, nextEngineLimit, requiresNextEngine } from "../lib/lyceum/conversion/nextEngine";
 import { DEFAULT_CONVERSION_OPTIONS } from "../lib/lyceum/conversion/defaults";
 import { usualCharsPerPage } from "../lib/lyceum/pagination/pageAnchors";
 
@@ -15,7 +15,7 @@ describe("choice of converter", () => {
     for (const source of ["epub", "pdf"] as const) {
       for (const target of ["epub", "pdf", "azw3"] as const) expect(nextEngineLimit(source, target, next)).toBeNull();
     }
-    expect(nextEngineLimit("docx", "epub", next)).toBe("DOCX to EPUB");
+    expect(nextEngineLimit("cbr", "epub", next)).toBe("CBR to EPUB");
     expect(nextEngineLimit("epub", "kfx", next)).toBe("EPUB to KFX");
   });
 
@@ -25,7 +25,14 @@ describe("choice of converter", () => {
     expect(nextEngineLimit("epub", "azw3", { ...next, pageNumbers: "estimate" })).toBe("this choice of page numbers");
     // An option of another format changes nothing.
     expect(nextEngineLimit("epub", "azw3", { ...next, pdfLineHeight: 2 })).toBeNull();
-    expect(nextEngineFallbackWarning("docx", "epub", next)).toContain("DOCX to EPUB");
+    expect(nextEngineFallbackWarning("cbr", "epub", next)).toContain("CBR to EPUB");
+  });
+
+  it("takes what no other converter does, whatever the setting", () => {
+    expect(requiresNextEngine("md", "epub")).toBe(true);
+    expect(requiresNextEngine("epub", "fb2")).toBe(true);
+    expect(requiresNextEngine("epub", "kepub")).toBe(true);
+    expect(requiresNextEngine("epub", "azw3")).toBe(false);
   });
 
   it("is off unless asked for", () => {
@@ -82,5 +89,19 @@ describe.skipIf(!findNextEngine())("new converter", () => {
     const result = await convertFile({ inputPath: book, outputPath, conversionOptions: next });
     expect(result.route).toBe("pipeline");
     expect(result.pageCount).toBeGreaterThan(5);
+  });
+
+  it("writes and reads formats only it knows, with the current converter chosen", async () => {
+    const fb2 = path.join(folder, "book.fb2");
+    const written = await convertFile({ inputPath: book, outputPath: fb2, conversionOptions: DEFAULT_CONVERSION_OPTIONS });
+    expect(written.exportReport.stats).toMatchObject({ engine: "next" });
+    expect(fs.readFileSync(fb2, "utf8")).toContain("<FictionBook");
+
+    const notes = path.join(folder, "notes.md");
+    fs.writeFileSync(notes, "# Notes\n\nSome *words* here.\n");
+    const epub = path.join(folder, "notes.epub");
+    const read = await convertFile({ inputPath: notes, outputPath: epub, conversionOptions: DEFAULT_CONVERSION_OPTIONS });
+    expect(read.exportReport.stats).toMatchObject({ engine: "next" });
+    expect(fs.readFileSync(epub).subarray(0, 2).toString()).toBe("PK");
   });
 });

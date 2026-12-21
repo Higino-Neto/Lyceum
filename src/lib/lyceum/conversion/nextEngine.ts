@@ -12,6 +12,7 @@ import { apnxSidecarPath } from "../kindle/apnxWriter";
 import type { BookFormat, LyceumBookMetadata, LyceumConversionOptions } from "../schema/types";
 import type { ConvertViaLyceumOptions, ConvertViaLyceumResult } from "./convert";
 import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
+import { NEXT_ENGINE_INPUT_EXTENSIONS, NEXT_ENGINE_ONLY_OUTPUTS, NEXT_ENGINE_ONLY_SOURCES } from "./inputFormats";
 
 interface EngineOptions {
   setTimestamp(seconds: number): void;
@@ -111,7 +112,31 @@ export function nextEngineLimit(source: BookFormat, target: BookFormat, options:
 
 /** Does this conversion go to the new engine? */
 export function usesNextEngine(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions): boolean {
+  if (requiresNextEngine(source, target)) return findNextEngine() !== null;
   return options?.engine === "next" && nextEngineLimit(source, target, options) === null && findNextEngine() !== null;
+}
+
+/** Conversions no other engine does: they go to the new one whatever the setting. */
+export function requiresNextEngine(source: BookFormat, target: BookFormat): boolean {
+  return NEXT_ENGINE_ONLY_SOURCES.has(source) || NEXT_ENGINE_ONLY_OUTPUTS.has(target);
+}
+
+/**
+ * The format of a file only the new engine reads, by its name; null when the
+ * file is not one, or this build has no such engine.
+ */
+export function nextEngineInputFormat(fileName: string): BookFormat | null {
+  const extension = path.extname(fileName).toLowerCase();
+  const format = NEXT_ENGINE_INPUT_EXTENSIONS[extension];
+  if (!format || !findNextEngine()) return null;
+  return nextEngineCapabilities().formats.read.includes(extension.slice(1)) ? format : null;
+}
+
+/** Extensions, without the dot, of the files only the new engine reads. */
+export function nextEngineInputExtensions(): string[] {
+  return Object.keys(NEXT_ENGINE_INPUT_EXTENSIONS)
+    .filter((extension) => nextEngineInputFormat(extension) !== null)
+    .map((extension) => extension.slice(1));
 }
 
 /** Warning for a conversion that asked for the new engine and did not get it. */
