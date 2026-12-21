@@ -2,6 +2,7 @@
   "formats": {
     "epub": "Anpassbares Lesen",
     "pdf": "Festes Layout",
+    "kepub": "Kobo (KEPUB)",
     "azw3": "Kindle KF8",
     "kfx": "Kindle Previewer",
     "lyceum": "Kanonisches Paket",

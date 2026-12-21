@@ -23,11 +23,18 @@ function inferFormat(book: BookWithThumbnail): string {
   return (book.fileType || book.filePath.split(".").pop() || "").toLowerCase();
 }
 
+/** Outputs only the new converter writes. */
+export const NEXT_ENGINE_ONLY_TARGETS: ReadonlySet<ConversionOutputFormat> = new Set(["kepub"]);
+
 export function canConvertBook(
   book: BookWithThumbnail,
   targetFormat: ConversionOutputFormat,
+  nextEngine?: { read: string[]; write: string[] } | null,
 ): boolean {
   const sourceFormat = inferFormat(book);
+  if (NEXT_ENGINE_ONLY_TARGETS.has(targetFormat)) {
+    return Boolean(nextEngine?.write.includes(targetFormat) && nextEngine.read.includes(sourceFormat));
+  }
   return supportedInputs.has(sourceFormat) && sourceFormat !== targetFormat;
 }
 

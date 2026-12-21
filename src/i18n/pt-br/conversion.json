@@ -2,6 +2,7 @@
   "formats": {
     "epub": "Leitura fluida",
     "pdf": "Layout fixo",
+    "kepub": "Kobo (KEPUB)",
     "azw3": "Kindle KF8",
     "kfx": "Kindle Previewer",
     "lyceum": "Pacote canônico",

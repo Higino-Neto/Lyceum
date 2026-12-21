@@ -15,6 +15,7 @@ export type BookFormat =
   | "txt"
   | "fb2"
   | "cbr"
+  | "kepub"
   | "lyceum";
 
 export type LyceumContentKind = "textual" | "pdf" | "comic" | "audio";

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { APP_SETTINGS_STORAGE_KEY } from "../../theme/appearance";
 import type { LyceumConversionOptions } from "../../lib/lyceum/schema/types";
 
@@ -12,4 +13,32 @@ export function selectedEngine(): Pick<LyceumConversionOptions, "engine"> {
   } catch {
     return {};
   }
+}
+
+export interface NextConverterFormats {
+  read: string[];
+  write: string[];
+}
+
+let nextConverterFormats: Promise<NextConverterFormats | null> | null = null;
+
+/**
+ * Formats the new converter reads and writes, when it is turned on in
+ * Settings → Beta features; null otherwise. Outputs only it writes, like
+ * KEPUB, are offered only then. Reads the setting itself: the conversion
+ * window has no settings provider.
+ */
+export function useNextConverterFormats(): NextConverterFormats | null {
+  const enabled = selectedEngine().engine === "next";
+  const [formats, setFormats] = useState<NextConverterFormats | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let mounted = true;
+    nextConverterFormats ??= Promise.resolve(window.api?.nextConverterFormats?.() ?? null).catch(() => null);
+    void nextConverterFormats.then((value) => mounted && setFormats(value));
+    return () => {
+      mounted = false;
+    };
+  }, [enabled]);
+  return enabled ? formats : null;
 }

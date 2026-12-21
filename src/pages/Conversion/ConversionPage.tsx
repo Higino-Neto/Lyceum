@@ -35,7 +35,8 @@ import {
   type BookConversionConfig,
   type ConversionOptions,
 } from "../../contexts/ConversionQueueContext";
-import { canConvertBook, defaultConversionOptions } from "../../contexts/conversionOptions";
+import { NEXT_ENGINE_ONLY_TARGETS, canConvertBook, defaultConversionOptions } from "../../contexts/conversionOptions";
+import { useNextConverterFormats } from "../../features/conversion/converterEngine";
 import { BookWithThumbnail } from "../../types/LibraryTypes";
 import { fetchAllLibraryBooks } from "../../components/library/fetchAllLibraryBooks";
 import {
@@ -71,6 +72,7 @@ const outputFormats: {
   descriptionKey: TranslationKey;
 }[] = [
   { value: "epub", descriptionKey: "conversion:formats.epub" },
+  { value: "kepub", descriptionKey: "conversion:formats.kepub" },
   { value: "pdf", descriptionKey: "conversion:formats.pdf" },
   { value: "azw3", descriptionKey: "conversion:formats.azw3" },
   { value: "kfx", descriptionKey: "conversion:formats.kfx" },
@@ -502,6 +504,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
   } = useConversionQueue();
   const { t, i18n } = useTranslation();
   const kindleMode = Boolean(kindleDelivery);
+  const nextFormats = useNextConverterFormats();
   const [selectedBookHash, setSelectedBookHash] = useState<string | null>(null);
   const [bookConfigs, setBookConfigs] = useState<Map<string, {
     targetFormat: ConversionOutputFormat;
@@ -522,10 +525,10 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
         options: loadKindleConversionOptions(),
       }
     : {
-        targetFormat: (outputFormats.find((format) => canConvertBook(book, format.value))?.value || "epub") as ConversionOutputFormat,
+        targetFormat: (outputFormats.find((format) => canConvertBook(book, format.value, nextFormats))?.value || "epub") as ConversionOutputFormat,
         profile: "ereader" as ConversionProfile,
         options: { ...defaultConversionOptions },
-      }), [kindleDelivery]);
+      }), [kindleDelivery, nextFormats]);
 
   const getBookConfig = useCallback(
     (book: BookWithThumbnail): {
@@ -626,9 +629,9 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
       draftBooks.filter((book) => {
         if (kindleMode) return canSendToKindle(book);
         const cfg = getBookConfig(book);
-        return canConvertBook(book, cfg.targetFormat);
+        return canConvertBook(book, cfg.targetFormat, nextFormats);
       }).length,
-    [draftBooks, getBookConfig, kindleMode],
+    [draftBooks, getBookConfig, kindleMode, nextFormats],
   );
 
   const handleStart = () => {
@@ -1087,8 +1090,8 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                        <Info size={14} className="text-foreground-subtle" />
                      </div>
                      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t("conversion:settings.outputFormat")}>
-                       {outputFormats.map((format) => {
-                         const usable = canConvertBook(selectedBook, format.value);
+                       {outputFormats.filter((format) => !NEXT_ENGINE_ONLY_TARGETS.has(format.value) || nextFormats?.write.includes(format.value)).map((format) => {
+                         const usable = canConvertBook(selectedBook, format.value, nextFormats);
                          const selected = cfg.targetFormat === format.value;
                          return (
                            <button

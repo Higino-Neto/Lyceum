@@ -70,7 +70,18 @@ function sanitizeOutputBaseName(name: string | undefined, targetFormat: string):
   return base && base !== "." && base !== ".." ? base : null;
 }
 
-function createUniqueConvertedPath(sourcePath: string, targetFormat: BookFormat, outputDirectory?: string, outputFileName?: string): string {
+/** Extension of a converted file: a KEPUB is an EPUB that says it is for Kobo. */
+function outputExtension(targetFormat: BookFormat): string {
+  return targetFormat === "kepub" ? "kepub.epub" : targetFormat;
+}
+
+/** Type the library files the output under: readers open a KEPUB as an EPUB. */
+function outputFileTypeFor(targetFormat: BookFormat): Exclude<BookFormat, "kepub"> {
+  return targetFormat === "kepub" ? "epub" : targetFormat;
+}
+
+function createUniqueConvertedPath(sourcePath: string, format: BookFormat, outputDirectory?: string, outputFileName?: string): string {
+  const targetFormat = outputExtension(format);
   const directory = outputDirectory ? path.resolve(outputDirectory) : path.dirname(sourcePath);
   const customName = sanitizeOutputBaseName(outputFileName, targetFormat);
   if (customName) {
@@ -310,7 +321,7 @@ export async function runGenericDocumentConversion(
 
     const outputHash = converted.fileHash;
     const existing = getDocumentByHash(outputHash) || getDocumentByPath(outputPath);
-    const outputFileType = targetFormat;
+    const outputFileType = outputFileTypeFor(targetFormat);
     const thumbnailPath = converted.thumbnailPath || null;
     const numPages = converted.numPages || 1;
 
@@ -427,7 +438,7 @@ export async function runGenericFileConversion(
         outputHash,
         thumbnailPath || undefined,
         numPages || 1,
-        targetFormat,
+        outputFileTypeFor(targetFormat),
         0,
       );
     }

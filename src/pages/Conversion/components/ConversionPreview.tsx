@@ -56,7 +56,8 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
   segmentBytesRef.current = segmentBytes;
 
   const request = useCallback(async (segment: number, page: number, measureOnly = false) => {
-    const payload = { targetFormat, conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly };
+    // A KEPUB looks like the EPUB it is.
+    const payload = { targetFormat: targetFormat === "kepub" ? "epub" as const : targetFormat, conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly };
     return isPathBasedBook(book)
       ? window.api.previewConversionOutputFile(book.filePath, payload)
       : window.api.previewConversionOutput(book.fileHash, payload);

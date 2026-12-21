@@ -29,6 +29,8 @@ interface EngineConversion {
 interface Engine {
   Options: new () => EngineOptions;
   convert(data: Uint8Array, to: string, options: EngineOptions): EngineConversion;
+  /** Newer engines: the name of the source settles what its bytes cannot tell. */
+  convertFrom?(data: Uint8Array, from: string, to: string, options: EngineOptions): EngineConversion;
 }
 
 /** What the engine reads, writes and takes, written next to it when it is built. */
@@ -200,7 +202,9 @@ export async function convertWithNextEngine(request: ConvertViaLyceumOptions): P
 
   const options = engineOptions(engine, request);
   onProgress?.(0.15, "Convertendo livro");
-  const converted = engine.convert(source, targetFormat, options);
+  const converted = engine.convertFrom
+    ? engine.convertFrom(source, request.sourceFormat, targetFormat, options)
+    : engine.convert(source, targetFormat, options);
   onProgress?.(0.9, "Gravando arquivo");
   await fs.promises.writeFile(request.outputPath, converted.takeData());
   const pages = targetFormat === "azw3" && conversionOptions.pageNumbers !== "off" ? converted.takePages() : undefined;

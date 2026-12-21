@@ -397,11 +397,12 @@ const api = {
 
   /** Does this build carry the new converter? */
   hasNextConverter: () => invoke<boolean>("conversion:has-next-engine"),
+  nextConverterFormats: () => invoke<{ read: string[]; write: string[] } | null>("conversion:next-engine-formats"),
 
-  convertBook: (fileHash: string, targetFormat: BookFormat, requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
+  convertBook: (fileHash: string, targetFormat: BookFormat | "kepub", requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
     ipcRenderer.invoke("conversion:run", fileHash, targetFormat, requestOptions),
 
-  convertBookFile: (filePath: string, targetFormat: BookFormat, requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
+  convertBookFile: (filePath: string, targetFormat: BookFormat | "kepub", requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
     ipcRenderer.invoke("conversion:run-file", filePath, targetFormat, requestOptions),
 
   previewConversionOutput: (fileHash: string, request: OutputPreviewRequest) =>
