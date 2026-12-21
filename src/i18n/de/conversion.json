@@ -187,7 +187,8 @@
       "colorDeviceWarning": "Der Colorsoft zeigt Farbe. Graustufen entfernen die Farben dieses Buchs.",
       "textOptionsHidden": "Textlayout-Optionen gelten nicht für bildbasierte Bücher und wurden ausgeblendet."
     },
-    "bookDetailsPage": "Seite mit den Buchangaben"
+    "bookDetailsPage": "Seite mit den Buchangaben",
+    "typographicPunctuation": "Typografische Anführungszeichen und Striche"
   },
   "libraryPanel": {
     "title": "Bücher hinzufügen",

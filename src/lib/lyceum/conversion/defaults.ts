@@ -14,6 +14,7 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   preserveCover: true,
   generateCover: true,
   bookDetailsPage: false,
+  typographicPunctuation: false,
   preserveMetadata: true,
   generateIndex: true,
   imagePreset: "original",

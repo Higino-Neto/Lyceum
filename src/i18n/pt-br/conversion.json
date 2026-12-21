@@ -187,7 +187,8 @@
       "colorDeviceWarning": "O Colorsoft exibe cores. Com tons de cinza, este livro perde as cores.",
       "textOptionsHidden": "As opções de layout de texto não se aplicam a livros de imagens e foram ocultadas."
     },
-    "bookDetailsPage": "Página com os dados do livro"
+    "bookDetailsPage": "Página com os dados do livro",
+    "typographicPunctuation": "Aspas e travessões tipográficos"
   },
   "libraryPanel": {
     "title": "Adicionar livros",

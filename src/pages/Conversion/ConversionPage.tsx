@@ -187,6 +187,7 @@ function FormatOptions({
         <TextOptionsHiddenNote />
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
+        <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
       </div>
     );
   }
@@ -271,6 +272,7 @@ function FormatOptions({
         </div>
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
+        <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
       </div>
     );
   }
@@ -305,6 +307,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.kindle.preserveMetadata")} checked={options.preserveMetadata} onChange={() => onChange({ preserveMetadata: !options.preserveMetadata })} />
         <ToggleOption label={t("conversion:options.kindle.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
+        <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
       </div>
     );
   }

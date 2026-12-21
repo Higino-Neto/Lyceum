@@ -187,7 +187,8 @@
       "colorDeviceWarning": "The Colorsoft shows color. Grayscale will drop the colors of this book.",
       "textOptionsHidden": "Text layout options don't apply to image-based books and were hidden."
     },
-    "bookDetailsPage": "Book details page"
+    "bookDetailsPage": "Book details page",
+    "typographicPunctuation": "Typographic quotes and dashes"
   },
   "libraryPanel": {
     "title": "Add books",

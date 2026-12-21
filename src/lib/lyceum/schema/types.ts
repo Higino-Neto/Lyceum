@@ -33,6 +33,8 @@ export interface LyceumConversionOptions {
   generateCover?: boolean;
   /** EPUB/AZW3: a page after the cover with title, authors, series and description (new converter). */
   bookDetailsPage?: boolean;
+  /** New converter: curly quotes, dashes and ellipses in the manner of the book's language. */
+  typographicPunctuation?: boolean;
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */

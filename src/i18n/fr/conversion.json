@@ -187,7 +187,8 @@
       "colorDeviceWarning": "Le Colorsoft affiche la couleur. Les niveaux de gris supprimeront les couleurs de ce livre.",
       "textOptionsHidden": "Les options de mise en page du texte ne s’appliquent pas aux livres en images et ont été masquées."
     },
-    "bookDetailsPage": "Page des informations du livre"
+    "bookDetailsPage": "Page des informations du livre",
+    "typographicPunctuation": "Guillemets et tirets typographiques"
   },
   "libraryPanel": {
     "title": "Ajouter des livres",

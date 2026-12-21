@@ -187,7 +187,8 @@
       "colorDeviceWarning": "El Colorsoft muestra color. La escala de grises quitará los colores de este libro.",
       "textOptionsHidden": "Las opciones de diseño de texto no se aplican a libros basados en imágenes y se ocultaron."
     },
-    "bookDetailsPage": "Página con los datos del libro"
+    "bookDetailsPage": "Página con los datos del libro",
+    "typographicPunctuation": "Comillas y rayas tipográficas"
   },
   "libraryPanel": {
     "title": "Añadir libros",
