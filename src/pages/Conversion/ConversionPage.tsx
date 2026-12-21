@@ -249,6 +249,8 @@ function FormatOptions({
                 <NumberOption label={t("conversion:options.pdf.marginBottom")} value={options.pdfMarginBottomMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginBottomMm: value })} />
                 <NumberOption label={t("conversion:options.pdf.marginLeft")} value={options.pdfMarginLeftMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginLeftMm: value })} />
                 <NumberOption label={t("conversion:options.pdf.marginRight")} value={options.pdfMarginRightMm} min={0} max={60} suffix="mm" onChange={(value) => onChange({ pdfMarginRightMm: value })} />
+                <SelectorOption label={t("conversion:options.pdf.header")} value={options.pdfHeader ?? ""} placeholder="{title} — {section}" hint={t("conversion:options.pdf.runningHint")} onChange={(value) => onChange({ pdfHeader: value })} />
+                <SelectorOption label={t("conversion:options.pdf.footer")} value={options.pdfFooter ?? ""} placeholder="{page} / {pages}" hint={t("conversion:options.pdf.runningHint")} onChange={(value) => onChange({ pdfFooter: value })} />
               </div>
             </details>
           </div>
@@ -350,10 +352,10 @@ function TextLookOptions({ options, onChange }: { options: ConversionOptions; on
 }
 
 /** A CSS selector typed by hand. */
-function SelectorOption({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (value: string) => void }) {
+function SelectorOption({ label, value, placeholder, hint, onChange }: { label: string; value: string; placeholder: string; hint?: string; onChange: (value: string) => void }) {
   return (
-    <label className="col-span-3 block space-y-1 text-xs text-foreground-muted sm:col-span-3">
-      <span>{label}</span>
+    <label className="col-span-full block space-y-1 text-xs text-foreground-muted">
+      <span className="flex items-center gap-1">{label}{hint && <InfoHint text={hint} />}</span>
       <input type="text" value={value} placeholder={placeholder} spellCheck={false} onChange={(event) => onChange(event.target.value)} className="h-9 w-full rounded-sm border border-border bg-background px-3 font-mono text-sm text-foreground outline-none placeholder:text-foreground-subtle focus:border-primary" />
     </label>
   );

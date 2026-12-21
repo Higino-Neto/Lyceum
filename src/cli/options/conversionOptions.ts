@@ -93,6 +93,14 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "chapter-break-selector", type: "string", group: GROUP_GENERAL, valueName: "CSS",
     description: "Elements before which a chapter starts, as CSS selectors (new converter).",
   }),
+  pdfHeader: flag("pdfHeader", { output: ["pdf"] }, {
+    name: "pdf-header", type: "string", group: GROUP_PDF, valueName: "TEXT",
+    description: "Line at the head of each page: {title}, {author}, {section}, {page}, {pages} (new converter).",
+  }),
+  pdfFooter: flag("pdfFooter", { output: ["pdf"] }, {
+    name: "pdf-footer", type: "string", group: GROUP_PDF, valueName: "TEXT",
+    description: "Line at the foot of each page, as for --pdf-header (new converter).",
+  }),
   preserveMetadata: flag("preserveMetadata", { all: true }, {
     name: "preserve-metadata", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Carry the source metadata into the output; --no-preserve-metadata keeps only title and language.",

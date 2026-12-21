@@ -104,7 +104,10 @@
       "marginVertical": "Vertical margin (top and bottom)",
       "marginUneven": "The sides have different margins. Moving a slider makes both sides equal; adjust each side in the advanced settings.",
       "adjust": "Fine-tune layout",
-      "docxKeepsLayout": "The PDF keeps the Word document's own layout: page size, margins, columns, headers and footers. Page options don't apply."
+      "docxKeepsLayout": "The PDF keeps the Word document's own layout: page size, margins, columns, headers and footers. Page options don't apply.",
+      "header": "Header",
+      "footer": "Footer",
+      "runningHint": "{title}, {author}, {section}, {page}, {pages}"
     },
     "epub": {
       "layout": "Layout",

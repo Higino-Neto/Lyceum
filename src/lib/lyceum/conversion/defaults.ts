@@ -19,6 +19,8 @@ export const DEFAULT_CONVERSION_OPTIONS: ConversionDefaults = {
   textParagraphs: "book",
   textAlign: "book",
   tocSelector: "",
+  pdfHeader: "",
+  pdfFooter: "",
   chapterBreakSelector: "",
   preserveMetadata: true,
   generateIndex: true,

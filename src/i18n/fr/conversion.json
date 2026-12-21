@@ -104,7 +104,10 @@
       "marginVertical": "Marge verticale (haut et bas)",
       "marginUneven": "Les côtés ont des marges différentes. Déplacer un curseur égalise les deux côtés ; réglez chaque côté dans les paramètres avancés.",
       "adjust": "Affiner la mise en page",
-      "docxKeepsLayout": "Le PDF conserve la mise en page du document Word : format de page, marges, colonnes, en-têtes et pieds de page. Les options de page ne s’appliquent pas."
+      "docxKeepsLayout": "Le PDF conserve la mise en page du document Word : format de page, marges, colonnes, en-têtes et pieds de page. Les options de page ne s’appliquent pas.",
+      "header": "En-tête",
+      "footer": "Pied de page",
+      "runningHint": "{title}, {author}, {section}, {page}, {pages}"
     },
     "epub": {
       "layout": "Mise en page",

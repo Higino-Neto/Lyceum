@@ -43,6 +43,10 @@ export interface LyceumConversionOptions {
   textAlign?: "book" | "justify" | "left";
   /** New converter: CSS selectors of the titles of the contents (first level). */
   tocSelector?: string;
+  /** New converter, PDF: line at the head of each page, with {title}, {author}, {section}, {page}, {pages}. */
+  pdfHeader?: string;
+  /** New converter, PDF: line at the foot of each page; empty keeps the page number. */
+  pdfFooter?: string;
   /** New converter: CSS selectors before which a chapter starts. */
   chapterBreakSelector?: string;
   preserveMetadata?: boolean;

@@ -104,7 +104,10 @@
       "marginVertical": "Margen vertical (arriba y abajo)",
       "marginUneven": "Los lados tienen márgenes distintos. Mover un control iguala ambos lados; ajusta cada lado en la configuración avanzada.",
       "adjust": "Ajustar el diseño",
-      "docxKeepsLayout": "El PDF conserva el diseño del propio documento de Word: tamaño de página, márgenes, columnas, encabezados y pies de página. Las opciones de página no se aplican."
+      "docxKeepsLayout": "El PDF conserva el diseño del propio documento de Word: tamaño de página, márgenes, columnas, encabezados y pies de página. Las opciones de página no se aplican.",
+      "header": "Encabezado",
+      "footer": "Pie de página",
+      "runningHint": "{title}, {author}, {section}, {page}, {pages}"
     },
     "epub": {
       "layout": "Diseño",

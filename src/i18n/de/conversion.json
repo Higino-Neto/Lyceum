@@ -104,7 +104,10 @@
       "marginVertical": "Vertikaler Rand (oben und unten)",
       "marginUneven": "Die Seiten haben unterschiedliche Ränder. Ein Schieberegler gleicht beide Seiten an; passe jede Seite in den erweiterten Einstellungen an.",
       "adjust": "Layout feinjustieren",
-      "docxKeepsLayout": "Das PDF behält das Layout des Word-Dokuments bei: Seitenformat, Ränder, Spalten, Kopf- und Fußzeilen. Die Seitenoptionen gelten nicht."
+      "docxKeepsLayout": "Das PDF behält das Layout des Word-Dokuments bei: Seitenformat, Ränder, Spalten, Kopf- und Fußzeilen. Die Seitenoptionen gelten nicht.",
+      "header": "Kopfzeile",
+      "footer": "Fußzeile",
+      "runningHint": "{title}, {author}, {section}, {page}, {pages}"
     },
     "epub": {
       "layout": "Layout",

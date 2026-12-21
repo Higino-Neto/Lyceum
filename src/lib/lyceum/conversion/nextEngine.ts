@@ -223,6 +223,8 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
     const margins = [page.pdfMarginTopMm, page.pdfMarginRightMm, page.pdfMarginBottomMm, page.pdfMarginLeftMm];
     choices.push(["margin", margins.map((margin) => `${margin}mm`).join(",")]);
     choices.push(["font-size", String(page.pdfFontSizePt)]);
+    if (page.pdfHeader.trim()) choices.push(["header", page.pdfHeader.trim()]);
+    if (page.pdfFooter.trim()) choices.push(["footer", page.pdfFooter.trim()]);
   }
   return choices;
 }
