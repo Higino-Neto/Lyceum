@@ -10,6 +10,7 @@
  * (WASM_BINDGEN may point at it).
  */
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,4 +37,8 @@ try {
 } finally {
   fs.rmSync(staging, { recursive: true, force: true });
 }
+// What it reads, writes and takes, so the app knows without loading it.
+const engine = createRequire(import.meta.url)(path.join(output, "lyceum_wasm.cjs"));
+const capabilities = { formats: JSON.parse(engine.formats()), choices: JSON.parse(engine.choices()) };
+fs.writeFileSync(path.join(output, "capabilities.json"), `${JSON.stringify(capabilities, null, 2)}\n`);
 console.log(`Converter ready in ${output}`);

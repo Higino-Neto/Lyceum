@@ -15,12 +15,9 @@ import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
 
 interface EngineOptions {
   setTimestamp(seconds: number): void;
-  setTitle(title: string): void;
-  setMetadata(field: string, value: string): void;
-  setPage(width: number, height: number): void;
-  setMargins(top: number, right: number, bottom: number, left: number): void;
-  setFontSize(size: number): void;
-  setPageCount(pages: number): void;
+  /** Any choice the engine lists in capabilities.json; throws on a wrong value. */
+  set(name: string, value: string): void;
+  setCover(data: Uint8Array): void;
 }
 
 interface EngineConversion {
@@ -34,13 +31,19 @@ interface Engine {
   convert(data: Uint8Array, to: string, options: EngineOptions): EngineConversion;
 }
 
+/** What the engine reads, writes and takes, written next to it when it is built. */
+interface Capabilities {
+  formats: { read: string[]; write: string[] };
+  choices: Array<{ name: string; value: string; help: string; formats: string[] }>;
+}
+
 const ENTRY = "lyceum_wasm.cjs";
-const SOURCES: readonly BookFormat[] = ["epub", "pdf"];
-const TARGETS: readonly BookFormat[] = ["epub", "pdf", "azw3"];
+/** For an engine built before it described itself. */
+const FALLBACK: Capabilities = { formats: { read: ["epub", "pdf"], write: ["epub", "pdf", "azw3"] }, choices: [] };
 
 /** Choices the new engine does not have: they only matter away from the default. */
 const ANY_TARGET: ReadonlyArray<keyof LyceumConversionOptions> = [
-  "preserveCover", "preserveMetadata", "generateIndex", "imagePreset", "imageGrayscale",
+  "preserveCover", "preserveMetadata", "generateIndex", "imagePreset",
 ];
 const PER_TARGET: Partial<Record<BookFormat, ReadonlyArray<keyof LyceumConversionOptions>>> = {
   pdf: ["pdfLineHeight", "pdfParagraphSpacingEm", "pdfChapterPageBreaks", "pdfIncludeToc", "pdfGenerateOutline"],
@@ -48,8 +51,13 @@ const PER_TARGET: Partial<Record<BookFormat, ReadonlyArray<keyof LyceumConversio
 };
 const FROM_PDF: ReadonlyArray<keyof LyceumConversionOptions> = ["epubLineHeight", "epubParagraphSpacingEm"];
 
-const PAGE_SIZES = { A4: [595.28, 841.89], A5: [419.53, 595.28], Letter: [612, 792], Legal: [612, 1008] } as const;
-const POINTS_PER_MM = 72 / 25.4;
+/** The app's Kindle choices as devices of the engine. */
+const KINDLE_DEVICES: Record<NonNullable<LyceumConversionOptions["kindleProfile"]>, string> = {
+  "kindle-compatible": "generic",
+  "legacy-paperwhite": "kindle",
+  "modern-kindle": "kindle",
+  scribe: "kindle-scribe",
+};
 
 /** Folder of the engine, or null when this build does not have it. */
 export function findNextEngine(): string | null {
@@ -66,9 +74,27 @@ export function findNextEngine(): string | null {
   return candidates.find((candidate) => fs.existsSync(path.join(candidate, ENTRY))) ?? null;
 }
 
+const capabilitiesCache = new Map<string, Capabilities>();
+
+/** What the engine in this folder can do. */
+export function nextEngineCapabilities(folder: string | null = findNextEngine()): Capabilities {
+  if (!folder) return FALLBACK;
+  let known = capabilitiesCache.get(folder);
+  if (!known) {
+    try {
+      known = JSON.parse(fs.readFileSync(path.join(folder, "capabilities.json"), "utf8")) as Capabilities;
+    } catch {
+      known = FALLBACK;
+    }
+    capabilitiesCache.set(folder, known);
+  }
+  return known;
+}
+
 /** Why the new engine cannot do this conversion as asked; null when it can. */
 export function nextEngineLimit(source: BookFormat, target: BookFormat, options: LyceumConversionOptions = {}): string | null {
-  if (!SOURCES.includes(source) || !TARGETS.includes(target)) return `${source.toUpperCase()} to ${target.toUpperCase()}`;
+  const { formats } = nextEngineCapabilities();
+  if (!formats.read.includes(source) || !formats.write.includes(target)) return `${source.toUpperCase()} to ${target.toUpperCase()}`;
   const defaults: LyceumConversionOptions = DEFAULT_CONVERSION_OPTIONS;
   const keys = [...ANY_TARGET, ...(PER_TARGET[target] ?? []), ...(source === "pdf" ? FROM_PDF : [])];
   const changed = keys.find((key) => options[key] !== undefined && options[key] !== defaults[key]);
@@ -137,6 +163,32 @@ function apnxPageCount(apnx: Uint8Array): number {
   return view.getUint16(12 + view.getUint32(8) + 4);
 }
 
+/** The app's choices, in the engine's words. */
+export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetFormat" | "metadata" | "conversionOptions">): Array<[string, string]> {
+  const { targetFormat, conversionOptions = {} } = request;
+  const choices = engineMetadata(request.metadata ?? {});
+  if (conversionOptions.printPageCount) choices.push(["pages", String(conversionOptions.printPageCount)]);
+  if (conversionOptions.imageGrayscale) choices.push(["grey", "yes"]);
+  if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
+    choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
+  }
+  if (targetFormat === "pdf") {
+    const page = { ...DEFAULT_CONVERSION_OPTIONS, ...conversionOptions };
+    choices.push(["page", page.pdfPageSize.toLowerCase()]);
+    const margins = [page.pdfMarginTopMm, page.pdfMarginRightMm, page.pdfMarginBottomMm, page.pdfMarginLeftMm];
+    choices.push(["margin", margins.map((margin) => `${margin}mm`).join(",")]);
+    choices.push(["font-size", String(page.pdfFontSizePt)]);
+  }
+  return choices;
+}
+
+function engineOptions(engine: Engine, request: ConvertViaLyceumOptions): EngineOptions {
+  const options = new engine.Options();
+  options.setTimestamp(Math.floor(Date.now() / 1000));
+  for (const [name, value] of engineChoices(request)) options.set(name, value);
+  return options;
+}
+
 export async function convertWithNextEngine(request: ConvertViaLyceumOptions): Promise<ConvertViaLyceumResult> {
   const folder = findNextEngine();
   if (!folder) throw new Error("The new converter is not part of this build.");
@@ -146,20 +198,7 @@ export async function convertWithNextEngine(request: ConvertViaLyceumOptions): P
   const source = await fs.promises.readFile(request.sourcePath);
   const engine = loadEngine(folder);
 
-  const options = new engine.Options();
-  options.setTimestamp(Math.floor(Date.now() / 1000));
-  for (const [field, value] of engineMetadata(request.metadata ?? {})) options.setMetadata(field, value);
-  if (conversionOptions.printPageCount) options.setPageCount(conversionOptions.printPageCount);
-  if (targetFormat === "pdf") {
-    const page = { ...DEFAULT_CONVERSION_OPTIONS, ...conversionOptions };
-    const [width, height] = PAGE_SIZES[page.pdfPageSize];
-    options.setPage(width, height);
-    const margins = [page.pdfMarginTopMm, page.pdfMarginRightMm, page.pdfMarginBottomMm, page.pdfMarginLeftMm];
-    const [top, right, bottom, left] = margins.map((margin) => margin * POINTS_PER_MM) as [number, number, number, number];
-    options.setMargins(top, right, bottom, left);
-    options.setFontSize(page.pdfFontSizePt);
-  }
-
+  const options = engineOptions(engine, request);
   onProgress?.(0.15, "Convertendo livro");
   const converted = engine.convert(source, targetFormat, options);
   onProgress?.(0.9, "Gravando arquivo");
