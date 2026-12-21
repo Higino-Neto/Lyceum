@@ -196,6 +196,10 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
   const choices = engineMetadata(request.metadata ?? {});
   if (conversionOptions.printPageCount) choices.push(["pages", String(conversionOptions.printPageCount)]);
   if (conversionOptions.imageGrayscale) choices.push(["grey", "yes"]);
+  // The engine draws a cover for e-books without one unless told not to.
+  if (conversionOptions.generateCover === false && ["epub", "kepub", "azw3"].includes(targetFormat)) {
+    choices.push(["draw-cover", "no"]);
+  }
   if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
     choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
   }
