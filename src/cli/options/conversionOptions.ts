@@ -73,6 +73,18 @@ export const CONVERSION_FLAGS: Record<ConversionOptionKey, ConversionFlag> = {
     name: "typographic-punctuation", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Curly quotes, dashes and ellipses in the manner of the book's language (new converter).",
   }),
+  textSizePercent: flag("textSizePercent", { output: ["epub", "azw3"] }, {
+    name: "text-size", type: "number", min: 60, max: 200, group: GROUP_GENERAL, valueName: "PERCENT",
+    description: "Text size in percent of the book's own (new converter).",
+  }),
+  textParagraphs: flag("textParagraphs", { output: ["epub", "azw3"] }, {
+    name: "paragraphs", type: "enum", group: GROUP_GENERAL, choices: ["book", "indent", "space"],
+    description: "Paragraphs told apart by an indent or a blank line (new converter).",
+  }),
+  textAlign: flag("textAlign", { output: ["epub", "azw3"] }, {
+    name: "text-align", type: "enum", group: GROUP_GENERAL, choices: ["book", "justify", "left"],
+    description: "Justified or ragged text (new converter).",
+  }),
   preserveMetadata: flag("preserveMetadata", { all: true }, {
     name: "preserve-metadata", type: "boolean", negatable: true, group: GROUP_GENERAL,
     description: "Carry the source metadata into the output; --no-preserve-metadata keeps only title and language.",

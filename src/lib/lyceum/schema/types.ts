@@ -35,6 +35,12 @@ export interface LyceumConversionOptions {
   bookDetailsPage?: boolean;
   /** New converter: curly quotes, dashes and ellipses in the manner of the book's language. */
   typographicPunctuation?: boolean;
+  /** New converter: text size in percent of the book's own (100 leaves it). */
+  textSizePercent?: number;
+  /** New converter: how paragraphs are told apart. */
+  textParagraphs?: "book" | "indent" | "space";
+  /** New converter: justified or ragged text. */
+  textAlign?: "book" | "justify" | "left";
   preserveMetadata?: boolean;
   generateIndex?: boolean;
   /** "original" (default) leaves images untouched. */

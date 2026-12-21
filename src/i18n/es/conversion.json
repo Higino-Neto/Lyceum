@@ -188,7 +188,17 @@
       "textOptionsHidden": "Las opciones de diseño de texto no se aplican a libros basados en imágenes y se ocultaron."
     },
     "bookDetailsPage": "Página con los datos del libro",
-    "typographicPunctuation": "Comillas y rayas tipográficas"
+    "typographicPunctuation": "Comillas y rayas tipográficas",
+    "look": {
+      "size": "Tamaño del texto",
+      "paragraphs": "Párrafos",
+      "align": "Alineación",
+      "asBook": "Como en el libro",
+      "indent": "Sangría",
+      "space": "Línea en blanco",
+      "justify": "Justificado",
+      "left": "A la izquierda"
+    }
   },
   "libraryPanel": {
     "title": "Añadir libros",

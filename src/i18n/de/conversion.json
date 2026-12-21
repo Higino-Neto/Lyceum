@@ -188,7 +188,17 @@
       "textOptionsHidden": "Textlayout-Optionen gelten nicht für bildbasierte Bücher und wurden ausgeblendet."
     },
     "bookDetailsPage": "Seite mit den Buchangaben",
-    "typographicPunctuation": "Typografische Anführungszeichen und Striche"
+    "typographicPunctuation": "Typografische Anführungszeichen und Striche",
+    "look": {
+      "size": "Textgröße",
+      "paragraphs": "Absätze",
+      "align": "Ausrichtung",
+      "asBook": "Wie im Buch",
+      "indent": "Einzug",
+      "space": "Leerzeile",
+      "justify": "Blocksatz",
+      "left": "Linksbündig"
+    }
   },
   "libraryPanel": {
     "title": "Bücher hinzufügen",

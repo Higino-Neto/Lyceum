@@ -273,6 +273,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
+        <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
   }
@@ -308,6 +309,7 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.kindle.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
+        <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
   }
@@ -323,6 +325,24 @@ function FormatOptions({
     <div className="space-y-2">
       <ToggleOption label={t("conversion:options.kindle.preserveCover")} checked={options.preserveCover} onChange={() => onChange({ preserveCover: !options.preserveCover })} />
       <ToggleOption label={t("conversion:options.kindle.preserveMetadata")} checked={options.preserveMetadata} onChange={() => onChange({ preserveMetadata: !options.preserveMetadata })} />
+    </div>
+  );
+}
+
+/** Size and setting of the text, over the book's own; the new converter applies them. */
+function TextLookOptions({ options, onChange }: { options: ConversionOptions; onChange: (patch: Partial<ConversionOptions>) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <NumberOption label={t("conversion:options.look.size")} value={options.textSizePercent ?? 100} min={60} max={200} step={5} suffix="%" onChange={(value) => onChange({ textSizePercent: value })} />
+      <label className="block space-y-1 text-xs text-foreground-muted">
+        <span>{t("conversion:options.look.paragraphs")}</span>
+        <Select value={options.textParagraphs ?? "book"} onChange={(value) => onChange({ textParagraphs: value as ConversionOptions["textParagraphs"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "indent", label: t("conversion:options.look.indent") }, { value: "space", label: t("conversion:options.look.space") }]} />
+      </label>
+      <label className="block space-y-1 text-xs text-foreground-muted">
+        <span>{t("conversion:options.look.align")}</span>
+        <Select value={options.textAlign ?? "book"} onChange={(value) => onChange({ textAlign: value as ConversionOptions["textAlign"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "justify", label: t("conversion:options.look.justify") }, { value: "left", label: t("conversion:options.look.left") }]} />
+      </label>
     </div>
   );
 }

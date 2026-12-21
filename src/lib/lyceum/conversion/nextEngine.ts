@@ -202,6 +202,14 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
   }
   if (conversionOptions.bookDetailsPage) choices.push(["jacket", "yes"]);
   if (conversionOptions.typographicPunctuation) choices.push(["punctuation", "typographic"]);
+  if (conversionOptions.textSizePercent && conversionOptions.textSizePercent !== 100) {
+    choices.push(["text-size", String(conversionOptions.textSizePercent)]);
+  }
+  if (conversionOptions.textParagraphs === "indent" || conversionOptions.textParagraphs === "space") {
+    choices.push(["paragraphs", conversionOptions.textParagraphs]);
+  }
+  if (conversionOptions.textAlign === "justify") choices.push(["justify", "yes"]);
+  if (conversionOptions.textAlign === "left") choices.push(["justify", "no"]);
   if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
     choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
   }

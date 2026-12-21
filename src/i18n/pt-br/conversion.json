@@ -188,7 +188,17 @@
       "textOptionsHidden": "As opções de layout de texto não se aplicam a livros de imagens e foram ocultadas."
     },
     "bookDetailsPage": "Página com os dados do livro",
-    "typographicPunctuation": "Aspas e travessões tipográficos"
+    "typographicPunctuation": "Aspas e travessões tipográficos",
+    "look": {
+      "size": "Tamanho do texto",
+      "paragraphs": "Parágrafos",
+      "align": "Alinhamento",
+      "asBook": "Como no livro",
+      "indent": "Recuo",
+      "space": "Linha em branco",
+      "justify": "Justificado",
+      "left": "À esquerda"
+    }
   },
   "libraryPanel": {
     "title": "Adicionar livros",
