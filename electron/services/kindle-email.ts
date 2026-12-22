@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import nodemailer from "nodemailer";
-import MailComposer from "nodemailer/lib/mail-composer";
 import {
   refreshGoogleAccessToken,
   revokeGoogleToken,
@@ -271,11 +269,12 @@ export class KindleEmailService {
     return tokens.accessToken;
   }
 
-  private smtpTransport(config: StoredConfig) {
+  private async smtpTransport(config: StoredConfig) {
     const password = this.password(config);
     if (!config.host || !isValidEmail(config.senderAddress) || !password) {
       throw new KindleEmailError("not-configured");
     }
+    const { default: nodemailer } = await import("nodemailer");
     return nodemailer.createTransport({
       host: config.host,
       port: config.port,
@@ -296,7 +295,7 @@ export class KindleEmailService {
       await this.googleAccessToken(config);
       return;
     }
-    const transporter = this.smtpTransport(config);
+    const transporter = await this.smtpTransport(config);
     try {
       await transporter.verify();
     } catch (error) {
@@ -325,12 +324,13 @@ export class KindleEmailService {
 
     if (config.authMethod === "google") {
       const accessToken = await this.googleAccessToken(config);
+      const { default: MailComposer } = await import("nodemailer/lib/mail-composer");
       const raw = await new MailComposer({ ...message, disableUrlAccess: true }).compile().build();
       const messageId = await sendGmailRawMessage(accessToken, raw);
       return { messageId, bytes: size };
     }
 
-    const transporter = this.smtpTransport(config);
+    const transporter = await this.smtpTransport(config);
     try {
       const info = await transporter.sendMail(message);
       return { messageId: info.messageId, bytes: size };

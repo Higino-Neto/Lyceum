@@ -23,7 +23,6 @@ const PAGE_SIZES: Record<Exclude<ImagePageSize, "image">, [number, number]> = {
   A4: [595.28, 841.89],
   Letter: [612, 792],
 };
-export const PDF_TOOL_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "avif"];
 
 function loadSharp() {
   return require("sharp") as typeof import("sharp").default;

@@ -43,7 +43,7 @@ import {
   moveFileAcrossDevices,
   inferBookFileTypeFromPath,
 } from "../services/file-service";
-import { type BookFileType } from "../services/document-processing";
+import type { BookFileType } from "../services/book-file-basics";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
 import { openReadableFile } from "../services/document-service";
 import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-format-service";

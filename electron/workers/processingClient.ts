@@ -3,18 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { Worker } from "node:worker_threads";
-import {
-  extractBookMetadata,
-  generateThumbnail,
-  getCbzPageCount,
-  getDocxPageCount,
-  getEpubChapterCount,
-  getPdfPageCount,
-  type BookFileType,
-  type EpubMetadata,
-  type GenerateThumbnailOptions,
-  type PdfMetadata,
-} from "../services/document-processing";
+import type { BookFileType, EpubMetadata, GenerateThumbnailOptions, PdfMetadata } from "../services/document-processing";
 import { generateFileHashFromBuffer } from "../services/file-service";
 import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import type {
@@ -32,6 +21,9 @@ import {
   getProcessingWorkerPathCandidates,
   resolveProcessingWorkerPath as resolveWorkerPath,
 } from "./workerPath";
+
+/** PDF, ZIP and image libraries, loaded here only when a worker could not do the job. */
+const loadProcessing = () => import("../services/document-processing");
 
 const STARTUP_TIMEOUT_MS = 5_000;
 const HEALTH_CHECK_TIMEOUT_MS = 3_000;
@@ -96,8 +88,8 @@ interface WorkerSlot {
   current?: PendingTask;
 }
 
-/** Extra workers (beyond the first) exit after this long without work. */
-const IDLE_WORKER_MS = 45_000;
+/** Workers exit after this long without work; the next task starts a new one (~50 ms). */
+const IDLE_WORKER_MS = 20_000;
 
 class ProcessingWorkerPool {
   private slots = new Set<WorkerSlot>();
@@ -170,13 +162,13 @@ class ProcessingWorkerPool {
 
   /**
    * Each worker holds its own copy of pdf.js, sharp and friends (tens of MB):
-   * once a burst of work is over, keep a single one warm and let the rest go.
+   * once a burst of work is over, let them all go.
    */
   private scheduleIdleExit(slot: WorkerSlot) {
     if (slot.idleTimer) clearTimeout(slot.idleTimer);
     slot.idleTimer = setTimeout(() => {
       slot.idleTimer = undefined;
-      if (this.disposed || slot.busy || this.queue.length > 0 || this.slots.size <= 1) return;
+      if (this.disposed || slot.busy || this.queue.length > 0) return;
       this.slots.delete(slot);
       clearTimeout(slot.startupTimeout);
       void slot.worker.terminate().catch(() => undefined);
@@ -393,6 +385,7 @@ export async function openAndProcess(input: OpenFileInput): Promise<InspectBookR
     }) as InspectBookResult & { buffer?: ArrayBuffer };
   } catch (error) {
     console.warn("[processingClient] inspection worker failed; using main-thread fallback:", error);
+    const { extractBookMetadata, generateThumbnail, getCbzPageCount, getDocxPageCount, getEpubChapterCount, getPdfPageCount } = await loadProcessing();
     const base = includeBuffer ? await readAndHash(input.filePath) : await hashFile(input.filePath);
     const [metadata, numPages, thumbnailPath] = await Promise.all([
       extractBookMetadata(input.filePath, input.fileType),
@@ -419,7 +412,7 @@ export async function generateThumbnailInWorker(filePath: string, fileHash: stri
     })).thumbnailPath || null;
   } catch (error) {
     console.warn("[processingClient] thumbnail worker failed; using main-thread fallback:", error);
-    return generateThumbnail(filePath, fileHash, options);
+    return (await loadProcessing()).generateThumbnail(filePath, fileHash, options);
   }
 }
 

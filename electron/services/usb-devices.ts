@@ -5,7 +5,7 @@
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { extractEpubMetadata as extractEpubMetadataMainThread, extractPdfMetadata as extractMetadataMainThread, type BookFileType } from "./document-processing";
+import type { extractEpubMetadata as extractEpubMetadataMainThread, extractPdfMetadata as extractMetadataMainThread, BookFileType } from "./document-processing";
 import { generateThumbnailInWorker, inspectBookFile, inspectKindleBookInWorker } from "../workers/processingClient";
 import { getCandidateVolumeRoots } from "./removable-volumes";
 import { ensureLinuxMtpEreadersMounted } from "./linux-mtp";

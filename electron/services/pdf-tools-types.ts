@@ -72,3 +72,5 @@ export interface ToolPickedFile {
   extension: string;
   size: number;
 }
+
+export const PDF_TOOL_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "avif"];

@@ -3,7 +3,6 @@ import { registerPdfSource } from "./pdfSourceRegistry";
 import { registerEpubSource } from "./epubStreamSource";
 import path from "node:path";
 import { getDocumentByHash } from "../local-database";
-import { validateCbzFile as validateCbzFileMainThread } from "./document-processing";
 import { openReadableFile as openReadableDocument } from "./document-service";
 import { hashFile, inspectBookFile } from "../workers/processingClient";
 import crypto from "crypto";
@@ -22,7 +21,8 @@ async function inspectOnWorker(filePath: string, fileType: "pdf" | "epub" | "cbz
 export async function validateCbzFile(filePath: string) {
   const inspected = await inspectOnWorker(filePath, "cbz");
   if (inspected) return { pageCount: inspected.numPages || 1 };
-  return validateCbzFileMainThread(filePath);
+  const { validateCbzFile: validateOnMainThread } = await import("./document-processing");
+  return validateOnMainThread(filePath);
 }
 
 export async function openReadableFile(filePath: string, options?: { readBuffer?: boolean }) {

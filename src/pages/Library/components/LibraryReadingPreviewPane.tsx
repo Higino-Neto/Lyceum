@@ -1,11 +1,13 @@
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { lazy, Suspense, type PointerEvent as ReactPointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { TabProvider } from "../../../contexts/TabContext";
 import { useTranslation } from "../../../i18n";
-import {
-  ReadingWorkspace,
-  type ReadingLaunchState,
-} from "../../ReadingPage/ReadingPage";
+import type { ReadingLaunchState } from "../../ReadingPage/ReadingPage";
+
+// The whole reader: only loaded once a book opens beside the library.
+const ReadingWorkspace = lazy(() =>
+  import("../../ReadingPage/ReadingPage").then((module) => ({ default: module.ReadingWorkspace })),
+);
 
 interface LibraryReadingPreviewPaneProps {
   width: number;
@@ -59,13 +61,15 @@ export default function LibraryReadingPreviewPane({
       <div className="flex h-full min-w-0 flex-col">
         <div className="min-h-0 flex-1">
           <TabProvider scope="preview">
-            <ReadingWorkspace
-              incomingTab={incomingTab}
-              onIncomingTabConsumed={onIncomingTabConsumed}
-              onEmptyTabs={onClose}
-              onClosePanel={onClose}
-              enableShortcuts={false}
-            />
+            <Suspense fallback={null}>
+              <ReadingWorkspace
+                incomingTab={incomingTab}
+                onIncomingTabConsumed={onIncomingTabConsumed}
+                onEmptyTabs={onClose}
+                onClosePanel={onClose}
+                enableShortcuts={false}
+              />
+            </Suspense>
           </TabProvider>
         </div>
       </div>

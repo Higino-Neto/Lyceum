@@ -1,5 +1,4 @@
 import { ipcMain, clipboard, ClipboardItem, nativeImage, shell } from "electron";
-import { PDFDocument } from "pdf-lib";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
   getDocumentByHash,
@@ -25,11 +24,10 @@ import { cachePdfBuffer } from "../services/pdfCache";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
-import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
 import { USER_DATA_PATH, THUMBNAILS_DIR, generateFileHash, inferFileTypeFromPath, toReadableFileType } from "../services/file-service";
 import { processFile as processLibraryFile } from "../services/library-service";
-import { setBookCoverInFile, writeThumbnailFile, type EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
+import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import {
   applyBookCoverInWorker,
   extractVocabularyInWorker,
@@ -172,6 +170,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
         authorSort: doc.authorSort || undefined,
         titleSort: doc.titleSort || undefined,
       };
+      const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
       const fileResult = await setBookCoverInFile(doc.filePath, doc.fileType, imagePath, metadata);
       const nextHash = fileResult.success ? generateFileHash(doc.filePath) : fileHash;
       const thumbnailPath = path.join(THUMBNAILS_DIR(), `${nextHash}-thumb.webp`);
@@ -199,6 +198,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       };
     }
 
+    const { PDFDocument } = await import("pdf-lib");
     const pdfDoc = await PDFDocument.load(fs.readFileSync(doc.filePath));
     const imageExt = path.extname(imagePath).toLowerCase();
     let image;
@@ -293,6 +293,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       const thumbnailPath = getAnnotationPageThumbnailPath(bookId, cleanPage);
       if (!fs.existsSync(thumbnailPath)) {
         fs.mkdirSync(path.dirname(thumbnailPath), { recursive: true });
+        const { renderPdfPageToPng } = await import("../../src/lib/lyceum/pdf/pageRenderer");
         const rendered = await renderPdfPageToPng(doc.filePath, cleanPage, {
           scale: 0.4,
           maxDimension: 320,
@@ -617,6 +618,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
           authorSort: doc.authorSort || undefined,
           titleSort: doc.titleSort || undefined,
         };
+        const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
         const fileResult = await setBookCoverInFile(doc.filePath, doc.fileType, imagePath, metadata);
         if (!fileResult.success) return fileResult;
         const nextHash = generateFileHash(doc.filePath);
@@ -628,6 +630,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
         return { success: true, fileHash: nextHash, thumbnailPath, warnings: fileResult.warnings };
       }
 
+      const { PDFDocument } = await import("pdf-lib");
       const pdfDoc = await PDFDocument.load(fs.readFileSync(doc.filePath));
       const imageExt = path.extname(imagePath).toLowerCase();
 

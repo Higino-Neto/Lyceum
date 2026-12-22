@@ -1,7 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
 import electron from "electron";
-import AdmZip from "adm-zip";
 import { extractNestedTarArchives } from "./services/dictionary-archive";
 import { downloadHttpBuffer } from "./services/http-download";
 import crypto from "node:crypto";
@@ -209,6 +208,7 @@ export class DictionaryManager {
         const tempPath = path.join(this.dictionariesPath, `${dictId}.zip`);
         fs.writeFileSync(tempPath, buffer);
         // Extract ZIP (works cross-platform with adm-zip)
+        const { default: AdmZip } = await import("adm-zip");
         const zip = new AdmZip(tempPath);
         zip.extractAllTo(dictPath, true);
         fs.unlinkSync(tempPath);

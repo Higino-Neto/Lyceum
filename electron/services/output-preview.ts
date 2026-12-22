@@ -2,9 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import AdmZip from "adm-zip";
 import type { BrowserWindow as BrowserWindowType, Session } from "electron";
-import { PDFDocument } from "pdf-lib";
 import type { BookFormat, LyceumConversionOptions } from "../../src/lib/lyceum";
 import type { OutputPreviewExportInput, OutputPreviewExportResult } from "./output-preview-export";
 import { disposeWindow } from "./offscreen-window";
@@ -197,9 +195,11 @@ export class OutputPreviewService {
             "Tempo esgotado ao paginar o capitulo em PDF.",
           );
         }
+        const { PDFDocument } = await import("pdf-lib");
         pageCount = (await PDFDocument.load(await fs.promises.readFile(renderPath), { updateMetadata: false })).getPageCount();
       } else if (result.kind === "epub") {
         const extracted = path.join(dir, "epub");
+        const { default: AdmZip } = await import("adm-zip");
         new AdmZip(result.outputPath).extractAllTo(extracted, true);
         renderPath = findChapterDocument(extracted, result.chapterHref);
       } else if (result.kind === "txt") {

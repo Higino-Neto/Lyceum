@@ -174,36 +174,19 @@ export default defineConfig({
     target: rendererTarget,
     rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) {
-            return undefined;
-          }
-
-          if (id.includes("pdfjs-dist")) {
-            return "reader-pdf";
-          }
-
-          if (id.includes("epubjs")) {
-            return "reader-epub";
-          }
-
-          if (id.includes("recharts") || id.includes("d3-")) {
-            return "charts";
-          }
-
-          if (id.includes("@supabase")) {
-            return "supabase";
-          }
-
-          if (id.includes("react")) {
-            return "react-vendor";
-          }
-
-          if (id.includes("lucide-react") || id.includes("motion")) {
-            return "ui-motion";
-          }
-
-          return undefined;
+        // A group also takes the dependencies of what it matches, so React has
+        // to be claimed first: it used to end up inside "charts", and every
+        // window then loaded 600 KB of charting code just to get React.
+        codeSplitting: {
+          groups: [
+            { name: "react-core", test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/, priority: 30 },
+            { name: "reader-pdf", test: /node_modules[\\/].*pdfjs-dist/, priority: 20 },
+            { name: "reader-epub", test: /node_modules[\\/].*epubjs/, priority: 20 },
+            { name: "supabase", test: /node_modules[\\/].*@supabase/, priority: 20 },
+            { name: "react-vendor", test: /node_modules[\\/].*react/, priority: 15 },
+            { name: "ui-motion", test: /node_modules[\\/].*motion/, priority: 10 },
+            { name: "charts", test: /node_modules[\\/](recharts|d3-)/, priority: 5 },
+          ],
         },
       },
     },

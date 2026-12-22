@@ -41,7 +41,6 @@ import {
 } from "./app/deep-links";
 import { findLaunchFileArg, openLaunchFile, sendOpenedDocument } from "./app/launch-files";
 import { registerAppProtocols, registerPrivilegedSchemes } from "./app/protocols";
-import { runPackagedSmokeTest } from "./app/smoke-test";
 import { registerIpcHandlers } from "./app/register-ipc";
 import { registerDataHandlers } from "./app/register-data-handlers";
 import { ensureLibraryFolder } from "./services/file-service";
@@ -213,6 +212,7 @@ function startDesktopApp() {
     void cleanupStaleKindleTempDirs();
 
     if (isPackagedSmokeTest) {
+      const { runPackagedSmokeTest } = await import("./app/smoke-test");
       await runPackagedSmokeTest();
       return;
     }

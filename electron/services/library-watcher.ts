@@ -15,7 +15,7 @@ import {
   getDocumentByPath,
   getSourceFolders,
 } from "../local-database";
-import { isPdfMagicBytesValid, toStoredMetadata, type BookFileType } from "./document-processing";
+import { isPdfMagicBytesValid, toStoredMetadata, type BookFileType } from "./book-file-basics";
 import { watchIgnoreFor } from "./watcher-ignores";
 import { hashFile, inspectBookFile } from "../workers/processingClient";
 import { sendToMainWindow } from "../app/main-window";

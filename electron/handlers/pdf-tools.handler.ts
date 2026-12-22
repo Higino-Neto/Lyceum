@@ -8,7 +8,7 @@ import type {
   ToolPickedFile,
   ToolRunRequest,
 } from "../services/pdf-tools-types";
-import { PDF_TOOL_IMAGE_EXTENSIONS, renderImageThumbnail } from "../services/pdf-tools";
+import { PDF_TOOL_IMAGE_EXTENSIONS } from "../services/pdf-tools-types";
 
 export interface PdfToolsHandlerDependencies {
   showOpenDialog(options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue>;
@@ -102,6 +102,7 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
 
   ipcMain.handle("tools:image-thumbnail", async (_, imagePath: string) => {
     try {
+      const { renderImageThumbnail } = await import("../services/pdf-tools");
       return { success: true, ...(await renderImageThumbnail(imagePath)) };
     } catch (error) {
       return { success: false, error: errorMessage(error, "Imagem invalida") };

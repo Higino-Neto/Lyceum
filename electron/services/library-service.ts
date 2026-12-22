@@ -34,7 +34,7 @@ import {
   isPdfMagicBytesValid,
   toStoredMetadata,
   type BookFileType,
-} from "./document-processing";
+} from "./book-file-basics";
 import {
   generateThumbnailInWorker as generateThumbnail,
   hashFile,

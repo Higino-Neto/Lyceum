@@ -7,7 +7,6 @@ import {
   mergeDocuments,
   getDocumentByPath,
 } from "../local-database";
-import { getPdfPageCount as getPdfPageCountMainThread } from "./document-processing";
 import {
   convertViaLyceumInWorker,
   hashFile,
@@ -156,7 +155,7 @@ export async function convertTextualToPdfWithChromium(
     throwIfConversionAborted(signal);
     const [hashed, pageCount] = await Promise.all([
       hashFile(payload.outputPath),
-      getPdfPageCountMainThread(payload.outputPath, "[Chromium PDF]"),
+      import("./document-processing").then(({ getPdfPageCount }) => getPdfPageCount(payload.outputPath, "[Chromium PDF]")),
     ]);
     const thumbnailPath = payload.thumbnailsDir
       ? await generateThumbnail(payload.outputPath, hashed.fileHash, false, "pdf")

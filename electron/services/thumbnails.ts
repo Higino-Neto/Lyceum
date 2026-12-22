@@ -1,7 +1,7 @@
 /** Book covers stored under userData/thumbnails and served as thumb://<hash>. */
 import path from "node:path";
 import { listReferencedThumbnailPaths } from "../local-database";
-import { findThumbnailByHash as findThumbnailFileByHash, pruneOrphanThumbnails } from "./document-processing";
+import { findThumbnailByHash as findThumbnailFileByHash, pruneOrphanThumbnails } from "./book-file-basics";
 import { generateThumbnailInWorker } from "../workers/processingClient";
 import fs from "fs";
 
