@@ -18,6 +18,8 @@ import type {
 } from "../src/core/notes/model";
 
 type NotesResult<T> = { success: true; payload: T } | { success: false; error: string };
+type PageReaderResult<T> = { success: true; data: T } | { success: false; error: string };
+import type { PageLook, SetPages } from "../src/core/page-reader/look";
 import type { LyceumConversionOptions } from "../src/lib/lyceum/schema/types";
 import type { OutputPreviewRequest, OutputPreviewResult } from "./services/output-preview-types";
 import type { ExerciseAnalysis, PdfToolThumbnail, ToolFileKind, ToolPickedFile, ToolRunRequest } from "./services/pdf-tools-types";
@@ -398,6 +400,21 @@ const api = {
   /** Does this build carry the new converter? */
   hasNextConverter: () => invoke<boolean>("conversion:has-next-engine"),
   nextConverterFormats: () => invoke<{ read: string[]; write: string[] } | null>("conversion:next-engine-formats"),
+
+  // Books that are not PDFs, set in pages (beta "pageReader").
+  hasPageReader: () => invoke<boolean>("page-reader:available"),
+  enablePageReader: (enabled: boolean) => invoke<void>("page-reader:enable", enabled),
+  openPageBook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string) =>
+    invoke<PageReaderResult<SetPages | null>>("page-reader:open", fileHash, filePath, look, place),
+  /** `shown`: address of the pages on screen, so older ones can be let go. */
+  setPageLook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string, shown: string) =>
+    invoke<PageReaderResult<SetPages | null>>("page-reader:set", fileHash, filePath, look, place, shown),
+  /** The place in the text of a height (points) of a 0-based page. */
+  findPagePlace: (fileHash: string, page: number, top: number) =>
+    invoke<PageReaderResult<string>>("page-reader:place", fileHash, page, top),
+  closePageBook: (fileHash: string) => invoke<void>("page-reader:close", fileHash),
+  prepareUsualReader: (fileHash: string, filePath: string | undefined) =>
+    invoke<PageReaderResult<true>>("page-reader:prepare-usual", fileHash, filePath),
 
   convertBook: (fileHash: string, targetFormat: BookFormat | "kepub", requestOptions?: { jobId?: string; conversionOptions?: LyceumConversionOptions; outputDirectory?: string; outputFileName?: string }) =>
     ipcRenderer.invoke("conversion:run", fileHash, targetFormat, requestOptions),

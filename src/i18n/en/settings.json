@@ -345,6 +345,10 @@
       "kindleEmail": {
         "label": "Send to Kindle by e-mail",
         "hint": "Sends books through your e-mail, without a USB cable."
+      },
+      "pageReader": {
+        "label": "Page reader (in test)",
+        "hint": "Opens EPUB, AZW3, DOCX, CBZ and others as pages, like a PDF whose letters, margins and paper can change."
       }
     }
   },

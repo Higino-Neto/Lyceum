@@ -2,6 +2,7 @@
 import { getCachedPdfBuffer } from "../services/pdfCache";
 import { getPdfSource } from "../services/pdfSourceRegistry";
 import { EPUB_STREAM_SCHEME, handleEpubStreamRequest, setEpubSourceResolver } from "../services/epubStreamSource";
+import { pageFileForUrl } from "../services/page-reader";
 import { parseByteRange } from "../services/pdfByteRange";
 import path from "node:path";
 import { getDocumentByHash } from "../local-database";
@@ -118,6 +119,9 @@ function parseLyceumPdfHash(requestUrl: string): string | null {
 }
 
 async function handleLyceumPdfRequest(request: Electron.ProtocolRequest): Promise<Electron.ProtocolResponse> {
+  const pages = pageFileForUrl(request.url);
+  if (pages) return createLocalFileResponse(pages, "application/pdf", request);
+
   const fileHash = parseLyceumPdfHash(request.url);
   if (!fileHash) {
     return { statusCode: 404 };

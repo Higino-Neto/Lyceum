@@ -76,5 +76,48 @@
     "exercisesNone": "In diesem Buch wurden keine Übungsabschnitte gefunden.",
     "exercisesNoText": "Dieses PDF ist ein Scan (ohne Text), daher können Übungen nicht automatisch gefunden werden.",
     "exercisesFailed": "Das Buch konnte nicht analysiert werden: {{message}}"
+  },
+  "look": {
+    "title": "Darstellung",
+    "size": "Schriftgröße",
+    "smaller": "Kleinere Schrift",
+    "larger": "Größere Schrift",
+    "font": "Schriftart",
+    "margin": "Ränder",
+    "spacing": "Zeilenabstand",
+    "alignment": "Ausrichtung",
+    "paper": "Papier",
+    "reset": "Standard wiederherstellen",
+    "usual": "Im EPUB-Leser öffnen",
+    "fonts": {
+      "book": "Aus dem Buch",
+      "serif": "Mit Serifen",
+      "literata": "Literata",
+      "sans": "Ohne Serifen",
+      "atkinson": "Atkinson",
+      "dyslexic": "OpenDyslexic"
+    },
+    "margins": {
+      "narrow": "Schmal",
+      "normal": "Normal",
+      "wide": "Breit"
+    },
+    "spacings": {
+      "book": "Aus dem Buch",
+      "compact": "Kompakt",
+      "relaxed": "Bequem",
+      "loose": "Weit"
+    },
+    "alignments": {
+      "book": "Aus dem Buch",
+      "justify": "Blocksatz",
+      "left": "Linksbündig"
+    },
+    "papers": {
+      "white": "Weiß",
+      "cream": "Sepia",
+      "dark": "Dunkel",
+      "black": "Schwarz"
+    }
   }
 }

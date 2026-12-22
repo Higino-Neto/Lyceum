@@ -129,7 +129,8 @@ export function useChapterTracker(
     const requestId = String(Date.now());
     requestIdRef.current = requestId;
     retriedOnceRef.current = false;
-    setLoading(true);
+    // Chapters already on screen stay there while their pages are asked again.
+    setLoading(!outlineRef.current?.length);
     setError(null);
     channel.postToViewer(CMD_GET_OUTLINE, { requestId });
   }, [sourceUrl, fileHash, documentReady, channel]);

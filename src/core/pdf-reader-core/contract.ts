@@ -317,6 +317,8 @@ export interface PdfNoteContext {
   lastColor: string;
   /** Offer "Translate" (Google Translate) in the selection toolbar. */
   translate?: boolean;
+  /** Notes cannot be anchored in this document: only copy and translate are offered. */
+  readOnly?: boolean;
 }
 
 export function isPdfFrameRect(value: unknown): value is PdfFrameRect {
@@ -332,4 +334,46 @@ export function isPdfNoteSelectionEvent(value: unknown): value is PdfNoteSelecti
 
 export function isPdfNoteActivateEvent(value: unknown): value is PdfNoteActivateEvent {
   return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);
+}
+
+// Books that are not PDFs, whose pages are set again when the reader changes how
+// they look. The host keeps the engine; the viewer swaps one document for the
+// next without moving the sheet, and says which line is being read.
+export const EVT_TOGGLE_LOOK = "lyceum-pdfjs:toggle-look";
+export const EVT_READING_SPOT = "lyceum-pdfjs:reading-spot";
+export const EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
+export const CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
+export const CMD_SHOW_SPOT = "lyceum-pdfjs:cmd-show-spot";
+export const CMD_SWAP_PAGES = "lyceum-pdfjs:cmd-swap-pages";
+
+/** A line: 1-based page, heights in points from the top of the page. */
+export interface PdfSpot {
+  page: number;
+  top: number;
+  bottom: number;
+}
+export function isPdfSpot(value: unknown): value is PdfSpot {
+  return isRecord(value) && Number.isInteger(value.page) && Number(value.page) > 0 &&
+    isFiniteNumber(value.top) && isFiniteNumber(value.bottom);
+}
+
+export interface PdfSwapPages {
+  url: string;
+  spot: PdfSpot;
+  /** CSS colour of the paper, seen while a page is still being drawn. */
+  paper: string;
+}
+export function isPdfSwapPages(value: unknown): value is PdfSwapPages {
+  return isRecord(value) && typeof value.url === "string" && value.url.startsWith("lyceum-pdf://document/") &&
+    isPdfSpot(value.spot) && typeof value.paper === "string";
+}
+
+/** How far to scroll so that a line is comfortable to read, moving the sheet as little as possible.
+ * The eyes are near the top quarter: the line stays around them. */
+export function scrollToKeepLine(line: { top: number; bottom: number }, viewportHeight: number): number {
+  const highest = viewportHeight * 0.1;
+  const lowest = viewportHeight * 0.5;
+  if (line.top < highest) return line.top - highest;
+  if (line.bottom > lowest) return line.bottom - lowest;
+  return 0;
 }

@@ -76,5 +76,48 @@
     "exercisesNone": "No exercise sections were found in this book.",
     "exercisesNoText": "This PDF is a scan (no text), so exercises cannot be found automatically.",
     "exercisesFailed": "Could not analyse the book: {{message}}"
+  },
+  "look": {
+    "title": "Appearance",
+    "size": "Text size",
+    "smaller": "Smaller text",
+    "larger": "Larger text",
+    "font": "Font",
+    "margin": "Margins",
+    "spacing": "Line spacing",
+    "alignment": "Alignment",
+    "paper": "Paper",
+    "reset": "Back to default",
+    "usual": "Open in the EPUB reader",
+    "fonts": {
+      "book": "From the book",
+      "serif": "Serif",
+      "literata": "Literata",
+      "sans": "Sans serif",
+      "atkinson": "Atkinson",
+      "dyslexic": "OpenDyslexic"
+    },
+    "margins": {
+      "narrow": "Narrow",
+      "normal": "Normal",
+      "wide": "Wide"
+    },
+    "spacings": {
+      "book": "From the book",
+      "compact": "Compact",
+      "relaxed": "Relaxed",
+      "loose": "Loose"
+    },
+    "alignments": {
+      "book": "From the book",
+      "justify": "Justified",
+      "left": "Left"
+    },
+    "papers": {
+      "white": "White",
+      "cream": "Sepia",
+      "dark": "Dark",
+      "black": "Black"
+    }
   }
 }

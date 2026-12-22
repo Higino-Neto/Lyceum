@@ -1,0 +1,212 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  PAPER_COLORS,
+  normalizePageLook,
+  type PageLook,
+  type SetPages,
+} from "../../../../core/page-reader/look";
+import {
+  CMD_SET_LOOK_STATE,
+  CMD_SHOW_SPOT,
+  CMD_SWAP_PAGES,
+  EVT_DOCUMENT_READY,
+  EVT_PAGES_SWAPPED,
+  EVT_READING_SPOT,
+  EVT_STATE_CHANGED,
+  type PdfSpot,
+  type PdfViewerEvent,
+} from "../pdf-reader/pdfBridgeProtocol";
+import { loadBookPlace, loadPageLook, saveBookPlace, savePageLook } from "./pageReaderStorage";
+
+type Post = (type: string, payload?: Record<string, unknown>) => void;
+
+/** What the PDF viewer needs to show pages that are set again for each look. */
+export interface BookPagesMode {
+  /** Pages to load when the viewer starts (or starts again). */
+  currentUrl: () => string;
+  /** Pages on screen now; changes after each swap. */
+  shownUrl: string;
+  /** Page of a printed edition for a 1-based page, the same in every look. */
+  printedPage: (page: number) => number;
+  printedTotal: number;
+  connect: (post: Post) => void;
+  handleEvent: (event: PdfViewerEvent) => void;
+}
+
+const SAVE_DELAY_MS = 400;
+
+const toViewer = (spot: SetPages["spot"]): PdfSpot => ({ page: spot.page + 1, top: spot.top, bottom: spot.bottom });
+
+export function useBookPages(fileHash: string, filePath: string | undefined, onFailure: () => void) {
+  const [look, setLook] = useState(loadPageLook);
+  const [shown, setShown] = useState<SetPages | null>(null);
+  const lookRef = useRef(look);
+  const latest = useRef<SetPages | null>(null);
+  const shownUrl = useRef("");
+  const post = useRef<Post>(() => undefined);
+  const documentReady = useRef(false);
+  const mounted = useRef(false);
+  const requests = useRef(0);
+  const swapFailures = useRef(0);
+  /** Looks asked for and not answered yet. */
+  const setting = useRef(0);
+  // The line being read. Its place in the text is what survives a new look, and
+  // it stays the same through any number of looks until the reader moves on.
+  const place = useRef<Promise<string>>(Promise.resolve("0:0"));
+  const lastPlace = useRef("0:0");
+  const spot = useRef<PdfSpot | null>(null);
+  const scale = useRef<number | undefined>(undefined);
+  const saveTimer = useRef(0);
+  const failure = useRef(onFailure);
+  failure.current = onFailure;
+
+  const save = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    if (latest.current) saveBookPlace(fileHash, { place: lastPlace.current, scale: scale.current });
+  }, [fileHash]);
+  const scheduleSave = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(save, SAVE_DELAY_MS);
+  }, [save]);
+
+  const swapTo = useCallback((pages: SetPages) => {
+    post.current(CMD_SWAP_PAGES, {
+      url: pages.url,
+      spot: toViewer(pages.spot),
+      from: spot.current,
+      paper: PAPER_COLORS[lookRef.current.paper].paper,
+      pictures: pages.pictures,
+    });
+    spot.current = toViewer(pages.spot);
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    documentReady.current = false;
+    const saved = loadBookPlace(fileHash);
+    scale.current = saved.scale;
+    lastPlace.current = saved.place;
+    place.current = Promise.resolve(saved.place);
+    requests.current += 1;
+    const mine = requests.current;
+    let current = true;
+    void window.api.openPageBook(fileHash, filePath, lookRef.current, saved.place).then((result) => {
+      if (!current || (result.success && !result.data)) return;
+      if (result.success === false) {
+        console.warn("[page-reader] the book did not open as pages:", result.error);
+        failure.current();
+        return;
+      }
+      if (mine !== requests.current) return;
+      latest.current = result.data;
+      spot.current = toViewer(result.data!.spot);
+      shownUrl.current = result.data!.url;
+      setShown(result.data);
+    });
+    window.addEventListener("beforeunload", save);
+    return () => {
+      current = false;
+      mounted.current = false;
+      window.removeEventListener("beforeunload", save);
+      save();
+      latest.current = null;
+      void window.api.closePageBook(fileHash);
+    };
+  }, [fileHash, filePath, save]);
+
+  const request = useCallback(async () => {
+    const mine = (requests.current += 1);
+    const stale = () => mine !== requests.current || !mounted.current;
+    setting.current += 1;
+    try {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const at = await place.current.catch(() => lastPlace.current);
+        if (stale()) return;
+        const result = await window.api.setPageLook(fileHash, filePath, lookRef.current, at, shownUrl.current);
+        if (stale() || (result.success && !result.data)) return;
+        if (result.success) {
+          latest.current = result.data;
+          if (documentReady.current) swapTo(result.data!);
+          return;
+        }
+        // The engine starts again by itself; the book is still where it was.
+        if (result.success === false) console.warn("[page-reader] the pages were not set:", result.error);
+      }
+      failure.current();
+    } finally {
+      setting.current -= 1;
+    }
+  }, [fileHash, filePath, swapTo]);
+
+  const changeLook = useCallback((change: Partial<PageLook>) => {
+    const next = normalizePageLook({ ...lookRef.current, ...change });
+    if (JSON.stringify(next) === JSON.stringify(lookRef.current)) return;
+    lookRef.current = next;
+    setLook(next);
+    savePageLook(next);
+    void request();
+  }, [request]);
+
+  const connect = useCallback((send: Post) => {
+    post.current = send;
+  }, []);
+
+  const handleEvent = useCallback((event: PdfViewerEvent) => {
+    if (event.type === "lyceum-pdfjs:ready") {
+      documentReady.current = false;
+    } else if (event.type === EVT_DOCUMENT_READY) {
+      documentReady.current = true;
+      const pages = latest.current;
+      if (!pages) return;
+      post.current(CMD_SHOW_SPOT, {
+        spot: { ...toViewer(pages.spot), ...(lastPlace.current === "0:0" ? { top: 0 } : {}) },
+        scale: scale.current,
+        pictures: pages.pictures,
+      });
+      if (pages.url !== shownUrl.current) swapTo(pages);
+    } else if (event.type === EVT_PAGES_SWAPPED) {
+      if (event.failed) {
+        if (event.url !== latest.current?.url) return;
+        swapFailures.current += 1;
+        if (swapFailures.current > 2) failure.current();
+        else void request();
+        return;
+      }
+      swapFailures.current = 0;
+      shownUrl.current = event.url;
+      if (event.url === latest.current?.url) setShown(latest.current);
+    } else if (event.type === EVT_READING_SPOT) {
+      // Heights only mean something in the pages the engine set last.
+      if (setting.current > 0 || latest.current?.url !== shownUrl.current) return;
+      spot.current = event.spot;
+      const asked = window.api.findPagePlace(fileHash, event.spot.page - 1, event.spot.top).then((result) => {
+        if (result.success === false) throw new Error(result.error);
+        return result.data;
+      });
+      place.current = asked;
+      asked.then((found) => {
+        if (place.current !== asked) return;
+        lastPlace.current = found;
+        scheduleSave();
+      }).catch(() => undefined);
+    } else if (event.type === EVT_STATE_CHANGED && documentReady.current) {
+      scale.current = event.state.currentScale;
+      scheduleSave();
+    }
+  }, [fileHash, request, scheduleSave, swapTo]);
+
+  const sendLookState = useCallback((open: boolean, label: string) => {
+    post.current(CMD_SET_LOOK_STATE, { open, label, paper: PAPER_COLORS[lookRef.current.paper].paper });
+  }, []);
+
+  const mode = useMemo<BookPagesMode | null>(() => shown && {
+    currentUrl: () => latest.current?.url ?? shown.url,
+    shownUrl: shown.url,
+    printedPage: (page) => shown.printed[page - 1] ?? page,
+    printedTotal: shown.printed.at(-1) ?? shown.pages,
+    connect,
+    handleEvent,
+  }, [connect, handleEvent, shown]);
+
+  return { mode, look, changeLook, pictures: shown?.pictures ?? false, sendLookState };
+}

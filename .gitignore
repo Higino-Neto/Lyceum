@@ -61,3 +61,6 @@ electron-builder.signed.json
 
 # WebAssembly converter, built by scripts/sync-convert-engine.mjs
 /resources/convert-engine/
+
+# Native page engine, built by scripts/sync-page-engine.mjs
+/resources/page-engine/

@@ -1,4 +1,12 @@
 import {
+  CMD_SET_LOOK_STATE,
+  CMD_SHOW_SPOT,
+  CMD_SWAP_PAGES,
+  EVT_PAGES_SWAPPED,
+  EVT_READING_SPOT,
+  EVT_TOGGLE_LOOK,
+  isPdfSpot,
+  type PdfSpot,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
   CMD_FLASH_NOTE,
@@ -40,6 +48,12 @@ import {
 } from "../../../../core/pdf-reader-core/contract";
 
 export {
+  CMD_SET_LOOK_STATE,
+  CMD_SHOW_SPOT,
+  CMD_SWAP_PAGES,
+  EVT_PAGES_SWAPPED,
+  EVT_READING_SPOT,
+  EVT_TOGGLE_LOOK,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
   EVT_EXPORT_PAGES,
@@ -73,6 +87,7 @@ export type {
   OutlineNode,
   PdfNoteContext,
   PdfNoteHighlight,
+  PdfSpot,
   PdfSelectionPayload,
   PdfViewerStrings,
   PdfViewerTheme,
@@ -81,6 +96,9 @@ export type {
 
 export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_TOGGLE_ANNOTATIONS | typeof EVT_REQUEST_EXERCISE_PAGES }
+  | { version: 1; type: typeof EVT_TOGGLE_LOOK; rect: { left: number; top: number; width: number; height: number } }
+  | { version: 1; type: typeof EVT_READING_SPOT; spot: PdfSpot }
+  | { version: 1; type: typeof EVT_PAGES_SWAPPED; url: string; failed?: boolean }
   | { version: 1; type: typeof EVT_EXPORT_PAGES; pages: number[] }
   | { version: 1; type: typeof EVT_STATE_CHANGED; state: PdfViewState }
   | { version: 1; type: typeof EVT_RESTORE_COMPLETE; state: PdfViewState | null }
@@ -109,6 +127,12 @@ export function parsePdfViewerMessage(
     case EVT_TOGGLE_ANNOTATIONS:
     case EVT_REQUEST_EXERCISE_PAGES:
       return data as PdfViewerEvent;
+    case EVT_TOGGLE_LOOK:
+      return isRecord(data.rect) && Number.isFinite(data.rect.left) && Number.isFinite(data.rect.top) ? data as PdfViewerEvent : null;
+    case EVT_READING_SPOT:
+      return isPdfSpot(data.spot) ? data as PdfViewerEvent : null;
+    case EVT_PAGES_SWAPPED:
+      return typeof data.url === "string" ? data as PdfViewerEvent : null;
     case EVT_EXPORT_PAGES:
       return isPageListPayload(data) ? data as PdfViewerEvent : null;
     case EVT_STATE_CHANGED:

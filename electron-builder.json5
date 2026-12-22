@@ -58,7 +58,9 @@
     { "from": "dist-cli/man", "to": "cli/man" },
     { "from": "dist-cli/completions", "to": "cli/completions" },
     // The new converter; not versioned (scripts/sync-convert-engine.mjs), skipped when absent.
-    { "from": "resources/convert-engine", "to": "convert-engine", "filter": ["**/*"] }
+    { "from": "resources/convert-engine", "to": "convert-engine", "filter": ["**/*"] },
+    // The page engine for books that are not PDFs; not versioned (scripts/sync-page-engine.mjs), skipped when absent.
+    { "from": "resources/page-engine", "to": "page-engine", "filter": ["**/*"] }
   ],
   "files": [
     "dist/**",

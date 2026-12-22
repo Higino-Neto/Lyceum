@@ -81,6 +81,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         : [],
       lastColor: typeof data?.lastColor === "string" ? data.lastColor : "yellow",
       translate: data?.translate === true,
+      readOnly: data?.readOnly === true,
     };
     const payload = state.get("currentSelectionPayload");
     if (payload && document.getElementById(SELECTION_TOOLBAR_ID)) renderSelectionToolbar(payload);
@@ -712,9 +713,11 @@ export function installSelectionFeature({ bus, facade, state }) {
       toolbar.append(divider);
     }
 
-    toolbar.append(createAction(noteStrings.note, ICON_NOTE, () => emitNoteAction("note"), {
-      title: `${noteStrings.note} (N)`,
-    }));
+    if (!noteContext.readOnly) {
+      toolbar.append(createAction(noteStrings.note, ICON_NOTE, () => emitNoteAction("note"), {
+        title: `${noteStrings.note} (N)`,
+      }));
+    }
     if (noteContext.attachTitle) {
       toolbar.append(createAction(noteStrings.attach, ICON_ATTACH, () => emitNoteAction("attach"), {
         text: noteContext.attachTitle,
@@ -1147,6 +1150,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         if (event.ctrlKey || event.metaKey || event.altKey || !state.get("currentSelectionPayload")) return;
         if (!document.getElementById(SELECTION_TOOLBAR_ID)) return;
         const key = event.key.toLowerCase();
+        if (noteContext.readOnly && ["h", "n", "a"].includes(key)) return;
         if (key === "h") emitNoteAction("highlight", noteContext.lastColor);
         else if (key === "n") emitNoteAction("note");
         else if (key === "a" && noteContext.attachTitle) emitNoteAction("attach");

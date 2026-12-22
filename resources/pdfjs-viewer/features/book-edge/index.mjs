@@ -817,6 +817,8 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     exercises.disabled = Boolean(pickState.busy);
   }
   function setPicks(pages, mode) {
+    // Pages set again for each look are not the same page tomorrow.
+    if (document.documentElement.dataset.lyceumPages) return;
     if (mode === "replace") picked = new Set();
     for (const value of pages) {
       if (value < 1 || value > total) continue;

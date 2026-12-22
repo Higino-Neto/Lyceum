@@ -28,6 +28,7 @@ import { registerDeepLinkHandlers } from "./deep-links";
 import { registerConversionHandlers } from "../handlers/conversion.handler";
 import { registerDocumentHandlers } from "../handlers/documents.handler";
 import { registerKindleHandlers } from "../handlers/kindle.handler";
+import { registerPageReaderHandlers } from "../handlers/page-reader.handler";
 import { registerUsbHandlers } from "../handlers/usb.handler";
 
 const { BrowserWindow } = electron;
@@ -41,6 +42,7 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
   registerUsbHandlers(ipcMain);
   registerKindleHandlers(ipcMain);
   registerConversionHandlers(ipcMain);
+  registerPageReaderHandlers(ipcMain);
   registerDeepLinkHandlers(ipcMain);
 
   registerWebHandlers(ipcMain, {

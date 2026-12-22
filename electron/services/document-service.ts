@@ -27,6 +27,7 @@ import {
 } from "./file-service";
 import { findFileByHashInWorker, hashFile, readAndHash, openAndProcess } from "../workers/processingClient";
 import { prepareReaderCopy, readerStrategyForPath, ReaderOpenError, type ReaderErrorCode } from "./reader-format-service";
+import { opensAsPages } from "./page-reader";
 import type { BookFileType } from "../../src/types/LibraryTypes";
 
 const { app } = electron;
@@ -81,6 +82,11 @@ async function loadReadableFile(filePath: string, metadataOnly: boolean, knownHa
     };
   }
   const fileHash = knownHash || (await hashFile(filePath)).fileHash;
+  if (opensAsPages(filePath)) {
+    // Its pages come from the book itself; the EPUB copy is only made if the
+    // usual reader is asked for (page-reader:prepare-usual).
+    return { fileBuffer: undefined, fileHash, fileType: "epub", readerPath: filePath, converted: true };
+  }
   const copy = await prepareReaderCopy(filePath, fileHash);
   const fileBuffer = metadataOnly
     ? undefined
@@ -160,7 +166,7 @@ export async function openReadableFile(
     : { ...(await hashFile(filePath)), thumbnailPath: undefined, numPages: 1, buffer: undefined };
   const readable = isNative && (processed.buffer || nativeWithoutBuffer)
     ? { fileBuffer: processed.buffer, fileHash: processed.fileHash, fileType: inferFileTypeFromPath(filePath), readerPath: filePath, converted: false }
-    : await loadReadableFile(filePath, false, processed.fileHash);
+    : await loadReadableFile(filePath, skipBuffer, processed.fileHash);
 
   const existingByHash = getDocumentByHash(processed.fileHash);
   if (existingByHash) {

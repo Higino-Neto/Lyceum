@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -38,7 +39,7 @@ export { ACCENT_COLORS };
 export type { AccentColorId, AppTheme, EffectiveTheme };
 
 /** Features that stay off until turned on in Settings → Beta features. */
-export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter";
+export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter" | "pageReader";
 
 export interface AppSettings {
   theme: AppTheme;
@@ -104,7 +105,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showSubfolderBooks: false,
   unifiedLibraryView: false,
   betaConversionEnabled: true,
-  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false },
+  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false, pageReader: false },
   reducedEffects: false,
   selectionAnimation: true,
   performanceMode: "auto",
@@ -250,6 +251,12 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       ? "true"
       : "false";
   }, [effectiveReducedEffects]);
+
+  // Before the tabs of the last session are opened again: with it on, books are
+  // not converted to EPUB first.
+  useLayoutEffect(() => {
+    void window.api?.enablePageReader?.(settings.betaFeatures.pageReader)?.catch?.(() => undefined);
+  }, [settings.betaFeatures.pageReader]);
 
   const effectiveSelectionAnimation = settings.selectionAnimation && !effectiveReducedEffects;
   useEffect(() => {

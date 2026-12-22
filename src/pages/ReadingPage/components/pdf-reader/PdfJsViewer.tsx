@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SessionPdfData } from "../../../../types/ReadingTypes";
 import useReadingStatePersistence from "../../hooks/useReadingStatePersistence";
 import useSessionTracker from "../../hooks/useSessionTracker";
@@ -53,6 +53,7 @@ import { isGoogleTranslationAvailable } from "../../../../features/language-lear
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
+import type { BookPagesMode } from "../book-pages/useBookPages";
 import { markPerf } from "../../../../lib/perfMarks";
 
 interface PdfJsViewerProps {
@@ -68,6 +69,11 @@ interface PdfJsViewerProps {
   onCloseChapters?: () => void;
   /** Reader focus mode: hide the viewer toolbar and side panels. */
   chromeless?: boolean;
+  /**
+   * The pages come from a book that is not a PDF and change with its look:
+   * their numbers are not kept, neither for progress nor for notes.
+   */
+  pages?: BookPagesMode;
 }
 
 const SAVE_NOW_INTERVAL_MS = 15000;
@@ -92,6 +98,7 @@ export default function PdfJsViewer({
   onToggleChapters,
   onCloseChapters,
   chromeless = false,
+  pages,
 }: PdfJsViewerProps) {
   const { t, i18n } = useTranslation();
   const { effectiveTheme, effectiveSelectionAnimation, settings } = useAppSettings();
@@ -113,11 +120,16 @@ export default function PdfJsViewer({
   const [translateRequest, setTranslateRequest] = useState<{ text: string; rect: ViewportRect } | null>(null);
   const closeTranslate = useCallback(() => setTranslateRequest(null), []);
 
+  // The viewer is loaded once; later looks are swapped inside it.
+  const [currentPagesUrl] = useState(() => pages?.currentUrl);
   const viewerUrls = useMemo(
-    () => createPdfJsViewerUrl({ fileHash, fileName, language: i18n.language }),
-    [fileHash, fileName, i18n.language],
+    () => createPdfJsViewerUrl({ fileHash, fileName, language: i18n.language, sourceUrl: currentPagesUrl?.() }),
+    // A viewer started again (viewerRevision) loads the pages of now.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentPagesUrl, fileHash, fileName, i18n.language, viewerRevision],
   );
 
+  const settable = Boolean(pages);
   const sourceUrl = viewerUrls?.sourceUrl ?? "";
 
   const postToViewer = useCallback((type: string, payload: Record<string, unknown> = {}) => {
@@ -228,7 +240,7 @@ export default function PdfJsViewer({
   }, []);
 
   const chapterTracker = useChapterTracker(
-    sourceUrl,
+    pages?.shownUrl ?? sourceUrl,
     fileHash,
     viewerChannel,
     documentReady,
@@ -251,10 +263,10 @@ export default function PdfJsViewer({
   const noteSource = useMemo<NoteSourceInput>(() => ({
     key: fileHash,
     kind: "book",
-    title: (fileName ?? fileHash).replace(/\.pdf$/i, ""),
-    fileType: "pdf",
+    title: (fileName ?? fileHash).replace(settable ? /\.[a-z0-9]{2,5}$/i : /\.pdf$/i, ""),
+    fileType: settable ? "epub" : "pdf",
     filePath: filePath ?? null,
-  }), [fileHash, fileName, filePath]);
+  }), [fileHash, fileName, filePath, settable]);
 
   const revealPassage = useCallback((request: RevealRequest) => {
     const { locator } = request.anchor;
@@ -291,18 +303,19 @@ export default function PdfJsViewer({
     }];
   }), [effectiveTheme, fileHash, readerNotes.notes]);
 
-  const currentPageNoteCount = useMemo(() => readerNotes.notes.filter((note) =>
+  const currentPageNoteCount = useMemo(() => settable ? 0 : readerNotes.notes.filter((note) =>
     note.anchors.some((anchor) => anchor.sourceKey === fileHash && anchor.page === currentPage)).length,
-  [currentPage, fileHash, readerNotes.notes]);
+  [currentPage, fileHash, readerNotes.notes, settable]);
 
   const noteContext = useMemo<PdfNoteContext>(() => ({
-    attachTitle: readerNotes.attachTarget?.title ?? null,
-    colors: NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
+    attachTitle: settable ? null : readerNotes.attachTarget?.title ?? null,
+    readOnly: settable,
+    colors: settable ? [] : NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
     lastColor: getLastNoteColor(),
     translate: googleTranslateOn,
     // Recomputed when notes change so the last used colour stays current.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [googleTranslateOn, readerNotes.attachTarget?.title, readerNotes.notes, t]);
+  }), [googleTranslateOn, readerNotes.attachTarget?.title, readerNotes.notes, settable, t]);
 
   const syncAnnotationButtonState = useCallback(() => {
     postToViewer(CMD_SET_ANNOTATIONS_STATE, { open: notebookVisible, count: currentPageNoteCount });
@@ -353,7 +366,7 @@ export default function PdfJsViewer({
   }, [chapterTracker.outline, fileHash, frameRect, noteSource, readerNotes]);
 
   const restoreViewerState = useCallback(async () => {
-    if (!sourceUrl || restoreStartedRef.current) {
+    if (settable || !sourceUrl || restoreStartedRef.current) {
       return;
     }
 
@@ -374,7 +387,7 @@ export default function PdfJsViewer({
         console.warn("[PDF.js] Failed to restore viewer state:", error);
       }
     }
-  }, [loadState, postToViewer, sourceUrl]);
+  }, [loadState, postToViewer, settable, sourceUrl]);
 
   const handleSessionFinished = useCallback(
     (info: { initialPage: number; finalPage: number }) => {
@@ -390,9 +403,12 @@ export default function PdfJsViewer({
   useSessionTracker(
     hasSessionStarted,
     hasSessionFinished,
-    currentPage,
+    pages ? pages.printedPage(currentPage) : currentPage,
     handleSessionFinished,
   );
+
+  // Connected before any message of the viewer is handled.
+  useLayoutEffect(() => pages?.connect(postToViewer), [pages, postToViewer]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -402,6 +418,7 @@ export default function PdfJsViewer({
       }
 
       viewerSubscribersRef.current.forEach((handler) => handler(data));
+      pages?.handleEvent(data);
 
       if (data.type === EVT_TOGGLE_CHAPTERS) {
         onToggleChapters?.();
@@ -435,14 +452,14 @@ export default function PdfJsViewer({
       } else if (data.type === EVT_STATE_CHANGED) {
         lastStateRef.current = data.state;
         setCurrentPage(data.state.page);
-        if (data.state.totalPages > 0) onTotalBookPages(data.state.totalPages);
+        if (data.state.totalPages > 0) onTotalBookPages(pages?.printedTotal ?? data.state.totalPages);
         if (restoreCompletedRef.current) scheduleSave(toReadingState(data.state));
       }
     };
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleNoteEvent, onToggleChapters, onTotalBookPages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
+  }, [exportPages, handleNoteEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -483,7 +500,7 @@ export default function PdfJsViewer({
   }, [syncNotes]);
 
   useEffect(() => {
-    if (!documentReady) return;
+    if (!documentReady || settable) return;
     const landmarks: BookLandmark[] = readerNotes.notes.flatMap((note) => note.anchors
       .filter((anchor) => anchor.sourceKey === fileHash && anchor.page)
       .map((anchor) => {
@@ -499,7 +516,7 @@ export default function PdfJsViewer({
         };
       }));
     postToViewer(CMD_SET_BOOK_LANDMARKS, { landmarks });
-  }, [documentReady, fileHash, postToViewer, readerNotes.notes]);
+  }, [documentReady, fileHash, postToViewer, readerNotes.notes, settable]);
 
   useEffect(() => {
     restoreStartedRef.current = false;

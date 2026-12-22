@@ -345,6 +345,10 @@
       "kindleEmail": {
         "label": "Envoyer au Kindle par e-mail",
         "hint": "Envoie des livres par votre e-mail, sans câble USB."
+      },
+      "pageReader": {
+        "label": "Lecteur en pages (en test)",
+        "hint": "Ouvre EPUB, AZW3, DOCX, CBZ et d'autres en pages, comme un PDF dont la lettre, les marges et le papier changent."
       }
     }
   },

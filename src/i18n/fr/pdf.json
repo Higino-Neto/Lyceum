@@ -76,5 +76,48 @@
     "exercisesNone": "Aucune section d’exercices trouvée dans ce livre.",
     "exercisesNoText": "Ce PDF est une numérisation (sans texte) : les exercices ne peuvent pas être trouvés automatiquement.",
     "exercisesFailed": "Impossible d’analyser le livre : {{message}}"
+  },
+  "look": {
+    "title": "Apparence",
+    "size": "Taille du texte",
+    "smaller": "Texte plus petit",
+    "larger": "Texte plus grand",
+    "font": "Police",
+    "margin": "Marges",
+    "spacing": "Interligne",
+    "alignment": "Alignement",
+    "paper": "Papier",
+    "reset": "Revenir aux valeurs par défaut",
+    "usual": "Ouvrir dans le lecteur EPUB",
+    "fonts": {
+      "book": "Du livre",
+      "serif": "Avec empattement",
+      "literata": "Literata",
+      "sans": "Sans empattement",
+      "atkinson": "Atkinson",
+      "dyslexic": "OpenDyslexic"
+    },
+    "margins": {
+      "narrow": "Étroites",
+      "normal": "Normales",
+      "wide": "Larges"
+    },
+    "spacings": {
+      "book": "Du livre",
+      "compact": "Compact",
+      "relaxed": "Confortable",
+      "loose": "Ample"
+    },
+    "alignments": {
+      "book": "Du livre",
+      "justify": "Justifié",
+      "left": "À gauche"
+    },
+    "papers": {
+      "white": "Blanc",
+      "cream": "Sépia",
+      "dark": "Sombre",
+      "black": "Noir"
+    }
   }
 }

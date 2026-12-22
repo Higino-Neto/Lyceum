@@ -124,6 +124,25 @@ function isPdfNoteSelectionEvent(value) {
 function isPdfNoteActivateEvent(value) {
   return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);
 }
+var EVT_TOGGLE_LOOK = "lyceum-pdfjs:toggle-look";
+var EVT_READING_SPOT = "lyceum-pdfjs:reading-spot";
+var EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
+var CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
+var CMD_SHOW_SPOT = "lyceum-pdfjs:cmd-show-spot";
+var CMD_SWAP_PAGES = "lyceum-pdfjs:cmd-swap-pages";
+function isPdfSpot(value) {
+  return isRecord(value) && Number.isInteger(value.page) && Number(value.page) > 0 && isFiniteNumber(value.top) && isFiniteNumber(value.bottom);
+}
+function isPdfSwapPages(value) {
+  return isRecord(value) && typeof value.url === "string" && value.url.startsWith("lyceum-pdf://document/") && isPdfSpot(value.spot) && typeof value.paper === "string";
+}
+function scrollToKeepLine(line, viewportHeight) {
+  const highest = viewportHeight * 0.1;
+  const lowest = viewportHeight * 0.5;
+  if (line.top < highest) return line.top - highest;
+  if (line.bottom > lowest) return line.bottom - lowest;
+  return 0;
+}
 
 // src/core/pdf-reader-core/geometry.ts
 function makeLayerRect(rect, layerBounds) {
@@ -609,22 +628,28 @@ export {
   CMD_SET_CHAPTERS_STATE,
   CMD_SET_CHROME,
   CMD_SET_HIGHLIGHTS,
+  CMD_SET_LOOK_STATE,
   CMD_SET_NOTE_CONTEXT,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
   CMD_SET_STRINGS,
   CMD_SET_THEME,
+  CMD_SHOW_SPOT,
+  CMD_SWAP_PAGES,
   EVT_DOCUMENT_READY,
   EVT_EXPORT_PAGES,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
   EVT_OUTLINE_LOADED,
+  EVT_PAGES_SWAPPED,
+  EVT_READING_SPOT,
   EVT_READY,
   EVT_REQUEST_EXERCISE_PAGES,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
   EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
+  EVT_TOGGLE_LOOK,
   PDF_BRIDGE_VERSION,
   PDF_VIEWER_ORIGIN,
   bookSections,
@@ -648,6 +673,8 @@ export {
   isPdfNoteSelectionEvent,
   isPdfSelectionPayload,
   isPdfSelectionRect,
+  isPdfSpot,
+  isPdfSwapPages,
   isPdfViewState,
   isPdfViewerChrome,
   isPdfViewerStrings,
@@ -659,5 +686,6 @@ export {
   pageRuns,
   projectRectsToPage,
   rifflePages,
+  scrollToKeepLine,
   withVerticalBand
 };

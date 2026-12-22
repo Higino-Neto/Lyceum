@@ -1,4 +1,5 @@
 import type { SessionPdfData } from "../../../../types/ReadingTypes";
+import type { BookPagesMode } from "../book-pages/useBookPages";
 import PdfJsViewer from "./PdfJsViewer";
 import { useLocalStorage } from "../../../../hooks/useLocalStorage";
 
@@ -11,6 +12,8 @@ interface ViewerProps {
   onTotalBookPages: (totalBookPages: number) => void;
   onReadingInfo: (data: SessionPdfData) => void;
   chromeless?: boolean;
+  /** Pages of a book that is not a PDF. */
+  pages?: BookPagesMode;
 }
 
 export default function Viewer({

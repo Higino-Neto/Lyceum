@@ -3,6 +3,9 @@ import { Loader2 } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 import type { DocumentTab } from "../../../../types/DocumentTab";
 import type { SessionPdfData } from "../../../../types/ReadingTypes";
+import { hasSettablePages } from "../../../../core/page-reader/look";
+import { useOpensAsPages } from "../../../../features/feature-flags/betaFeatures";
+import BookPagesViewer from "../book-pages/BookPagesViewer";
 import EpubViewer from "../epub-reader/Viewer";
 import LyceumLearningViewer from "../lyceum-reader/Viewer";
 import PdfViewer from "../pdf-reader/Viewer";
@@ -25,9 +28,16 @@ interface ReaderPaneProps {
   onOpenFile: () => void;
 }
 
+/**
+ * Tabs opened while the page reader was on may have no EPUB copy yet, so they
+ * still go through its viewer after it is turned off.
+ */
+let openedAsPages = false;
+
 /** Renders whatever one tab shows: a book viewer, the new tab page or a web page. */
 function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
   const { t } = useTranslation();
+  const opensAsPages = useOpensAsPages();
 
   if (tab.kind === "newtab") {
     return <NewTabPage tabId={tab.id} onOpenFile={onOpenFile} />;
@@ -58,7 +68,8 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
 
   // An EPUB renders from its buffer when one came with the launch, otherwise
   // it streams from disk once the tab is resolved.
-  if (tab.isLoading || (tab.fileType === "epub" && !tab.buffer && !tab.isResolved)) {
+  const asPages = tab.fileType === "epub" && hasSettablePages(tab.filePath);
+  if (tab.isLoading || (asPages && opensAsPages === null) || (tab.fileType === "epub" && !tab.buffer && !tab.isResolved)) {
     return (
       <div className="flex h-full items-center justify-center bg-surface text-foreground-subtle">
         <Loader2 size={20} className="animate-spin" aria-label={t("common:status.loading")} />
@@ -76,6 +87,11 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
         chromeless={chromeless}
       />
     );
+  }
+
+  openedAsPages ||= opensAsPages === true;
+  if (asPages && (opensAsPages || openedAsPages)) {
+    return <BookPagesViewer key={`${tab.fileHash}:${opensAsPages}`} tab={tab} chromeless={chromeless} session={session} usual={!opensAsPages} />;
   }
 
   if (tab.fileType === "epub") {

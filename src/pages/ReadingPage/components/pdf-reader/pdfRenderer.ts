@@ -30,8 +30,10 @@ export function createPdfJsViewerUrl(options: {
   fileHash: string;
   fileName?: string;
   language?: string;
+  /** Another address than the file's own (pages set for a look). */
+  sourceUrl?: string;
 }): { viewerUrl: string; sourceUrl: string } | null {
-  const sourceUrl = createPdfJsSourceUrl(options.fileHash);
+  const sourceUrl = options.sourceUrl ?? createPdfJsSourceUrl(options.fileHash);
   if (!sourceUrl) {
     return null;
   }

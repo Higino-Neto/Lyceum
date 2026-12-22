@@ -76,5 +76,48 @@
     "exercisesNone": "No se encontraron secciones de ejercicios en este libro.",
     "exercisesNoText": "Este PDF es un escaneo (sin texto), así que no se pueden encontrar ejercicios automáticamente.",
     "exercisesFailed": "No se pudo analizar el libro: {{message}}"
+  },
+  "look": {
+    "title": "Apariencia",
+    "size": "Tamaño de letra",
+    "smaller": "Letra más pequeña",
+    "larger": "Letra más grande",
+    "font": "Fuente",
+    "margin": "Márgenes",
+    "spacing": "Interlineado",
+    "alignment": "Alineación",
+    "paper": "Papel",
+    "reset": "Volver al valor inicial",
+    "usual": "Abrir en el lector de EPUB",
+    "fonts": {
+      "book": "Del libro",
+      "serif": "Con serifa",
+      "literata": "Literata",
+      "sans": "Sin serifa",
+      "atkinson": "Atkinson",
+      "dyslexic": "OpenDyslexic"
+    },
+    "margins": {
+      "narrow": "Estrechos",
+      "normal": "Normales",
+      "wide": "Anchos"
+    },
+    "spacings": {
+      "book": "Del libro",
+      "compact": "Compacto",
+      "relaxed": "Cómodo",
+      "loose": "Amplio"
+    },
+    "alignments": {
+      "book": "Del libro",
+      "justify": "Justificado",
+      "left": "A la izquierda"
+    },
+    "papers": {
+      "white": "Blanco",
+      "cream": "Sepia",
+      "dark": "Oscuro",
+      "black": "Negro"
+    }
   }
 }

@@ -16,6 +16,7 @@ import { installZoomFeature } from "./features/zoom/index.mjs";
 import { installStateEventsFeature } from "./features/state-events/index.mjs";
 import { installThemeFeature } from "./features/theme/index.mjs";
 
+import { installPagesFeature } from "./features/pages/index.mjs";
 import { installBookEdgeFeature } from "./features/book-edge/index.mjs";
 
 const params = new URLSearchParams(window.location.search);
@@ -50,6 +51,7 @@ document.addEventListener(
 
     onViewerBooted(app => {
       toolbarHandle.onAppReady(app);
+      installPagesFeature({ bus, facade: fac, app });
       installBookEdgeFeature({ facade: fac, app, bus, flashNote: annotationsHandle.flash });
       installAnnotationsFeature({ bus, state, app });
       installStateEventsFeature({ bus, facade: fac, app });
