@@ -591,7 +591,7 @@ export default function BookDetailPanel({
         </div>
       )}
 
-      <div className="relative flex-1 overflow-y-auto p-4">
+      <div className="relative flex-1 overflow-x-hidden overflow-y-auto p-4">
         <div className={`absolute inset-0 z-10 transition-opacity duration-100 ${isTransitioning ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
           <DetailSkeleton />
         </div>
@@ -726,7 +726,7 @@ export default function BookDetailPanel({
               <div className="flex items-start gap-2">
                 <Info size={14} className="text-foreground-subtle flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-foreground-subtle">Editora</p>
+                  <p className="text-xs text-foreground-subtle">{t("library:list.columns.publisher")}</p>
                   <p className="text-sm text-foreground truncate">{selectedVariant.publisher}</p>
                 </div>
               </div>
@@ -957,10 +957,10 @@ export default function BookDetailPanel({
         )}
         {!readOnly && (
         <div className="space-y-2">
-          <div className={`grid gap-2 ${selectedVariant.fileType === "epub" ? "grid-cols-2" : "grid-cols-3"}`}>
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => onConvert?.(selectedVariant)}
-              className="flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong cursor-pointer"
+              className="flex h-10 flex-auto items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong cursor-pointer"
               title={t("library:detail.convert")}
             >
               <Shuffle size={14} />
@@ -970,7 +970,7 @@ export default function BookDetailPanel({
             <button
               onClick={handleExtractVocabulary}
               disabled={isExtractingVocabulary}
-              className="cursor-pointer flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer flex h-10 flex-auto items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong disabled:cursor-not-allowed disabled:opacity-50"
               title={
                 vocabularyStats?.hasIndex
                   ? t("library:detail.updateVocabulary")
@@ -987,17 +987,15 @@ export default function BookDetailPanel({
             )}
           <button
             onClick={handleRegenerateThumbnail}
-            className="cursor-pointer flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong"
+            className="cursor-pointer flex h-10 flex-auto items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong"
             title={t("library:detail.regenerateThumbnail")}
           >
             <RefreshCw size={13} />
-            <span className="truncate">
-              Thumbnail
-            </span>
+            <span className="truncate">{t("library:detail.cover")}</span>
           </button>
           <button
             onClick={handleShowInFolder}
-            className="cursor-pointer flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong"
+            className="cursor-pointer flex h-10 flex-auto items-center justify-center gap-1.5 rounded-sm bg-surface-muted px-2 text-xs text-foreground transition-colors hover:bg-border-strong"
             title={t("library:detail.openFolder")}
           >
             <FolderOpen size={13} />

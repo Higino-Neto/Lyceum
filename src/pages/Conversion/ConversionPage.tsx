@@ -345,13 +345,15 @@ function TextLookOptions({ options, onChange }: { options: ConversionOptions; on
   const { t } = useTranslation();
   if (!useEngineFormats()) return null;
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <NumberOption label={t("conversion:options.look.size")} value={options.textSizePercent ?? 100} min={60} max={200} step={5} suffix="%" onChange={(value) => onChange({ textSizePercent: value })} />
-      <label className="block space-y-1 text-xs text-foreground-muted">
+    <div className="grid grid-cols-2 gap-x-2 gap-y-4">
+      <div className="col-span-full">
+        <RangeOption label={t("conversion:options.look.size")} value={options.textSizePercent ?? 100} min={60} max={200} step={5} suffix="%" onChange={(value) => onChange({ textSizePercent: value })} />
+      </div>
+      <label className="block min-w-0 space-y-1 text-xs text-foreground-muted">
         <span>{t("conversion:options.look.paragraphs")}</span>
         <Select value={options.textParagraphs ?? "book"} onChange={(value) => onChange({ textParagraphs: value as ConversionOptions["textParagraphs"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "indent", label: t("conversion:options.look.indent") }, { value: "space", label: t("conversion:options.look.space") }]} />
       </label>
-      <label className="block space-y-1 text-xs text-foreground-muted">
+      <label className="block min-w-0 space-y-1 text-xs text-foreground-muted">
         <span>{t("conversion:options.look.align")}</span>
         <Select value={options.textAlign ?? "book"} onChange={(value) => onChange({ textAlign: value as ConversionOptions["textAlign"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "justify", label: t("conversion:options.look.justify") }, { value: "left", label: t("conversion:options.look.left") }]} />
       </label>

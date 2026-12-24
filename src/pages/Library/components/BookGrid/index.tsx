@@ -237,11 +237,17 @@ export default function BookGrid({
         ? resizePreview.width
         : columnWidth(listColumnsState, listColumns.find((column) => column.id === id)!)
     );
+    // A column of text gives room back before the table has to scroll, unless its width was chosen.
+    const leastOf = (column: (typeof listColumns)[number]) => (
+      column.align === "end" || column.id in listColumnsState.widths || resizePreview?.id === column.id
+        ? widthOf(column.id)
+        : column.minWidth
+    );
     const tracks = listColumns.map((column) => (
       // Spare room goes to the columns of text, so none is left at the end.
-      column.align === "end" ? `${widthOf(column.id)}px` : `minmax(${widthOf(column.id)}px, ${widthOf(column.id)}fr)`
+      column.align === "end" ? `${widthOf(column.id)}px` : `minmax(${leastOf(column)}px, ${widthOf(column.id)}fr)`
     ));
-    const total = listColumns.reduce((sum, column) => sum + widthOf(column.id), 0) + actionsWidth;
+    const total = listColumns.reduce((sum, column) => sum + leastOf(column), 0) + actionsWidth;
     return {
       listGridTemplate: `${tracks.join(" ")} ${actionsWidth}px`,
       listMinWidth: total,

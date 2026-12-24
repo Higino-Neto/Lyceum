@@ -95,6 +95,14 @@ const Omnibox = forwardRef<OmniboxHandle, OmniboxProps>(function Omnibox({ tab, 
     }
   }, [tab?.id, tab?.kind, tab?.back.length]);
 
+  // A book that takes the place of the new tab is what the reader came for: the search gives way.
+  const kind = tab?.kind;
+  const previousKind = useRef(kind);
+  useEffect(() => {
+    if (previousKind.current === "newtab" && kind && kind !== "newtab") inputRef.current?.blur();
+    previousKind.current = kind;
+  }, [kind]);
+
   const openBook = useCallback(async (book: BookWithThumbnail, disposition: OpenDisposition) => {
     const launch = await resolveLibraryBook(book);
     if (!launch) return;

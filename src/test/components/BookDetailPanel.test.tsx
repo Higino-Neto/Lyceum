@@ -130,7 +130,7 @@ describe("BookDetailPanel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /PDF: Preview Book\.pdf/i }));
     fireEvent.click(screen.getByRole("button", { name: "Converter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Thumbnail" }));
+    fireEvent.click(screen.getByRole("button", { name: "Capa" }));
 
     expect(onConvert).toHaveBeenCalledWith(pdfVariant);
     await waitFor(() => {

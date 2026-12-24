@@ -19,6 +19,8 @@ The only release publisher is `.github/workflows/main.yml`. It runs for `v*` tag
 5. Create the matching tag with `git tag v1.9.0` and push it with `git push origin v1.9.0`.
 6. Watch the `Release` workflow. Do not create a separate desktop, mobile, or Legacy tag.
 
+The converter and page engines are not in the repository: `node scripts/fetch-engines.mjs` downloads the version pinned in `scripts/engines.json` and checks its SHA-256. CI does the same before packaging. To update them, release `lyceum-cli` first and then change the version and the three hashes.
+
 The validation job rejects prerelease-shaped or mismatched tags. Android `versionName` is the package version. Its independent integer required by Android is deterministically encoded as `major * 1,000,000 + minor * 1,000 + patch` and Gradle rejects overrides that do not match.
 
 ## Build and publication architecture

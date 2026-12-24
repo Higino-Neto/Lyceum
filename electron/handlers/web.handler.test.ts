@@ -73,6 +73,9 @@ describe("createWebResolver", () => {
     expect(deps.saveToLibrary).toHaveBeenCalledWith("T 1.html", expect.anything());
     expect(await resolver.saveArticle({ title: "T", url: "javascript:x", contentHtml: "" })).toEqual({ success: false, error: "INVALID_INPUT" });
     expect(await resolver.openExternal("javascript:alert(1)")).toBe(false);
+    const written = "https://arxiv.org/abs/1607.06450v1?context=cs#top";
+    expect(await resolver.openExternal(written)).toBe(true);
+    expect(deps.openExternal).toHaveBeenLastCalledWith(written);
   });
 
   it("embeds images as data URLs and refuses non-images", async () => {

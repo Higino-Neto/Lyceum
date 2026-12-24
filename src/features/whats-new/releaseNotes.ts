@@ -38,6 +38,107 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-23",
+    title: {
+      en: "One reader for every book",
+      "pt-BR": "Um leitor para todos os livros",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "Books that are not PDFs now open as pages: a page count, zoom, riffle, notes and chapters like a PDF, with the text size, font and margins you choose. The previous EPUB reader is still available in Settings.",
+          "pt-BR": "Livros que não são PDF agora abrem em páginas: número de páginas, zoom, riffle, notas e capítulos como em um PDF, com o tamanho do texto, a fonte e as margens que você escolher. O leitor de EPUB anterior continua disponível nas Configurações.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "The library indexes MOBI, AZW, AZW4, PRC, FB2, FBZ, CBR, ODT, RTF and HTMLZ where they are, with title, author, cover, pages and search.",
+          "pt-BR": "A biblioteca indexa MOBI, AZW, AZW4, PRC, FB2, FBZ, CBR, ODT, RTF e HTMLZ onde eles estão, com título, autor, capa, páginas e busca.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Drag files from your computer into the library to add them.",
+          "pt-BR": "Arraste arquivos do computador para a biblioteca para adicioná-los.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Choose which part of a picture becomes the cover, in the shape of the book's page.",
+          "pt-BR": "Escolha qual parte de uma imagem vira a capa, no formato da página do livro.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Library: a cleaner table that fits the window, a new tile view, and books in subfolders shown by default.",
+          "pt-BR": "Biblioteca: uma tabela mais limpa que cabe na janela, uma nova visualização em blocos, e livros de subpastas mostrados por padrão.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Covers fill the whole page in converted PDFs and in the reader.",
+          "pt-BR": "As capas ocupam a página inteira nos PDFs convertidos e no leitor.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Conversion: text size and spacing come first, and the preview has arrows beside the page.",
+          "pt-BR": "Conversão: o tamanho do texto e os espaçamentos vêm primeiro, e a prévia tem setas ao lado da página.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Riffle: the first and last pages are easy to pick at the ends.",
+          "pt-BR": "Riffle: ficou fácil escolher a primeira e a última página nas pontas.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Books converted to AZW3 could show broken text or overlapping lines on a Kindle. Convert them again to get the corrected file.",
+          "pt-BR": "Livros convertidos para AZW3 podiam mostrar texto quebrado ou linhas sobrepostas no Kindle. Converta-os de novo para ter o arquivo corrigido.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Links in PDFs open in the browser.",
+          "pt-BR": "Links em PDFs abrem no navegador.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "EPUB to DOCX works, and Open in Lyceum opens converted books.",
+          "pt-BR": "A conversão de EPUB para DOCX funciona, e Abrir no Lyceum abre os livros convertidos.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Android: updating inside the app no longer stops at the APK size. Install this version by hand once.",
+          "pt-BR": "Android: a atualização pelo app não para mais no tamanho do APK. Instale esta versão manualmente uma vez.",
+        },
+      },
+      {
+        kind: "removed",
+        text: {
+          en: "KFX is no longer offered as an output, because it needed another program.",
+          "pt-BR": "KFX não é mais oferecido como saída, porque dependia de outro programa.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-17",
     title: {
