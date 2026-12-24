@@ -1,4 +1,7 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import printImage from "./images/1.29-print.webp";
+import readerImage from "./images/1.29-reader.webp";
+import saveImage from "./images/1.29-save.webp";
 import bookProgressImage from "./images/1.27-book-progress.webp";
 import categoriesImage from "./images/1.27-categories.webp";
 import lightThemeImage from "./images/1.27-light-theme.webp";
@@ -39,6 +42,96 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.29.0",
+    date: "2026-12-24",
+    title: {
+      en: "A reader of its own",
+      "pt-BR": "Um leitor com a cara do Lyceum",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "The reader has its own bar: chapters, a page field that previews where it goes, search, highlighter and appearance.",
+          "pt-BR": "O leitor tem uma barra própria: capítulos, um campo de página que mostra para onde vai, busca, marca-texto e aparência.",
+        },
+        image: readerImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Appearance for each book, with profiles, any paper colour, and paper for PDFs too.",
+          "pt-BR": "Aparência por livro, com perfis, qualquer cor de papel, e papel também para PDFs.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Save a book as you read it, with marks, paper and drawings, as a new file or over the original. You see the page before saving.",
+          "pt-BR": "Salve o livro como você o lê, com marcas, papel e desenhos, em um novo arquivo ou no lugar do original. A página aparece antes de salvar.",
+        },
+        image: saveImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Print with a preview, pages per sheet, both sides, and notes at the foot of the page.",
+          "pt-BR": "Imprima com prévia, páginas por folha, frente e verso, e notas no pé da página.",
+        },
+        image: printImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Write, draw and place images on a PDF with Lyceum's own tools.",
+          "pt-BR": "Escreva, desenhe e coloque imagens em um PDF com as ferramentas do Lyceum.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "A side panel about the book, with its details edited in place.",
+          "pt-BR": "Um painel lateral sobre o livro, com os dados editados ali mesmo.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The library list is a clean table that shows how far you are in each book.",
+          "pt-BR": "A lista da biblioteca é uma tabela limpa que mostra o quanto você leu de cada livro.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Bars that hide on their own come back together, at the top of the window.",
+          "pt-BR": "As barras que se escondem voltam juntas, no topo da janela.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Books that are not PDFs no longer fall back to the old reader when a second Lyceum opens.",
+          "pt-BR": "Livros que não são PDF não caem mais no leitor antigo quando um segundo Lyceum é aberto.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "White paper is white, even in a PDF saved with another colour.",
+          "pt-BR": "O papel branco é branco, mesmo em um PDF salvo com outra cor.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Notes stay with a PDF or EPUB after its details or cover are written to the file.",
+          "pt-BR": "As notas continuam no livro depois que os dados ou a capa são gravados no arquivo.",
+        },
+      },
+    ],
+  },
   {
     version: "1.28.1",
     date: "2026-12-24",
