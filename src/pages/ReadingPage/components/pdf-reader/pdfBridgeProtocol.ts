@@ -41,6 +41,7 @@ import {
   isPdfNoteSelectionEvent,
   type PdfNoteActivateEvent,
   type PdfNoteSelectionEvent,
+  EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
   EVT_OUTLINE_LOADED,
   EVT_READY,
@@ -108,6 +109,7 @@ export {
   CMD_SET_NOTE_CONTEXT,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
+  EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
   EVT_OUTLINE_LOADED,
   EVT_READY,
@@ -142,7 +144,7 @@ export type {
 } from "../../../../core/pdf-reader-core/contract";
 
 export type PdfViewerEvent =
-  | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_REQUEST_EXERCISE_PAGES }
+  | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_DOCUMENT_FAILED | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_REQUEST_EXERCISE_PAGES }
   | { version: 1; type: typeof EVT_BAR_STATE; bar: ViewerBarState }
   | ({ version: 1; type: typeof EVT_COPY_COLLECTED } & CollectedCopy)
   | { version: 1; type: typeof EVT_EDIT_STATE; edit: EditState }
@@ -177,6 +179,7 @@ export function parsePdfViewerMessage(
   switch (data.type) {
     case EVT_READY:
     case EVT_DOCUMENT_READY:
+    case EVT_DOCUMENT_FAILED:
     case EVT_TOGGLE_CHAPTERS:
     case EVT_REQUEST_EXERCISE_PAGES:
       return data as PdfViewerEvent;

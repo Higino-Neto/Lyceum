@@ -37,6 +37,8 @@ export interface BookPagesMode {
   findPlace: (spot: PdfSpot) => Promise<string | null>;
   /** The PDF with the pages on screen. */
   file: () => Promise<string | null>;
+  /** Sets the pages again when those of the viewer did not load; false when that is of no use. */
+  recover: () => Promise<boolean>;
   connect: (post: Post) => void;
   handleEvent: (event: PdfViewerEvent) => void;
 }
@@ -159,6 +161,19 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     }
   }, [fileHash, swapTo]);
 
+  const recoveries = useRef(0);
+  const recover = useCallback(async () => {
+    documentReady.current = false;
+    recoveries.current += 1;
+    if (recoveries.current > 3) {
+      failure.current();
+      return false;
+    }
+    const before = latest.current?.url;
+    await request();
+    return mounted.current && latest.current !== null && latest.current.url !== before;
+  }, [request]);
+
   const showLook = useCallback((next: PageLook) => {
     if (sameLook(next, lookRef.current)) return;
     lookRef.current = next;
@@ -184,6 +199,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       documentReady.current = false;
     } else if (event.type === EVT_DOCUMENT_READY) {
       documentReady.current = true;
+      recoveries.current = 0;
       const pages = latest.current;
       if (!pages) return;
       post.current(CMD_SHOW_SPOT, {
@@ -253,9 +269,10 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     findSpots,
     findPlace,
     file,
+    recover,
     connect,
     handleEvent,
-  }, [connect, file, findPlace, findSpots, handleEvent, shown]);
+  }, [connect, file, findPlace, findSpots, handleEvent, recover, shown]);
 
   return { mode, look, changeLook, resetLook, pictures: shown?.pictures ?? false, sendLookState };
 }

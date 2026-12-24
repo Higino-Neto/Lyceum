@@ -5,6 +5,7 @@ var PDF_BRIDGE_VERSION = 1;
 var PDF_VIEWER_ORIGIN = "lyceum-pdfjs://viewer";
 var EVT_READY = "lyceum-pdfjs:ready";
 var EVT_DOCUMENT_READY = "lyceum-pdfjs:document-ready";
+var EVT_DOCUMENT_FAILED = "lyceum-pdfjs:document-failed";
 var EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 var EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
 var EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";
@@ -751,6 +752,7 @@ export {
   EVT_BAR_KEY,
   EVT_BAR_STATE,
   EVT_COPY_COLLECTED,
+  EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
   EVT_EDIT_STATE,
   EVT_EXPORT_PAGES,

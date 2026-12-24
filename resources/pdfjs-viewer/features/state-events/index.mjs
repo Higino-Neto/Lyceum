@@ -1,6 +1,6 @@
 // Reports viewer state and document readiness upward, debounced. The host uses
 // these events both to persist the reading position and to know when to restore.
-import { EVT_DOCUMENT_READY, EVT_STATE_CHANGED } from "../../lyceum-core.mjs";
+import { EVT_DOCUMENT_FAILED, EVT_DOCUMENT_READY, EVT_STATE_CHANGED } from "../../lyceum-core.mjs";
 
 export function installStateEventsFeature({ bus, facade, app }) {
   if (!app?.eventBus || app.__lyceumStateEventsInstalled) {
@@ -35,6 +35,7 @@ export function installStateEventsFeature({ bus, facade, app }) {
     sendState();
   };
 
+  app.eventBus.on("documenterror", () => bus.emit(EVT_DOCUMENT_FAILED));
   app.eventBus.on("pagesinit", announceDocument);
   app.eventBus.on("documentloaded", announceDocument);
   announceDocument();

@@ -17,6 +17,7 @@ import {
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
   CMD_SET_THEME,
+  EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
@@ -288,6 +289,15 @@ export default function PdfJsViewer({
   const { outline } = chapterTracker;
   const chapterForPage = useCallback((page: number) => chapterTitleForPage(outline, page), [outline]);
 
+  /** Loads the document again, where the reader was. */
+  const reloadViewer = useCallback(() => {
+    devRestoreStateRef.current = lastStateRef.current;
+    restoreStartedRef.current = false;
+    restoreCompletedRef.current = false;
+    setDocumentReady(false);
+    setViewerRevision((revision) => revision + 1);
+  }, []);
+
   const goToPage = useCallback(
     (page: number) => {
       if (!page || !sourceUrl) {
@@ -500,6 +510,14 @@ export default function PdfJsViewer({
     handleSessionFinished,
   );
 
+  const failuresRef = useRef(0);
+  const recoverDocument = useCallback(async () => {
+    failuresRef.current += 1;
+    const again = pages ? await pages.recover() : failuresRef.current === 1;
+    if (again) reloadViewer();
+    else if (!pages) setLoadError(translate("pdf:viewer.loadFailed"));
+  }, [pages, reloadViewer]);
+
   // Connected before any message of the viewer is handled.
   useLayoutEffect(() => pages?.connect(postToViewer), [pages, postToViewer]);
 
@@ -533,7 +551,11 @@ export default function PdfJsViewer({
         syncBookEdgeStrings();
         syncPickState();
         syncNotes();
+      } else if (data.type === EVT_DOCUMENT_FAILED) {
+        void recoverDocument();
       } else if (data.type === EVT_DOCUMENT_READY) {
+        failuresRef.current = 0;
+        setLoadError(null);
         markPerf("lyceum:pdf-document-ready");
         syncViewerTheme();
         syncPaper();
@@ -552,7 +574,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
+  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -565,16 +587,9 @@ export default function PdfJsViewer({
   useEffect(() => {
     const hot = import.meta.hot;
     if (!hot) return;
-    const refreshViewer = () => {
-      devRestoreStateRef.current = lastStateRef.current;
-      restoreStartedRef.current = false;
-      restoreCompletedRef.current = false;
-      setDocumentReady(false);
-      setViewerRevision((revision) => revision + 1);
-    };
-    hot.on("lyceum:pdfjs-overlay-changed", refreshViewer);
-    return () => hot.off("lyceum:pdfjs-overlay-changed", refreshViewer);
-  }, []);
+    hot.on("lyceum:pdfjs-overlay-changed", reloadViewer);
+    return () => hot.off("lyceum:pdfjs-overlay-changed", reloadViewer);
+  }, [reloadViewer]);
 
   useEffect(() => {
     syncNotes();
@@ -658,7 +673,7 @@ export default function PdfJsViewer({
   }
 
   const viewerUrl = new URL(viewerUrls.viewerUrl);
-  if (import.meta.env.DEV) viewerUrl.searchParams.set("devrev", String(viewerRevision));
+  if (viewerRevision > 0) viewerUrl.searchParams.set("revision", String(viewerRevision));
 
   return (
     <div

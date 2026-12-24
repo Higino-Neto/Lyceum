@@ -121,6 +121,9 @@ export function registerPageReaderHandlers(ipcMain: IpcMain): void {
       return true as const;
     }));
 
-  void app.whenReady().then(() => setPagesFolder(path.join(app.getPath("userData"), "page-reader")));
+  void app.whenReady().then(() => {
+    // An app that only hands a file over to the one already open.
+    if (app.hasSingleInstanceLock()) setPagesFolder(path.join(app.getPath("userData"), "page-reader"));
+  });
   app.on("will-quit", () => closePageSessions());
 }

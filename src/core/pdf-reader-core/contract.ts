@@ -4,6 +4,8 @@ export const PDF_VIEWER_ORIGIN = "lyceum-pdfjs://viewer" as const;
 // Events: viewer frame -> parent application.
 export const EVT_READY = "lyceum-pdfjs:ready";
 export const EVT_DOCUMENT_READY = "lyceum-pdfjs:document-ready";
+/** The document could not be loaded. */
+export const EVT_DOCUMENT_FAILED = "lyceum-pdfjs:document-failed";
 export const EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 export const EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
 export const EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";

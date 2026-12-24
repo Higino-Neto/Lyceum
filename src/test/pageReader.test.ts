@@ -172,10 +172,27 @@ describe.skipIf(process.platform === "win32")("page sessions", () => {
 
   it("starts the engine again when it dies", async () => {
     const session = service.openPageSession("1:b", "/book.epub");
+    const before = await session.set(look(11), "0:0");
     await expect(session.set(look(13), "0:0")).rejects.toThrow(/ended/);
-    const again = service.resumePageSession("1:b", () => "/book.epub");
-    expect(again).not.toBe(session);
-    expect((await again.set(look(12), "0:0"))?.pages).toBe(3);
+    expect(fs.existsSync(service.pageFileForUrl(before!.url)!)).toBe(true);
+    expect((await session.set(look(12), "0:0"))?.pages).toBe(3);
+  });
+
+  it("sets the pages again when their folder is gone", async () => {
+    const session = service.openPageSession("1:g", "/book.epub");
+    const first = await session.set(look(12), "0:0");
+    fs.rmSync(service.outputFolder(), { recursive: true });
+    const again = await session.set(look(12), "0:0");
+    expect(again!.url).not.toBe(first!.url);
+    expect(fs.existsSync(service.pageFileForUrl(again!.url)!)).toBe(true);
+  });
+
+  it("clears what a crash left, not the pages of an app still open", () => {
+    const parent = path.join(folder, "parent");
+    // process 1 is always there
+    for (const name of ["pages-1-live", "pages-old", "pages-4194399-dead", "other"]) fs.mkdirSync(path.join(parent, name), { recursive: true });
+    service.setPagesFolder(parent);
+    expect(fs.readdirSync(parent).sort()).toEqual(["other", "pages-1-live"]);
   });
 
   it("ends the engine once the pages are set, and still answers", async () => {

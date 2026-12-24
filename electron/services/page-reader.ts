@@ -67,19 +67,35 @@ interface Answer {
 let root = os.tmpdir();
 let folder: string | null = null;
 export function outputFolder(): string {
-  folder ??= fs.mkdtempSync(path.join(root, "pages-"));
+  // Made again if anything took it away: without it no book opens as pages.
+  if (!folder || !fs.existsSync(folder)) {
+    fs.mkdirSync(root, { recursive: true });
+    folder = fs.mkdtempSync(path.join(root, `pages-${process.pid}-`));
+  }
   return folder;
+}
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
 }
 
 /**
  * Where the pages go: a folder on the disk, since the temporary one is often in
- * memory. Takes away what a crash left there.
+ * memory. Takes away what a crash left there, never the pages of an app still
+ * open: a second one starts, and ends, each time a file is opened from outside.
  */
 export function setPagesFolder(parent: string): void {
   fs.mkdirSync(parent, { recursive: true });
   root = parent;
   for (const name of fs.readdirSync(parent)) {
-    if (name.startsWith("pages-")) fs.rmSync(path.join(parent, name), { recursive: true, force: true });
+    if (!name.startsWith("pages-")) continue;
+    const owner = Number(/^pages-(\d+)-/.exec(name)?.[1]);
+    if (!owner || !isRunning(owner)) fs.rmSync(path.join(parent, name), { recursive: true, force: true });
   }
 }
 
@@ -116,7 +132,7 @@ class PageSession {
     this.child = child;
     const ended = (reason: string) => {
       // One put to sleep is not the current one any more.
-      if (this.child === child) this.end(reason);
+      if (this.child === child) this.lose(reason);
     };
     child.on("error", (error) => ended(error.message));
     child.on("exit", (code, signal) => ended(`the page engine ended (${signal ?? code})`));
@@ -132,6 +148,17 @@ class PageSession {
         // Not an answer.
       }
     });
+  }
+
+  /** The engine is gone; the pages it set are not, and the next look starts it again. */
+  private lose(reason: string): void {
+    const { child } = this;
+    this.child = null;
+    this.awake = null;
+    const waiting = [...this.waiting.values()];
+    this.waiting.clear();
+    for (const done of waiting) done({ error: reason });
+    child?.kill();
   }
 
   private wake(): Promise<void> {
@@ -161,8 +188,7 @@ class PageSession {
     const id = (this.requests += 1);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        this.end("the page engine took too long");
-        child.kill();
+        if (this.child === child) this.lose("the page engine took too long");
       }, ANSWER_LIMIT_MS);
       this.waiting.set(id, (answer) => {
         clearTimeout(timer);
@@ -192,7 +218,7 @@ class PageSession {
       const { look, at, done, fail } = this.next;
       this.next = null;
       try {
-        done(this.already(look, at) ?? await this.make(look, at));
+        done(this.already(look, at) ?? await this.makeSurely(look, at));
       } catch (error) {
         fail(error instanceof Error ? error : new Error(String(error)));
       }
@@ -204,9 +230,21 @@ class PageSession {
   /** The newest pages, when they already have this look (a tab come back to). */
   private already(look: PageLook, at: string | PlaceHint): SetPages | null {
     const newest = [...this.files.values()].at(-1);
-    if (newest?.look !== JSON.stringify(look)) return null;
+    if (newest?.look !== JSON.stringify(look) || !fs.existsSync(newest.file)) return null;
     const place = typeof at === "string" ? at : newest.lines.near(at);
     return { ...newest.answer, place, spot: newest.lines.find(place), milliseconds: 0 };
+  }
+
+  /** With a new engine if this one fails: a book only gives up when that fails too. */
+  private async makeSurely(look: PageLook, at: string | PlaceHint): Promise<SetPages> {
+    try {
+      return await this.make(look, at);
+    } catch (error) {
+      if (this.closed) throw error;
+      console.warn("[page-reader] starting the engine again:", error instanceof Error ? error.message : error);
+      this.lose("the page engine starts again");
+      return this.make(look, at);
+    }
   }
 
   private async make(look: PageLook, at: string | PlaceHint): Promise<SetPages> {
