@@ -179,6 +179,17 @@
     "checkFailed": "Es konnte nicht nach Updates gesucht werden",
     "downloadFailed": "Das Update konnte nicht heruntergeladen werden",
     "nothingToInstall": "Kein Update bereit zur Installation",
+    "errors": {
+      "offline": "Keine Verbindung zu GitHub. Prüfe deine Internetverbindung und versuche es erneut.",
+      "checkFailed": "GitHub hat nicht wie erwartet geantwortet. Versuche es in ein paar Minuten erneut.",
+      "downloadFailed": "Der Download wurde unterbrochen. Prüfe deine Internetverbindung und versuche es erneut.",
+      "legacy": "Die Legacy-Version aktualisiert sich nicht selbst. Lade das neue Legacy-Installationsprogramm von der Release-Seite herunter.",
+      "installCancelled": "Installation abgebrochen: Das Administratorpasswort wurde nicht bestätigt.",
+      "installNotAuthorized": "Keine Berechtigung zur Installation. Prüfe, ob ein Authentifizierungsagent (polkit) läuft.",
+      "installNoPkexec": "pkexec ist nicht verfügbar, um nach dem Administratorpasswort zu fragen.",
+      "installNoPackageManager": "Es wurde kein kompatibler Paketmanager gefunden.",
+      "installFailed": "Die Installation wurde nicht abgeschlossen. Die Protokolle enthalten die Details."
+    },
     "installing": "Wird installiert…"
   },
   "account": {

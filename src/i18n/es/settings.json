@@ -179,6 +179,17 @@
     "checkFailed": "No se pudo buscar actualizaciones",
     "downloadFailed": "No se pudo descargar la actualización",
     "nothingToInstall": "No hay ninguna actualización lista para instalar",
+    "errors": {
+      "offline": "Sin conexión con GitHub. Comprueba tu internet e inténtalo de nuevo.",
+      "checkFailed": "GitHub no respondió como se esperaba. Inténtalo de nuevo en unos minutos.",
+      "downloadFailed": "La descarga se interrumpió. Comprueba tu internet e inténtalo de nuevo.",
+      "legacy": "La versión Legacy no se actualiza sola. Descarga el nuevo instalador Legacy en la página de versiones.",
+      "installCancelled": "Instalación cancelada: no se confirmó la contraseña de administrador.",
+      "installNotAuthorized": "Sin autorización para instalar. Comprueba que haya un agente de autenticación (polkit) en ejecución.",
+      "installNoPkexec": "pkexec no está disponible para pedir la contraseña de administrador.",
+      "installNoPackageManager": "No se encontró ningún gestor de paquetes compatible.",
+      "installFailed": "La instalación no se completó. Los registros tienen los detalles."
+    },
     "installing": "Instalando…"
   },
   "account": {

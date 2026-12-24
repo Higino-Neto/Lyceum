@@ -179,6 +179,17 @@
     "checkFailed": "Could not look for updates",
     "downloadFailed": "Could not download the update",
     "nothingToInstall": "No update ready to install",
+    "errors": {
+      "offline": "No connection to GitHub. Check your internet and try again.",
+      "checkFailed": "GitHub did not answer as expected. Try again in a few minutes.",
+      "downloadFailed": "The download stopped. Check your internet and try again.",
+      "legacy": "The Legacy build does not update itself. Download the new Legacy installer from the releases page.",
+      "installCancelled": "Installation cancelled: the administrator password was not confirmed.",
+      "installNotAuthorized": "Not authorized to install. Check that an authentication agent (polkit) is running.",
+      "installNoPkexec": "pkexec is not available to ask for the administrator password.",
+      "installNoPackageManager": "No compatible package manager was found.",
+      "installFailed": "The installation did not finish. The logs have the details."
+    },
     "installing": "Installing…"
   },
   "account": {

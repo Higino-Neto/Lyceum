@@ -179,6 +179,17 @@
     "checkFailed": "Impossible de rechercher des mises à jour",
     "downloadFailed": "Impossible de télécharger la mise à jour",
     "nothingToInstall": "Aucune mise à jour prête à être installée",
+    "errors": {
+      "offline": "Pas de connexion à GitHub. Vérifiez votre connexion internet et réessayez.",
+      "checkFailed": "GitHub n’a pas répondu comme prévu. Réessayez dans quelques minutes.",
+      "downloadFailed": "Le téléchargement a été interrompu. Vérifiez votre connexion internet et réessayez.",
+      "legacy": "La version Legacy ne se met pas à jour toute seule. Téléchargez le nouvel installateur Legacy sur la page des versions.",
+      "installCancelled": "Installation annulée : le mot de passe administrateur n’a pas été confirmé.",
+      "installNotAuthorized": "Installation non autorisée. Vérifiez qu’un agent d’authentification (polkit) est en cours d’exécution.",
+      "installNoPkexec": "pkexec n’est pas disponible pour demander le mot de passe administrateur.",
+      "installNoPackageManager": "Aucun gestionnaire de paquets compatible n’a été trouvé.",
+      "installFailed": "L’installation n’a pas abouti. Les journaux contiennent les détails."
+    },
     "installing": "Installation…"
   },
   "account": {

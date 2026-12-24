@@ -74,6 +74,18 @@ type DesktopUpdateStatus =
   | "installed"
   | "error";
 
+const UPDATE_ERROR_KEYS = {
+  offline: "settings:updates.errors.offline",
+  "check-failed": "settings:updates.errors.checkFailed",
+  "download-failed": "settings:updates.errors.downloadFailed",
+  legacy: "settings:updates.errors.legacy",
+  "install-cancelled": "settings:updates.errors.installCancelled",
+  "install-not-authorized": "settings:updates.errors.installNotAuthorized",
+  "install-no-pkexec": "settings:updates.errors.installNoPkexec",
+  "install-no-package-manager": "settings:updates.errors.installNoPackageManager",
+  "install-failed": "settings:updates.errors.installFailed",
+} as const;
+
 interface DesktopUpdateState {
   status: DesktopUpdateStatus;
   currentVersion: string;
@@ -95,7 +107,8 @@ interface DesktopUpdateState {
     transferred: number;
     total: number;
   };
-  error?: string;
+  errorCode?: keyof typeof UPDATE_ERROR_KEYS;
+  manualCommand?: string;
 }
 
 const DEFAULT_UPDATE_STATE: DesktopUpdateState = {
@@ -1091,10 +1104,8 @@ export function UpdatesSettingsPanel() {
       } else if (nextState.status === "disabled") {
         toast(t("settings:updates.installedAppOnly"));
       }
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("settings:updates.checkFailed"),
-      );
+    } catch {
+      toast.error(t("settings:updates.checkFailed"));
     } finally {
       setIsRequesting(false);
     }
@@ -1106,12 +1117,8 @@ export function UpdatesSettingsPanel() {
     try {
       setIsRequesting(true);
       setUpdateState(await window.api.updatesDownload());
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t("settings:updates.downloadFailed"),
-      );
+    } catch {
+      toast.error(t("settings:updates.downloadFailed"));
     } finally {
       setIsRequesting(false);
     }
@@ -1122,7 +1129,7 @@ export function UpdatesSettingsPanel() {
 
     const result = await window.api.updatesInstallNow();
     if (!result.success) {
-      toast.error(result.error || t("settings:updates.nothingToInstall"));
+      toast.error(t("settings:updates.nothingToInstall"));
     }
   };
 
@@ -1163,7 +1170,9 @@ export function UpdatesSettingsPanel() {
                 <p className="mt-1 text-sm leading-6 text-foreground-subtle">
                   {storeName
                     ? t("settings:updates.storeManaged", { store: storeName })
-                    : t(UPDATE_STATUS_LABEL_KEYS[updateState.status])}
+                    : updateState.errorCode === "download-failed"
+                      ? t("settings:updates.downloadFailed")
+                      : t(UPDATE_STATUS_LABEL_KEYS[updateState.status])}
                 </p>
                 {updateState.updateInfo?.version && updateState.updateInfo.version !== updateState.currentVersion ? (
                   <p className="mt-2 text-sm text-primary">
@@ -1258,10 +1267,13 @@ export function UpdatesSettingsPanel() {
               </p>
             ) : null}
 
-            {updateState.error ? (
-              <p className="mt-4 rounded border border-destructive/30 bg-destructive-muted px-3 py-2 text-sm text-destructive">
-                {updateState.error}
-              </p>
+            {updateState.errorCode ? (
+              <div className="mt-4 rounded border border-destructive/30 bg-destructive-muted px-3 py-2 text-sm text-destructive">
+                <p>{t(UPDATE_ERROR_KEYS[updateState.errorCode])}</p>
+                {updateState.manualCommand ? (
+                  <code className="mt-2 block select-text break-all text-xs">{updateState.manualCommand}</code>
+                ) : null}
+              </div>
             ) : null}
           </div>
 

@@ -3,13 +3,11 @@ import { autoUpdater } from "electron-updater";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { desktopUpdateChannel, resolveDesktopRelease, type GithubRelease } from "./desktop-release-resolver";
-import { detectLinuxPackageKind, installLinuxPackage, LinuxInstallError } from "./linux-package-installer";
+import { classifyCheckError, desktopUpdateChannel, resolveDesktopFeedUrl, type UpdateCheckErrorCode } from "./desktop-release-resolver";
+import { detectLinuxPackageKind, installLinuxPackage, LinuxInstallError, type LinuxInstallErrorCode } from "./linux-package-installer";
 import { detectDistributionChannel, isStoreDistribution, type DistributionChannel } from "./distribution-channel";
 
 const { app } = electron;
-const GITHUB_OWNER = "Higino-Neto";
-const GITHUB_REPOSITORY = "Lyceum";
 
 function isLegacyBuild() {
   if (!app.isPackaged) return false;
@@ -29,37 +27,17 @@ function updatesEnabled() {
   return app.isPackaged && !isLegacyBuild() && !isStoreDistribution(distributionChannel);
 }
 
-function disabledReason(): string {
-  if (isLegacyBuild()) {
-    return "Atualizacoes automaticas estao desativadas no build Legacy para evitar pacotes incompativeis.";
-  }
-  if (isStoreDistribution(distributionChannel)) {
-    return "Atualizacoes deste Lyceum sao feitas pela loja de aplicativos.";
-  }
-  return "Atualizacoes automaticas ficam disponiveis apenas no aplicativo instalado.";
+/** The interface translates these (settings:updates.errors); details only go to the log. */
+export type LyceumUpdateErrorCode = UpdateCheckErrorCode | "download-failed" | "legacy" | `install-${LinuxInstallErrorCode}`;
+
+function disabledReason(): LyceumUpdateErrorCode | undefined {
+  return isLegacyBuild() ? "legacy" : undefined;
 }
 
 async function configureDesktopReleaseFeed() {
-  const response = await fetch(
-    `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPOSITORY}/releases?per_page=30`,
-    {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": `Lyceum-Desktop/${app.getVersion()}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`GitHub respondeu ${response.status} ao buscar versoes desktop`);
-  }
-  const releases = await response.json() as GithubRelease[];
-  const desktopRelease = resolveDesktopRelease(releases);
-  if (!desktopRelease) {
-    throw new Error("Nenhuma versao desktop com metadados de atualizacao foi encontrada");
-  }
+  const url = await resolveDesktopFeedUrl();
   autoUpdater.channel = desktopUpdateChannel(process.platform, process.arch);
-  autoUpdater.setFeedURL({ provider: "generic", url: desktopRelease.feedUrl });
+  autoUpdater.setFeedURL({ provider: "generic", url });
 }
 
 export type LyceumUpdateStatus =
@@ -100,7 +78,9 @@ export interface LyceumUpdateState {
   downloadedAt?: string;
   updateInfo?: LyceumUpdateReleaseInfo;
   progress?: LyceumUpdateProgress;
-  error?: string;
+  errorCode?: LyceumUpdateErrorCode;
+  /** Command that installs the downloaded Linux package by hand. */
+  manualCommand?: string;
 }
 
 let updateWindow: ElectronBrowserWindow | null = null;
@@ -115,7 +95,7 @@ let state: LyceumUpdateState = {
   canCheck: updatesEnabled(),
   canInstall: false,
   updateAvailable: false,
-  error: updatesEnabled() ? undefined : disabledReason(),
+  errorCode: updatesEnabled() ? undefined : disabledReason(),
 };
 
 function normalizeReleaseNotes(notes: unknown): string | null {
@@ -160,6 +140,7 @@ function patchState(patch: Partial<LyceumUpdateState>) {
   state = {
     ...state,
     ...patch,
+    manualCommand: patch.manualCommand,
     currentVersion: app.getVersion(),
     canCheck: updatesEnabled() && nextStatus !== "checking",
   };
@@ -197,6 +178,11 @@ function patchState(patch: Partial<LyceumUpdateState>) {
   updateWindow?.webContents.send("updates:status-changed", state);
 }
 
+function failUpdate(error: unknown, errorCode: LyceumUpdateErrorCode) {
+  console.warn(`[Updates] ${errorCode}:`, error);
+  patchState({ status: "error", errorCode });
+}
+
 export function setUpdateWindow(window: ElectronBrowserWindow | null) {
   updateWindow = window;
 }
@@ -217,7 +203,7 @@ export function initializeUpdateService() {
   autoUpdater.on("checking-for-update", () => {
     patchState({
       status: "checking",
-      error: undefined,
+      errorCode: undefined,
       progress: undefined,
     });
   });
@@ -227,7 +213,7 @@ export function initializeUpdateService() {
       status: "available",
       updateAvailable: true,
       updateInfo: toReleaseInfo(info),
-      error: undefined,
+      errorCode: undefined,
       checkedAt: new Date().toISOString(),
     });
   });
@@ -236,7 +222,7 @@ export function initializeUpdateService() {
     patchState({
       status: "not-available",
       updateInfo: toReleaseInfo(info),
-      error: undefined,
+      errorCode: undefined,
       checkedAt: new Date().toISOString(),
     });
   });
@@ -245,7 +231,7 @@ export function initializeUpdateService() {
     patchState({
       status: "downloading",
       progress: toProgressInfo(progress),
-      error: undefined,
+      errorCode: undefined,
     });
   });
 
@@ -255,16 +241,14 @@ export function initializeUpdateService() {
       status: "downloaded",
       updateInfo: toReleaseInfo(info),
       progress: { ...(state.progress || { bytesPerSecond: 0, transferred: 0, total: 0 }), percent: 100 },
-      error: undefined,
+      errorCode: undefined,
       downloadedAt: new Date().toISOString(),
     });
   });
 
   autoUpdater.on("error", (error) => {
-    patchState({
-      status: "error",
-      error: error instanceof Error ? error.message : String(error),
-    });
+    const downloading = state.status === "available" || state.status === "downloading";
+    failUpdate(error, downloading ? "download-failed" : classifyCheckError(error));
   });
 }
 
@@ -274,20 +258,17 @@ export async function checkForAppUpdates() {
   if (!updatesEnabled()) {
     patchState({
       status: "disabled",
-      error: disabledReason(),
+      errorCode: disabledReason(),
     });
     return state;
   }
 
   try {
-    patchState({ status: "checking", error: undefined, progress: undefined });
+    patchState({ status: "checking", errorCode: undefined, progress: undefined });
     await configureDesktopReleaseFeed();
     await autoUpdater.checkForUpdates();
   } catch (error) {
-    patchState({
-      status: "error",
-      error: error instanceof Error ? error.message : String(error),
-    });
+    failUpdate(error, classifyCheckError(error));
   }
 
   return state;
@@ -299,7 +280,7 @@ export async function downloadAppUpdate() {
   if (!updatesEnabled()) {
     patchState({
       status: "disabled",
-      error: disabledReason(),
+      errorCode: disabledReason(),
     });
     return state;
   }
@@ -307,10 +288,7 @@ export async function downloadAppUpdate() {
   try {
     await autoUpdater.downloadUpdate();
   } catch (error) {
-    patchState({
-      status: "error",
-      error: error instanceof Error ? error.message : String(error),
-    });
+    failUpdate(error, "download-failed");
   }
 
   return state;
@@ -320,15 +298,11 @@ export function installDownloadedUpdate() {
   initializeUpdateService();
 
   if (!updatesEnabled()) {
-    return { success: false, error: disabledReason(), state };
+    return { success: false, state };
   }
 
   if (state.status !== "downloaded") {
-    return {
-      success: false,
-      error: "Nenhuma atualizacao baixada para instalar.",
-      state,
-    };
+    return { success: false, state };
   }
 
   // deb/rpm: install without blocking the app (see linux-package-installer).
@@ -349,7 +323,7 @@ export function installDownloadedUpdate() {
 
 async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: string) {
   linuxInstallRunning = true;
-  patchState({ status: "authorizing", error: undefined });
+  patchState({ status: "authorizing", errorCode: undefined });
   try {
     await installLinuxPackage({
       kind,
@@ -363,7 +337,7 @@ async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: st
         }, 1500);
       },
     });
-    patchState({ status: "installed", error: undefined });
+    patchState({ status: "installed", errorCode: undefined });
     // Already installed: the quit handler must not run the installer again.
     autoUpdater.autoInstallOnAppQuit = false;
     setTimeout(() => {
@@ -371,14 +345,14 @@ async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: st
       app.quit();
     }, 1200);
   } catch (error) {
-    const message = error instanceof LinuxInstallError
-      ? error.manualCommand && error.code !== "cancelled"
-        ? `${error.message} Para instalar manualmente: ${error.manualCommand}`
-        : error.message
-      : error instanceof Error ? error.message : String(error);
     console.warn("[Updates] Linux package install failed:", error);
     // Back to "downloaded" so the button can be used again.
-    patchState({ status: "downloaded", error: message });
+    const code = error instanceof LinuxInstallError ? error.code : "failed";
+    patchState({
+      status: "downloaded",
+      errorCode: `install-${code}`,
+      manualCommand: error instanceof LinuxInstallError && code !== "cancelled" ? error.manualCommand : undefined,
+    });
   } finally {
     linuxInstallRunning = false;
   }

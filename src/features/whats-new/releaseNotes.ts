@@ -38,6 +38,30 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.28.1",
+    date: "2026-12-24",
+    title: {
+      en: "Updates that are always found",
+      "pt-BR": "Atualizações sempre encontradas",
+    },
+    items: [
+      {
+        kind: "fixed",
+        text: {
+          en: "Looking for updates no longer fails with a GitHub 403 error.",
+          "pt-BR": "A busca por atualizações não falha mais com o erro 403 do GitHub.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Update errors appear in the language of the app.",
+          "pt-BR": "Os erros de atualização aparecem no idioma do aplicativo.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.28.0",
     date: "2026-12-23",
     title: {

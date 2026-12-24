@@ -179,6 +179,17 @@
     "checkFailed": "Falha ao buscar atualizações",
     "downloadFailed": "Falha ao baixar atualização",
     "nothingToInstall": "Nenhuma atualização pronta para instalar",
+    "errors": {
+      "offline": "Sem conexão com o GitHub. Verifique sua internet e tente de novo.",
+      "checkFailed": "O GitHub não respondeu como esperado. Tente de novo em alguns minutos.",
+      "downloadFailed": "O download foi interrompido. Verifique sua internet e tente de novo.",
+      "legacy": "A versão Legacy não se atualiza sozinha. Baixe o novo instalador Legacy na página de versões.",
+      "installCancelled": "Instalação cancelada: a senha de administrador não foi confirmada.",
+      "installNotAuthorized": "Sem autorização para instalar. Verifique se há um agente de autenticação (polkit) em execução.",
+      "installNoPkexec": "O pkexec não está disponível para pedir a senha de administrador.",
+      "installNoPackageManager": "Nenhum gerenciador de pacotes compatível foi encontrado.",
+      "installFailed": "A instalação não foi concluída. Os logs têm os detalhes."
+    },
     "installing": "Instalando…"
   },
   "account": {

@@ -33,7 +33,7 @@ Release notes combine a deterministic platform/download guide from `scripts/rele
 
 ## Desktop updater
 
-Modern Windows x64 consumes `latest.yml`, Windows ARM64 consumes `latest-arm64.yml`, and Linux consumes `latest-linux.yml`. The resolver only accepts stable `vX.Y.Z` releases that contain both the platform metadata and an installable package. Android manifests coexist in the same Release and do not participate in Electron update resolution.
+Modern Windows x64 consumes `latest.yml`, Windows ARM64 consumes `latest-arm64.yml`, and Linux consumes `latest-linux.yml`. The app reads the current version from the redirect of `/releases/latest` and accepts only stable `vX.Y.Z` tags. It does not use the GitHub REST API, whose anonymous quota (60 requests per hour for each IP address) made update checks fail with 403. Android manifests coexist in the same Release and do not participate in Electron update resolution.
 
 The Windows Legacy build has automatic updates disabled. This prevents Electron 22 on Windows 7/8/8.1 from consuming `latest.yml` and installing the incompatible Windows 10/11 package. Legacy users download a new Legacy installer from the current global Release.
 
