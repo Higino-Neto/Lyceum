@@ -1,6 +1,11 @@
-import { DEFAULT_PAGE_LOOK, normalizePageLook, type PageLook } from "../../../../core/page-reader/look";
+import { DEFAULT_PAGE_LOOK, normalizePageLook, normalizePaper, type PageLook, type PagePaper } from "../../../../core/page-reader/look";
 
-const LOOK_KEY = "lyceum:page-reader:look";
+/** One look for all the books, until 1.28. */
+const OLD_LOOK_KEY = "lyceum:page-reader:look";
+const BOOK_LOOK_PREFIX = "lyceum:page-reader:book-look:";
+const PROFILES_KEY = "lyceum:page-reader:profiles";
+const PDF_PAPER_PREFIX = "lyceum:pdf-paper:";
+const PDF_DEFAULT_PAPER_KEY = "lyceum:pdf-default-paper";
 const BOOK_PREFIX = "lyceum:page-reader:book:";
 
 const PASSAGES_PREFIX = "lyceum:page-reader:passages:";
@@ -29,14 +34,74 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/** One look for every book: a comfortable size is the reader's, not the book's. */
-export function loadPageLook(): PageLook {
-  const stored = read(LOOK_KEY);
-  return stored ? normalizePageLook(stored) : DEFAULT_PAGE_LOOK;
+export interface LookProfile {
+  id: string;
+  name: string;
+  look: PageLook;
 }
 
-export function savePageLook(look: PageLook): void {
-  write(LOOK_KEY, look);
+export interface LookProfiles {
+  profiles: LookProfile[];
+  /** What a book opens with until its own look is changed; null: as the book is. */
+  defaultId: string | null;
+}
+
+export function loadProfiles(): LookProfiles {
+  const stored = read(PROFILES_KEY) as { profiles?: unknown; defaultId?: unknown } | null;
+  const profiles = (Array.isArray(stored?.profiles) ? stored.profiles : []).flatMap((item: Partial<LookProfile> | null) =>
+    typeof item?.id === "string" && typeof item.name === "string" ? [{ id: item.id, name: item.name, look: normalizePageLook(item.look) }] : []);
+  return { profiles, defaultId: profiles.find(({ id }) => id === stored?.defaultId)?.id ?? null };
+}
+
+export function saveProfiles(profiles: LookProfiles): void {
+  write(PROFILES_KEY, profiles);
+}
+
+/** The books already opened keep the look they were read in. */
+function handOutOldLook(): void {
+  const old = read(OLD_LOOK_KEY);
+  if (!old) return;
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(BOOK_PREFIX)) continue;
+    const own = BOOK_LOOK_PREFIX + key.slice(BOOK_PREFIX.length);
+    if (localStorage.getItem(own) === null) write(own, old);
+  }
+  localStorage.removeItem(OLD_LOOK_KEY);
+}
+
+export function defaultPageLook(): PageLook {
+  const { profiles, defaultId } = loadProfiles();
+  return profiles.find(({ id }) => id === defaultId)?.look ?? DEFAULT_PAGE_LOOK;
+}
+
+/** Each book has its own look, and starts from the default one. */
+export function loadPageLook(fileHash: string): PageLook {
+  handOutOldLook();
+  const own = read(BOOK_LOOK_PREFIX + fileHash);
+  return own ? normalizePageLook(own) : defaultPageLook();
+}
+
+/** Null: the book follows the default again. */
+export function savePageLook(fileHash: string, look: PageLook | null): void {
+  if (look) write(BOOK_LOOK_PREFIX + fileHash, look);
+  else localStorage.removeItem(BOOK_LOOK_PREFIX + fileHash);
+}
+
+/** The colour laid over the pages of a PDF. */
+export function loadPdfPaper(fileHash: string): PagePaper {
+  return normalizePaper(read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY));
+}
+
+export function savePdfPaper(fileHash: string, paper: PagePaper): void {
+  write(PDF_PAPER_PREFIX + fileHash, paper);
+}
+
+export function loadDefaultPdfPaper(): PagePaper {
+  return normalizePaper(read(PDF_DEFAULT_PAPER_KEY));
+}
+
+export function saveDefaultPdfPaper(paper: PagePaper): void {
+  write(PDF_DEFAULT_PAPER_KEY, paper);
 }
 
 export function loadBookPlace(fileHash: string): BookPlace {

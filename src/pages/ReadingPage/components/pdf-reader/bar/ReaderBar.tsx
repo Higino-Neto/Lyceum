@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  BookOpen, Check, Download, Highlighter, Info, List, Minus, MoveHorizontal,
-  NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, RectangleVertical, RotateCw, Search,
+  Check, Download, Highlighter, Info, List, Minus,
+  NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Search,
 } from "lucide-react";
 import { Riffle } from "../../../../../components/icons/appIcons";
 import type { NoteColor } from "../../../../../core/notes";
@@ -19,12 +19,6 @@ const PINS_KEY = "lyceum:reader-bar-pins";
 /** Below these widths (one pane of a split screen) the bar gives up words, then zoom. */
 const COMPACT_WIDTH = 760;
 const TINY_WIDTH = 470;
-
-/** The text of the pages can be set again (books that are not PDFs). */
-export interface AppearanceControl {
-  open: boolean;
-  onToggle: (button: DOMRect) => void;
-}
 
 export interface HighlighterControl {
   active: boolean;
@@ -56,7 +50,7 @@ interface ReaderBarProps {
   find: FindControl;
   highlighter: HighlighterControl;
   notes: { open: boolean; onToggle: () => void };
-  appearance?: AppearanceControl;
+  appearance: { open: boolean; onToggle: () => void };
   /** The bar leaves the page alone until the pointer reaches the top. */
   autoHide: { active: boolean; onToggle: () => void };
   /** Absent when the pages do not come from a PDF of the reader's. */
@@ -167,10 +161,6 @@ export function ReaderBar({
       { id: "zoom-in", label: t("pdf:bar.zoomIn"), icon: <Plus size={16} />, onClick: () => onAction("zoom-in"), pinnedByDefault: false },
       { id: "zoom-out", label: t("pdf:bar.zoomOut"), icon: <Minus size={16} />, onClick: () => onAction("zoom-out"), pinnedByDefault: false },
     ] : []),
-    { id: "fit-width", label: t("pdf:bar.fitWidth"), icon: <MoveHorizontal size={16} />, active: bar?.fit === "width", onClick: () => onAction("fit-width"), pinnedByDefault: false },
-    { id: "fit-page", label: t("pdf:bar.fitPage"), icon: <RectangleVertical size={16} />, active: bar?.fit === "page", onClick: () => onAction("fit-page"), pinnedByDefault: false },
-    { id: "spread", label: t("pdf:bar.spread"), icon: <BookOpen size={16} />, active: bar?.spread, onClick: () => onAction("spread"), pinnedByDefault: false },
-    { id: "rotate", label: t("pdf:bar.rotate"), icon: <RotateCw size={16} />, onClick: () => onAction("rotate"), pinnedByDefault: false },
     ...(editing ? [{ id: "edit", label: t("pdf:bar.edit"), icon: <PencilLine size={16} />, active: editing.active, onClick: () => editing.onChange(!editing.active), pinnedByDefault: false }] : []),
     { id: "save", label: editing ? t("pdf:bar.saveCopy") : t("pdf:bar.saveAsPdf"), icon: <Download size={16} />, onClick: () => onAction("save"), pinnedByDefault: false },
     { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: false },
@@ -241,20 +231,17 @@ export function ReaderBar({
               {action.inline ?? <ToolbarButton label={action.label} active={action.active} onClick={() => action.onClick?.()}>{action.icon}</ToolbarButton>}
             </span>
           ))}
-          {appearance && (
             <button
               type="button"
-              onClick={(event) => appearance.onToggle(event.currentTarget.getBoundingClientRect())}
+              onClick={appearance.onToggle}
               title={t("pdf:look.title")}
               aria-label={t("pdf:look.title")}
-              aria-haspopup="dialog"
               aria-expanded={appearance.open}
               className={`mx-1 flex h-8 flex-shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold transition-colors ${appearance.open ? "bg-primary text-primary-foreground" : "bg-surface-muted text-foreground hover:bg-border-strong"}`}
             >
               <span aria-hidden="true" className="font-serif text-[18px] leading-none">Aa</span>
               {!compact && t("pdf:look.title")}
             </button>
-          )}
           <ToolbarOverflow actions={actions} pins={pins} onPin={pin} />
         </>
       )}

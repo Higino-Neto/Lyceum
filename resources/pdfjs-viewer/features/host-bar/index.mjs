@@ -5,12 +5,14 @@ import {
   CMD_FIND,
   CMD_PREVIEW_PAGE,
   CMD_SET_CHROME,
+  CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   EVT_BAR_KEY,
   EVT_BAR_STATE,
   EVT_FIND_STATE,
   EVT_PAGE_PREVIEW,
   isFindRequest,
+  isPdfPaper,
   isViewerActionCommand,
 } from "../../lyceum-core.mjs";
 
@@ -133,6 +135,15 @@ export function installHostBarFeature({ bus, facade, app }) {
       findPrevious: data.step === "previous",
       matchDiacritics: false,
     });
+  });
+
+  // --- Paper -------------------------------------------------------------------
+  bus.onCommand(CMD_SET_PAPER, data => {
+    if (!isPdfPaper(data)) return;
+    const root = document.documentElement;
+    if (data.color) root.dataset.lyceumPaper = data.dark ? "dark" : "light";
+    else delete root.dataset.lyceumPaper;
+    root.style.setProperty("--lyceum-paper", data.color ?? "#ffffff");
   });
 
   // --- Actions ---------------------------------------------------------------

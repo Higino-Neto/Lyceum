@@ -1,23 +1,32 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { AlignJustify, AlignLeft, BookOpen, BookText, Minus, Plus, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AlignJustify, AlignLeft, BookOpen, BookText, Check, Minus, MoveHorizontal, Plus, RectangleVertical,
+  RotateCcw, RotateCw, Star, X,
+} from "lucide-react";
 import { Tip } from "../../../../components/ui/Tip";
 import {
+  DEFAULT_PAGE_LOOK,
   MAX_FONT_SIZE,
+  MAX_LINE_HEIGHT,
+  MAX_MARGIN,
   MIN_FONT_SIZE,
+  MIN_LINE_HEIGHT,
+  MIN_MARGIN,
   PAGE_ALIGNMENTS,
   PAGE_FONTS,
-  PAGE_MARGINS,
   PAGE_PAPERS,
-  PAGE_SPACINGS,
-  PAPER_COLORS,
-  DEFAULT_PAGE_LOOK,
+  paperColors,
+  sameLook,
   stepFontSize,
   type PageFont,
   type PageLook,
-  type PageMargin,
-  type PageSpacing,
+  type PagePaper,
 } from "../../../../core/page-reader/look";
 import { useTranslation } from "../../../../i18n";
+import { ToolbarButton } from "../browser/ToolbarButton";
+import { ReaderSidePanel } from "../pdf-reader/ReaderSidePanel";
+import type { ViewerAction, ViewerBarState } from "../pdf-reader/pdfBridgeProtocol";
+import { loadProfiles, saveProfiles, type LookProfiles } from "./pageReaderStorage";
 
 const FONT_STACKS: Record<PageFont, string> = {
   book: "inherit",
@@ -27,24 +36,44 @@ const FONT_STACKS: Record<PageFont, string> = {
   atkinson: "'Atkinson Hyperlegible', Verdana, sans-serif",
   dyslexic: "OpenDyslexic, 'Comic Sans MS', sans-serif",
 };
+/** Shown on the slider while the lines are as the book has them. */
+const USUAL_LINE_HEIGHT = 1.4;
+/** A slider sets the pages again once it rests this long. */
+const SLIDE_DELAY_MS = 140;
 
-/** A small sheet with its block of text. */
-function MarginIcon({ margin }: { margin: PageMargin }) {
-  const inset = { narrow: 1.5, normal: 3, wide: 4.75 }[margin];
-  return (
-    <svg viewBox="0 0 16 18" width="16" height="18" aria-hidden="true">
-      <rect x="0.6" y="0.6" width="14.8" height="16.8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      {[5, 7.7, 10.4, 13].map((y) => <path key={y} d={`M${inset + 0.6} ${y}H${15.4 - inset}`} stroke="currentColor" strokeWidth="1.2" />)}
-    </svg>
-  );
+/** What can be changed in a book whose text is set by Lyceum. */
+export interface TextLook {
+  look: PageLook;
+  /** A comic: there is no text to set. */
+  pictures: boolean;
+  onChange: (change: Partial<PageLook>) => void;
+  /** Back to the default look. */
+  onReset: () => void;
+  onUsualReader: () => void;
 }
 
-function SpacingIcon({ spacing }: { spacing: Exclude<PageSpacing, "book"> }) {
-  const gap = { compact: 3, relaxed: 4.5, loose: 6 }[spacing];
+/** What can be changed in a PDF, whose pages are already set. */
+export interface PdfLook {
+  paper: PagePaper;
+  onPaper: (paper: PagePaper) => void;
+  isDefault: boolean;
+  onMakeDefault: () => void;
+}
+
+interface LookPanelProps {
+  text?: TextLook;
+  pdf?: PdfLook;
+  bar: ViewerBarState | null;
+  onAction: (action: ViewerAction) => void;
+  onClose: () => void;
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <svg viewBox="0 0 16 18" width="16" height="18" aria-hidden="true">
-      {[-1, 0, 1].map((line) => <path key={line} d={`M1.5 ${9 + line * gap}H14.5`} stroke="currentColor" strokeWidth="1.5" />)}
-    </svg>
+    <section className="space-y-2.5 border-b border-border px-4 py-3.5 last:border-b-0">
+      <h3 className="text-[11px] font-medium uppercase tracking-wide text-foreground-subtle">{title}</h3>
+      {children}
+    </section>
   );
 }
 
@@ -67,156 +96,342 @@ function Choice({ label, selected, onSelect, children }: { label: string; select
   );
 }
 
-function Choices({ label, children }: { label: string; children: ReactNode }) {
+interface SliderProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  shown: string;
+  /** The value is the book's own, not the slider's. */
+  automatic?: boolean;
+  onChange: (value: number) => void;
+  after?: ReactNode;
+}
+
+function Slider({ label, value, min, max, step, shown, automatic = false, onChange, after }: SliderProps) {
+  const [moving, setMoving] = useState<number | null>(null);
+  const timer = useRef(0);
+  useEffect(() => setMoving(null), [value]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
-      {children}
+    <div className="flex h-8 items-center gap-2.5">
+      <span className="w-20 flex-shrink-0 truncate text-[13px] text-foreground-muted">{label}</span>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={shown}
+        min={min}
+        max={max}
+        step={step}
+        value={moving ?? value}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          setMoving(next);
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => onChange(next), SLIDE_DELAY_MS);
+        }}
+        className={`h-1 min-w-0 flex-1 cursor-pointer accent-primary ${automatic && moving === null ? "opacity-40" : ""}`}
+      />
+      <span className="w-7 flex-shrink-0 text-right text-xs tabular-nums text-foreground-muted">{moving === null ? shown : moving}</span>
+      {after}
     </div>
   );
 }
 
-interface LookPanelProps {
-  look: PageLook;
-  /** A comic: there is no text to set. */
-  pictures: boolean;
-  left: number;
-  top: number;
-  onChange: (change: Partial<PageLook>) => void;
-  onUsualReader: () => void;
-  onClose: () => void;
+function PaperChoice({ paper, onChange }: { paper: PagePaper; onChange: (paper: PagePaper) => void }) {
+  const { t } = useTranslation();
+  const own = paper.startsWith("#");
+  const ring = (selected: boolean) => (selected ? "border-primary ring-2 ring-primary/40" : "border-border-strong");
+  return (
+    <div role="radiogroup" aria-label={t("pdf:look.paper")} className="flex items-center justify-between">
+      {PAGE_PAPERS.map((name) => (
+        <Tip key={name} content={t(`pdf:look.papers.${name}`)}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={paper === name}
+            aria-label={t(`pdf:look.papers.${name}`)}
+            onClick={() => onChange(name)}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border text-[13px] ${ring(paper === name)}`}
+            style={{ background: paperColors(name).paper, color: paperColors(name).ink }}
+          >
+            A
+          </button>
+        </Tip>
+      ))}
+      <Tip content={t("pdf:look.papers.own")}>
+        <label
+          className={`relative flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border ${ring(own)}`}
+          style={own ? { background: paper, color: paperColors(paper).ink } : undefined}
+        >
+          {own ? <span className="text-[13px]">A</span> : <Plus size={14} className="text-foreground-muted" />}
+          <input
+            type="color"
+            aria-label={t("pdf:look.papers.own")}
+            value={own ? paper : "#e8e0d0"}
+            onChange={(event) => onChange(event.target.value as PagePaper)}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+      </Tip>
+    </div>
+  );
 }
 
-/** What can be changed on the paper. Every choice shows on the page at once. */
-export default function LookPanel({ look, pictures, left, top, onChange, onUsualReader, onClose }: LookPanelProps) {
+function ProfileCard({ name, look, selected, isDefault, onApply, onDefault, onRemove }: {
+  name: string;
+  look: PageLook;
+  selected: boolean;
+  isDefault: boolean;
+  onApply: () => void;
+  onDefault: () => void;
+  onRemove?: () => void;
+}) {
   const { t } = useTranslation();
-  const panel = useRef<HTMLDivElement | null>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const { paper, ink } = paperColors(look.paper);
+  const corner = "absolute top-1 flex h-5 w-5 items-center justify-center rounded-full transition-opacity";
+  return (
+    <div className="group relative w-[84px] flex-shrink-0">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={onApply}
+        className="block w-full text-left"
+      >
+        <span
+          className={`flex h-14 items-center justify-center rounded-md border ${selected ? "border-primary ring-2 ring-primary/40" : "border-border-strong"}`}
+          style={{ background: paper, color: ink, fontFamily: FONT_STACKS[look.font], fontSize: Math.min(26, look.fontSize + 6) }}
+        >
+          Aa
+        </span>
+        <span className={`mt-1 block truncate text-center text-[11px] ${selected ? "text-foreground" : "text-foreground-muted"}`}>{name}</span>
+      </button>
+      <button
+        type="button"
+        onClick={onDefault}
+        aria-pressed={isDefault}
+        aria-label={`${t("pdf:look.makeDefault")}: ${name}`}
+        title={isDefault ? t("pdf:look.isDefault") : t("pdf:look.makeDefault")}
+        className={`${corner} left-1 ${isDefault ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+        style={{ color: ink }}
+      >
+        <Star size={12} fill={isDefault ? "currentColor" : "none"} />
+      </button>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`${t("pdf:look.removeProfile")}: ${name}`}
+          title={t("pdf:look.removeProfile")}
+          className={`${corner} right-1 opacity-0 focus-visible:opacity-100 group-hover:opacity-100`}
+          style={{ color: ink }}
+        >
+          <X size={12} />
+        </button>
+      )}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    // The page is a frame: a click on it only shows here as the loss of focus.
-    // Not into view: a panel taller than the window would push the bar out of it.
-    panel.current?.focus({ preventScroll: true });
-    const onBlur = () => close.current();
-    const onPointerDown = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node)) close.current();
-    };
-    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && close.current();
-    window.addEventListener("blur", onBlur);
-    window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, []);
-
-  const iconButton = "flex h-9 w-9 items-center justify-center rounded text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35";
+function Profiles({ look, onApply }: { look: PageLook; onApply: (look: PageLook) => void }) {
+  const { t } = useTranslation();
+  const [saved, setSaved] = useState(loadProfiles);
+  const [name, setName] = useState<string | null>(null);
+  const update = (next: LookProfiles) => {
+    setSaved(next);
+    saveProfiles(next);
+  };
+  const add = () => {
+    const title = name?.trim();
+    if (title) {
+      update({ ...saved, profiles: [...saved.profiles, { id: crypto.randomUUID(), name: title, look }] });
+    }
+    setName(null);
+  };
+  const known = [DEFAULT_PAGE_LOOK, ...saved.profiles.map((profile) => profile.look)].some((item) => sameLook(item, look));
 
   return (
-    <div
-      ref={panel}
-      role="dialog"
-      aria-label={t("pdf:look.title")}
-      tabIndex={-1}
-      className="absolute z-40 w-64 space-y-2.5 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-2xl"
-      style={{ left, top, maxHeight: `calc(100% - ${top + 8}px)`, outline: "none" }}
-    >
-      {!pictures && (
-        <>
-          <div role="group" aria-label={t("pdf:look.size")} className="flex items-center justify-between rounded-md border border-border p-0.5">
-            <Tip content={t("pdf:look.smaller")}>
-              <button type="button" aria-label={t("pdf:look.smaller")} disabled={look.fontSize <= MIN_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, -1) })} className={iconButton}>
-                <Minus size={16} />
-              </button>
-            </Tip>
-            <output className="flex items-baseline gap-1.5 text-foreground" aria-live="polite">
-              <span className="font-serif text-lg leading-none">A</span>
-              <span className="text-xs tabular-nums text-foreground-muted">{look.fontSize}</span>
-            </output>
-            <Tip content={t("pdf:look.larger")}>
-              <button type="button" aria-label={t("pdf:look.larger")} disabled={look.fontSize >= MAX_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, 1) })} className={iconButton}>
-                <Plus size={16} />
-              </button>
-            </Tip>
-          </div>
-
-          <div role="radiogroup" aria-label={t("pdf:look.font")} className="grid grid-cols-2 gap-1">
-            {PAGE_FONTS.map((font) => (
-              <button
-                key={font}
-                type="button"
-                role="radio"
-                aria-checked={look.font === font}
-                onClick={() => onChange({ font })}
-                style={{ fontFamily: FONT_STACKS[font] }}
-                className={`h-8 truncate rounded px-2 text-left text-[13px] transition-colors ${
-                  look.font === font ? "bg-surface-muted text-primary" : "text-foreground hover:bg-surface-muted/60"
-                }`}
-              >
-                {t(`pdf:look.fonts.${font}`)}
-              </button>
-            ))}
-          </div>
-
-          <Choices label={t("pdf:look.margin")}>
-            {PAGE_MARGINS.map((margin) => (
-              <Choice key={margin} label={`${t("pdf:look.margin")}: ${t(`pdf:look.margins.${margin}`)}`} selected={look.margin === margin} onSelect={() => onChange({ margin })}>
-                <MarginIcon margin={margin} />
-              </Choice>
-            ))}
-          </Choices>
-
-          <Choices label={t("pdf:look.spacing")}>
-            {PAGE_SPACINGS.map((spacing) => (
-              <Choice key={spacing} label={`${t("pdf:look.spacing")}: ${t(`pdf:look.spacings.${spacing}`)}`} selected={look.spacing === spacing} onSelect={() => onChange({ spacing })}>
-                {spacing === "book" ? <BookOpen size={16} /> : <SpacingIcon spacing={spacing} />}
-              </Choice>
-            ))}
-          </Choices>
-
-          <Choices label={t("pdf:look.alignment")}>
-            {PAGE_ALIGNMENTS.map((alignment) => (
-              <Choice key={alignment} label={`${t("pdf:look.alignment")}: ${t(`pdf:look.alignments.${alignment}`)}`} selected={look.alignment === alignment} onSelect={() => onChange({ alignment })}>
-                {alignment === "book" ? <BookOpen size={16} /> : alignment === "justify" ? <AlignJustify size={16} /> : <AlignLeft size={16} />}
-              </Choice>
-            ))}
-          </Choices>
-        </>
+    <Section title={t("pdf:look.profiles")}>
+      <div role="radiogroup" aria-label={t("pdf:look.profiles")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 pt-0.5">
+        <ProfileCard
+          name={t("pdf:look.fonts.book")}
+          look={DEFAULT_PAGE_LOOK}
+          selected={sameLook(DEFAULT_PAGE_LOOK, look)}
+          isDefault={saved.defaultId === null}
+          onApply={() => onApply(DEFAULT_PAGE_LOOK)}
+          onDefault={() => update({ ...saved, defaultId: null })}
+        />
+        {saved.profiles.map((profile) => (
+          <ProfileCard
+            key={profile.id}
+            name={profile.name}
+            look={profile.look}
+            selected={sameLook(profile.look, look)}
+            isDefault={saved.defaultId === profile.id}
+            onApply={() => onApply(profile.look)}
+            onDefault={() => update({ ...saved, defaultId: saved.defaultId === profile.id ? null : profile.id })}
+            onRemove={() => update({
+              profiles: saved.profiles.filter(({ id }) => id !== profile.id),
+              defaultId: saved.defaultId === profile.id ? null : saved.defaultId,
+            })}
+          />
+        ))}
+        {!known && name === null && (
+          <button
+            type="button"
+            onClick={() => setName("")}
+            className="flex h-14 w-[84px] flex-shrink-0 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border-strong text-[11px] text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+          >
+            <Plus size={15} />
+            {t("common:actions.save")}
+          </button>
+        )}
+      </div>
+      {name !== null && (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            add();
+          }}
+        >
+          <input
+            autoFocus
+            value={name}
+            maxLength={40}
+            aria-label={t("pdf:look.profileName")}
+            placeholder={t("pdf:look.profileName")}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              event.preventDefault();
+              setName(null);
+            }}
+            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-[13px] text-foreground placeholder:text-foreground-subtle"
+          />
+          <button type="submit" disabled={!name.trim()} aria-label={t("common:actions.save")} title={t("common:actions.save")} className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40">
+            <Check size={15} />
+          </button>
+        </form>
       )}
+    </Section>
+  );
+}
 
-      <div className="flex items-center justify-between">
-        <div role="radiogroup" aria-label={t("pdf:look.paper")} className="flex items-center gap-2">
-          {PAGE_PAPERS.map((paper) => (
-            <Tip key={paper} content={t(`pdf:look.papers.${paper}`)}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={look.paper === paper}
-                aria-label={t(`pdf:look.papers.${paper}`)}
-                onClick={() => onChange({ paper })}
-                className={`flex h-8 w-8 items-center justify-center rounded-full border text-[13px] ${look.paper === paper ? "border-primary ring-2 ring-primary/40" : "border-border-strong"}`}
-                style={{ background: PAPER_COLORS[paper].paper, color: PAPER_COLORS[paper].ink }}
-              >
-                A
-              </button>
-            </Tip>
+function TextSections({ look, onChange }: Pick<TextLook, "look" | "onChange">) {
+  const { t } = useTranslation();
+  const iconButton = "flex h-8 w-9 items-center justify-center rounded text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35";
+  return (
+    <>
+      <Section title={t("pdf:look.letters")}>
+        <div role="group" aria-label={t("pdf:look.size")} className="flex items-center justify-between rounded-md border border-border p-0.5">
+          <button type="button" title={t("pdf:look.smaller")} aria-label={t("pdf:look.smaller")} disabled={look.fontSize <= MIN_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, -1) })} className={iconButton}>
+            <Minus size={16} />
+          </button>
+          <output className="flex items-baseline gap-1.5 text-foreground" aria-live="polite">
+            <span className="font-serif text-lg leading-none">A</span>
+            <span className="text-xs tabular-nums text-foreground-muted">{look.fontSize}</span>
+          </output>
+          <button type="button" title={t("pdf:look.larger")} aria-label={t("pdf:look.larger")} disabled={look.fontSize >= MAX_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, 1) })} className={iconButton}>
+            <Plus size={16} />
+          </button>
+        </div>
+        <div role="radiogroup" aria-label={t("pdf:look.font")} className="grid grid-cols-2 gap-1">
+          {PAGE_FONTS.map((font) => (
+            <button
+              key={font}
+              type="button"
+              role="radio"
+              aria-checked={look.font === font}
+              onClick={() => onChange({ font })}
+              style={{ fontFamily: FONT_STACKS[font] }}
+              className={`h-9 truncate rounded-md border px-2.5 text-left text-[13px] transition-colors ${
+                look.font === font ? "border-primary bg-primary-muted text-primary" : "border-border text-foreground hover:bg-surface-muted/60"
+              }`}
+            >
+              {t(`pdf:look.fonts.${font}`)}
+            </button>
           ))}
         </div>
-        <div className="flex items-center">
-          <Tip content={t("pdf:look.reset")}>
-            <button type="button" aria-label={t("pdf:look.reset")} onClick={() => onChange(DEFAULT_PAGE_LOOK)} className={iconButton}>
-              <RotateCcw size={15} />
-            </button>
-          </Tip>
-          <Tip content={t("pdf:look.usual")}>
-            <button type="button" aria-label={t("pdf:look.usual")} onClick={onUsualReader} className={iconButton}>
-              <BookText size={15} />
-            </button>
-          </Tip>
+      </Section>
+
+      <Section title={t("pdf:look.space")}>
+        <Slider
+          label={t("pdf:look.spacing")}
+          min={MIN_LINE_HEIGHT}
+          max={MAX_LINE_HEIGHT}
+          step={0.05}
+          value={look.lineHeight ?? USUAL_LINE_HEIGHT}
+          shown={look.lineHeight === null ? "–" : String(look.lineHeight)}
+          automatic={look.lineHeight === null}
+          onChange={(lineHeight) => onChange({ lineHeight })}
+          after={(
+            <ToolbarButton label={`${t("pdf:look.spacing")}: ${t("pdf:look.fonts.book")}`} active={look.lineHeight === null} onClick={() => onChange({ lineHeight: null })}>
+              <BookOpen size={14} />
+            </ToolbarButton>
+          )}
+        />
+        <Slider
+          label={t("pdf:look.margin")}
+          min={MIN_MARGIN}
+          max={MAX_MARGIN}
+          step={2}
+          value={look.margin}
+          shown={String(look.margin)}
+          onChange={(margin) => onChange({ margin })}
+          after={<span className="w-8 flex-shrink-0" />}
+        />
+        <div role="radiogroup" aria-label={t("pdf:look.alignment")} className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+          {PAGE_ALIGNMENTS.map((alignment) => (
+            <Choice key={alignment} label={`${t("pdf:look.alignment")}: ${t(`pdf:look.alignments.${alignment}`)}`} selected={look.alignment === alignment} onSelect={() => onChange({ alignment })}>
+              {alignment === "book" ? <BookOpen size={16} /> : alignment === "justify" ? <AlignJustify size={16} /> : <AlignLeft size={16} />}
+            </Choice>
+          ))}
         </div>
-      </div>
-    </div>
+      </Section>
+    </>
+  );
+}
+
+/** How this book looks. Every choice shows on the page at once. */
+export default function LookPanel({ text, pdf, bar, onAction, onClose }: LookPanelProps) {
+  const { t } = useTranslation();
+  return (
+    <ReaderSidePanel
+      title={t("pdf:look.title")}
+      onClose={onClose}
+      actions={text ? (
+        <>
+          <ToolbarButton label={t("pdf:look.usual")} onClick={text.onUsualReader}><BookText size={15} /></ToolbarButton>
+          <ToolbarButton label={t("pdf:look.reset")} onClick={text.onReset}><RotateCcw size={15} /></ToolbarButton>
+        </>
+      ) : pdf && (
+        <ToolbarButton label={pdf.isDefault ? t("pdf:look.isDefault") : t("pdf:look.makeDefault")} active={pdf.isDefault} onClick={pdf.onMakeDefault}>
+          <Star size={15} fill={pdf.isDefault ? "currentColor" : "none"} />
+        </ToolbarButton>
+      )}
+    >
+      {text && !text.pictures && (
+        <>
+          <Profiles look={text.look} onApply={text.onChange} />
+          <TextSections look={text.look} onChange={text.onChange} />
+        </>
+      )}
+      <Section title={t("pdf:look.paper")}>
+        {text
+          ? <PaperChoice paper={text.look.paper} onChange={(paper) => text.onChange({ paper })} />
+          : pdf && <PaperChoice paper={pdf.paper} onChange={pdf.onPaper} />}
+      </Section>
+      <Section title={t("pdf:look.page")}>
+        <div className="flex items-center gap-1">
+          <ToolbarButton label={t("pdf:bar.fitWidth")} active={bar?.fit === "width"} onClick={() => onAction("fit-width")}><MoveHorizontal size={16} /></ToolbarButton>
+          <ToolbarButton label={t("pdf:bar.fitPage")} active={bar?.fit === "page"} onClick={() => onAction("fit-page")}><RectangleVertical size={16} /></ToolbarButton>
+          <ToolbarButton label={t("pdf:bar.spread")} active={bar?.spread} onClick={() => onAction("spread")}><BookOpen size={16} /></ToolbarButton>
+          <ToolbarButton label={t("pdf:bar.rotate")} onClick={() => onAction("rotate")}><RotateCw size={16} /></ToolbarButton>
+        </div>
+      </Section>
+    </ReaderSidePanel>
   );
 }

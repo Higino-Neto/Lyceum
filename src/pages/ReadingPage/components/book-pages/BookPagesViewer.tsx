@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 import type { DocumentTab } from "../../../../types/DocumentTab";
@@ -6,12 +6,8 @@ import type { PaneSession } from "../browser/ReaderPane";
 import EpubViewer from "../epub-reader/Viewer";
 import PdfViewer from "../pdf-reader/Viewer";
 import { EVT_DOCUMENT_READY, type PdfViewerEvent } from "../pdf-reader/pdfBridgeProtocol";
-import type { AppearanceControl } from "../pdf-reader/bar/ReaderBar";
-import LookPanel from "./LookPanel";
+import type { TextLook } from "./LookPanel";
 import { useBookPages, type BookPagesMode } from "./useBookPages";
-
-/** w-64 of LookPanel. */
-const PANEL_WIDTH = 256;
 
 interface BookPagesViewerProps {
   tab: DocumentTab;
@@ -61,20 +57,11 @@ function UsualReader({ tab, chromeless, onPages }: Pick<BookPagesViewerProps, "t
 }
 
 function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps & { onUsualReader: () => void }) {
-  const { mode, look, changeLook, pictures, sendLookState } = useBookPages(tab.fileHash, tab.filePath, onUsualReader);
-  const [panel, setPanel] = useState<{ left: number; top: number } | null>(null);
-  const root = useRef<HTMLDivElement | null>(null);
-  const closedAt = useRef(0);
-  const open = panel !== null;
+  const { mode, look, changeLook, resetLook, pictures, sendLookState } = useBookPages(tab.fileHash, tab.filePath, onUsualReader);
 
   useEffect(() => {
     sendLookState();
   }, [look, sendLookState]);
-
-  const closePanel = useCallback(() => {
-    closedAt.current = performance.now();
-    setPanel(null);
-  }, []);
 
   const pages = useMemo<BookPagesMode | null>(() => mode && {
     ...mode,
@@ -84,29 +71,13 @@ function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps
     },
   }, [mode, sendLookState]);
 
-  const appearance = useMemo<AppearanceControl>(() => ({
-    open,
-    onToggle: (button) => {
-      // The click on the button already closed the panel by taking the focus.
-      if (performance.now() - closedAt.current < 300) return;
-      const around = root.current?.getBoundingClientRect();
-      if (!around) return;
-      setPanel({
-        left: Math.max(8, Math.min(button.right - around.left - PANEL_WIDTH, around.width - PANEL_WIDTH - 8)),
-        top: button.bottom - around.top + 10,
-      });
-    },
-  }), [open]);
+  const text = useMemo<TextLook>(
+    () => ({ look, pictures, onChange: changeLook, onReset: resetLook, onUsualReader }),
+    [changeLook, look, onUsualReader, pictures, resetLook],
+  );
 
   if (!pages) return <Waiting />;
-  return (
-    <div ref={root} className="relative h-full w-full">
-      <PdfViewer fileHash={tab.fileHash} fileName={tab.fileName} filePath={tab.filePath} chromeless={chromeless} pages={pages} appearance={appearance} {...session} />
-      {panel && !chromeless && (
-        <LookPanel look={look} pictures={pictures} left={panel.left} top={panel.top} onChange={changeLook} onUsualReader={onUsualReader} onClose={closePanel} />
-      )}
-    </div>
-  );
+  return <PdfViewer fileHash={tab.fileHash} fileName={tab.fileName} filePath={tab.filePath} chromeless={chromeless} pages={pages} text={text} {...session} />;
 }
 
 /**

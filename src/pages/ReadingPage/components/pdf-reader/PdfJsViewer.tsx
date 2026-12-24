@@ -49,9 +49,11 @@ import { isGoogleTranslationAvailable } from "../../../../features/language-lear
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
-import { ReaderBar, type AppearanceControl } from "./bar/ReaderBar";
+import { ReaderBar } from "./bar/ReaderBar";
 import { useBarVisibility } from "./bar/useBarVisibility";
 import { useReaderBar } from "./bar/useReaderBar";
+import LookPanel, { type TextLook } from "../book-pages/LookPanel";
+import { usePdfPaper } from "../book-pages/usePdfPaper";
 import type { BookPagesMode } from "../book-pages/useBookPages";
 import { usePassages } from "../book-pages/usePassages";
 import { LiveLookupCard, type LiveSelection } from "../browser/live/LiveLookupCard";
@@ -75,8 +77,8 @@ interface PdfJsViewerProps {
    * progress is kept in pages of the printed book and notes in the text itself.
    */
   pages?: BookPagesMode;
-  /** The panel that sets the text of those pages. */
-  appearance?: AppearanceControl;
+  /** How the text of those pages is set. */
+  text?: TextLook;
 }
 
 const SAVE_NOW_INTERVAL_MS = 15000;
@@ -102,7 +104,7 @@ export default function PdfJsViewer({
   onCloseChapters,
   chromeless = false,
   pages,
-  appearance,
+  text,
 }: PdfJsViewerProps) {
   const { t, i18n } = useTranslation();
   const { effectiveTheme, effectiveSelectionAnimation, settings } = useAppSettings();
@@ -199,6 +201,10 @@ export default function PdfJsViewer({
 
   const readerBar = useReaderBar(postToViewer, fileHash);
   const { handleEvent: handleBarEvent, color: highlightColor, setColor: setHighlightColor } = readerBar;
+
+  const [panel, setPanel] = useState<"look" | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer);
 
   useEffect(() => registerReaderBar(fileHash), [fileHash]);
   const barView = useBarVisibility(chromeless, readerBar.find.open || readerBar.editing.active);
@@ -477,12 +483,14 @@ export default function PdfJsViewer({
         restoreCompletedRef.current = true;
       } else if (data.type === "lyceum-pdfjs:ready") {
         syncViewerTheme();
+        syncPaper();
         syncBookEdgeStrings();
         syncPickState();
         syncNotes();
       } else if (data.type === EVT_DOCUMENT_READY) {
         markPerf("lyceum:pdf-document-ready");
         syncViewerTheme();
+        syncPaper();
         syncBookEdgeStrings();
         syncPickState();
         syncNotes();
@@ -498,7 +506,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPickState, syncViewerTheme]);
+  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -640,12 +648,12 @@ export default function PdfJsViewer({
           find={readerBar.find}
           highlighter={readerBar.highlighter}
           notes={{ open: notebookVisible, onToggle: toggleNotebook }}
-          appearance={appearance}
+          appearance={{ open: panel === "look", onToggle: () => setPanel((current) => (current === "look" ? null : "look")) }}
           editing={settable ? undefined : readerBar.editing}
         />
         </div>
       )}
-      <div className="relative flex min-h-0 w-full flex-1">
+      <div className="@container relative flex min-h-0 w-full flex-1">
       {showChapters && !chromeless && (
         // At its full width from the first frame: a panel that grows has the
         // pages laid out again, and shaking, on every frame of the way.
@@ -681,6 +689,9 @@ export default function PdfJsViewer({
           }}
         />
       </div>
+      {panel === "look" && !chromeless && (
+        <LookPanel text={text} pdf={text ? undefined : pdfPaper} bar={readerBar.bar} onAction={readerBar.act} onClose={closePanel} />
+      )}
       </div>
 
       {readerNotes.overlay}

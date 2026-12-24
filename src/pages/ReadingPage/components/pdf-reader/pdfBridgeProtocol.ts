@@ -1,4 +1,5 @@
 import {
+  CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,
   CMD_PREVIEW_PAGE,
@@ -65,6 +66,7 @@ import {
 } from "../../../../core/pdf-reader-core/contract";
 
 export {
+  CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,
   CMD_PREVIEW_PAGE,

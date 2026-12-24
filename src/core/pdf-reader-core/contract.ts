@@ -406,6 +406,13 @@ export function scrollToKeepLine(line: { top: number; bottom: number }, viewport
 export const CMD_VIEWER_ACTION = "lyceum-pdfjs:cmd-viewer-action";
 export const CMD_FIND = "lyceum-pdfjs:cmd-find";
 export const CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
+/** The colour of the paper of a PDF; null as it is. Dark papers turn the ink light. */
+export const CMD_SET_PAPER = "lyceum-pdfjs:cmd-set-paper";
+export interface PdfPaper { color: string | null; dark: boolean }
+export function isPdfPaper(value: unknown): value is PdfPaper {
+  return isRecord(value) && typeof value.dark === "boolean" &&
+    (value.color === null || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color)));
+}
 export const CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
 export const EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
 export const EVT_FIND_STATE = "lyceum-pdfjs:find-state";

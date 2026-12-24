@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  PAPER_COLORS,
   normalizePageLook,
+  paperColors,
+  sameLook,
   type PageLook,
   type PageSpot,
   type SetPages,
@@ -17,7 +18,7 @@ import {
   type PdfSpot,
   type PdfViewerEvent,
 } from "../pdf-reader/pdfBridgeProtocol";
-import { loadBookPlace, loadPageLook, saveBookPlace, savePageLook } from "./pageReaderStorage";
+import { defaultPageLook, loadBookPlace, loadPageLook, saveBookPlace, savePageLook } from "./pageReaderStorage";
 
 type Post = (type: string, payload?: Record<string, unknown>) => void;
 
@@ -45,7 +46,7 @@ const SAVE_DELAY_MS = 400;
 const toViewer = (spot: SetPages["spot"]): PdfSpot => ({ page: spot.page + 1, top: spot.top, bottom: spot.bottom });
 
 export function useBookPages(fileHash: string, filePath: string | undefined, onFailure: () => void) {
-  const [look, setLook] = useState(loadPageLook);
+  const [look, setLook] = useState(() => loadPageLook(fileHash));
   const [shown, setShown] = useState<SetPages | null>(null);
   const lookRef = useRef(look);
   const latest = useRef<SetPages | null>(null);
@@ -85,7 +86,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       url: pages.url,
       spot: toViewer(pages.spot),
       from: spot.current,
-      paper: PAPER_COLORS[lookRef.current.paper].paper,
+      paper: paperColors(lookRef.current.paper).paper,
       pictures: pages.pictures,
     });
     spot.current = toViewer(pages.spot);
@@ -155,14 +156,21 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     }
   }, [fileHash, filePath, swapTo]);
 
-  const changeLook = useCallback((change: Partial<PageLook>) => {
-    const next = normalizePageLook({ ...lookRef.current, ...change });
-    if (JSON.stringify(next) === JSON.stringify(lookRef.current)) return;
+  const showLook = useCallback((next: PageLook) => {
+    if (sameLook(next, lookRef.current)) return;
     lookRef.current = next;
     setLook(next);
-    savePageLook(next);
     void request();
   }, [request]);
+  const changeLook = useCallback((change: Partial<PageLook>) => {
+    const next = normalizePageLook({ ...lookRef.current, ...change });
+    savePageLook(fileHash, next);
+    showLook(next);
+  }, [fileHash, showLook]);
+  const resetLook = useCallback(() => {
+    savePageLook(fileHash, null);
+    showLook(defaultPageLook());
+  }, [fileHash, showLook]);
 
   const connect = useCallback((send: Post) => {
     post.current = send;
@@ -216,7 +224,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
   }, [fileHash, request, scheduleSave, swapTo]);
 
   const sendLookState = useCallback(() => {
-    post.current(CMD_SET_LOOK_STATE, { paper: PAPER_COLORS[lookRef.current.paper].paper });
+    post.current(CMD_SET_LOOK_STATE, { paper: paperColors(lookRef.current.paper).paper });
   }, []);
 
   const url = shown?.url;
@@ -246,5 +254,5 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     handleEvent,
   }, [connect, file, findPlace, findSpots, handleEvent, shown]);
 
-  return { mode, look, changeLook, pictures: shown?.pictures ?? false, sendLookState };
+  return { mode, look, changeLook, resetLook, pictures: shown?.pictures ?? false, sendLookState };
 }

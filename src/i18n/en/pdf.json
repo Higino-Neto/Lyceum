@@ -97,17 +97,6 @@
       "atkinson": "Atkinson",
       "dyslexic": "OpenDyslexic"
     },
-    "margins": {
-      "narrow": "Narrow",
-      "normal": "Normal",
-      "wide": "Wide"
-    },
-    "spacings": {
-      "book": "From the book",
-      "compact": "Compact",
-      "relaxed": "Relaxed",
-      "loose": "Loose"
-    },
     "alignments": {
       "book": "From the book",
       "justify": "Justified",
@@ -117,8 +106,18 @@
       "white": "White",
       "cream": "Sepia",
       "dark": "Dark",
-      "black": "Black"
-    }
+      "black": "Black",
+      "gray": "Gray",
+      "own": "Your colour"
+    },
+    "profiles": "Profiles",
+    "profileName": "Name of the profile",
+    "makeDefault": "Use in new books",
+    "isDefault": "Used in new books",
+    "removeProfile": "Delete profile",
+    "letters": "Letters",
+    "space": "Space",
+    "page": "Page"
   },
   "bar": {
     "label": "Reader bar",

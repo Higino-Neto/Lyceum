@@ -148,6 +148,10 @@ function scrollToKeepLine(line, viewportHeight) {
 var CMD_VIEWER_ACTION = "lyceum-pdfjs:cmd-viewer-action";
 var CMD_FIND = "lyceum-pdfjs:cmd-find";
 var CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
+var CMD_SET_PAPER = "lyceum-pdfjs:cmd-set-paper";
+function isPdfPaper(value) {
+  return isRecord(value) && typeof value.dark === "boolean" && (value.color === null || typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color));
+}
 var CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
 var EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
 var EVT_FIND_STATE = "lyceum-pdfjs:find-state";
@@ -726,6 +730,7 @@ export {
   CMD_SET_NOTE_CONTEXT,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
+  CMD_SET_PAPER,
   CMD_SET_STRINGS,
   CMD_SET_THEME,
   CMD_SHOW_SPOT,
@@ -778,6 +783,7 @@ export {
   isPdfFrameRect,
   isPdfNoteActivateEvent,
   isPdfNoteSelectionEvent,
+  isPdfPaper,
   isPdfSelectionPayload,
   isPdfSelectionRect,
   isPdfSpot,

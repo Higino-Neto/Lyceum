@@ -20,6 +20,8 @@ describe("the look of the pages", () => {
   it("turns anything stored into a look the engine accepts", () => {
     expect(normalizePageLook(null)).toEqual(DEFAULT_PAGE_LOOK);
     expect(normalizePageLook({ fontSize: 900, font: "x", paper: "dark" })).toEqual({ ...DEFAULT_PAGE_LOOK, fontSize: MAX_FONT_SIZE, paper: "dark" });
+    expect(normalizePageLook({ margin: "wide", spacing: "loose", paper: "#ABCDEF" })).toMatchObject({ margin: 76, lineHeight: 1.85, paper: "#abcdef" });
+    expect(normalizePageLook({ margin: 9999, lineHeight: 0, paper: "red" })).toMatchObject({ margin: 110, lineHeight: 1.1, paper: "white" });
     expect(engineLook(DEFAULT_PAGE_LOOK)).toMatchObject({ lineHeight: null, justify: null, paper: "#ffffff" });
   });
 

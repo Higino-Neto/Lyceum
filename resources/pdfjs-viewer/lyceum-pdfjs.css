@@ -547,3 +547,17 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 :root[data-lyceum-pages] [data-action="bookmark"] {
   display: none !important;
 }
+
+/* Paper of a PDF: a light colour is laid over the page; on a dark one the ink
+   is turned light first, keeping its hue. */
+:root[data-lyceum-paper] .page { --page-bg-color: var(--lyceum-paper); background-color: var(--lyceum-paper); }
+:root[data-lyceum-paper] .canvasWrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--lyceum-paper);
+  mix-blend-mode: multiply;
+}
+:root[data-lyceum-paper="dark"] .canvasWrapper canvas { filter: invert(1) hue-rotate(180deg); }
+:root[data-lyceum-paper="dark"] .canvasWrapper::after { mix-blend-mode: lighten; }
