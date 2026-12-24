@@ -102,7 +102,7 @@ export default function BookListHeader({
             {!compact && (
               <button
                 type="button"
-                className="absolute right-0 top-0 h-full w-2 cursor-col-resize border-r border-transparent hover:border-primary group-hover/header:border-border"
+                className="absolute right-0 top-0 h-full w-2 cursor-col-resize border-r border-transparent hover:border-primary"
                 onPointerDown={(event) => startResize(column, event)}
                 aria-label={t("library:list.resizeColumn", { column: label })}
               />

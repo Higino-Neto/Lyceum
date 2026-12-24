@@ -235,7 +235,8 @@
     "outsideFilters": "Hidden books",
     "noResults": "Nothing here with these filters.",
     "showHidden_one": "Show {{count}} hidden book",
-    "showHidden_other": "Show {{count}} hidden books"
+    "showHidden_other": "Show {{count}} hidden books",
+    "read": "Read"
   },
   "books": {
     "loading": "Loading books...",

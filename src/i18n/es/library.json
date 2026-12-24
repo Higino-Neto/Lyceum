@@ -235,7 +235,8 @@
     "outsideFilters": "Libros ocultos",
     "noResults": "Nada aquí con estos filtros.",
     "showHidden_one": "Mostrar {{count}} libro oculto",
-    "showHidden_other": "Mostrar {{count}} libros ocultos"
+    "showHidden_other": "Mostrar {{count}} libros ocultos",
+    "read": "Leído"
   },
   "books": {
     "loading": "Cargando libros...",

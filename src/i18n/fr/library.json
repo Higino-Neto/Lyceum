@@ -235,7 +235,8 @@
     "outsideFilters": "Livres masqués",
     "noResults": "Rien ici avec ces filtres.",
     "showHidden_one": "Afficher {{count}} livre masqué",
-    "showHidden_other": "Afficher {{count}} livres masqués"
+    "showHidden_other": "Afficher {{count}} livres masqués",
+    "read": "Lu"
   },
   "books": {
     "loading": "Chargement des livres...",

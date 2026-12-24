@@ -235,7 +235,8 @@
     "outsideFilters": "Ausgeblendete Bücher",
     "noResults": "Nichts mit diesen Filtern.",
     "showHidden_one": "{{count}} ausgeblendetes Buch zeigen",
-    "showHidden_other": "{{count}} ausgeblendete Bücher zeigen"
+    "showHidden_other": "{{count}} ausgeblendete Bücher zeigen",
+    "read": "Gelesen"
   },
   "books": {
     "loading": "Bücher werden geladen...",

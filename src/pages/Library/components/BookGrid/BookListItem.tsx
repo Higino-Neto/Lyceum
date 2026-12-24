@@ -5,13 +5,13 @@ import type { DragEvent } from "react";
 import { BookWithThumbnail } from "../../../../types/LibraryTypes";
 import {
   formatFileSize,
-  formatPageCount,
   formatShortDate,
   getBookFolderLabel,
+  getFileTypeLabel,
   getTitleWithoutExtension,
 } from "../../utils";
 import FormatChips from "./FormatChips";
-import { getFileSelectionState } from "./bookFiles";
+import { getBookFiles, getFileSelectionState } from "./bookFiles";
 import { useLazyThumbnail } from "./useLazyThumbnail";
 import { setBookDragImage } from "../../utils/bookDragPreview";
 import { useTranslation } from "../../../../i18n";
@@ -59,6 +59,16 @@ const THUMB_CLASS: Record<ListRowDensity, string> = {
 };
 
 const EMPTY = "—";
+
+/** How much of the book was read, as a small ring. */
+function ProgressRing({ progress }: { progress: number }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" strokeWidth="3" aria-hidden="true" className="flex-shrink-0 -rotate-90">
+      <circle cx="10" cy="10" r="8" className="stroke-border-strong" />
+      {progress > 0 && <circle cx="10" cy="10" r="8" pathLength={100} strokeDasharray={`${progress} 100`} className="stroke-primary" />}
+    </svg>
+  );
+}
 
 function MutedText({ children, align }: { children: ReactNode; align?: "start" | "end" }) {
   return (
@@ -120,7 +130,7 @@ function BookListItem({
   const subtitle = compact
     ? null
     : density === "large"
-      ? [book.author, book.series ? `${book.series}${book.seriesIndex ? ` #${book.seriesIndex}` : ""}` : null]
+      ? [hasAuthorColumn ? null : book.author, book.series ? `${book.series}${book.seriesIndex ? ` #${book.seriesIndex}` : ""}` : null]
           .filter(Boolean)
           .join(" · ")
       : density === "comfortable" && !hasAuthorColumn
@@ -182,22 +192,22 @@ function BookListItem({
           </MutedText>
         );
       case "format":
-        return <div className="px-3 py-2 text-xs">{formatBadge}</div>;
+        return getBookFiles(book).length > 1
+          ? <div className="px-3 py-2 text-xs">{formatBadge}</div>
+          : <MutedText>{getFileTypeLabel(book.fileType, book.filePath).toUpperCase()}</MutedText>;
       case "pages":
         return (
           <MutedText align="end">
-            {formatPageCount(book.numPages)}
+            {book.numPages > 0 ? book.numPages : EMPTY}
           </MutedText>
         );
       case "progress": {
         if (book.numPages <= 0) return <MutedText>{EMPTY}</MutedText>;
         const progress = Math.round(calculateProgress(book));
         return (
-          <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-            </div>
-            <span className="w-8 text-right text-[11px] tabular-nums text-foreground-subtle">{progress}%</span>
+          <div className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs tabular-nums text-foreground-muted">
+            <ProgressRing progress={progress} />
+            <span className="truncate">{progress >= 100 ? t("library:list.read") : progress > 0 ? `${progress}%` : ""}</span>
           </div>
         );
       }
@@ -249,11 +259,11 @@ function BookListItem({
       }}
       role="row"
       aria-selected={isSelected || isChecked}
-      className={`group grid cursor-pointer items-center border-b border-border/50 transition-colors duration-100 ${
+      className={`group grid cursor-pointer items-center rounded-md transition-colors duration-100 ${
         isChecked || isPartial
           ? "bg-primary-muted"
           : isSelected
-            ? "bg-surface-muted shadow-[inset_2px_0_0_var(--color-primary)]"
+            ? "bg-surface-muted"
             : "hover:bg-surface-muted/60"
       }`}
       style={{ gridTemplateColumns, height: listRowHeight(density, compact) }}
