@@ -144,6 +144,8 @@
     "editDone": "Done",
     "saveCopy": "Save a copy",
     "saveAsPdf": "Save as PDF",
-    "info": "File details"
+    "info": "File details",
+    "hideBar": "Hide this bar automatically",
+    "keepBar": "Keep this bar visible"
   }
 }

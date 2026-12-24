@@ -24,7 +24,8 @@
     "fonts": {
       "serif": "Avec empattement",
       "sansSerif": "Sans empattement"
-    }
+    },
+    "openPages": "Ouvrir dans Lyceum Reader"
   },
   "toc": {
     "title": "Table des matières",

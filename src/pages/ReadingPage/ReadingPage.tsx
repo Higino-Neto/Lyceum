@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   closestCenter,
@@ -31,6 +31,7 @@ import { OPEN_WEB_TAB_EVENT, type OpenWebTabDetail } from "../../features/reader
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
 import { useNotebookControls } from "../../features/notes/useNotebookControls";
+import { setReaderChromeOverlay } from "../../features/reader-tabs/readerChrome";
 import { releaseLaunchBuffer, withLaunchBuffer } from "../../features/reader-tabs/readerLaunch";
 import { useTranslation } from "react-i18next";
 
@@ -301,6 +302,12 @@ export function ReadingWorkspace({
 
   const draggedTab = draggingId ? tabs.find((tab) => tab.id === draggingId) ?? null : null;
   const chromeVisible = !focusMode || peek;
+  // Over the pages it would also cover the bar of the reader, which moves down.
+  const chromeRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setReaderChromeOverlay(focusMode && peek ? chromeRef.current?.offsetHeight ?? 0 : 0);
+    return () => setReaderChromeOverlay(0);
+  }, [focusMode, peek]);
 
   return (
     <>
@@ -333,6 +340,7 @@ export function ReadingWorkspace({
             {chromeVisible && (
               <motion.header
                 key="reader-chrome"
+                ref={chromeRef}
                 data-reader-chrome
                 className={focusMode ? "absolute inset-x-0 top-0 z-50 bg-background" : "relative flex-shrink-0"}
                 initial={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : false}
@@ -361,7 +369,7 @@ export function ReadingWorkspace({
           {tabs.length > 0 ? (
             <ReaderStage
               ref={stageRef}
-              chromeless={focusMode}
+              chromeless={fullscreen}
               session={paneSession}
               dropTarget={dropTarget}
               isDragging={Boolean(draggingId)}

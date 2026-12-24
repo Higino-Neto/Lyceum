@@ -24,7 +24,8 @@
     "fonts": {
       "serif": "Serif",
       "sansSerif": "Serifenlos"
-    }
+    },
+    "openPages": "Im Lyceum Reader öffnen"
   },
   "toc": {
     "title": "Inhaltsverzeichnis",

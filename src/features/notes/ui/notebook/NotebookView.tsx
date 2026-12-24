@@ -62,7 +62,7 @@ function useElementWidth<T extends HTMLElement>() {
  */
 export default function NotebookView({ tabId }: { tabId: string }) {
   const { t } = useTranslation();
-  const { tabs, splits } = useTabContext();
+  const { tabs, splits, removeTab } = useTabContext();
   const { snapshot, isLoading } = useNotesSnapshot();
   const actions = useNoteActions();
   const session = useNotebookSession();
@@ -291,6 +291,7 @@ export default function NotebookView({ tabId }: { tabId: string }) {
       onExport={() => void exportNotes()}
       canExport={visibleNotes.length > 0}
       onNewNote={() => void createNote()}
+      onClose={() => removeTab(tabId)}
     />
   );
 

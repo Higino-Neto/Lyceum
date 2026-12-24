@@ -144,6 +144,8 @@
     "editDone": "Terminer",
     "saveCopy": "Enregistrer une copie",
     "saveAsPdf": "Enregistrer en PDF",
-    "info": "Détails du fichier"
+    "info": "Détails du fichier",
+    "hideBar": "Masquer cette barre automatiquement",
+    "keepBar": "Garder cette barre visible"
   }
 }

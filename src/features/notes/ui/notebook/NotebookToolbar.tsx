@@ -43,6 +43,7 @@ interface NotebookToolbarProps {
   onExport: () => void;
   canExport: boolean;
   onNewNote: () => void;
+  onClose: () => void;
 }
 
 /** A small floating panel anchored under its trigger; closes on Esc or outside click. */
@@ -325,6 +326,9 @@ export function NotebookToolbar(props: NotebookToolbarProps) {
       >
         <Plus size={15} />
       </button>
+      <IconButton label={`${t("notes:notebook.close")} (Ctrl+Shift+N)`} onClick={props.onClose}>
+        <X size={15} />
+      </IconButton>
     </header>
   );
 }

@@ -90,6 +90,9 @@ export function registerPageReaderHandlers(ipcMain: IpcMain): void {
       return getPageSession(keyFor(event.sender, fileHash)).spots(String(url), places.map(normalizePlace));
     }));
 
+  ipcMain.handle("page-reader:file", (event, fileHash: string, url: unknown): Promise<Result<string | null>> =>
+    attempt(() => getPageSession(keyFor(event.sender, fileHash)).file(String(url)) ?? null));
+
   /** Progress in pages of the printed book, shown in the library. */
   ipcMain.handle("page-reader:progress", (_, fileHash: string, page: unknown): Promise<Result<true>> =>
     attempt(() => {

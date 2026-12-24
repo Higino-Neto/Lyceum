@@ -5,7 +5,6 @@ import useSessionTracker from "../../hooks/useSessionTracker";
 import { createPdfJsViewerUrl } from "./pdfRenderer";
 import { useChapterTracker, type ChapterTrackerChannelOptions } from "./chapters/useChapterTracker";
 import ChapterSidebar from "./chapters/ChapterSidebar";
-import { AnimatePresence, motion } from "motion/react";
 import {
   CMD_FLASH_NOTE,
   CMD_SET_NOTE_CONTEXT,
@@ -32,6 +31,7 @@ import {
 } from "./pdfBridgeProtocol";
 import { NOTE_COLORS, noteDisplayTitle, isHighlightOnly, pdfPosition, type NoteSourceInput } from "../../../../core/notes";
 import { highlightFill, NOTE_SWATCHES } from "../../../../features/notes/noteColors";
+import { registerReaderBar } from "../../../../features/reader-tabs/readerChrome";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
 import type { RevealRequest } from "../../../../features/notes/notebookSession";
@@ -50,6 +50,7 @@ import { TranslatePopover } from "../../../../features/language-learning/ui/Tran
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
 import { ReaderBar, type AppearanceControl } from "./bar/ReaderBar";
+import { useBarVisibility } from "./bar/useBarVisibility";
 import { useReaderBar } from "./bar/useReaderBar";
 import type { BookPagesMode } from "../book-pages/useBookPages";
 import { usePassages } from "../book-pages/usePassages";
@@ -196,8 +197,11 @@ export default function PdfJsViewer({
     riffleOpen: t("pdf:bookEdge.riffleOpen"),
   }), [t]);
 
-  const readerBar = useReaderBar(postToViewer, fileHash, chromeless);
+  const readerBar = useReaderBar(postToViewer, fileHash);
   const { handleEvent: handleBarEvent, color: highlightColor, setColor: setHighlightColor } = readerBar;
+
+  useEffect(() => registerReaderBar(fileHash), [fileHash]);
+  const barView = useBarVisibility(chromeless, readerBar.find.open || readerBar.editing.active);
 
   const syncViewerTheme = useCallback(() => {
     postToViewer(CMD_SET_THEME, viewerTheme);
@@ -219,7 +223,7 @@ export default function PdfJsViewer({
     });
   }, [postToViewer, bookEdgeStrings, notesStrings]);
 
-  const { syncPickState, exportPages, pickExercises } = usePagePicking({ filePath, fileName, postToViewer });
+  const { syncPickState, exportPages, pickExercises } = usePagePicking({ filePath, fileName, pagesFile: pages?.file, postToViewer });
 
   const subscribeToViewerEvents = useCallback((handler: (data: PdfViewerEvent) => void) => {
     viewerSubscribersRef.current.add(handler);
@@ -317,10 +321,6 @@ export default function PdfJsViewer({
       rects,
     }];
   }), [effectiveTheme, fileHash, passages, readerNotes.notes, settable]);
-
-  const currentPageNoteCount = useMemo(() => settable ? passages.filter(({ page }) => page === currentPage).length : readerNotes.notes.filter((note) =>
-    note.anchors.some((anchor) => anchor.sourceKey === fileHash && anchor.page === currentPage)).length,
-  [currentPage, fileHash, passages, readerNotes.notes, settable]);
 
   const noteContext = useMemo<PdfNoteContext>(() => ({
     attachTitle: readerNotes.attachTarget?.title ?? null,
@@ -610,13 +610,23 @@ export default function PdfJsViewer({
     <div
       className="relative flex h-full w-full flex-col bg-background"
       onKeyDown={(event) => {
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f" || chromeless) return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f") return;
         event.preventDefault();
         readerBar.find.onOpen();
       }}
     >
-      {!chromeless && (
+      {barView.hides && !barView.visible && (
+        <div aria-hidden className="absolute inset-x-0 top-0 z-40 h-1.5" onPointerEnter={barView.reveal} />
+      )}
+      {barView.visible && (
+        <div
+          className={`${barView.hides ? "absolute inset-x-0 top-0 shadow-lg" : "relative"} z-40`}
+          style={barView.below > 0 ? { transform: `translateY(${barView.below}px)` } : undefined}
+          onPointerEnter={barView.hides ? barView.reveal : undefined}
+          onPointerLeave={barView.hides ? barView.leave : undefined}
+        >
         <ReaderBar
+          autoHide={{ active: barView.autoHide, onToggle: barView.toggle }}
           bar={readerBar.bar}
           chapter={chapterForPage(readerBar.bar?.page ?? currentPage)}
           chaptersOpen={showChapters}
@@ -629,26 +639,20 @@ export default function PdfJsViewer({
           onAction={readerBar.act}
           find={readerBar.find}
           highlighter={readerBar.highlighter}
-          notes={{ open: notebookVisible, count: currentPageNoteCount, onToggle: toggleNotebook }}
+          notes={{ open: notebookVisible, onToggle: toggleNotebook }}
           appearance={appearance}
           editing={settable ? undefined : readerBar.editing}
         />
+        </div>
       )}
       <div className="relative flex min-h-0 w-full flex-1">
-      <AnimatePresence initial={false}>
-        {showChapters && !chromeless && (
-          <motion.div
-            key="pdf-chapters"
-            className="h-full flex-shrink-0 overflow-hidden"
-            initial={{ opacity: 0, x: -24, width: 0 }}
-            animate={{ opacity: 1, x: 0, width: "auto" }}
-            exit={{ opacity: 0, x: -18, width: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 36, mass: 0.8 }}
-          >
-            <ChapterSidebar tracker={chapterTracker} onClose={() => onCloseChapters?.()} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {showChapters && !chromeless && (
+        // At its full width from the first frame: a panel that grows has the
+        // pages laid out again, and shaking, on every frame of the way.
+        <div className="lyceum-panel-in-left h-full flex-shrink-0">
+          <ChapterSidebar tracker={chapterTracker} onClose={() => onCloseChapters?.()} />
+        </div>
+      )}
 
       <div className="relative min-w-0 flex-1">
         {loadError && (

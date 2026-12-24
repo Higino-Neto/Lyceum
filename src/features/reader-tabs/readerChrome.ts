@@ -38,3 +38,37 @@ function subscribe(listener: () => void): () => void {
 export function useReaderImmersive(): boolean {
   return useSyncExternalStore(subscribe, isReaderImmersive, () => false);
 }
+
+/** Height of the tab strip and toolbar while they are shown over the pages. */
+let chromeOverlay = 0;
+
+export function setReaderChromeOverlay(height: number): void {
+  if (chromeOverlay === height) return;
+  chromeOverlay = height;
+  listeners.forEach((listener) => listener());
+}
+
+export function useReaderChromeOverlay(): number {
+  return useSyncExternalStore(subscribe, () => chromeOverlay, () => 0);
+}
+
+/** Books whose reader has a bar of its own, with the Caderno in it. */
+let readersWithBar: ReadonlySet<string> = new Set();
+const mountedBars: string[] = [];
+
+export function registerReaderBar(fileHash: string): () => void {
+  const publish = () => {
+    readersWithBar = new Set(mountedBars);
+    listeners.forEach((listener) => listener());
+  };
+  mountedBars.push(fileHash);
+  publish();
+  return () => {
+    mountedBars.splice(mountedBars.indexOf(fileHash), 1);
+    publish();
+  };
+}
+
+export function useReadersWithBar(): ReadonlySet<string> {
+  return useSyncExternalStore(subscribe, () => readersWithBar, () => readersWithBar);
+}

@@ -788,7 +788,8 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     return pages;
   }
   function savePicks() {
-    if (!pickKey) return;
+    // Pages set again for each look are not the same page tomorrow.
+    if (!pickKey || document.documentElement.dataset.lyceumPages) return;
     try { localStorage.setItem(pickKey, JSON.stringify([...picked].sort((a, b) => a - b))); } catch { /* Session-only picks still work. */ }
   }
   function refreshBookmarkButton() {
@@ -831,8 +832,6 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     exercises.disabled = Boolean(pickState.busy);
   }
   function setPicks(pages, mode) {
-    // Pages set again for each look are not the same page tomorrow.
-    if (document.documentElement.dataset.lyceumPages) return;
     if (mode === "replace") picked = new Set();
     for (const value of pages) {
       if (value < 1 || value > total) continue;

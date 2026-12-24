@@ -12,7 +12,12 @@ export interface ResizablePanelOptions {
    * on the left edge, so dragging left makes it wider.
    */
   edge: "left" | "right";
+  /** Called when the panel is let go well below its smallest width. */
+  onCollapse?: () => void;
 }
+
+/** Share of the smallest width under which a panel dragged shut closes. */
+const COLLAPSE_BELOW = 0.6;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -66,10 +71,17 @@ export function useResizablePanel(options: ResizablePanelOptions) {
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
 
+    let wanted = startWidth;
     const handleMove = (moveEvent: PointerEvent) => {
-      setWidth(startWidth + (moveEvent.clientX - startX) * direction);
+      wanted = startWidth + (moveEvent.clientX - startX) * direction;
+      setWidth(wanted);
     };
-    const handleUp = () => {
+    const handleUp = (upEvent: PointerEvent) => {
+      const { minWidth, onCollapse } = optionsRef.current;
+      if (onCollapse && upEvent.type === "pointerup" && wanted < minWidth * COLLAPSE_BELOW) {
+        setWidth(startWidth);
+        onCollapse();
+      }
       setIsResizing(false);
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);

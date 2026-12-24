@@ -1,3 +1,5 @@
+import { CountBadge } from "../ui/CountBadge";
+import { useUpdateWaiting } from "../../hooks/useUpdateWaiting";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { BookOpen, DatabaseBackup, Download, Keyboard, Library, Palette, Plug, SlidersHorizontal, UserCircle, Users, X } from "lucide-react";
@@ -58,6 +60,7 @@ export default function SettingsDialog({
   const { data: pendingFriendRequests = 0 } =
     usePendingFriendRequestCount(isOpen);
 
+  const updateWaiting = useUpdateWaiting();
   const setActiveTab = (tab: SettingsTabId) => {
     setActiveTabState(tab);
     setStoredActiveTab(tab);
@@ -114,6 +117,7 @@ export default function SettingsDialog({
       {
         id: "updates",
         icon: Download,
+        badgeCount: updateWaiting ? 1 : 0,
         panel: <UpdatesSettingsPanel />,
       },
       {
@@ -138,7 +142,7 @@ export default function SettingsDialog({
         panel: <DictionarySettingsPanel />,
       },
     ] satisfies SettingsTab[]).sort((a, b) => SETTINGS_TAB_ID_LIST.indexOf(a.id) - SETTINGS_TAB_ID_LIST.indexOf(b.id)),
-    [initialFriendId, onClose, pendingFriendRequests],
+    [initialFriendId, onClose, pendingFriendRequests, updateWaiting],
   );
 
   const tabLabel = (tab: SettingsTab) => t(`settings:tabs.${tab.id}.label`);
@@ -189,11 +193,7 @@ export default function SettingsDialog({
                       >
                         <Icon size={16} />
                         <span>{tabLabel(tab)}</span>
-                        {tab.badgeCount ? (
-                          <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-                            {tab.badgeCount}
-                          </span>
-                        ) : null}
+                        <CountBadge count={tab.badgeCount ?? 0} className="ml-auto" />
                       </button>
                     );
                   })}

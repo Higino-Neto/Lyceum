@@ -544,6 +544,6 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 }
 
 /* Marks by page number mean nothing when the pages change with the text size. */
-:root[data-lyceum-pages] :is([data-action="bookmark"], [data-action="pick"], .rifflePickBar) {
+:root[data-lyceum-pages] [data-action="bookmark"] {
   display: none !important;
 }

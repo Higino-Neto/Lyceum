@@ -22,3 +22,11 @@ export const PageBuilder = createLucideIcon("PageBuilder", [
   ["path", { d: "M9.5 11v6", key: "plus-v" }],
   ["path", { d: "M6.5 14h6", key: "plus-h" }],
 ]);
+
+/** Riffle: the pages of a book fanned out from its spine. */
+export const Riffle = createLucideIcon("Riffle", [
+  ["path", { d: "M12 21V8", key: "spine" }],
+  ["path", { d: "M12 21C9 18.5 5.5 18 2 18.5V6.5C5.5 6 9 6 12 8", key: "left" }],
+  ["path", { d: "M12 8c1-3 3.5-5 6.5-6v11.5C15.5 15 13 17.5 12 21", key: "leaf-up" }],
+  ["path", { d: "M18.5 6.3c1.2-.2 2.3-.3 3.5-.3v12.5c-3.500-.5-7 0-10 2.500", key: "leaf-down" }],
+]);

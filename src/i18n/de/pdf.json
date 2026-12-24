@@ -144,6 +144,8 @@
     "editDone": "Fertig",
     "saveCopy": "Kopie speichern",
     "saveAsPdf": "Als PDF speichern",
-    "info": "Dateidetails"
+    "info": "Dateidetails",
+    "hideBar": "Diese Leiste automatisch ausblenden",
+    "keepBar": "Diese Leiste anzeigen lassen"
   }
 }

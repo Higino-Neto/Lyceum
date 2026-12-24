@@ -1001,6 +1001,42 @@ export function installSelectionFeature({ bus, facade, state }) {
     }
   }
 
+  // A press beside the text (margin, gap, around the sheet): the selection
+  // starts once the pointer, still down, reaches some text.
+  let waiting = null;
+
+  function waitForText(event) {
+    waiting = null;
+    if (event.pointerType === "touch" || document.documentElement.dataset.lyceumChrome === "visible") return;
+    const view = document.getElementById("viewerContainer");
+    if (!view?.contains(event.target) || event.target.closest("a, button, input, textarea, select, [role=button], .annotationEditorLayer .freeTextEditor")) return;
+    // The scrollbars.
+    const box = view.getBoundingClientRect();
+    if (event.clientX >= box.left + view.clientWidth || event.clientY >= box.top + view.clientHeight) return;
+    waiting = { clientX: event.clientX, clientY: event.clientY, target: event.target };
+  }
+
+  /** True once a selection is under way. */
+  function startFromBlank(event) {
+    if (!(event.buttons & 1)) {
+      waiting = null;
+      return false;
+    }
+    const reached = getTextPositionFromPoint(event);
+    if (!reached) return false;
+    const pressed = getTextPositionFromPoint(waiting, { allowLineClamp: true });
+    const anchor = pressed?.page === reached.page ? pressed : reached;
+    waiting = null;
+    state.set("activeSelectionDrag", { anchor, focus: reached });
+    state.set("customSelection", { anchor, focus: reached });
+    state.set("selectionComplete", false);
+    state.set("toolbarDismissed", false);
+    clearNativeSelection();
+    event.target?.setPointerCapture?.(event.pointerId);
+    window.focus();
+    return true;
+  }
+
   function installTextSelectionGuards() {
     const pointerStartEvent = window.PointerEvent ? "pointerdown" : "mousedown";
     const pointerMoveEvent = window.PointerEvent ? "pointermove" : "mousemove";
@@ -1021,6 +1057,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         if (!textLayer) {
           if (!event.target?.closest?.(`.${SELECTION_LAYER_CLASS}`)) {
             clearCustomSelection();
+            waitForText(event);
           }
           return;
         }
@@ -1048,6 +1085,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         const point = getTextPositionFromPoint(event, { allowLineClamp: clicks > 1 });
         if (!point) {
           clearCustomSelection();
+          waitForText(event);
           stopSelectionEvent(event);
           return;
         }
@@ -1102,6 +1140,7 @@ export function installSelectionFeature({ bus, facade, state }) {
         if (longPress && Math.hypot(event.clientX - longPress.x, event.clientY - longPress.y) > LONG_PRESS_TOLERANCE) {
           cancelLongPress();
         }
+        if (waiting && !startFromBlank(event)) return;
         if (!state.get("activeSelectionDrag")) {
           return;
         }
@@ -1120,6 +1159,7 @@ export function installSelectionFeature({ bus, facade, state }) {
       pointerEndEvent,
       event => {
         cancelLongPress();
+        waiting = null;
         if (!state.get("activeSelectionDrag")) {
           return;
         }
@@ -1204,6 +1244,7 @@ export function installSelectionFeature({ bus, facade, state }) {
       "blur",
       () => {
         cancelLongPress();
+        waiting = null;
         if (!state.get("activeSelectionDrag")) return;
         state.set("activeSelectionDrag", null);
         state.set("selectionComplete", Boolean(state.get("customSelection")));

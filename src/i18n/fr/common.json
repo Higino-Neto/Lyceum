@@ -142,7 +142,8 @@
       "improved": "Amélioré",
       "fixed": "Corrigé",
       "removed": "Retiré"
-    }
+    },
+    "thanks": "Merci à {{name}}"
   },
   "status": {
     "loading": "Chargement..."

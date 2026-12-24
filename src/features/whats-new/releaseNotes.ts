@@ -21,6 +21,8 @@ export interface ReleaseNoteItem {
   text: Localized;
   /** Screenshot of the change (`images/<version>-<name>.webp`, at most 1000 px wide). */
   image?: string;
+  /** GitHub name of who suggested it. */
+  thanks?: string;
 }
 
 export interface ReleaseNote {
@@ -82,6 +84,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
           en: "The library indexes MOBI, AZW, AZW4, PRC, FB2, FBZ, CBR, ODT, RTF and HTMLZ where they are, with title, author, cover, pages and search.",
           "pt-BR": "A biblioteca indexa MOBI, AZW, AZW4, PRC, FB2, FBZ, CBR, ODT, RTF e HTMLZ onde eles estão, com título, autor, capa, páginas e busca.",
         },
+        thanks: "iirGithub",
       },
       {
         kind: "new",

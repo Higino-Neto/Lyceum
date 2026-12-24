@@ -35,7 +35,7 @@ function Waiting() {
 }
 
 /** The EPUB reader, for which some formats still need their copy made. */
-function UsualReader({ tab, chromeless }: Pick<BookPagesViewerProps, "tab" | "chromeless">) {
+function UsualReader({ tab, chromeless, onPages }: Pick<BookPagesViewerProps, "tab" | "chromeless"> & { onPages?: () => void }) {
   const { t } = useTranslation();
   const [state, setState] = useState<"preparing" | "ready" | "failed">("preparing");
   const { fileHash, filePath } = tab;
@@ -57,7 +57,7 @@ function UsualReader({ tab, chromeless }: Pick<BookPagesViewerProps, "tab" | "ch
       </div>
     );
   }
-  return <EpubViewer epubData={tab.buffer} fileHash={fileHash} fileName={tab.fileName} filePath={filePath} chromeless={chromeless} />;
+  return <EpubViewer epubData={tab.buffer} fileHash={fileHash} fileName={tab.fileName} filePath={filePath} chromeless={chromeless} onPages={onPages} />;
 }
 
 function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps & { onUsualReader: () => void }) {
@@ -116,5 +116,6 @@ function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps
 export default function BookPagesViewer(props: BookPagesViewerProps & { usual?: boolean }) {
   const [usual, setUsual] = useState(props.usual === true);
   const toUsual = useCallback(() => setUsual(true), []);
-  return usual ? <UsualReader tab={props.tab} chromeless={props.chromeless} /> : <Pages {...props} onUsualReader={toUsual} />;
+  const toPages = useCallback(() => setUsual(false), []);
+  return usual ? <UsualReader tab={props.tab} chromeless={props.chromeless} onPages={props.usual ? undefined : toPages} /> : <Pages {...props} onUsualReader={toUsual} />;
 }

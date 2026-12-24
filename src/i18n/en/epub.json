@@ -24,7 +24,8 @@
     "fonts": {
       "serif": "Serif",
       "sansSerif": "Sans serif"
-    }
+    },
+    "openPages": "Open in Lyceum Reader"
   },
   "toc": {
     "title": "Table of contents",

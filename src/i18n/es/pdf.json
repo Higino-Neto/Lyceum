@@ -144,6 +144,8 @@
     "editDone": "Listo",
     "saveCopy": "Guardar una copia",
     "saveAsPdf": "Guardar como PDF",
-    "info": "Detalles del archivo"
+    "info": "Detalles del archivo",
+    "hideBar": "Ocultar esta barra automáticamente",
+    "keepBar": "Mantener esta barra visible"
   }
 }

@@ -1,3 +1,4 @@
+import { loadNotebookShare } from "../features/notes/notebookSize";
 import { isEconomyMode } from "../lib/performanceProfile";
 import {
   createContext,
@@ -131,6 +132,9 @@ export interface InitialTabData {
 export interface BookTabOptions extends BookLocationOptions {
   buffer?: ArrayBuffer;
 }
+
+/** The Caderno opens narrower than a second book. */
+const splitRatioFor = (location: TabLocation) => (location.kind === "notes" ? 1 - loadNotebookShare() : 0.5);
 
 interface TabContextValue {
   scope: TabScope;
@@ -361,7 +365,7 @@ export function TabProvider({
           loadError: options.buffer ? undefined : tab.loadError,
         }));
         if (disposition === "split" && source && source.id !== existing.id) {
-          next = createSplit(next, source.id, existing.id, "right");
+          next = createSplit(next, source.id, existing.id, "right", splitRatioFor(location));
         } else {
           next = activateTab(next, existing.id);
         }
@@ -383,7 +387,7 @@ export function TabProvider({
       resultId = tab.id;
       const inserted = insertTab(current, tab, { afterId: disposition === "split" ? sourceId : undefined });
       if (disposition === "split" && sourceId) {
-        return createSplit(inserted, sourceId, tab.id, "right");
+        return createSplit(inserted, sourceId, tab.id, "right", splitRatioFor(location));
       }
       return inserted;
     });

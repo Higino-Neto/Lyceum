@@ -51,6 +51,8 @@ interface ViewerProps {
   filePath?: string;
   /** Reader focus mode from the workspace: hide the toolbar and panels. */
   chromeless?: boolean;
+  /** Opens the book in the Lyceum Reader; absent when it cannot. */
+  onPages?: () => void;
 }
 
 /** Label of the table-of-contents entry for a section href. */
@@ -377,7 +379,7 @@ function LearningDock({
   );
 }
 
-export default function Viewer({ epubData, fileHash, fileName, filePath, chromeless = false }: ViewerProps) {
+export default function Viewer({ epubData, fileHash, fileName, filePath, chromeless = false, onPages }: ViewerProps) {
   const { t, i18n } = useTranslation();
   const overlayHostRef = useRef<HTMLDivElement>(null);
   const [isVocabularyPanelOpen, setIsVocabularyPanelOpen] = useState(false);
@@ -748,6 +750,7 @@ if (controller.signal.aborted) return;
           onShowHighlightsChange={setShowHighlights}
           onFocusModeChange={setFocusMode}
           onEpubReadingModeChange={setEpubReadingMode}
+          onPages={onPages}
         />
       )}
 

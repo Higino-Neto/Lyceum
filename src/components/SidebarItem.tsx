@@ -1,3 +1,4 @@
+import { CountBadge } from "./ui/CountBadge";
 import { LucideIcon } from "lucide-react";
 
 export default function SidebarItem({
@@ -44,15 +45,7 @@ export default function SidebarItem({
       >
         {label}
       </span>
-      {badgeCount > 0 && (
-        <span
-          className={`absolute inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground transition-[top,right] duration-200 ease-out ${
-            collapsed ? "right-2 top-2" : "right-3 top-3.5"
-          }`}
-        >
-          {badgeCount}
-        </span>
-      )}
+      <CountBadge count={badgeCount} className={`absolute transition-[top,right] duration-200 ease-out ${collapsed ? "right-2 top-2" : "right-3 top-3.5"}`} />
     </button>
   );
 }

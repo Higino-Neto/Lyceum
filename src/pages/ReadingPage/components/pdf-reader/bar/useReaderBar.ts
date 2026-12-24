@@ -23,7 +23,7 @@ import {
 type Post = (type: string, payload?: Record<string, unknown>) => void;
 
 /** State of the reader bar, kept in step with the viewer frame. */
-export function useReaderBar(postToViewer: Post, documentKey: string, chromeless: boolean) {
+export function useReaderBar(postToViewer: Post, documentKey: string) {
   const [bar, setBar] = useState<ViewerBarState | null>(null);
   const [preview, setPreview] = useState<PagePreview | null>(null);
   const [findOpen, setFindOpen] = useState(false);
@@ -65,9 +65,9 @@ export function useReaderBar(postToViewer: Post, documentKey: string, chromeless
 
   const syncFrame = useCallback(() => {
     // The frame's own strip has only the edit tools.
-    postToViewer(CMD_SET_CHROME, { hidden: chromeless || !editing });
+    postToViewer(CMD_SET_CHROME, { hidden: !editing });
     postToViewer(CMD_SET_HIGHLIGHTER, { active: marking && !editing });
-  }, [chromeless, editing, marking, postToViewer]);
+  }, [editing, marking, postToViewer]);
   useEffect(() => {
     syncFrame();
   }, [syncFrame]);

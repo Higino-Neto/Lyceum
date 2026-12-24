@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  BookOpen, Check, Download, Highlighter, Info, Library, List, Minus, MoveHorizontal,
-  NotebookPen, PencilLine, Plus, RectangleVertical, RotateCw, Search,
+  BookOpen, Check, Download, Highlighter, Info, List, Minus, MoveHorizontal,
+  NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, RectangleVertical, RotateCw, Search,
 } from "lucide-react";
+import { Riffle } from "../../../../../components/icons/appIcons";
 import type { NoteColor } from "../../../../../core/notes";
 import { NOTE_COLORS } from "../../../../../core/notes";
 import { NOTE_SWATCHES } from "../../../../../features/notes/noteColors";
@@ -54,8 +55,10 @@ interface ReaderBarProps {
   onAction: (action: ViewerAction) => void;
   find: FindControl;
   highlighter: HighlighterControl;
-  notes: { open: boolean; count: number; onToggle: () => void };
+  notes: { open: boolean; onToggle: () => void };
   appearance?: AppearanceControl;
+  /** The bar leaves the page alone until the pointer reaches the top. */
+  autoHide: { active: boolean; onToggle: () => void };
   /** Absent when the pages do not come from a PDF of the reader's. */
   editing?: { active: boolean; onChange: (active: boolean) => void };
 }
@@ -82,7 +85,7 @@ function useWidth() {
  */
 export function ReaderBar({
   bar, chapter, chaptersOpen, onToggleChapters, chapterForPage, preview, pageFocusRequest, requestPreview,
-  onGo, onAction, find, highlighter, notes, appearance, editing,
+  onGo, onAction, find, highlighter, notes, appearance, editing, autoHide,
 }: ReaderBarProps) {
   const { t } = useTranslation();
   const [root, width] = useWidth();
@@ -114,17 +117,7 @@ export function ReaderBar({
       pinnedByDefault: true,
       inline: (
         <span className="flex items-center">
-          <button
-            type="button"
-            onClick={highlighter.onToggle}
-            title={t("pdf:bar.highlighter")}
-            aria-label={t("pdf:bar.highlighter")}
-            aria-pressed={highlighter.active}
-            className={`flex h-8 w-8 flex-shrink-0 flex-col items-center justify-center gap-[3px] rounded-md transition-colors ${highlighter.active ? "bg-primary-muted text-primary" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"}`}
-          >
-            <Highlighter size={15} />
-            <span className="h-[3px] w-4 rounded-full" style={{ background: NOTE_SWATCHES[highlighter.color] }} />
-          </button>
+          {/* Before the button, which stays under the pointer to be turned off. */}
           {highlighter.active && (
             <span role="radiogroup" aria-label={t("pdf:bar.highlighterColor")} className="flex items-center px-0.5">
               {NOTE_COLORS.map((color) => (
@@ -146,6 +139,17 @@ export function ReaderBar({
               ))}
             </span>
           )}
+          <button
+            type="button"
+            onClick={highlighter.onToggle}
+            title={t("pdf:bar.highlighter")}
+            aria-label={t("pdf:bar.highlighter")}
+            aria-pressed={highlighter.active}
+            className={`flex h-8 w-8 flex-shrink-0 flex-col items-center justify-center gap-[3px] rounded-md transition-colors ${highlighter.active ? "bg-primary-muted text-primary" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"}`}
+          >
+            <Highlighter size={15} />
+            <span className="h-[3px] w-4 rounded-full" style={{ background: NOTE_SWATCHES[highlighter.color] }} />
+          </button>
         </span>
       ),
     },
@@ -156,18 +160,8 @@ export function ReaderBar({
       active: notes.open,
       onClick: notes.onToggle,
       pinnedByDefault: true,
-      inline: (
-        <span className="relative">
-          <ToolbarButton label={t("notes:notebook.title")} active={notes.open} onClick={notes.onToggle}><NotebookPen size={16} /></ToolbarButton>
-          {notes.count > 0 && (
-            <span className="pointer-events-none absolute right-0 top-0 min-w-3.5 rounded-full bg-primary px-0.5 text-center text-[9px] font-bold leading-[14px] text-primary-foreground">
-              {Math.min(99, notes.count)}
-            </span>
-          )}
-        </span>
-      ),
     },
-    { id: "riffle", label: t("pdf:bookEdge.dialogTitle"), icon: <Library size={16} />, onClick: () => onAction("riffle"), pinnedByDefault: false },
+    { id: "riffle", label: t("pdf:bookEdge.dialogTitle"), icon: <Riffle size={16} />, onClick: () => onAction("riffle"), pinnedByDefault: false },
     // Too narrow for the zoom of the bar.
     ...(tiny ? [
       { id: "zoom-in", label: t("pdf:bar.zoomIn"), icon: <Plus size={16} />, onClick: () => onAction("zoom-in"), pinnedByDefault: false },
@@ -179,6 +173,7 @@ export function ReaderBar({
     { id: "rotate", label: t("pdf:bar.rotate"), icon: <RotateCw size={16} />, onClick: () => onAction("rotate"), pinnedByDefault: false },
     ...(editing ? [{ id: "edit", label: t("pdf:bar.edit"), icon: <PencilLine size={16} />, active: editing.active, onClick: () => editing.onChange(!editing.active), pinnedByDefault: false }] : []),
     { id: "save", label: editing ? t("pdf:bar.saveCopy") : t("pdf:bar.saveAsPdf"), icon: <Download size={16} />, onClick: () => onAction("save"), pinnedByDefault: false },
+    { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: false },
     { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, onClick: () => onAction("info"), pinnedByDefault: false },
   ];
 

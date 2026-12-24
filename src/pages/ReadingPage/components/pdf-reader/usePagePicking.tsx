@@ -12,15 +12,17 @@ type Busy = "export" | "exercises" | null;
  * a new PDF (same engine as the PDF Builder) and can pre-pick the exercise
  * pages found by the exercise detector.
  */
-export function usePagePicking({ filePath, fileName, postToViewer }: {
+export function usePagePicking({ filePath, fileName, pagesFile, postToViewer }: {
   filePath?: string;
   fileName?: string;
+  /** The file with the pages on screen, for a book that is not a PDF. */
+  pagesFile?: () => Promise<string | null>;
   postToViewer: (type: string, payload?: Record<string, unknown>) => void;
 }) {
   const { t } = useTranslation();
   const busyRef = useRef<Busy>(null);
   const isPdf = Boolean(filePath && /\.pdf$/i.test(filePath));
-  const exportAvailable = isPdf && Boolean(window.api?.runTool && window.api?.pickToolSavePath);
+  const exportAvailable = (isPdf || Boolean(pagesFile)) && Boolean(window.api?.runTool && window.api?.pickToolSavePath);
   const exercisesAvailable = isPdf && Boolean(window.api?.analyzeToolPdfExercises);
 
   const syncPickState = useCallback(() => {
@@ -38,17 +40,19 @@ export function usePagePicking({ filePath, fileName, postToViewer }: {
 
   const exportPages = useCallback(async (pages: number[]) => {
     if (!filePath || !exportAvailable || busyRef.current || pages.length === 0) return;
-    const baseName = (fileName || filePath.split(/[/\\]/).pop() || "documento").replace(/\.pdf$/i, "");
+    const baseName = (fileName || filePath.split(/[/\\]/).pop() || "documento").replace(pagesFile ? /\.[a-z0-9]{2,5}$/i : /\.pdf$/i, "");
     const outputPath = await window.api.pickToolSavePath("pdf", `${baseName} — ${t("pdf:pagePick.fileSuffix", { count: pages.length })}`, filePath);
     if (!outputPath) return;
     setBusy("export");
     try {
+      const source = pagesFile ? await pagesFile() : filePath;
+      if (!source) throw new Error("the pages are changing");
       const result = await window.api.runTool({
         operation: "build-pdf",
         input: {
           outputPath,
           title: `${baseName} — ${t("pdf:pagePick.fileSuffix", { count: pages.length })}`,
-          pages: [...pages].sort((a, b) => a - b).map((page) => ({ source: filePath, kind: "pdf" as const, pageIndex: page - 1, rotation: 0 as const })),
+          pages: [...pages].sort((a, b) => a - b).map((page) => ({ source, kind: "pdf" as const, pageIndex: page - 1, rotation: 0 as const })),
         },
       });
       if (!result.success) {
@@ -75,7 +79,7 @@ export function usePagePicking({ filePath, fileName, postToViewer }: {
     } finally {
       setBusy(null);
     }
-  }, [exportAvailable, fileName, filePath, setBusy, t]);
+  }, [exportAvailable, fileName, filePath, pagesFile, setBusy, t]);
 
   const pickExercises = useCallback(async () => {
     if (!filePath || !exercisesAvailable || busyRef.current) return;

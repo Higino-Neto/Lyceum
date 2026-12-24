@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeftRight, ExternalLink } from "lucide-react";
 import { useTabContext } from "../../../../contexts/TabContext";
 import type { DropTarget } from "../../../../features/reader-tabs/model/dropZones";
+import { NOTEBOOK_CLOSE_SHARE, saveNotebookShare } from "../../../../features/notes/notebookSize";
 import { useTranslation } from "../../../../i18n";
 import { springFast } from "../../../../utils/motionPresets";
 import ReaderPane, { type PaneSession } from "./ReaderPane";
@@ -35,9 +36,11 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
   ref,
 ) {
   const { t } = useTranslation();
-  const { tabs, activeTabId, activeSplit, visibleTabIds, setActiveTab, setSplitRatio, swapSplit } = useTabContext();
+  const { tabs, activeTabId, activeSplit, visibleTabIds, setActiveTab, setSplitRatio, swapSplit, removeTab } = useTabContext();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [resizing, setResizing] = useState(false);
+  /** The Caderno is being dragged shut. */
+  const [closing, setClosing] = useState<string | null>(null);
   const isSplit = visibleTabIds.length === 2 && activeSplit;
   const ratio = activeSplit?.ratio ?? 0.5;
 
@@ -53,11 +56,23 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
     const stage = stageRef.current?.getBoundingClientRect();
     if (!stage) return;
     setResizing(true);
+    const isNotes = (id: string) => tabs.find((tab) => tab.id === id)?.kind === "notes";
+    const notesId = [activeSplit.leftId, activeSplit.rightId].find(isNotes) ?? null;
+    let share: number | null = null;
     const move = (moveEvent: PointerEvent) => {
-      setSplitRatio(activeSplit.leftId, (moveEvent.clientX - stage.left) / stage.width);
+      const left = (moveEvent.clientX - stage.left) / stage.width;
+      setSplitRatio(activeSplit.leftId, left);
+      if (!notesId) return;
+      share = notesId === activeSplit.leftId ? left : 1 - left;
+      setClosing(share < NOTEBOOK_CLOSE_SHARE ? notesId : null);
     };
-    const stop = () => {
+    const stop = (stopEvent: PointerEvent) => {
       setResizing(false);
+      setClosing(null);
+      if (notesId && share !== null && stopEvent.type === "pointerup") {
+        if (share < NOTEBOOK_CLOSE_SHARE) removeTab(notesId);
+        else saveNotebookShare(share);
+      }
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
@@ -104,7 +119,7 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
             onPointerDownCapture={() => {
               if (!focused) setActiveTab(tab.id);
             }}
-            className="relative min-h-0 min-w-0 overflow-hidden"
+            className={`relative min-h-0 min-w-0 overflow-hidden ${closing === tab.id ? "opacity-40" : ""}`}
             style={isSplit ? { flex: index === 0 ? `0 0 ${ratio * 100}%` : "1 1 0%" } : { flex: "1 1 0%" }}
           >
             {/* Focused pane marker in a split: a hairline in the accent, no shadow. */}

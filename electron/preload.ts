@@ -417,6 +417,9 @@ const api = {
   /** Where places of the text are in the pages at `url`; null when those are gone. */
   findPageSpots: (fileHash: string, url: string, places: string[]) =>
     invoke<PageReaderResult<PageSpot[] | null>>("page-reader:spots", fileHash, url, places),
+  /** The PDF behind the pages at `url`; null when it is gone. */
+  getPagesFile: (fileHash: string, url: string) =>
+    invoke<PageReaderResult<string | null>>("page-reader:file", fileHash, url),
   /** Progress, as a page of the printed book. */
   savePageProgress: (fileHash: string, page: number) =>
     invoke<PageReaderResult<true>>("page-reader:progress", fileHash, page),

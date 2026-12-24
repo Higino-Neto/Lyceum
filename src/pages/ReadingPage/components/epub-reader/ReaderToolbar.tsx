@@ -56,6 +56,7 @@ export interface ReaderToolbarProps {
   onShowHighlightsChange: (show: boolean) => void;
   onFocusModeChange: (focusMode: boolean) => void;
   onEpubReadingModeChange: (mode: EpubReadingMode) => void;
+  onPages?: () => void;
 }
 
 export default function ReaderToolbar({
@@ -77,6 +78,7 @@ export default function ReaderToolbar({
   onShowHighlightsChange,
   onFocusModeChange,
   onEpubReadingModeChange,
+  onPages,
 }) {
   const { t, i18n } = useTranslation();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -93,6 +95,12 @@ export default function ReaderToolbar({
   return (
     <div className="border-b border-border bg-overlay">
       <div className="flex flex-wrap items-center gap-2 p-3">
+        {onPages && (
+          <button type="button" onClick={onPages} title={t("epub:toolbar.openPages")} className={triggerClasses}>
+            <BookOpen size={16} />
+            Lyceum Reader
+          </button>
+        )}
         <div className="flex items-center gap-2 text-sm text-foreground-muted tabular-nums">
           {totalLocations > 0 && (
             <span className="font-medium text-foreground">

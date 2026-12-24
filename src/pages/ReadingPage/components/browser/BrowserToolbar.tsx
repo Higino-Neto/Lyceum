@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useState } from "react";
 import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, NotebookPen, PanelLeftClose, PanelTopClose, PanelTopOpen } from "lucide-react";
+import { useReadersWithBar } from "../../../../features/reader-tabs/readerChrome";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useTabContext } from "../../../../contexts/TabContext";
 import { useTranslation } from "../../../../i18n";
@@ -37,6 +38,7 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   const { t } = useTranslation();
   const { scope, activeTab, activeSplit, tabs, goBack, goForward, toggleSplit } = useTabContext();
   const { notebookVisible, toggleNotebook } = useNotebookControls();
+  const readersWithBar = useReadersWithBar();
   const canSplit = Boolean(activeTab) && (tabs.length > 1 || activeTab?.kind !== "newtab");
   // A live page's own history comes first, then the tab's.
   const webEntry = useWebTabEntry(activeTab?.kind === "web" ? activeTab.id : null);
@@ -54,7 +56,10 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   }, []);
 
   const actions: ToolbarAction[] = [...web.actions];
-  if (scope !== "preview") {
+  // The Lyceum Reader has the Caderno in its own bar.
+  const shownIds = activeSplit ? [activeSplit.leftId, activeSplit.rightId] : [activeTab?.id];
+  const inReaderBar = tabs.some((tab) => shownIds.includes(tab.id) && readersWithBar.has(tab.fileHash));
+  if (scope !== "preview" && !inReaderBar) {
     actions.push({
       id: "notebook",
       label: `${notebookVisible ? t("notes:notebook.close") : t("notes:notebook.open")} (Ctrl+Shift+N)`,

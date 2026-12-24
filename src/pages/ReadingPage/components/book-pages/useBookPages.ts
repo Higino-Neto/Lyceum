@@ -34,6 +34,8 @@ export interface BookPagesMode {
   findSpots: (places: string[]) => Promise<PageSpot[] | null>;
   /** The place in the text of a line on screen. */
   findPlace: (spot: PdfSpot) => Promise<string | null>;
+  /** The PDF with the pages on screen. */
+  file: () => Promise<string | null>;
   connect: (post: Post) => void;
   handleEvent: (event: PdfViewerEvent) => void;
 }
@@ -227,6 +229,11 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     return result.success ? result.data : null;
   }, [fileHash]);
 
+  const file = useCallback(async () => {
+    const result = url ? await window.api.getPagesFile(fileHash, url) : null;
+    return result?.success ? result.data : null;
+  }, [fileHash, url]);
+
   const mode = useMemo<BookPagesMode | null>(() => shown && {
     currentUrl: () => latest.current?.url ?? shown.url,
     shownUrl: shown.url,
@@ -234,9 +241,10 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     printedTotal: shown.printed.at(-1) ?? shown.pages,
     findSpots,
     findPlace,
+    file,
     connect,
     handleEvent,
-  }, [connect, findPlace, findSpots, handleEvent, shown]);
+  }, [connect, file, findPlace, findSpots, handleEvent, shown]);
 
   return { mode, look, changeLook, pictures: shown?.pictures ?? false, sendLookState };
 }

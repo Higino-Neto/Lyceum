@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bug, Megaphone, Minus, Plus, TrendingUp, X } from "lucide-react";
+import { Bug, Megaphone, Minus, Plus, TrendingUp, X, Heart } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import AnimatedModal from "../../components/ui/AnimatedModal";
 import Select from "../../components/ui/Select";
@@ -190,6 +190,17 @@ export default function WhatsNewDialog() {
                           className="relative pl-4 text-sm leading-6 text-foreground-muted before:absolute before:left-0 before:top-[0.7em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-border-strong"
                         >
                           {localizedNote(item.text, language)}
+                          {item.thanks && (
+                            <a
+                              href={`https://github.com/${item.thanks}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary-muted px-2 align-middle text-xs leading-5 text-primary hover:underline"
+                            >
+                              <Heart size={11} aria-hidden="true" />
+                              {t("common:whatsNew.thanks", { name: `@${item.thanks}` })}
+                            </a>
+                          )}
                           {item.image && (
                             <img
                               src={item.image}

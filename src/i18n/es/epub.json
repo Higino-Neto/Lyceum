@@ -24,7 +24,8 @@
     "fonts": {
       "serif": "Con serifa",
       "sansSerif": "Sin serifa"
-    }
+    },
+    "openPages": "Abrir en Lyceum Reader"
   },
   "toc": {
     "title": "Índice",

@@ -1,7 +1,6 @@
 import {
   BookOpenText,
   Home,
-  Keyboard,
   LibraryBig,
   NotebookPen,
   LogIn,
@@ -15,8 +14,7 @@ import { FileConvert, PageBuilder } from "./icons/appIcons";
 import { openWhatsNew } from "../features/whats-new/whatsNewEvents";
 import { openCommandPalette } from "../features/search/commandPaletteEvents";
 import SidebarItem from "./SidebarItem";
-import { OPEN_SHORTCUTS_EVENT } from "./ShortcutSheet";
-import { Tip } from "./ui/Tip";
+import { useUpdateWaiting } from "../hooks/useUpdateWaiting";
 import { useRouteState } from "../hooks/useRouteState";
 import { useAppSettings } from "../contexts/AppSettingsContext";
 import { useTranslation } from "../i18n";
@@ -63,6 +61,7 @@ export default function Sidebar({
   const routeLabel = (id: Parameters<typeof getRouteLabel>[0]) => getRouteLabel(id, t);
 
   useRouteState();
+  const updateWaiting = useUpdateWaiting();
 
   // Expanded width follows the longest label, so longer languages (French,
   // German) never cut a route name; 168px is the minimum.
@@ -95,7 +94,9 @@ export default function Sidebar({
     isOverlayMode && isHidden
       ? "pointer-events-none -translate-x-full opacity-0"
       : "translate-x-0 opacity-100";
-  const sidebarClasses = `lyceum-sidebar flex shrink-0 flex-col overflow-x-hidden transition-[width,opacity,transform] duration-200 ease-out ${sidebarWidth} ${sidebarPosition} ${sidebarVisibility}`;
+  // Beside a book the width changes at once: the pages would be laid out again on every frame.
+  const resizeMotion = pathname === "/reading" ? "transition-[opacity,transform]" : "transition-[width,opacity,transform]";
+  const sidebarClasses = `lyceum-sidebar flex shrink-0 flex-col overflow-x-hidden ${resizeMotion} duration-200 ease-out ${sidebarWidth} ${sidebarPosition} ${sidebarVisibility}`;
 
   return (
     <aside
@@ -174,7 +175,7 @@ export default function Sidebar({
           active={settingsOpen}
           onClick={() => onOpenSettings?.()}
           collapsed={collapsed}
-          badgeCount={friendRequestCount}
+          badgeCount={friendRequestCount + (updateWaiting ? 1 : 0)}
         />
         {isLoggedIn ? (
           <SidebarItem
@@ -194,16 +195,6 @@ export default function Sidebar({
           />
         )}
         <div className={`mt-2 flex items-center justify-center gap-1 text-xs ${collapsed ? "flex-col" : ""}`}>
-          <Tip content={t("common:shortcuts.open")} shortcut={["?"]}>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))}
-              aria-label={t("common:shortcuts.open")}
-              className="grid h-7 w-7 place-items-center rounded transition-colors hover:bg-surface-muted hover:text-foreground"
-            >
-              <Keyboard size={15} />
-            </button>
-          </Tip>
           <button
             type="button"
             onClick={openWhatsNew}

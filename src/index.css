@@ -502,3 +502,10 @@ input[type="date"] {
   65% { opacity: 1; transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); }
 }
+
+/* A side panel arriving: it slides, and never changes the width of its neighbours. */
+@keyframes lyceum-panel-in {
+  from { opacity: 0; transform: translateX(var(--panel-from, 16px)); }
+}
+.lyceum-panel-in-left { --panel-from: -16px; animation: lyceum-panel-in 140ms ease-out; }
+.lyceum-panel-in-right { animation: lyceum-panel-in 140ms ease-out; }

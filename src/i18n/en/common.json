@@ -142,7 +142,8 @@
       "improved": "Improved",
       "fixed": "Fixed",
       "removed": "Removed"
-    }
+    },
+    "thanks": "Thanks to {{name}}"
   },
   "status": {
     "loading": "Loading..."

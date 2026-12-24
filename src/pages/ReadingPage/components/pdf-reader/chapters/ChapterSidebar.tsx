@@ -186,6 +186,7 @@ export default function ChapterSidebar({
     minWidth: MIN_SIDEBAR_WIDTH,
     maxWidth: MAX_SIDEBAR_WIDTH,
     edge: "right",
+    onCollapse: onClose,
   });
   const width = resize.width;
 
@@ -204,12 +205,6 @@ export default function ChapterSidebar({
         onPointerDown={resize.startResize}
         onKeyDown={resize.handleKeyDown}
       />
-      {/* <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-foreground">
-          Capítulos
-        </span>
-      </div> */}
-
       {hasOutline && (
         <div className="flex gap-3 border-b border-border px-3 py-2">
           <div className="w-full">
