@@ -1,9 +1,9 @@
 {
   "repository": "https://github.com/Higino-Neto/lyceum-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "reader": {
-    "linux-x64": { "file": "lyceum-reader-x86_64-unknown-linux-musl.tar.gz", "sha256": "66bdad27d7db313480e7ffe121e75ff708f9cb83e3a4bc4ff252afc1cdb9136d" },
-    "win32-x64": { "file": "lyceum-reader-x86_64-pc-windows-msvc.zip", "sha256": "34913139170992c7075734ab530ff56249c4b29e951f8c944c9bf24c958ca98d" }
+    "linux-x64": { "file": "lyceum-reader-x86_64-unknown-linux-musl.tar.gz", "sha256": "afded4d4731373ddfba1457a8b85a1267efa4dcf801dd1863b14326f5f3264cd" },
+    "win32-x64": { "file": "lyceum-reader-x86_64-pc-windows-msvc.zip", "sha256": "2862a22c7cf4719495d7f9865b5103d8014d0088d58b9979fbda1197e465ba38" }
   },
-  "converter": { "file": "lyceum-convert-nodejs.tgz", "sha256": "b5dc8db6b267c1166b8544125670747539f0b66a5a55b269a87dc0dd1f68651e" }
+  "converter": { "file": "lyceum-convert-nodejs.tgz", "sha256": "c0c0f176fcfc657f44cf5ef1e4f4546b3121c357ca2611f4b75843cbd14fff9f" }
 }
