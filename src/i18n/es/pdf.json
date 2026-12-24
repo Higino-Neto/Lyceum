@@ -143,8 +143,23 @@
     "editDone": "Listo",
     "saveCopy": "Guardar una copia",
     "saveAsPdf": "Guardar como PDF",
-    "info": "Detalles del archivo",
+    "info": "Sobre el libro",
     "hideBar": "Ocultar esta barra automáticamente",
     "keepBar": "Mantener esta barra visible"
+  },
+  "sheet": {
+    "title": "Sobre el libro",
+    "time": "Tiempo de lectura",
+    "left": "Tiempo restante",
+    "recent": "Páginas en los últimos días",
+    "marks": "Marcas",
+    "details": "Detalles",
+    "series": "Serie",
+    "volume": "Volumen",
+    "publisher": "Editorial",
+    "language": "Idioma",
+    "fileName": "Nombre del archivo",
+    "size": "Tamaño",
+    "pageOf": "{{page}} de {{total}}"
   }
 }

@@ -29,7 +29,7 @@ import {
   type PdfViewerEvent,
   type PdfViewState,
 } from "./pdfBridgeProtocol";
-import { NOTE_COLORS, noteDisplayTitle, isHighlightOnly, pdfPosition, type NoteSourceInput } from "../../../../core/notes";
+import { NOTE_COLORS, noteDisplayTitle, isHighlightOnly, pdfPosition, type Note, type NoteSourceInput } from "../../../../core/notes";
 import { highlightFill, NOTE_SWATCHES } from "../../../../features/notes/noteColors";
 import { registerReaderBar } from "../../../../features/reader-tabs/readerChrome";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
@@ -48,6 +48,7 @@ import { loadLearningSettings } from "../../../../features/language-learning/set
 import { isGoogleTranslationAvailable } from "../../../../features/language-learning/useGoogleTranslation";
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
+import BookSheet from "./BookSheet";
 import { usePagePicking } from "./usePagePicking";
 import { ReaderBar } from "./bar/ReaderBar";
 import { useBarVisibility } from "./bar/useBarVisibility";
@@ -202,7 +203,7 @@ export default function PdfJsViewer({
   const readerBar = useReaderBar(postToViewer, fileHash);
   const { handleEvent: handleBarEvent, color: highlightColor, setColor: setHighlightColor } = readerBar;
 
-  const [panel, setPanel] = useState<"look" | null>(null);
+  const [panel, setPanel] = useState<"look" | "book" | null>(null);
   const closePanel = useCallback(() => setPanel(null), []);
   const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer);
 
@@ -327,6 +328,15 @@ export default function PdfJsViewer({
       rects,
     }];
   }), [effectiveTheme, fileHash, passages, readerNotes.notes, settable]);
+
+  /** Page on screen now; null for a note that is not on any. */
+  const pageOfNote = useCallback((note: Note) => (settable
+    ? passages.find((passage) => passage.note.id === note.id)?.page
+    : note.anchors.find((anchor) => anchor.sourceKey === fileHash && anchor.page)?.page) ?? null, [fileHash, passages, settable]);
+  const openNote = useCallback((note: Note, page: number) => {
+    goToPage(page);
+    postToViewer(CMD_FLASH_NOTE, { noteId: note.id });
+  }, [goToPage, postToViewer]);
 
   const noteContext = useMemo<PdfNoteContext>(() => ({
     attachTitle: readerNotes.attachTarget?.title ?? null,
@@ -645,6 +655,7 @@ export default function PdfJsViewer({
           requestPreview={readerBar.requestPreview}
           onGo={readerBar.go}
           onAction={readerBar.act}
+          sheet={{ open: panel === "book", onToggle: () => setPanel((current) => (current === "book" ? null : "book")) }}
           find={readerBar.find}
           highlighter={readerBar.highlighter}
           notes={{ open: notebookVisible, onToggle: toggleNotebook }}
@@ -691,6 +702,20 @@ export default function PdfJsViewer({
       </div>
       {panel === "look" && !chromeless && (
         <LookPanel text={text} pdf={text ? undefined : pdfPaper} bar={readerBar.bar} onAction={readerBar.act} onClose={closePanel} />
+      )}
+      {panel === "book" && !chromeless && (
+        <BookSheet
+          fileHash={fileHash}
+          fileName={fileName}
+          filePath={filePath}
+          page={pages ? pages.printedPage(currentPage) : currentPage}
+          totalPages={pages?.printedTotal ?? readerBar.bar?.total ?? 0}
+          chapter={chapterForPage(currentPage)}
+          notes={readerNotes.notes}
+          pageOfNote={pageOfNote}
+          onOpenNote={openNote}
+          onClose={closePanel}
+        />
       )}
       </div>
 

@@ -104,7 +104,7 @@ class PageSession {
   private running = false;
   private next: { look: PageLook; at: string | PlaceHint; done: (result: SetPages | null) => void; fail: (error: Error) => void } | null = null;
 
-  constructor(private readonly engine: string, readonly key: string, private readonly filePath: string) {}
+  constructor(private readonly engine: string, readonly key: string, public filePath: string) {}
 
   private start(): void {
     const child = spawn(this.engine, [], {
@@ -308,6 +308,13 @@ export async function setPagesOnce(filePath: string, output: string, look: PageL
 }
 
 const sessions = new Map<string, PageSession>();
+
+/** The file of an open book was renamed: the engine reads it again when it wakes. */
+export function movePageSessions(from: string, to: string): void {
+  for (const session of sessions.values()) {
+    if (session.filePath === from) session.filePath = to;
+  }
+}
 
 /** The session of a view; opening a book already open there reuses it. */
 export function openPageSession(key: string, filePath: string): PageSession {

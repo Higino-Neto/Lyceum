@@ -143,8 +143,23 @@
     "editDone": "Terminer",
     "saveCopy": "Enregistrer une copie",
     "saveAsPdf": "Enregistrer en PDF",
-    "info": "Détails du fichier",
+    "info": "À propos du livre",
     "hideBar": "Masquer cette barre automatiquement",
     "keepBar": "Garder cette barre visible"
+  },
+  "sheet": {
+    "title": "À propos du livre",
+    "time": "Temps de lecture",
+    "left": "Temps restant",
+    "recent": "Pages des derniers jours",
+    "marks": "Marques",
+    "details": "Détails",
+    "series": "Série",
+    "volume": "Tome",
+    "publisher": "Éditeur",
+    "language": "Langue",
+    "fileName": "Nom du fichier",
+    "size": "Taille",
+    "pageOf": "{{page}} sur {{total}}"
   }
 }

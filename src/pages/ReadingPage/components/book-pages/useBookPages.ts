@@ -48,6 +48,9 @@ const toViewer = (spot: SetPages["spot"]): PdfSpot => ({ page: spot.page + 1, to
 export function useBookPages(fileHash: string, filePath: string | undefined, onFailure: () => void) {
   const [look, setLook] = useState(() => loadPageLook(fileHash));
   const [shown, setShown] = useState<SetPages | null>(null);
+  // A renamed file is still the same book, already open.
+  const filePathRef = useRef(filePath);
+  filePathRef.current = filePath;
   const lookRef = useRef(look);
   const latest = useRef<SetPages | null>(null);
   const shownUrl = useRef("");
@@ -103,7 +106,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     requests.current += 1;
     const mine = requests.current;
     let current = true;
-    void window.api.openPageBook(fileHash, filePath, lookRef.current, saved.place).then((result) => {
+    void window.api.openPageBook(fileHash, filePathRef.current, lookRef.current, saved.place).then((result) => {
       if (!current || (result.success && !result.data)) return;
       if (result.success === false) {
         console.warn("[page-reader] the book did not open as pages:", result.error);
@@ -130,7 +133,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       latest.current = null;
       void window.api.closePageBook(fileHash);
     };
-  }, [fileHash, filePath, save]);
+  }, [fileHash, save]);
 
   const request = useCallback(async () => {
     const mine = (requests.current += 1);
@@ -140,7 +143,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const at = await place.current.catch(() => lastPlace.current);
         if (stale()) return;
-        const result = await window.api.setPageLook(fileHash, filePath, lookRef.current, at, shownUrl.current);
+        const result = await window.api.setPageLook(fileHash, filePathRef.current, lookRef.current, at, shownUrl.current);
         if (stale() || (result.success && !result.data)) return;
         if (result.success) {
           latest.current = result.data;
@@ -154,7 +157,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     } finally {
       setting.current -= 1;
     }
-  }, [fileHash, filePath, swapTo]);
+  }, [fileHash, swapTo]);
 
   const showLook = useCallback((next: PageLook) => {
     if (sameLook(next, lookRef.current)) return;

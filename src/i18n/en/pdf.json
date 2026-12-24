@@ -143,8 +143,23 @@
     "editDone": "Done",
     "saveCopy": "Save a copy",
     "saveAsPdf": "Save as PDF",
-    "info": "File details",
+    "info": "About the book",
     "hideBar": "Hide this bar automatically",
     "keepBar": "Keep this bar visible"
+  },
+  "sheet": {
+    "title": "About the book",
+    "time": "Reading time",
+    "left": "Time left",
+    "recent": "Pages in the last days",
+    "marks": "Marks",
+    "details": "Details",
+    "series": "Series",
+    "volume": "Volume",
+    "publisher": "Publisher",
+    "language": "Language",
+    "fileName": "File name",
+    "size": "Size",
+    "pageOf": "{{page}} of {{total}}"
   }
 }

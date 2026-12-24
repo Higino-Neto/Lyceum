@@ -569,14 +569,18 @@ const api = {
   searchBookMetadata: (source: MetadataSearchSource, query: string, field: MetadataSearchField, limit?: number) =>
     ipcRenderer.invoke("book:search-metadata", source, query, field, limit),
 
-  updateMetadata: (fileHash: string, metadata: MetadataUpdate) => 
-    ipcRenderer.invoke("book:update-metadata", fileHash, metadata),
+  /** `libraryOnly`: the file itself is left as it is, as for a book that is open. */
+  updateMetadata: (fileHash: string, metadata: MetadataUpdate, libraryOnly = false) =>
+    ipcRenderer.invoke("book:update-metadata", fileHash, metadata, libraryOnly),
 
   updateTitle: (fileHash: string, newTitle: string) =>
     ipcRenderer.invoke("book:update-title", fileHash, newTitle),
 
   renameBook: (fileHash: string, newTitle: string, newAuthor: string) =>
     ipcRenderer.invoke("book:rename", fileHash, newTitle, newAuthor),
+
+  renameBookFile: (fileHash: string, name: string) =>
+    invoke<{ success: true; filePath: string } | { success: false; error: string }>("book:rename-file", fileHash, name),
 
   startBookFileDrag: (fileHashes: string[], dragImageDataUrl?: string) =>
     ipcRenderer.invoke("book:start-native-drag", fileHashes, dragImageDataUrl),

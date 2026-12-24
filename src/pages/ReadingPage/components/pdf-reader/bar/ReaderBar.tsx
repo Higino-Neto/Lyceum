@@ -47,6 +47,8 @@ interface ReaderBarProps {
   requestPreview: (text: string) => number;
   onGo: (text: string) => void;
   onAction: (action: ViewerAction) => void;
+  /** The side panel about the book. */
+  sheet: { open: boolean; onToggle: () => void };
   find: FindControl;
   highlighter: HighlighterControl;
   notes: { open: boolean; onToggle: () => void };
@@ -79,7 +81,7 @@ function useWidth() {
  */
 export function ReaderBar({
   bar, chapter, chaptersOpen, onToggleChapters, chapterForPage, preview, pageFocusRequest, requestPreview,
-  onGo, onAction, find, highlighter, notes, appearance, editing, autoHide,
+  onGo, onAction, sheet, find, highlighter, notes, appearance, editing, autoHide,
 }: ReaderBarProps) {
   const { t } = useTranslation();
   const [root, width] = useWidth();
@@ -164,7 +166,7 @@ export function ReaderBar({
     ...(editing ? [{ id: "edit", label: t("pdf:bar.edit"), icon: <PencilLine size={16} />, active: editing.active, onClick: () => editing.onChange(!editing.active), pinnedByDefault: false }] : []),
     { id: "save", label: editing ? t("pdf:bar.saveCopy") : t("pdf:bar.saveAsPdf"), icon: <Download size={16} />, onClick: () => onAction("save"), pinnedByDefault: false },
     { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: false },
-    { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, onClick: () => onAction("info"), pinnedByDefault: false },
+    { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, active: sheet.open, onClick: sheet.onToggle, pinnedByDefault: false },
   ];
 
   return (

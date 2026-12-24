@@ -170,6 +170,8 @@ interface TabContextValue {
   updateTabBuffer: (tabId: string, buffer: ArrayBuffer) => void;
   /** Renames a tab (e.g. once a web page title is known). */
   updateTabTitle: (tabId: string, fileName: string) => void;
+  /** New name or path of a book, in every tab that shows it. */
+  updateBookFile: (fileHash: string, change: { fileName?: string; filePath?: string }) => void;
   /** A live web page navigated by itself: show its new URL/title without a tab-history entry. */
   followWebNavigation: (tabId: string, url: string, title?: string) => void;
   getTabById: (tabId: string) => DocumentTab | undefined;
@@ -514,6 +516,13 @@ export function TabProvider({
     commit((current) => replaceTab(current, tabId, (tab) => (tab.fileName === fileName ? tab : { ...tab, fileName })));
   }, [commit]);
 
+  const updateBookFile = useCallback<TabContextValue["updateBookFile"]>((fileHash, change) => {
+    commit((current) => ({
+      ...current,
+      tabs: current.tabs.map((tab) => (tab.kind === "book" && tab.fileHash === fileHash ? { ...tab, ...change } : tab)),
+    }));
+  }, [commit]);
+
   const followWebNavigation = useCallback((tabId: string, url: string, title?: string) => {
     commit((current) => followWebNavigationInState(current, tabId, url, title));
   }, [commit]);
@@ -613,6 +622,7 @@ export function TabProvider({
     detachTab,
     updateTabBuffer,
     updateTabTitle,
+    updateBookFile,
     followWebNavigation,
     getTabById,
     openPdfFile,
@@ -621,7 +631,7 @@ export function TabProvider({
   }), [
     activeSplit, activeTab, activeTabId, addTab, closeOtherTabs, detachTab, dropTab, followWebNavigation, getTabById, goBack, goForward,
     openEpubFile, openLocation, openNewTab, openPdfFile, openReadableFile, removeTab, reorderTabs, scope,
-    setActiveTab, setSplitRatio, splitTab, splits, swapSplit, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle,
+    setActiveTab, setSplitRatio, splitTab, splits, swapSplit, tabs, toggleSplit, unsplitTab, updateTabBuffer, updateTabTitle, updateBookFile,
     visibleTabIds,
   ]);
 

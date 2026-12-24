@@ -20,9 +20,10 @@ import {
   getBookStats,
   deleteWordIndex,
 } from "../local-database";
-import { reopenDocument, renameBook, deleteBook } from "../services/document-service";
+import { reopenDocument, renameBook, renameBookFile, deleteBook } from "../services/document-service";
 import { cachePdfBuffer } from "../services/pdfCache";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
+import { movePageSessions } from "../services/page-reader";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
 import { generateThumbnailInWorker as generateThumbnail, runPdfToolInWorker } from "../workers/processingClient";
@@ -244,7 +245,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("book:update-metadata", async (_, fileHash: string, metadata: EditableBookMetadata & { pageCount?: number }) => {
+  ipcMain.handle("book:update-metadata", async (_, fileHash: string, metadata: EditableBookMetadata & { pageCount?: number }, libraryOnly = false) => {
     const doc = getDocumentByHash(fileHash);
     if (!doc?.filePath || !fs.existsSync(doc.filePath)) {
       return { success: false, error: "Arquivo nao encontrado" };
@@ -266,6 +267,15 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       authorSort: metadata.authorSort ?? doc.authorSort ?? undefined,
       titleSort: metadata.titleSort ?? doc.titleSort ?? undefined,
     };
+
+    // An open book keeps its file as it is: writing in it would make it another
+    // file, and its notes and place in the reader belong to this one.
+    if (libraryOnly) {
+      documentMetadata.updateMetadata(fileHash, mergedMetadata);
+      syncMergedBookMetadata(doc.bookId, fileHash, mergedMetadata);
+      sendToMainWindow("library:updated");
+      return { success: true, fileHash, warnings: [], writtenToFile: false };
+    }
 
     try {
       const mutation = await writeBookMetadataInWorker(doc.filePath, doc.fileType, mergedMetadata);
@@ -308,6 +318,19 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
 
   ipcMain.handle("book:rename", async (_, fileHash: string, newTitle: string, newAuthor: string) => {
     return renameBook(fileHash, newTitle, newAuthor);
+  });
+
+  ipcMain.handle("book:rename-file", (_, fileHash: string, name: string) => {
+    const before = getDocumentByHash(fileHash)?.filePath;
+    const result = renameBookFile(fileHash, String(name));
+    if (result.success) {
+      // The reader goes on asking for the file by its hash.
+      if (getDocumentByHash(fileHash)?.fileType === "pdf") registerPdfSource(fileHash, result.filePath);
+      if (/\.epub$/i.test(result.filePath)) registerEpubSource(fileHash, result.filePath);
+      if (before) movePageSessions(before, result.filePath);
+      sendToMainWindow("library:updated");
+    }
+    return result;
   });
 
   ipcMain.handle("book:start-native-drag", (event, fileHashes: string[], dragImageDataUrl?: string) => {
