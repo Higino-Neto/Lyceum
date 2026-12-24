@@ -1,5 +1,5 @@
 import electron from "electron";
-import type { SaveCopyRequest, SaveCopyResult } from "./handlers/save-copy.handler";
+import type { SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
   BookFormat,

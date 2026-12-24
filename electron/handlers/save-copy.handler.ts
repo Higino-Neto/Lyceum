@@ -4,26 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { filePathString, nonEmptyString } from "../ipc/validation";
 import { getUniqueFilePath, isPathWithin } from "../services/file-service";
-import type { MarkPdfInput, PdfMark, PdfToolResponse, PdfToolRequest } from "../services/pdf-tools-types";
-
-export interface SaveCopyRequest {
-  fileHash: string;
-  filePath?: string;
-  /** "original": the file as it is. */
-  format: "pdf" | "original";
-  name: string;
-  folder: string;
-  /** Pages set by Lyceum, for a book that is not a PDF. */
-  pagesFile?: string | null;
-  /** The PDF with what was drawn or written on it. */
-  edited?: Uint8Array | null;
-  marks: PdfMark[];
-  paper?: MarkPdfInput["paper"] | null;
-  title?: string;
-  author?: string;
-}
-
-export type SaveCopyResult = { success: true; filePath: string } | { success: false; error: string };
+import type { PdfToolResponse, PdfToolRequest } from "../services/pdf-tools-types";
+import type { SaveCopyRequest, SaveCopyResult } from "../services/save-copy-types";
 
 export interface SaveCopyDependencies {
   bookPath: (fileHash: string) => string | null;
