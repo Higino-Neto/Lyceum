@@ -321,6 +321,25 @@ class PageSession {
   }
 }
 
+const plainFiles = new Map<string, Promise<string>>();
+
+/** The pages of a look on white paper, to print or to save: the lines are where they are on screen. */
+export function plainPagesFile(filePath: string, look: PageLook): Promise<string> {
+  const plain: PageLook = { ...look, paper: "white" };
+  const key = JSON.stringify([filePath, fs.statSync(filePath).mtimeMs, plain]);
+  const make = async () => {
+    const file = path.join(outputFolder(), `plain-${randomBytes(8).toString("hex")}.pdf`);
+    await setPagesOnce(filePath, file, plain);
+    return file;
+  };
+  const wanted = (plainFiles.get(key) ?? Promise.reject(new Error("not set yet")))
+    .then((file) => { if (!fs.existsSync(file)) throw new Error("gone"); return file; })
+    .catch(make);
+  plainFiles.clear();
+  plainFiles.set(key, wanted);
+  return wanted;
+}
+
 /** The pages of a book, once, for its cover and its number of pages. */
 export async function setPagesOnce(filePath: string, output: string, look: PageLook): Promise<{ pages: number; printed: number }> {
   const engine = findPageEngine();

@@ -114,7 +114,7 @@ export function ReadingWorkspace({
   const [totalBookPages, setTotalBookPages] = useState(0);
   const canFocus = scope !== "preview";
   const canDetach = scope !== "preview" && Boolean(window.api?.openInNewWindow);
-  const { focusMode, autoHide, fullscreen, peek, setPeek, reveal, scheduleHide, clearHide, toggleAutoHide, toggleFocusMode, exitFocusMode } = useReaderFocusMode(canFocus);
+  const { focusMode, autoHide, fullscreen, peek, reveal, toggleAutoHide, toggleFocusMode, exitFocusMode } = useReaderFocusMode(canFocus);
   const omniboxRef = useRef<OmniboxHandle | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -217,9 +217,9 @@ export function ReadingWorkspace({
   const { toggleNotebook } = useNotebookControls();
 
   const focusOmnibox = useCallback(() => {
-    if (focusMode) setPeek(true);
+    if (focusMode) reveal();
     window.requestAnimationFrame(() => omniboxRef.current?.focus());
-  }, [focusMode, setPeek]);
+  }, [focusMode, reveal]);
 
   useReaderShortcuts(enableShortcuts, {
     closeTab: () => activeTabId && removeTab(activeTabId),
@@ -347,8 +347,6 @@ export function ReadingWorkspace({
                 animate={{ y: 0, opacity: 1 }}
                 exit={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : { opacity: 1 }}
                 transition={reduceMotion ? { duration: 0 } : springFast}
-                onPointerEnter={focusMode ? clearHide : undefined}
-                onPointerLeave={focusMode ? scheduleHide : undefined}
               >
                 <TabStrip ref={stripRef} canDetach={canDetach} onClosePanel={onClosePanel} />
                 <BrowserToolbar

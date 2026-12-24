@@ -29,6 +29,8 @@ import { registerDeepLinkHandlers } from "./deep-links";
 import { registerConversionHandlers } from "../handlers/conversion.handler";
 import { registerDocumentHandlers } from "../handlers/documents.handler";
 import { registerKindleHandlers } from "../handlers/kindle.handler";
+import { showInFolder } from "../services/show-in-folder";
+import { registerPrintHandlers } from "../handlers/print.handler";
 import { registerSaveCopyHandlers } from "../handlers/save-copy.handler";
 import { outputFolder } from "../services/page-reader";
 import { registerPageReaderHandlers } from "../handlers/page-reader.handler";
@@ -82,7 +84,14 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     onSaved: () => {
       void queueLibraryScan().catch(() => undefined);
     },
-    showInFolder: (filePath) => electron.shell.showItemInFolder(filePath),
+    showInFolder: (filePath) => void showInFolder(filePath),
+  });
+
+  registerPrintHandlers(ipcMain, {
+    bookPath: (fileHash) => getDocumentByHash(fileHash)?.filePath ?? null,
+    pagesFolder: outputFolder,
+    showSaveDialog: (options) => showSaveDialogForMainWindow(options),
+    runPdfTool: (request) => runPdfToolInWorker(request),
   });
 
   registerPdfToolsHandlers(ipcMain, {
@@ -90,7 +99,7 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     showSaveDialog: (options) => showSaveDialogForMainWindow(options),
     runPdfTool: (request, onProgress) => runPdfToolInWorker(request, { onProgress }),
     sendProgress: (payload) => sendToMainWindow("tools:progress", payload),
-    showInFolder: (filePath) => electron.shell.showItemInFolder(filePath),
+    showInFolder: (filePath) => void showInFolder(filePath),
     prepareBuilderSource: async (filePath, onProgress) => {
       const { prepareBuilderSource } = await import("../services/builder-sources");
       return prepareBuilderSource(filePath, onProgress);

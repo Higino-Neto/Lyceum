@@ -38,6 +38,10 @@ export interface ReaderNotes {
   /** Render this somewhere inside the reader (portals to the body). */
   overlay: ReactNode;
   popoverOpen: boolean;
+  /** The note open in the popover. */
+  openNoteId: string | null;
+  /** Closes the popover, keeping what was written. */
+  dismissNote: () => void;
 }
 
 /**
@@ -67,6 +71,10 @@ export function useReaderNotes(source: NoteSourceInput | null, onReveal?: (reque
 
   const startNote = useCallback((draft: SelectionDraft, rect: ViewportRect) => setPopover({ draft, rect }), []);
   const activateNote = useCallback((noteId: string, rect: ViewportRect) => setPopover({ noteId, rect }), []);
+  const [dismissed, setDismissed] = useState<PopoverState | null>(null);
+  const popoverRef = useRef(popover);
+  popoverRef.current = popover;
+  const dismissNote = useCallback(() => setDismissed(popoverRef.current), []);
 
   const activeNote = session.notebookVisible && session.activeNoteId
     ? snapshot.notes.find((note) => note.id === session.activeNoteId) ?? null
@@ -105,10 +113,12 @@ export function useReaderNotes(source: NoteSourceInput | null, onReveal?: (reque
       rect={popover.rect}
       draft={popover.draft}
       noteId={popover.noteId}
-      onClose={() => setPopover(null)}
+      dismissed={dismissed === popover}
+      // It closes once saved, when another may be open already.
+      onClose={() => setPopover((current) => (current === popover ? null : current))}
       onOpenInNotebook={(noteId) => openNote(noteId)}
     />
   ) : null;
 
-  return { notes, highlight, startNote, activateNote, attachTarget, attachToActive, overlay, popoverOpen: Boolean(popover) };
+  return { notes, highlight, startNote, activateNote, attachTarget, attachToActive, overlay, popoverOpen: Boolean(popover), openNoteId: popover?.noteId ?? null, dismissNote };
 }

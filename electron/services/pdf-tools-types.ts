@@ -1,3 +1,4 @@
+import type { PagesPerSheet, PrintSize } from "../../src/core/pdf/print";
 /** Renderer-facing contract of the PDF tools (types only, safe to import from the preload). */
 
 import type { ExerciseAnalysis } from "../../src/core/pdf/exercise-detection";
@@ -53,8 +54,22 @@ export interface MarkPdfInput {
   title?: string;
   author?: string;
   marks: PdfMark[];
-  /** Printed over every page; dark ones turn the ink light. */
-  paper?: { color: string; dark: boolean };
+  /** Printed over every page; dark ones turn the ink light. Null takes away what was printed before. */
+  paper?: { color: string; dark: boolean } | null;
+}
+
+export interface PrintNote { page: number; color: string; text: string }
+
+export interface ImposePdfInput {
+  source: string;
+  outputPath: string;
+  /** 1-based, in the order they are printed. */
+  pages: number[];
+  perSheet: PagesPerSheet;
+  paperSize: PrintSize;
+  /** Written at the foot of their pages. */
+  notes?: PrintNote[];
+  gray?: boolean;
 }
 
 export interface PdfToolResult {
@@ -73,6 +88,7 @@ export type PdfToolRequest =
   | { operation: "build-pdf"; input: BuildPdfInput }
   | { operation: "images-to-cbz"; input: ImagesToCbzInput }
   | { operation: "mark-pdf"; input: MarkPdfInput }
+  | { operation: "impose-pdf"; input: ImposePdfInput }
   | { operation: "info"; input: { filePath: string } }
   | { operation: "thumbnails"; input: { filePath: string; pages: number[]; maxDimension?: number } }
   | { operation: "analyze-exercises"; input: { filePath: string } };
@@ -86,7 +102,7 @@ export type PdfToolResponse =
   | { operation: "exercises"; analysis: ExerciseAnalysis };
 
 /** Requests the renderer may run (the read-only operations have their own channels). */
-export type ToolRunRequest = Exclude<PdfToolRequest, { operation: "info" } | { operation: "thumbnails" } | { operation: "analyze-exercises" } | { operation: "mark-pdf" }>;
+export type ToolRunRequest = Exclude<PdfToolRequest, { operation: "info" } | { operation: "thumbnails" } | { operation: "analyze-exercises" } | { operation: "mark-pdf" } | { operation: "impose-pdf" }>;
 
 export type ToolFileKind = "images" | "pdf" | "books" | "builder";
 

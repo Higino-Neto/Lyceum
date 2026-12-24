@@ -12,6 +12,7 @@ import {
   EVT_EDIT_STATE,
   EVT_FIND_STATE,
   EVT_PAGE_PREVIEW,
+  EVT_POINTER_INSIDE,
   isEditCommand,
   isFindRequest,
   isPdfPaper,
@@ -20,6 +21,7 @@ import {
 
 const PREVIEW_WIDTH = 400;
 const PREVIEW_CACHE = 24;
+const POINTER_EVERY_MS = 200;
 const SPREAD_NONE = 0;
 const SPREAD_EVEN = 2; // The cover alone, then pairs, as in a printed book.
 /** AnnotationEditorType of each tool. */
@@ -36,6 +38,28 @@ export function installHostBarFeature({ bus, facade, app }) {
   app.__lyceumHostBarInstalled = true;
   const viewer = app.pdfViewer;
 
+  // The paper an earlier copy printed in this file, a layer of the document.
+  let printed = null;
+  let showPrinted = true;
+  async function applyPrinted(force = false) {
+    const pdfDocument = app.pdfDocument;
+    const layers = await viewer.optionalContentConfigPromise;
+    if (!layers || pdfDocument !== app.pdfDocument) return;
+    const found = Object.entries(layers.getGroups() ?? {}).flatMap(([id, group]) => {
+      const color = /^Lyceum paper (#[0-9a-f]{6})$/i.exec(group.name ?? "")?.[1];
+      return color ? [{ id, color: color.toLowerCase(), visible: group.visible }] : [];
+    }).at(-1) ?? null;
+    const changed = found?.color !== printed?.color;
+    printed = found;
+    if (found && (force || found.visible !== showPrinted)) {
+      layers.setVisibility(found.id, showPrinted);
+      previews.clear();
+      viewer.optionalContentConfigPromise = Promise.resolve(layers);
+    }
+    if (changed) sendState();
+  }
+  app.eventBus.on("pagesinit", () => void applyPrinted());
+
   // --- Where the reader is ---------------------------------------------------
   let sent = "";
   function sendState(force = false) {
@@ -50,6 +74,7 @@ export function installHostBarFeature({ bus, facade, app }) {
       fit: preset === "page-width" ? "width" : preset === "page-fit" ? "page" : null,
       spread: viewer.spreadMode !== SPREAD_NONE,
       modified: Boolean(app._annotationStorageModified),
+      printedPaper: printed?.color ?? null,
     };
     const key = JSON.stringify(bar);
     if (!force && key === sent) return;
@@ -67,13 +92,20 @@ export function installHostBarFeature({ bus, facade, app }) {
   let previewTask = null;
   let previewId = 0;
 
-  async function drawPreview(number, id) {
+  /** The layers of the document, without the paper printed in it. */
+  async function plainLayers() {
+    const layers = await app.pdfDocument.getOptionalContentConfig();
+    if (printed) layers.setVisibility(printed.id, false);
+    return layers;
+  }
+
+  async function drawPreview(number, id, plain) {
     const pdfDocument = app.pdfDocument;
     if (previewDocument !== pdfDocument) {
       previews.clear();
       previewDocument = pdfDocument;
     }
-    const key = `${number}:${viewer.pagesRotation}`;
+    const key = `${number}:${viewer.pagesRotation}:${plain}`;
     if (previews.has(key)) return previews.get(key);
     const page = await pdfDocument.getPage(number);
     if (id !== previewId) return null;
@@ -83,7 +115,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
-    previewTask = page.render({ canvasContext: canvas.getContext("2d"), viewport });
+    previewTask = page.render({ canvasContext: canvas.getContext("2d"), viewport, optionalContentConfigPromise: plain ? plainLayers() : viewer.optionalContentConfigPromise });
     await previewTask.promise;
     const image = canvas.toDataURL("image/jpeg", 0.85);
     if (previewDocument === pdfDocument) {
@@ -98,11 +130,12 @@ export function installHostBarFeature({ bus, facade, app }) {
     const id = previewId = data.id;
     previewTask?.cancel();
     previewTask = null;
-    const page = facade.resolvePageText(app, data.text);
+    // A page by its place, or by what the reader typed.
+    const page = Number.isInteger(data.page) ? data.page : facade.resolvePageText(app, data.text);
     let image = null;
     if (page) {
       try {
-        image = await drawPreview(page, id);
+        image = await drawPreview(page, id, data.plain === true);
       } catch {
         // Cancelled by a newer page, or a page that cannot be drawn.
       }
@@ -145,6 +178,8 @@ export function installHostBarFeature({ bus, facade, app }) {
   // --- Paper -------------------------------------------------------------------
   bus.onCommand(CMD_SET_PAPER, data => {
     if (!isPdfPaper(data)) return;
+    showPrinted = data.printed !== false;
+    if (app.pdfDocument) void applyPrinted();
     const root = document.documentElement;
     if (data.color) root.dataset.lyceumPaper = data.dark ? "dark" : "light";
     else delete root.dataset.lyceumPaper;
@@ -225,6 +260,16 @@ export function installHostBarFeature({ bus, facade, app }) {
     await actions[data.action]?.(); // "go" and "riffle" belong to the book edge.
     sendState(true);
   });
+
+  let told = 0;
+  window.addEventListener("pointermove", ({ timeStamp, clientX, clientY }) => {
+    if (timeStamp - told < POINTER_EVERY_MS) return;
+    told = timeStamp;
+    bus.emit(EVT_POINTER_INSIDE, { x: clientX, y: clientY });
+  }, { capture: true, passive: true });
+
+  // What PDF.js does with Ctrl+P: the host has its own dialog.
+  window.print = () => bus.emit(EVT_BAR_KEY, { key: "print" });
 
   // --- Keys of the bar pressed on the page -------------------------------------
   // PDF.js would open its own (hidden) search field and page box.

@@ -1016,6 +1016,31 @@ export function installSelectionFeature({ bus, facade, state }) {
     waiting = { clientX: event.clientX, clientY: event.clientY, target: event.target };
   }
 
+  /**
+   * Where a selection pressed beside the text begins: on the same line, at the
+   * press; otherwise at the start of the first line after it when the pointer
+   * went down, or the end of the last one before it when it went up.
+   */
+  function anchorFromBlank(press, reached, event) {
+    const textLayer = getTextLayerForPage(reached.page);
+    const model = textLayer && getTextLayerModel(textLayer);
+    if (!model) return reached;
+    const x = press.clientX - model.bounds.left;
+    const y = press.clientY - model.bounds.top;
+    const at = model.lines.find(line => reached.offset >= line.items[0].start && reached.offset <= line.items[line.items.length - 1].end);
+    if (!at) return reached;
+    // Only the column the pointer reached.
+    const column = model.lines.filter(line => line.left < at.right && line.right > at.left).sort((a, b) => a.top - b.top);
+    const beside = column.find(line => y >= line.top && y <= line.bottom);
+    if (beside) return linePosition(textLayer, beside, x) ?? reached;
+    if (event.clientY >= press.clientY) {
+      const next = column.find(line => line.top > y);
+      return next ? { page: reached.page, offset: next.items[0].start } : reached;
+    }
+    const last = column.filter(line => line.bottom < y).at(-1);
+    return last ? { page: reached.page, offset: last.items[last.items.length - 1].end } : reached;
+  }
+
   /** True once a selection is under way. */
   function startFromBlank(event) {
     if (!(event.buttons & 1)) {
@@ -1024,8 +1049,7 @@ export function installSelectionFeature({ bus, facade, state }) {
     }
     const reached = getTextPositionFromPoint(event);
     if (!reached) return false;
-    const pressed = getTextPositionFromPoint(waiting, { allowLineClamp: true });
-    const anchor = pressed?.page === reached.page ? pressed : reached;
+    const anchor = anchorFromBlank(waiting, reached, event);
     waiting = null;
     state.set("activeSelectionDrag", { anchor, focus: reached });
     state.set("customSelection", { anchor, focus: reached });

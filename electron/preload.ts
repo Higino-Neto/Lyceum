@@ -1,5 +1,6 @@
 import electron from "electron";
 import type { SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
+import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
 import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
   BookFormat,
@@ -419,6 +420,8 @@ const api = {
   findPageSpots: (fileHash: string, url: string, places: string[]) =>
     invoke<PageReaderResult<PageSpot[] | null>>("page-reader:spots", fileHash, url, places),
   /** The PDF behind the pages at `url`; null when it is gone. */
+  getPlainPagesFile: (fileHash: string, filePath: string | undefined, look: PageLook) =>
+    invoke<{ success: true; data: string } | { success: false; error: string }>("page-reader:plain-file", fileHash, filePath, look),
   getPagesFile: (fileHash: string, url: string) =>
     invoke<PageReaderResult<string | null>>("page-reader:file", fileHash, url),
   /** Progress, as a page of the printed book. */
@@ -616,6 +619,9 @@ const api = {
   /** Null when no folder was chosen. */
   pickCopyFolder: (near?: string) => invoke<string | null>("save-copy:pick-folder", near),
   saveBookCopy: (request: SaveCopyRequest) => invoke<SaveCopyResult>("save-copy:run", request),
+  listPrinters: () => invoke<PrinterChoice[]>("print:printers"),
+  previewPrintPage: (filePath: string, page: number) => invoke<string | null>("print:preview", filePath, page),
+  printBook: (request: PrintBookRequest) => invoke<PrintBookResult>("print:book", request),
   showSavedCopy: (filePath: string) => invoke<void>("save-copy:show", filePath),
 
   updateBookId: (fileHash: string, bookId: string) =>

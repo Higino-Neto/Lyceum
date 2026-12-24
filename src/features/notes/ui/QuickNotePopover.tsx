@@ -30,6 +30,8 @@ interface QuickNotePopoverProps {
   draft?: SelectionDraft | null;
   /** …or an existing note (clicked highlight). */
   noteId?: string | null;
+  /** Pressed elsewhere, in a page whose presses do not reach this window. */
+  dismissed?: boolean;
   onClose: () => void;
   onOpenInNotebook: (noteId: string) => void;
 }
@@ -41,7 +43,7 @@ const SAVE_DELAY_MS = 450;
  * Enter saves, Shift+Enter breaks the line, Ctrl+Enter continues in the
  * Caderno, Esc or a click elsewhere closes and keeps what was typed.
  */
-export function QuickNotePopover({ rect, draft, noteId, onClose, onOpenInNotebook }: QuickNotePopoverProps) {
+export function QuickNotePopover({ rect, draft, noteId, dismissed = false, onClose, onOpenInNotebook }: QuickNotePopoverProps) {
   const { t } = useTranslation();
   const actions = useNoteActions();
   const { snapshot } = useNotesSnapshot();
@@ -114,6 +116,10 @@ export function QuickNotePopover({ rect, draft, noteId, onClose, onOpenInNoteboo
     onClose();
     if (id) onOpenInNotebook(id);
   }, [commit, onClose, onOpenInNotebook]);
+
+  useEffect(() => {
+    if (dismissed) void close();
+  }, [close, dismissed]);
 
   // Click outside closes (and saves). Reader iframes swallow clicks, so a
   // window blur (focus moved into an iframe) counts as outside too.

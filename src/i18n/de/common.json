@@ -40,7 +40,9 @@
     "undo": "Rückgängig",
     "view": "Ansehen",
     "copied": "Kopiert",
-    "copy": "Kopieren"
+    "copy": "Kopieren",
+    "increase": "Erhöhen",
+    "decrease": "Verringern"
   },
   "states": {
     "active": "Aktiv",

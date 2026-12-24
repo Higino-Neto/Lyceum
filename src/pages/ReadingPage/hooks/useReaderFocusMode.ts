@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePeek } from "../../../features/reader-tabs/usePeek";
 import { setReaderChromeAutoHide, setReaderImmersive } from "../../../features/reader-tabs/readerChrome";
 
 /** Pointer this close to the top edge reveals the hidden toolbar. */
 const PEEK_EDGE_PX = 6;
-/** Chrome height (strip + toolbar); leaving it hides the peeked toolbar again. */
-const PEEK_AREA_PX = 96;
-const PEEK_HIDE_DELAY_MS = 450;
+/** Every bar over the pages: they come and go together. */
+const BARS = "[data-reader-chrome]";
 const AUTO_HIDE_KEY = "lyceum:reader-chrome-auto-hide";
 
 function loadAutoHide() {
@@ -27,9 +27,8 @@ function loadAutoHide() {
 export function useReaderFocusMode(enabled: boolean) {
   const [autoHide, setAutoHide] = useState(() => enabled && loadAutoHide());
   const [fullscreen, setFullscreen] = useState(false);
-  const [peek, setPeek] = useState(false);
+  const { shown: peek, reveal, conceal } = usePeek(BARS);
   const fullscreenRef = useRef(false);
-  const hideTimerRef = useRef<number | null>(null);
   const chromeHidden = enabled && (autoHide || fullscreen);
 
   useEffect(() => {
@@ -41,10 +40,10 @@ export function useReaderFocusMode(enabled: boolean) {
     if (fullscreenRef.current === next) return;
     fullscreenRef.current = next;
     setFullscreen(next);
-    setPeek(false);
+    conceal();
     setReaderImmersive(next);
     void window.api?.windowSetFullScreen?.(next);
-  }, []);
+  }, [conceal]);
 
   const toggleFullscreen = useCallback(() => {
     if (enabled) applyFullscreen(!fullscreenRef.current);
@@ -61,8 +60,8 @@ export function useReaderFocusMode(enabled: boolean) {
       }
       return next;
     });
-    setPeek(false);
-  }, [enabled]);
+    conceal();
+  }, [conceal, enabled]);
 
   const exitFocusMode = useCallback(() => applyFullscreen(false), [applyFullscreen]);
 
@@ -72,12 +71,12 @@ export function useReaderFocusMode(enabled: boolean) {
       if (!value && fullscreenRef.current) {
         fullscreenRef.current = false;
         setFullscreen(false);
-        setPeek(false);
+        conceal();
         setReaderImmersive(false);
       }
     });
     return () => unsubscribe?.();
-  }, []);
+  }, [conceal]);
 
   useEffect(() => {
     return () => {
@@ -88,47 +87,15 @@ export function useReaderFocusMode(enabled: boolean) {
     };
   }, []);
 
-  const clearHide = useCallback(() => {
-    if (hideTimerRef.current) {
-      window.clearTimeout(hideTimerRef.current);
-      hideTimerRef.current = null;
-    }
-  }, []);
-
-  /** The pointer left the revealed chrome (into a page, a PDF frame…): hide it shortly. */
-  const scheduleHide = useCallback(() => {
-    if (hideTimerRef.current) return;
-    hideTimerRef.current = window.setTimeout(() => {
-      hideTimerRef.current = null;
-      // Keep the toolbar while the user is typing in it (e.g. Ctrl+L).
-      if (document.activeElement?.closest("[data-reader-chrome]")) return;
-      setPeek(false);
-    }, PEEK_HIDE_DELAY_MS);
-  }, []);
-
-  const reveal = useCallback(() => {
-    clearHide();
-    setPeek(true);
-  }, [clearHide]);
-
   useEffect(() => {
     if (!chromeHidden) return;
-    // Live pages and the PDF viewer are separate documents: the window never
-    // sees the pointer over them, so the hot strip and the chrome's own
-    // enter/leave events do most of the work; this covers the rest.
+    // Along the frame of the window, above the strip that covers the rest.
     const onMove = (event: PointerEvent) => {
-      // The chrome itself decides first: the app bar can push it further down.
-      if ((event.target as Element | null)?.closest?.("[data-reader-chrome]")) clearHide();
-      else if (event.clientY <= PEEK_EDGE_PX) reveal();
-      else if (event.clientY > PEEK_AREA_PX) scheduleHide();
-      else clearHide();
+      if (event.clientY <= PEEK_EDGE_PX) reveal();
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      clearHide();
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, [chromeHidden, clearHide, reveal, scheduleHide]);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [chromeHidden, reveal]);
 
   return {
     /** The chrome is hidden (auto-hide or fullscreen). */
@@ -136,10 +103,7 @@ export function useReaderFocusMode(enabled: boolean) {
     autoHide,
     fullscreen,
     peek,
-    setPeek,
     reveal,
-    scheduleHide,
-    clearHide,
     toggleAutoHide,
     toggleFullscreen,
     toggleFocusMode: toggleFullscreen,

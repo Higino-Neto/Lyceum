@@ -117,7 +117,9 @@
     "removeProfile": "Supprimer le profil",
     "letters": "Lettres",
     "space": "Espace",
-    "page": "Page"
+    "page": "Page",
+    "back": "Revenir à la valeur normale : {{name}}",
+    "resize": "Redimensionner le panneau"
   },
   "bar": {
     "label": "Barre du lecteur",
@@ -161,7 +163,7 @@
     "pageOf": "{{page}} sur {{total}}"
   },
   "save": {
-    "title": "Enregistrer une copie",
+    "title": "Enregistrer",
     "name": "Nom",
     "format": "Format",
     "folder": "Où",
@@ -186,5 +188,38 @@
     "undo": "Annuler",
     "redo": "Rétablir",
     "imageFailed": "Impossible d’ouvrir cette image"
+  },
+  "print": {
+    "title": "Imprimer",
+    "printer": "Imprimante",
+    "file": "Enregistrer en PDF",
+    "pages": "Pages",
+    "all": "Toutes",
+    "this": "Celle-ci",
+    "chapter": "Chapitre",
+    "choose": "Choisir",
+    "perSheet": "Pages par feuille",
+    "duplex": "Recto verso",
+    "oneSide": "Non",
+    "asBook": "Livre",
+    "asBookHint": "La feuille se tourne sur le côté",
+    "asNotepad": "Bloc",
+    "asNotepadHint": "La feuille se tourne vers le haut",
+    "size": "Papier",
+    "letter": "Lettre",
+    "copies": "Copies",
+    "notes": "Notes en bas de page",
+    "gray": "Noir et blanc",
+    "sheet": "Feuille {{sheet}} sur {{total}}",
+    "back": "verso",
+    "previous": "Face précédente",
+    "next": "Face suivante",
+    "confirm_one": "Imprimer {{count}} feuille",
+    "confirm_other": "Imprimer {{count}} feuilles",
+    "save_one": "Enregistrer {{count}} feuille",
+    "save_other": "Enregistrer {{count}} feuilles",
+    "sent": "Envoyé à l'imprimante",
+    "saved": "PDF enregistré",
+    "failed": "Impossible d'imprimer : {{message}}"
   }
 }

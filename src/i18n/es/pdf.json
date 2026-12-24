@@ -117,7 +117,9 @@
     "removeProfile": "Eliminar perfil",
     "letters": "Letra",
     "space": "Espacio",
-    "page": "Página"
+    "page": "Página",
+    "back": "Volver al valor normal: {{name}}",
+    "resize": "Cambiar el tamaño del panel"
   },
   "bar": {
     "label": "Barra del lector",
@@ -161,7 +163,7 @@
     "pageOf": "{{page}} de {{total}}"
   },
   "save": {
-    "title": "Guardar una copia",
+    "title": "Guardar",
     "name": "Nombre",
     "format": "Formato",
     "folder": "Dónde",
@@ -186,5 +188,38 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "imageFailed": "No se pudo abrir esta imagen"
+  },
+  "print": {
+    "title": "Imprimir",
+    "printer": "Impresora",
+    "file": "Guardar como PDF",
+    "pages": "Páginas",
+    "all": "Todas",
+    "this": "Esta",
+    "chapter": "Capítulo",
+    "choose": "Elegir",
+    "perSheet": "Páginas por hoja",
+    "duplex": "Doble cara",
+    "oneSide": "No",
+    "asBook": "Libro",
+    "asBookHint": "Gira la hoja de lado",
+    "asNotepad": "Bloc",
+    "asNotepadHint": "Gira la hoja hacia arriba",
+    "size": "Papel",
+    "letter": "Carta",
+    "copies": "Copias",
+    "notes": "Notas al pie de la página",
+    "gray": "Blanco y negro",
+    "sheet": "Hoja {{sheet}} de {{total}}",
+    "back": "reverso",
+    "previous": "Cara anterior",
+    "next": "Cara siguiente",
+    "confirm_one": "Imprimir {{count}} hoja",
+    "confirm_other": "Imprimir {{count}} hojas",
+    "save_one": "Guardar {{count}} hoja",
+    "save_other": "Guardar {{count}} hojas",
+    "sent": "Enviado a la impresora",
+    "saved": "PDF guardado",
+    "failed": "No se pudo imprimir: {{message}}"
   }
 }

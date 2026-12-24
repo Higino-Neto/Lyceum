@@ -35,8 +35,8 @@ export interface BookPagesMode {
   findSpots: (places: string[]) => Promise<PageSpot[] | null>;
   /** The place in the text of a line on screen. */
   findPlace: (spot: PdfSpot) => Promise<string | null>;
-  /** The PDF with the pages on screen. */
-  file: () => Promise<string | null>;
+  /** The PDF with the pages on screen; `plain`, on white paper. */
+  file: (plain?: boolean) => Promise<string | null>;
   /** Sets the pages again when those of the viewer did not load; false when that is of no use. */
   recover: () => Promise<boolean>;
   connect: (post: Post) => void;
@@ -256,7 +256,12 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     return result.success ? result.data : null;
   }, [fileHash]);
 
-  const file = useCallback(async () => {
+  const file = useCallback(async (plain = false) => {
+    if (plain && lookRef.current.paper !== "white") {
+      const white = await window.api.getPlainPagesFile(fileHash, filePathRef.current, lookRef.current);
+      if (white.success === false) throw new Error(white.error);
+      return white.data;
+    }
     const result = url ? await window.api.getPagesFile(fileHash, url) : null;
     return result?.success ? result.data : null;
   }, [fileHash, url]);

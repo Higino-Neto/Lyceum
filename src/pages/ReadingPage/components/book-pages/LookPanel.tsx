@@ -3,6 +3,8 @@ import {
   AlignJustify, AlignLeft, BookOpen, BookText, Check, Minus, MoveHorizontal, Plus, RectangleVertical,
   RotateCcw, RotateCw, Star, X,
 } from "lucide-react";
+import { ColorPicker } from "../../../../components/ui/ColorPicker";
+import { NumberField } from "../../../../components/ui/NumberField";
 import { Tip } from "../../../../components/ui/Tip";
 import {
   DEFAULT_PAGE_LOOK,
@@ -106,10 +108,12 @@ interface SliderProps {
   /** The value is the book's own, not the slider's. */
   automatic?: boolean;
   onChange: (value: number) => void;
-  after?: ReactNode;
+  /** Back to the usual value; absent when it is the one in use. */
+  onReset?: () => void;
 }
 
-function Slider({ label, value, min, max, step, shown, automatic = false, onChange, after }: SliderProps) {
+function Slider({ label, value, min, max, step, shown, automatic = false, onChange, onReset }: SliderProps) {
+  const { t } = useTranslation();
   const [moving, setMoving] = useState<number | null>(null);
   const timer = useRef(0);
   useEffect(() => setMoving(null), [value]);
@@ -133,8 +137,17 @@ function Slider({ label, value, min, max, step, shown, automatic = false, onChan
         }}
         className={`h-1 min-w-0 flex-1 cursor-pointer accent-primary ${automatic && moving === null ? "opacity-40" : ""}`}
       />
-      <span className="w-7 flex-shrink-0 text-right text-xs tabular-nums text-foreground-muted">{moving === null ? shown : moving}</span>
-      {after}
+      <NumberField
+        bare
+        label={label}
+        min={min}
+        max={max}
+        step={step}
+        value={moving ?? value}
+        placeholder={automatic && moving === null ? shown : undefined}
+        onChange={onChange}
+      />
+      <ToolbarButton label={t("pdf:look.back", { name: label })} disabled={!onReset} onClick={() => onReset?.()}><RotateCcw size={14} /></ToolbarButton>
     </div>
   );
 }
@@ -161,19 +174,21 @@ function PaperChoice({ paper, onChange }: { paper: PagePaper; onChange: (paper: 
         </Tip>
       ))}
       <Tip content={t("pdf:look.papers.own")}>
-        <label
-          className={`relative flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border ${ring(own)}`}
-          style={own ? { background: paper, color: paperColors(paper).ink } : undefined}
-        >
-          {own ? <span className="text-[13px]">A</span> : <Plus size={14} className="text-foreground-muted" />}
-          <input
-            type="color"
-            aria-label={t("pdf:look.papers.own")}
-            value={own ? paper : "#e8e0d0"}
-            onChange={(event) => onChange(event.target.value as PagePaper)}
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-        </label>
+        <span className="flex">
+          <ColorPicker label={t("pdf:look.papers.own")} value={own ? paper : "#e8e0d0"} onChange={(color) => onChange(color as PagePaper)}>
+            {(trigger) => (
+              <button
+                type="button"
+                {...trigger}
+                aria-label={t("pdf:look.papers.own")}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border ${ring(own)}`}
+                style={own ? { background: paper, color: paperColors(paper).ink } : undefined}
+              >
+                {own ? <span className="text-[13px]">A</span> : <Plus size={14} className="text-foreground-muted" />}
+              </button>
+            )}
+          </ColorPicker>
+        </span>
       </Tip>
     </div>
   );
@@ -330,10 +345,18 @@ function TextSections({ look, onChange }: Pick<TextLook, "look" | "onChange">) {
           <button type="button" title={t("pdf:look.smaller")} aria-label={t("pdf:look.smaller")} disabled={look.fontSize <= MIN_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, -1) })} className={iconButton}>
             <Minus size={16} />
           </button>
-          <output className="flex items-baseline gap-1.5 text-foreground" aria-live="polite">
-            <span className="font-serif text-lg leading-none">A</span>
-            <span className="text-xs tabular-nums text-foreground-muted">{look.fontSize}</span>
-          </output>
+          <span className="flex items-center gap-0.5 text-foreground">
+            <span aria-hidden="true" className="font-serif text-lg leading-none">A</span>
+            <NumberField
+              bare
+              label={t("pdf:look.size")}
+              min={MIN_FONT_SIZE}
+              max={MAX_FONT_SIZE}
+              value={look.fontSize}
+              onStep={(direction) => stepFontSize(look.fontSize, direction)}
+              onChange={(fontSize) => onChange({ fontSize })}
+            />
+          </span>
           <button type="button" title={t("pdf:look.larger")} aria-label={t("pdf:look.larger")} disabled={look.fontSize >= MAX_FONT_SIZE} onClick={() => onChange({ fontSize: stepFontSize(look.fontSize, 1) })} className={iconButton}>
             <Plus size={16} />
           </button>
@@ -367,11 +390,7 @@ function TextSections({ look, onChange }: Pick<TextLook, "look" | "onChange">) {
           shown={look.lineHeight === null ? "–" : String(look.lineHeight)}
           automatic={look.lineHeight === null}
           onChange={(lineHeight) => onChange({ lineHeight })}
-          after={(
-            <ToolbarButton label={`${t("pdf:look.spacing")}: ${t("pdf:look.fonts.book")}`} active={look.lineHeight === null} onClick={() => onChange({ lineHeight: null })}>
-              <BookOpen size={14} />
-            </ToolbarButton>
-          )}
+          onReset={look.lineHeight === null ? undefined : () => onChange({ lineHeight: null })}
         />
         <Slider
           label={t("pdf:look.margin")}
@@ -381,7 +400,7 @@ function TextSections({ look, onChange }: Pick<TextLook, "look" | "onChange">) {
           value={look.margin}
           shown={String(look.margin)}
           onChange={(margin) => onChange({ margin })}
-          after={<span className="w-8 flex-shrink-0" />}
+          onReset={look.margin === DEFAULT_PAGE_LOOK.margin ? undefined : () => onChange({ margin: DEFAULT_PAGE_LOOK.margin })}
         />
         <div role="radiogroup" aria-label={t("pdf:look.alignment")} className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
           {PAGE_ALIGNMENTS.map((alignment) => (

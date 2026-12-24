@@ -2,17 +2,21 @@
 // the pages (coloured passages plus a marker in the margin for notes with
 // text), re-rendering when the viewer changes scale, renders pages or
 // initializes. A click on a passage or a marker opens its note in the host.
-import { CMD_FLASH_NOTE, CMD_SET_HIGHLIGHTS, EVT_NOTE_ACTIVATE } from "../../lyceum-core.mjs";
+import { CMD_FLASH_NOTE, CMD_SET_ACTIVE_NOTE, CMD_SET_HIGHLIGHTS, EVT_NOTE_ACTIVATE, EVT_NOTE_DISMISS } from "../../lyceum-core.mjs";
+import { outlinePaths } from "./ring.mjs";
 import { findPassageRects } from "./passages.mjs";
 
 const HIGHLIGHT_LAYER_CLASS = "lyceumKeyConceptHighlightLayer";
 const HIGHLIGHT_RECT_CLASS = "lyceumKeyConceptHighlightRect";
 const MARKER_CLASS = "lyceumNoteMarker";
+const RING_CLASS = "lyceumNoteRing";
 const FLASH_CLASS = "lyceumNoteFlash";
 const HIGHLIGHTS_KEY = "keyConceptHighlights";
 const TAP_TOLERANCE = 4;
 
 let sharedInstalled = false;
+/** Notes with a ring: the one that is open and the one under the pointer. */
+const ringed = { active: null, hover: null };
 
 function clamp01(value) {
   return Math.max(0, Math.min(1, Number(value) || 0));
@@ -49,6 +53,26 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
     return layer;
   }
 
+  function drawRings() {
+    for (const ring of document.querySelectorAll(`.${RING_CLASS}`)) ring.remove();
+    for (const noteId of new Set([ringed.active, ringed.hover].filter(Boolean))) {
+      for (const layer of document.querySelectorAll(`.${HIGHLIGHT_LAYER_CLASS}`)) {
+        const rects = Array.from(layer.querySelectorAll(`.${HIGHLIGHT_RECT_CLASS}[data-note-id="${CSS.escape(noteId)}"]`));
+        if (rects.length === 0) continue;
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        ring.setAttribute("class", RING_CLASS);
+        ring.style.setProperty("--lyceum-note-swatch", rects[0].dataset.swatch || "");
+        for (const path of outlinePaths(rects.map(({ offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight }) =>
+          ({ left, top, right: left + offsetWidth, bottom: top + offsetHeight })))) {
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          line.setAttribute("d", path);
+          ring.append(line);
+        }
+        layer.append(ring);
+      }
+    }
+  }
+
   function render() {
     clearHighlightLayers();
 
@@ -68,8 +92,8 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
         const layer = getOrCreateHighlightLayer(pageElement);
         const highlightRect = document.createElement("div");
         highlightRect.className = HIGHLIGHT_RECT_CLASS;
-        highlightRect.title = item.title || "";
         highlightRect.dataset.noteId = item.id || "";
+        if (typeof item.swatch === "string") highlightRect.dataset.swatch = item.swatch;
         highlightRect.style.left = `${clamp01(rect.left) * 100}%`;
         highlightRect.style.top = `${clamp01(rect.top) * 100}%`;
         highlightRect.style.width = `${clamp01(rect.width) * 100}%`;
@@ -99,6 +123,21 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
         }
       }
     }
+    drawRings();
+  }
+
+  function highlightAt({ clientX, clientY }) {
+    return Array.from(document.querySelectorAll(`.${HIGHLIGHT_RECT_CLASS}`)).find(element => {
+      const box = element.getBoundingClientRect();
+      return clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom;
+    });
+  }
+
+  function setRinged(change) {
+    if (Object.entries(change).every(([key, value]) => ringed[key] === value)) return;
+    Object.assign(ringed, change);
+    document.documentElement.toggleAttribute("data-lyceum-over-note", Boolean(ringed.hover));
+    drawRings();
   }
 
   function flash(noteId, attempt = 0) {
@@ -127,10 +166,28 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
       if (typeof data?.noteId === "string" && data.noteId) flash(data.noteId);
     });
 
+    bus.onCommand(CMD_SET_ACTIVE_NOTE, data => {
+      setRinged({ active: typeof data?.noteId === "string" ? data.noteId : null });
+    });
+    let looking = 0;
+    window.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch" || looking) return;
+      looking = requestAnimationFrame(() => {
+        looking = 0;
+        const free = event.buttons === 0 && !event.target?.closest?.("#lyceumSelectionToolbar, dialog");
+        setRinged({ hover: free ? highlightAt(event)?.dataset.noteId || null : null });
+      });
+    }, { capture: true, passive: true });
+    document.documentElement.addEventListener("pointerleave", () => setRinged({ hover: null }));
+
     // A tap (no drag) on a highlighted passage opens its note. Listening on
     // the window in the capture phase runs before the selection guards.
     let downPoint = null;
     window.addEventListener("pointerdown", event => {
+      if (ringed.active) {
+        setRinged({ active: null });
+        bus.emit(EVT_NOTE_DISMISS, {});
+      }
       downPoint = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
     }, true);
     window.addEventListener("pointerup", event => {
@@ -138,10 +195,7 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
       downPoint = null;
       if (!start || Math.abs(event.clientX - start.x) > TAP_TOLERANCE || Math.abs(event.clientY - start.y) > TAP_TOLERANCE) return;
       if (event.target?.closest?.(`.${MARKER_CLASS}, #lyceumSelectionToolbar`)) return;
-      const hit = Array.from(document.querySelectorAll(`.${HIGHLIGHT_RECT_CLASS}`)).find(element => {
-        const box = element.getBoundingClientRect();
-        return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-      });
+      const hit = highlightAt(event);
       if (hit?.dataset.noteId) {
         bus.emit(EVT_NOTE_ACTIVATE, { noteId: hit.dataset.noteId, rect: rectOf(hit) });
       }

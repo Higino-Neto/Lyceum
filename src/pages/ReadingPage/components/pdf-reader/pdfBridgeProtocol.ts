@@ -34,8 +34,11 @@ import {
   type LocatedPassage,
   type PdfSpot,
   EVT_NOTE_ACTIVATE,
+  EVT_NOTE_DISMISS,
+  EVT_POINTER_INSIDE,
   EVT_NOTE_SELECTION,
   CMD_FLASH_NOTE,
+  CMD_SET_ACTIVE_NOTE,
   CMD_SET_NOTE_CONTEXT,
   isPdfNoteActivateEvent,
   isPdfNoteSelectionEvent,
@@ -106,8 +109,11 @@ export {
   EVT_EDIT_STATE,
   CMD_SET_THEME,
   CMD_FLASH_NOTE,
+  CMD_SET_ACTIVE_NOTE,
   CMD_SET_NOTE_CONTEXT,
   EVT_NOTE_ACTIVATE,
+  EVT_NOTE_DISMISS,
+  EVT_POINTER_INSIDE,
   EVT_NOTE_SELECTION,
   EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
@@ -159,6 +165,8 @@ export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_STATE_CHANGED; state: PdfViewState }
   | { version: 1; type: typeof EVT_RESTORE_COMPLETE; state: PdfViewState | null }
   | ({ version: 1; type: typeof EVT_NOTE_SELECTION } & PdfNoteSelectionEvent)
+  | { version: 1; type: typeof EVT_NOTE_DISMISS }
+  | { version: 1; type: typeof EVT_POINTER_INSIDE; x: number; y: number }
   | ({ version: 1; type: typeof EVT_NOTE_ACTIVATE } & PdfNoteActivateEvent)
   | { version: 1; type: typeof EVT_OUTLINE_LOADED; outline: OutlineNode[]; requestId?: string; error?: boolean; message?: string };
 
@@ -211,6 +219,10 @@ export function parsePdfViewerMessage(
       return data.state === null || isPdfViewState(data.state) ? data as PdfViewerEvent : null;
     case EVT_NOTE_SELECTION:
       return isPdfNoteSelectionEvent(data) ? data as unknown as PdfViewerEvent : null;
+    case EVT_POINTER_INSIDE:
+      return Number.isFinite(data.x) && Number.isFinite(data.y) ? data as PdfViewerEvent : null;
+    case EVT_NOTE_DISMISS:
+      return data as PdfViewerEvent;
     case EVT_NOTE_ACTIVATE:
       return isPdfNoteActivateEvent(data) ? data as unknown as PdfViewerEvent : null;
     case EVT_OUTLINE_LOADED:

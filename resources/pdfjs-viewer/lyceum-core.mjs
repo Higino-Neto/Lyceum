@@ -117,6 +117,8 @@ function pageRuns(pages) {
 }
 var EVT_NOTE_SELECTION = "lyceum-pdfjs:note-selection";
 var EVT_NOTE_ACTIVATE = "lyceum-pdfjs:note-activate";
+var EVT_NOTE_DISMISS = "lyceum-pdfjs:note-dismiss";
+var CMD_SET_ACTIVE_NOTE = "lyceum-pdfjs:cmd-active-note";
 var CMD_FLASH_NOTE = "lyceum-pdfjs:cmd-flash-note";
 var CMD_SET_NOTE_CONTEXT = "lyceum-pdfjs:cmd-note-context";
 function isPdfFrameRect(value) {
@@ -159,6 +161,7 @@ function isPdfPaper(value) {
   return isRecord(value) && typeof value.dark === "boolean" && (value.color === null || typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color));
 }
 var CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
+var EVT_POINTER_INSIDE = "lyceum-pdfjs:pointer-inside";
 var EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
 var EVT_FIND_STATE = "lyceum-pdfjs:find-state";
 var EVT_PAGE_PREVIEW = "lyceum-pdfjs:page-preview";
@@ -177,7 +180,7 @@ function isViewerActionCommand(value) {
   return isRecord(value) && VIEWER_ACTIONS.includes(value.action) && (value.text === void 0 || typeof value.text === "string");
 }
 function isViewerBarState(value) {
-  return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.label === null || typeof value.label === "string") && Number.isInteger(value.total) && value.total >= 0 && isFiniteNumber(value.scale, { min: 0 }) && (value.fit === null || value.fit === "width" || value.fit === "page") && typeof value.spread === "boolean" && typeof value.modified === "boolean";
+  return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.label === null || typeof value.label === "string") && Number.isInteger(value.total) && value.total >= 0 && isFiniteNumber(value.scale, { min: 0 }) && (value.fit === null || value.fit === "width" || value.fit === "page") && typeof value.spread === "boolean" && typeof value.modified === "boolean" && (value.printedPaper == null || typeof value.printedPaper === "string" && /^#[0-9a-f]{6}$/i.test(value.printedPaper));
 }
 function isFindRequest(value) {
   return isRecord(value) && typeof value.query === "string" && typeof value.matchCase === "boolean" && typeof value.wholeWord === "boolean" && (value.step === void 0 || value.step === "next" || value.step === "previous");
@@ -189,7 +192,7 @@ function isPagePreview(value) {
   return isRecord(value) && Number.isInteger(value.id) && (value.page === null || Number.isInteger(value.page) && value.page > 0) && (value.label === null || typeof value.label === "string") && (value.image === null || typeof value.image === "string" && value.image.startsWith("data:image/"));
 }
 function isBarKey(value) {
-  return value === "find" || value === "page" || value === "save" || value === "escape";
+  return value === "find" || value === "page" || value === "save" || value === "print" || value === "escape";
 }
 function resolvePageText(text, total, labels) {
   const typed = text.trim();
@@ -735,6 +738,7 @@ export {
   CMD_NAVIGATE,
   CMD_PREVIEW_PAGE,
   CMD_RESTORE,
+  CMD_SET_ACTIVE_NOTE,
   CMD_SET_BOOK_LANDMARKS,
   CMD_SET_HIGHLIGHTER,
   CMD_SET_HIGHLIGHTS,
@@ -758,12 +762,14 @@ export {
   EVT_EXPORT_PAGES,
   EVT_FIND_STATE,
   EVT_NOTE_ACTIVATE,
+  EVT_NOTE_DISMISS,
   EVT_NOTE_SELECTION,
   EVT_OPEN_LINK,
   EVT_OUTLINE_LOADED,
   EVT_PAGES_SWAPPED,
   EVT_PAGE_PREVIEW,
   EVT_PASSAGES_LOCATED,
+  EVT_POINTER_INSIDE,
   EVT_READING_SPOT,
   EVT_READY,
   EVT_REQUEST_EXERCISE_PAGES,

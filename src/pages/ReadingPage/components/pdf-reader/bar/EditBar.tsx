@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Check, Download, ImagePlus, PenLine, Redo2, Trash2, Type, Undo2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../../../i18n";
+import { ColorPicker } from "../../../../../components/ui/ColorPicker";
+import { NumberField } from "../../../../../components/ui/NumberField";
 import { ToolbarButton } from "../../browser/ToolbarButton";
 import type { EditCommand, EditState, EditTool } from "../pdfBridgeProtocol";
 
@@ -75,13 +77,16 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
                   <span className={`h-4 w-4 rounded-full border border-border-strong ${color === item ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: item }} />
                 </button>
               ))}
-              <label title={t("pdf:look.papers.own")} className="relative grid h-8 w-6 cursor-pointer place-items-center">
+              <ColorPicker label={t("pdf:look.papers.own")} value={color} onChange={paint}>
+                {(trigger) => (
+                  <button type="button" {...trigger} aria-label={t("pdf:look.papers.own")} title={t("pdf:look.papers.own")} className="grid h-8 w-6 place-items-center">
                 <span className={`h-4 w-4 rounded-full border border-border-strong ${own ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: own ? color : "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }} />
-                <input type="color" aria-label={t("pdf:look.papers.own")} value={color} onChange={(event) => paint(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-              </label>
+                  </button>
+                )}
+              </ColorPicker>
             </span>
             <Divider />
-            <label title={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} className="flex flex-shrink-0 items-center gap-2 text-xs tabular-nums text-foreground-muted">
+            <span title={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} className="flex flex-shrink-0 items-center gap-1.5">
               <input
                 type="range"
                 aria-label={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")}
@@ -91,8 +96,8 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
                 onChange={(event) => size.change(Number(event.target.value))}
                 className="h-1 w-24 cursor-pointer accent-primary"
               />
-              <span className="w-5">{size.value}</span>
-            </label>
+              <NumberField bare label={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} min={size.min} max={size.max} value={size.value} onChange={size.change} />
+            </span>
           </>
         )}
         <Divider />

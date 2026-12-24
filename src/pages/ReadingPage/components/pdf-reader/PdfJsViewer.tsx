@@ -11,6 +11,11 @@ import {
   EVT_COPY_COLLECTED,
   CMD_SET_NOTE_CONTEXT,
   EVT_NOTE_ACTIVATE,
+  EVT_NOTE_DISMISS,
+  EVT_POINTER_INSIDE,
+  EVT_PAGE_PREVIEW,
+  CMD_PREVIEW_PAGE,
+  CMD_SET_ACTIVE_NOTE,
   EVT_NOTE_SELECTION,
   CMD_NAVIGATE,
   CMD_RESTORE,
@@ -40,7 +45,7 @@ import { registerReaderBar } from "../../../../features/reader-tabs/readerChrome
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
 import type { RevealRequest } from "../../../../features/notes/notebookSession";
-import { chapterTitleForPage } from "./chapters/chapterForPage";
+import { chapterPages, chapterTitleForPage } from "./chapters/chapterForPage";
 import { useAppSettings } from "../../../../contexts/AppSettingsContext";
 import {
   SEMANTIC_TOKEN_NAMES,
@@ -54,13 +59,17 @@ import { isGoogleTranslationAvailable } from "../../../../features/language-lear
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import BookSheet from "./BookSheet";
-import SaveCopyDialog, { type MarkedNote } from "./SaveCopyDialog";
+import { pointerOverPages } from "../../../../features/reader-tabs/usePeek";
+import SaveCopyDialog from "./SaveCopyDialog";
+import PrintDialog from "./PrintDialog";
+import type { BookPaper, MarkedNote } from "./bookMarks";
 import { usePagePicking } from "./usePagePicking";
 import { EditBar } from "./bar/EditBar";
 import { ReaderBar } from "./bar/ReaderBar";
 import { useBarVisibility } from "./bar/useBarVisibility";
 import { useReaderBar } from "./bar/useReaderBar";
 import LookPanel, { type TextLook } from "../book-pages/LookPanel";
+import { isLightPaper, paperColors } from "../../../../core/page-reader/look";
 import { usePdfPaper } from "../book-pages/usePdfPaper";
 import type { BookPagesMode } from "../book-pages/useBookPages";
 import { usePassages } from "../book-pages/usePassages";
@@ -92,6 +101,9 @@ interface PdfJsViewerProps {
 const SAVE_NOW_INTERVAL_MS = 15000;
 /** For the marks of a long book, or a big PDF with drawings. */
 const COPY_LIMIT_MS = 120_000;
+const PREVIEW_LIMIT_MS = 15_000;
+/** Apart from those of the page field. */
+const PRINT_PREVIEW_IDS = 1_000_000;
 
 function toReadingState(state: PdfViewState) {
   return {
@@ -219,10 +231,18 @@ export default function PdfJsViewer({
   useEffect(() => {
     if (readerBar.saveRequest > 0) setSaving(true);
   }, [readerBar.saveRequest]);
-  const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer);
+  const [printing, setPrinting] = useState(false);
+  const closePrint = useCallback(() => setPrinting(false), []);
+  useEffect(() => {
+    if (readerBar.printRequest > 0) setPrinting(true);
+  }, [readerBar.printRequest]);
+  const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer, readerBar.bar?.printedPaper ?? null);
+  const paper = text ? text.look.paper : pdfPaper.paper;
+  const bookPaper = useMemo<BookPaper>(() => ({ paper, inFile: !text && pdfPaper.keepsPrinted }), [paper, pdfPaper.keepsPrinted, text]);
+  const inkTheme = isLightPaper(paperColors(paper).paper) ? "light" : "dark";
 
   useEffect(() => registerReaderBar(fileHash), [fileHash]);
-  const barView = useBarVisibility(chromeless, readerBar.find.open || readerBar.editing.active);
+  const barView = useBarVisibility(chromeless, readerBar.find.open || readerBar.editing.active, fileHash);
 
   const syncViewerTheme = useCallback(() => {
     postToViewer(CMD_SET_THEME, viewerTheme);
@@ -267,6 +287,21 @@ export default function PdfJsViewer({
       resolve(event);
     });
     postToViewer(CMD_COLLECT_COPY, { id, marks, edits });
+  }), [postToViewer, subscribeToViewerEvents]);
+
+  const previewId = useRef(PRINT_PREVIEW_IDS);
+  const previewPage = useCallback((page: number, plain: boolean) => new Promise<string | null>((resolve) => {
+    const id = (previewId.current += 1);
+    const done = (image: string | null) => {
+      window.clearTimeout(timer);
+      stop();
+      resolve(image);
+    };
+    const timer = window.setTimeout(() => done(null), PREVIEW_LIMIT_MS);
+    const stop = subscribeToViewerEvents((event) => {
+      if (event.type === EVT_PAGE_PREVIEW && event.preview.id === id) done(event.preview.image);
+    });
+    postToViewer(CMD_PREVIEW_PAGE, { id, page, plain, text: "" });
   }), [postToViewer, subscribeToViewerEvents]);
 
   const viewerChannel = useMemo<ChapterTrackerChannelOptions>(
@@ -349,7 +384,7 @@ export default function PdfJsViewer({
   const noteHighlights = useMemo<PdfNoteHighlight[]>(() => settable ? passages.map(({ note, page, top, text }) => ({
     id: note.id,
     title: noteDisplayTitle(note, 140),
-    fill: highlightFill(note.color, effectiveTheme),
+    fill: highlightFill(note.color, inkTheme),
     swatch: NOTE_SWATCHES[note.color],
     marker: !isHighlightOnly(note),
     rects: [],
@@ -361,12 +396,17 @@ export default function PdfJsViewer({
     return [{
       id: note.id,
       title: noteDisplayTitle(note, 140),
-      fill: highlightFill(note.color, effectiveTheme),
+      fill: highlightFill(note.color, inkTheme),
       swatch: NOTE_SWATCHES[note.color],
       marker: !isHighlightOnly(note),
       rects,
     }];
-  }), [effectiveTheme, fileHash, passages, readerNotes.notes, settable]);
+  }), [fileHash, inkTheme, passages, readerNotes.notes, settable]);
+
+  const { openNoteId, dismissNote } = readerNotes;
+  useEffect(() => {
+    postToViewer(CMD_SET_ACTIVE_NOTE, { noteId: openNoteId });
+  }, [openNoteId, postToViewer]);
 
   const markedNotes = useMemo<MarkedNote[]>(() => (settable
     ? passages.map(({ note, page, top, text: words }) => ({ note, mark: { page, top, text: words, rects: [] } }))
@@ -405,6 +445,15 @@ export default function PdfJsViewer({
     if (data.type === EVT_NOTE_SELECTION && data.action === "highlight") {
       const used = NOTE_COLORS.find((candidate) => candidate === data.color);
       if (used) setHighlightColor(used);
+    }
+    if (data.type === EVT_POINTER_INSIDE) {
+      const frame = iframeRef.current?.getBoundingClientRect();
+      if (frame) pointerOverPages(frame.left + data.x, frame.top + data.y);
+      return;
+    }
+    if (data.type === EVT_NOTE_DISMISS) {
+      dismissNote();
+      return;
     }
     if (data.type === EVT_NOTE_ACTIVATE) {
       readerNotes.activateNote(data.noteId, frameRect(data.rect));
@@ -466,7 +515,7 @@ export default function PdfJsViewer({
     } else {
       readerNotes.startNote(draft, frameRect(data.rect));
     }
-  }, [chapterTracker.outline, fileHash, frameRect, noteSource, pages, readerNotes, setHighlightColor, settable]);
+  }, [dismissNote, chapterTracker.outline, fileHash, frameRect, noteSource, pages, readerNotes, setHighlightColor, settable]);
 
   const restoreViewerState = useCallback(async () => {
     if (settable || !sourceUrl || restoreStartedRef.current) {
@@ -535,7 +584,7 @@ export default function PdfJsViewer({
 
       if (data.type === EVT_TOGGLE_CHAPTERS) {
         onToggleChapters?.();
-      } else if (data.type === EVT_NOTE_SELECTION || data.type === EVT_NOTE_ACTIVATE) {
+      } else if (data.type === EVT_NOTE_SELECTION || data.type === EVT_NOTE_ACTIVATE || data.type === EVT_NOTE_DISMISS || data.type === EVT_POINTER_INSIDE) {
         handleNoteEvent(data);
       } else if (data.type === EVT_OPEN_LINK) {
         void window.api?.webOpenExternal(data.url);
@@ -688,14 +737,15 @@ export default function PdfJsViewer({
       }}
     >
       {barView.hides && !barView.visible && (
-        <div aria-hidden className="absolute inset-x-0 top-0 z-40 h-1.5" onPointerEnter={barView.reveal} />
+        <div aria-hidden data-reader-edge={fileHash} className="absolute inset-x-0 top-0 z-40 h-1.5" onPointerEnter={barView.reveal} />
       )}
       {barView.visible && (
         <div
           className={`${barView.hides ? "absolute inset-x-0 top-0 shadow-lg" : "relative"} z-40`}
           style={barView.below > 0 ? { transform: `translateY(${barView.below}px)` } : undefined}
-          onPointerEnter={barView.hides ? barView.reveal : undefined}
-          onPointerLeave={barView.hides ? barView.leave : undefined}
+          data-reader-bar={fileHash}
+          // One of the bars over the page: any of them in use keeps all.
+          data-reader-chrome={barView.hides && barView.below > 0 ? "" : undefined}
         >
         <ReaderBar
           autoHide={{ active: barView.autoHide, onToggle: barView.toggle }}
@@ -710,6 +760,7 @@ export default function PdfJsViewer({
           onGo={readerBar.go}
           onAction={readerBar.act}
           onSave={() => setSaving(true)}
+          onPrint={() => setPrinting(true)}
           sheet={{ open: panel === "book", onToggle: () => setPanel((current) => (current === "book" ? null : "book")) }}
           find={readerBar.find}
           highlighter={readerBar.highlighter}
@@ -746,6 +797,7 @@ export default function PdfJsViewer({
 
         <iframe
           ref={iframeRef}
+          data-tells-pointer=""
           key={viewerUrl.toString()}
           src={viewerUrl.toString()}
           title={
@@ -789,11 +841,28 @@ export default function PdfJsViewer({
           fileName={fileName}
           filePath={filePath}
           marked={markedNotes}
-          paper={pdfPaper.paper}
+          paper={bookPaper}
           edited={!settable && Boolean(readerBar.bar?.modified)}
           pagesFile={pages?.file}
           collect={collectCopy}
           onClose={closeSave}
+        />
+      )}
+      {printing && (
+        <PrintDialog
+          fileHash={fileHash}
+          filePath={filePath}
+          title={(fileName ?? "").replace(/\.[a-z0-9]{2,5}$/i, "")}
+          page={currentPage}
+          totalPages={readerBar.bar?.total ?? currentPage}
+          chapter={chapterPages(outline, currentPage, readerBar.bar?.total ?? currentPage)}
+          marked={markedNotes}
+          paper={bookPaper}
+          edited={!settable && Boolean(readerBar.bar?.modified)}
+          pagesFile={pages?.file}
+          collect={collectCopy}
+          previewPage={previewPage}
+          onClose={closePrint}
         />
       )}
       {readerNotes.overlay}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Download, Highlighter, Info, List, Minus,
-  NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Search,
+  NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Printer, Search,
 } from "lucide-react";
 import { Riffle } from "../../../../../components/icons/appIcons";
 import type { NoteColor } from "../../../../../core/notes";
@@ -49,6 +49,7 @@ interface ReaderBarProps {
   onAction: (action: ViewerAction) => void;
   /** Opens the dialog that saves a copy. */
   onSave: () => void;
+  onPrint: () => void;
   /** The side panel about the book. */
   sheet: { open: boolean; onToggle: () => void };
   find: FindControl;
@@ -83,7 +84,7 @@ function useWidth() {
  */
 export function ReaderBar({
   bar, chapter, chaptersOpen, onToggleChapters, chapterForPage, preview, pageFocusRequest, requestPreview,
-  onGo, onAction, onSave, sheet, find, highlighter, notes, appearance, editing, autoHide,
+  onGo, onAction, onSave, onPrint, sheet, find, highlighter, notes, appearance, editing, autoHide,
 }: ReaderBarProps) {
   const { t } = useTranslation();
   const [root, width] = useWidth();
@@ -167,6 +168,7 @@ export function ReaderBar({
     ] : []),
     ...(editing ? [{ id: "edit", label: t("pdf:bar.edit"), icon: <PencilLine size={16} />, active: editing.active, onClick: () => editing.onChange(!editing.active), pinnedByDefault: false }] : []),
     { id: "save", label: `${t("pdf:save.title")} (Ctrl+S)`, icon: <Download size={16} />, onClick: onSave, pinnedByDefault: false },
+    { id: "print", label: `${t("pdf:print.title")} (Ctrl+P)`, icon: <Printer size={16} />, onClick: onPrint, pinnedByDefault: false },
     { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: false },
     { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, active: sheet.open, onClick: sheet.onToggle, pinnedByDefault: false },
   ];

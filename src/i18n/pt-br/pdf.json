@@ -117,7 +117,9 @@
     "removeProfile": "Excluir perfil",
     "letters": "Letra",
     "space": "Espaço",
-    "page": "Página"
+    "page": "Página",
+    "back": "Voltar ao padrão: {{name}}",
+    "resize": "Redimensionar painel"
   },
   "bar": {
     "label": "Barra do leitor",
@@ -161,7 +163,7 @@
     "pageOf": "{{page}} de {{total}}"
   },
   "save": {
-    "title": "Salvar uma cópia",
+    "title": "Salvar",
     "name": "Nome",
     "format": "Formato",
     "folder": "Onde",
@@ -186,5 +188,38 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "imageFailed": "Não foi possível abrir esta imagem"
+  },
+  "print": {
+    "title": "Imprimir",
+    "printer": "Impressora",
+    "file": "Salvar como PDF",
+    "pages": "Páginas",
+    "all": "Todas",
+    "this": "Esta",
+    "chapter": "Capítulo",
+    "choose": "Escolher",
+    "perSheet": "Páginas por folha",
+    "duplex": "Frente e verso",
+    "oneSide": "Não",
+    "asBook": "Livro",
+    "asBookHint": "Vira a folha de lado",
+    "asNotepad": "Bloco",
+    "asNotepadHint": "Vira a folha para cima",
+    "size": "Papel",
+    "letter": "Carta",
+    "copies": "Cópias",
+    "notes": "Notas no pé da página",
+    "gray": "Preto e branco",
+    "sheet": "Folha {{sheet}} de {{total}}",
+    "back": "verso",
+    "previous": "Lado anterior",
+    "next": "Próximo lado",
+    "confirm_one": "Imprimir {{count}} folha",
+    "confirm_other": "Imprimir {{count}} folhas",
+    "save_one": "Salvar {{count}} folha",
+    "save_other": "Salvar {{count}} folhas",
+    "sent": "Enviado para a impressora",
+    "saved": "PDF salvo",
+    "failed": "Não foi possível imprimir: {{message}}"
   }
 }

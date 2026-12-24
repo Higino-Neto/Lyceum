@@ -4,30 +4,26 @@ import { Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Dialog, { DialogActions } from "../../../../components/ui/Dialog";
 import Select from "../../../../components/ui/Select";
-import { isHighlightOnly, type Note } from "../../../../core/notes";
-import { paperColors, isLightPaper, type PagePaper } from "../../../../core/page-reader/look";
+import { paperColors } from "../../../../core/page-reader/look";
 import { NOTE_SWATCHES } from "../../../../features/notes/noteColors";
 import { useTranslation } from "../../../../i18n";
 import type { DocumentRecord, LibraryRootInfo } from "../../../../types/LibraryTypes";
+import { marksToPrint, paperToPrint, type BookPaper, type MarkedNote } from "./bookMarks";
 import type { CollectedCopy, CopyMark } from "./pdfBridgeProtocol";
 
 const OTHER_FOLDER = "__other__";
 const ORIGINAL = "original";
-
-/** A note with the passage it marks, in the pages on screen. */
-export interface MarkedNote { note: Note; mark: CopyMark }
 
 interface SaveCopyDialogProps {
   fileHash: string;
   fileName?: string;
   filePath?: string;
   marked: MarkedNote[];
-  /** Colour laid over a PDF; white for none. */
-  paper: PagePaper;
+  paper: BookPaper;
   /** Something was drawn or written on the PDF. */
   edited: boolean;
   /** The PDF with the pages on screen, for a book that is not one. */
-  pagesFile?: () => Promise<string | null>;
+  pagesFile?: (plain?: boolean) => Promise<string | null>;
   collect: (marks: CopyMark[], edits: boolean) => Promise<CollectedCopy>;
   onClose: () => void;
 }
@@ -126,11 +122,11 @@ export default function SaveCopyDialog({ fileHash, fileName, filePath, marked, p
     }
     const wanted = format === "pdf" && withMarks ? marked : [];
     const needsEdits = format === "pdf" && edited;
-    const pages = format === "pdf" && pagesFile ? await pagesFile() : null;
+    const plan = paperToPrint(paper, withPaper, Boolean(pagesFile));
+    const pages = format === "pdf" && pagesFile ? await pagesFile(plan.plain) : null;
     if (format === "pdf" && pagesFile && !pages) throw new Error("the pages are changing");
     const copy = wanted.length > 0 || needsEdits ? await collect(wanted.map(({ mark }) => mark), needsEdits) : null;
     if (needsEdits && !copy?.bytes) throw new Error(t("pdf:save.edits"));
-    const color = paperColors(paper).paper;
     const result = await window.api.saveBookCopy({
       fileHash,
       filePath,
@@ -139,17 +135,8 @@ export default function SaveCopyDialog({ fileHash, fileName, filePath, marked, p
       folder,
       pagesFile: pages,
       edited: copy?.bytes ?? null,
-      // One highlight for each page a passage goes through.
-      marks: wanted.flatMap(({ note }, index) => {
-        const rects = copy?.marks[index] ?? [];
-        return [...new Set(rects.map((rect) => rect.page))].map((page, part) => ({
-          page,
-          color: NOTE_SWATCHES[note.color],
-          rects: rects.filter((rect) => rect.page === page).map(({ left, top, width, height }) => ({ left, top, width, height })),
-          note: part === 0 && !isHighlightOnly(note) ? [note.title, note.body].filter(Boolean).join("\n\n") : undefined,
-        }));
-      }),
-      paper: withPaper && !pagesFile && paper !== "white" ? { color, dark: !isLightPaper(color) } : null,
+      marks: marksToPrint(wanted, copy),
+      paper: plan.paper,
       title: name.trim(),
       author: data?.book?.author ?? undefined,
     });
@@ -220,7 +207,7 @@ export default function SaveCopyDialog({ fileHash, fileName, filePath, marked, p
       <Field label={t("pdf:save.folder")}>
         <Select value={folder} onChange={(value) => void chooseFolder(value)} items={folders} ariaLabel={t("pdf:save.folder")} className="w-full" />
       </Field>
-      {format === "pdf" && (marked.length > 0 || (!pagesFile && paper !== "white")) && (
+      {format === "pdf" && (marked.length > 0 || paper.paper !== "white") && (
         <div className="pl-[92px]">
           {marked.length > 0 && (
             <Check
@@ -235,12 +222,12 @@ export default function SaveCopyDialog({ fileHash, fileName, filePath, marked, p
               )}
             />
           )}
-          {!pagesFile && paper !== "white" && (
+          {paper.paper !== "white" && (
             <Check
               label={t("pdf:save.look")}
               checked={withPaper}
               onChange={setWithPaper}
-              after={<span className="h-3.5 w-3.5 rounded-full border border-border-strong" style={{ background: paperColors(paper).paper }} />}
+              after={<span className="h-3.5 w-3.5 rounded-full border border-border-strong" style={{ background: paperColors(paper.paper).paper }} />}
             />
           )}
         </div>

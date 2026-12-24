@@ -117,7 +117,9 @@
     "removeProfile": "Delete profile",
     "letters": "Letters",
     "space": "Space",
-    "page": "Page"
+    "page": "Page",
+    "back": "Back to the usual: {{name}}",
+    "resize": "Resize panel"
   },
   "bar": {
     "label": "Reader bar",
@@ -161,7 +163,7 @@
     "pageOf": "{{page}} of {{total}}"
   },
   "save": {
-    "title": "Save a copy",
+    "title": "Save",
     "name": "Name",
     "format": "Format",
     "folder": "Where",
@@ -186,5 +188,38 @@
     "undo": "Undo",
     "redo": "Redo",
     "imageFailed": "This image could not be opened"
+  },
+  "print": {
+    "title": "Print",
+    "printer": "Printer",
+    "file": "Save as PDF",
+    "pages": "Pages",
+    "all": "All",
+    "this": "This one",
+    "chapter": "Chapter",
+    "choose": "Choose",
+    "perSheet": "Pages per sheet",
+    "duplex": "Both sides",
+    "oneSide": "No",
+    "asBook": "Book",
+    "asBookHint": "Turn the sheet sideways",
+    "asNotepad": "Notepad",
+    "asNotepadHint": "Turn the sheet upwards",
+    "size": "Paper",
+    "letter": "Letter",
+    "copies": "Copies",
+    "notes": "Notes at the foot of the page",
+    "gray": "Black and white",
+    "sheet": "Sheet {{sheet}} of {{total}}",
+    "back": "back",
+    "previous": "Previous side",
+    "next": "Next side",
+    "confirm_one": "Print {{count}} sheet",
+    "confirm_other": "Print {{count}} sheets",
+    "save_one": "Save {{count}} sheet",
+    "save_other": "Save {{count}} sheets",
+    "sent": "Sent to the printer",
+    "saved": "PDF saved",
+    "failed": "Could not print: {{message}}"
   }
 }

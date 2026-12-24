@@ -40,7 +40,9 @@
     "undo": "Undo",
     "view": "View",
     "copied": "Copied",
-    "copy": "Copy"
+    "copy": "Copy",
+    "increase": "Increase",
+    "decrease": "Decrease"
   },
   "states": {
     "active": "Active",

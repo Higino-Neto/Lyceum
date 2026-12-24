@@ -302,6 +302,10 @@ export function pageRuns(pages: Iterable<number>): Array<{ from: number; to: num
 // the viewer frame.
 export const EVT_NOTE_SELECTION = "lyceum-pdfjs:note-selection";
 export const EVT_NOTE_ACTIVATE = "lyceum-pdfjs:note-activate";
+/** A press on the page away from the open note. */
+export const EVT_NOTE_DISMISS = "lyceum-pdfjs:note-dismiss";
+/** The note that is open, or null: its passage keeps the ring. */
+export const CMD_SET_ACTIVE_NOTE = "lyceum-pdfjs:cmd-active-note";
 export const CMD_FLASH_NOTE = "lyceum-pdfjs:cmd-flash-note";
 export const CMD_SET_NOTE_CONTEXT = "lyceum-pdfjs:cmd-note-context";
 
@@ -434,12 +438,15 @@ export const CMD_FIND = "lyceum-pdfjs:cmd-find";
 export const CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
 /** The colour of the paper of a PDF; null as it is. Dark papers turn the ink light. */
 export const CMD_SET_PAPER = "lyceum-pdfjs:cmd-set-paper";
-export interface PdfPaper { color: string | null; dark: boolean }
+/** `printed`: with the paper Lyceum printed in the file, if any. */
+export interface PdfPaper { color: string | null; dark: boolean; printed?: boolean }
 export function isPdfPaper(value: unknown): value is PdfPaper {
   return isRecord(value) && typeof value.dark === "boolean" &&
     (value.color === null || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color)));
 }
 export const CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
+/** The pointer is over the pages, now and then while it moves: the host does not hear it there. */
+export const EVT_POINTER_INSIDE = "lyceum-pdfjs:pointer-inside";
 export const EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
 export const EVT_FIND_STATE = "lyceum-pdfjs:find-state";
 export const EVT_PAGE_PREVIEW = "lyceum-pdfjs:page-preview";
@@ -471,6 +478,8 @@ export interface ViewerBarState {
   spread: boolean;
   /** Drawings, text or images added to the PDF and not saved in a copy. */
   modified: boolean;
+  /** Paper Lyceum printed in this file, which can be left out. */
+  printedPaper?: string | null;
 }
 export function isViewerBarState(value: unknown): value is ViewerBarState {
   return isRecord(value) && Number.isInteger(value.page) && (value.page as number) > 0 &&
@@ -478,7 +487,8 @@ export function isViewerBarState(value: unknown): value is ViewerBarState {
     Number.isInteger(value.total) && (value.total as number) >= 0 &&
     isFiniteNumber(value.scale, { min: 0 }) &&
     (value.fit === null || value.fit === "width" || value.fit === "page") &&
-    typeof value.spread === "boolean" && typeof value.modified === "boolean";
+    typeof value.spread === "boolean" && typeof value.modified === "boolean" &&
+    (value.printedPaper == null || (typeof value.printedPaper === "string" && /^#[0-9a-f]{6}$/i.test(value.printedPaper)));
 }
 
 export interface FindRequest {
@@ -518,9 +528,9 @@ export function isPagePreview(value: unknown): value is PagePreview {
     (value.image === null || (typeof value.image === "string" && value.image.startsWith("data:image/")));
 }
 
-export type BarKey = "find" | "page" | "save" | "escape";
+export type BarKey = "find" | "page" | "save" | "print" | "escape";
 export function isBarKey(value: unknown): value is BarKey {
-  return value === "find" || value === "page" || value === "save" || value === "escape";
+  return value === "find" || value === "page" || value === "save" || value === "print" || value === "escape";
 }
 
 /** One-based page for what was typed in the page field: a printed label first, then a number. */

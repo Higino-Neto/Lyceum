@@ -92,6 +92,11 @@ export function loadPdfPaper(fileHash: string): PagePaper {
   return normalizePaper(read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY));
 }
 
+/** Whether the reader chose a paper for this PDF, or for all. */
+export function hasPdfPaper(fileHash: string): boolean {
+  return (read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY)) != null;
+}
+
 export function savePdfPaper(fileHash: string, paper: PagePaper): void {
   write(PDF_PAPER_PREFIX + fileHash, paper);
 }

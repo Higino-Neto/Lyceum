@@ -225,6 +225,20 @@ body {
   mix-blend-mode: normal;
 }
 
+.page .lyceumNoteRing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--lyceum-note-swatch, var(--lyceum-primary));
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+:root[data-lyceum-over-note] .textLayer :is(span, br) { cursor: pointer; }
+
 .page .lyceumKeyConceptHighlightRect.lyceumNoteFlash {
   animation: lyceumNoteFlash 1.6s ease-out;
 }

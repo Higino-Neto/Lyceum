@@ -16,6 +16,7 @@ import {
   findPageEngine,
   getPageSession,
   openPageSession,
+  plainPagesFile,
   releasePageSession,
   resumePageSession,
   setPageReaderEnabled,
@@ -92,6 +93,9 @@ export function registerPageReaderHandlers(ipcMain: IpcMain): void {
 
   ipcMain.handle("page-reader:file", (event, fileHash: string, url: unknown): Promise<Result<string | null>> =>
     attempt(() => getPageSession(keyFor(event.sender, fileHash)).file(String(url)) ?? null));
+
+  ipcMain.handle("page-reader:plain-file", (_, fileHash: string, filePath: unknown, look: unknown): Promise<Result<string>> =>
+    attempt(() => plainPagesFile(bookPath(nonEmptyString(fileHash, "fileHash", 128), filePath), normalizePageLook(look))));
 
   /** Progress in pages of the printed book, shown in the library. */
   ipcMain.handle("page-reader:progress", (_, fileHash: string, page: unknown): Promise<Result<true>> =>

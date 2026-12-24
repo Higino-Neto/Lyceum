@@ -40,7 +40,9 @@
     "undo": "Annuler l’action",
     "view": "Voir",
     "copied": "Copié",
-    "copy": "Copier"
+    "copy": "Copier",
+    "increase": "Augmenter",
+    "decrease": "Diminuer"
   },
   "states": {
     "active": "Actif",

@@ -744,7 +744,8 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
       tile.append(sheet, meta, check);
       paintTileMeta(tile);
       tile.onclick = event => {
-        if (event.ctrlKey || event.metaKey) { togglePick(number); anchor = number; return; }
+        // Once something is picked, a plain click picks too.
+        if (event.ctrlKey || event.metaKey || (picked.size > 0 && !event.shiftKey)) { togglePick(number); anchor = number; return; }
         if (event.shiftKey) { pickRange(anchor ?? selected, number, true); anchor = number; return; }
         selected = number; void show(); grid.querySelector('[aria-pressed="true"]')?.focus();
       };

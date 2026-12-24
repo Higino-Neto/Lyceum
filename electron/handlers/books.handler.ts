@@ -1,5 +1,6 @@
 import { COVER_FRAME, isCoverCrop, type CoverCrop } from "../../src/core/library/coverCrop";
-import { ipcMain, clipboard, ClipboardItem, nativeImage, shell } from "electron";
+import { showInFolder } from "../services/show-in-folder";
+import { ipcMain, clipboard, ClipboardItem, nativeImage } from "electron";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
   getDocumentByHash,
@@ -469,7 +470,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     const doc = getDocumentByPath(filePath);
     const resolvedPath = doc?.filePath || filePath;
     if (!resolvedPath || !fs.existsSync(resolvedPath)) return false;
-    shell.showItemInFolder(resolvedPath);
+    void showInFolder(resolvedPath);
     return true;
   });
 

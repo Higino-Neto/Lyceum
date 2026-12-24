@@ -36,6 +36,7 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
   const [findFocus, setFindFocus] = useState(0);
   const [pageFocus, setPageFocus] = useState(0);
   const [saveRequest, setSaveRequest] = useState(0);
+  const [printRequest, setPrintRequest] = useState(0);
   const [marking, setMarking] = useState(false);
   const [color, setColor] = useState<NoteColor>(getLastNoteColor);
   const [editing, setEditing] = useState(false);
@@ -99,15 +100,16 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
       if (event.key === "find") openFind();
       else if (event.key === "page") setPageFocus((value) => value + 1);
       else if (event.key === "save") setSaveRequest((value) => value + 1);
+      else if (event.key === "print") setPrintRequest((value) => value + 1);
       else if (findOpen) closeFind();
       else setMarking(false);
     }
   }, [closeFind, findOpen, openFind, syncFrame]);
 
   return useMemo(() => ({
-    bar, preview, act, go, requestPreview, handleEvent, pageFocus, saveRequest, color, setColor,
+    bar, preview, act, go, requestPreview, handleEvent, pageFocus, saveRequest, printRequest, color, setColor,
     find: { open: findOpen, state: findState, focusRequest: findFocus, onOpen: openFind, onFind: find, onClose: closeFind },
     highlighter: { active: marking, color, onToggle: () => setMarking((value) => !value), onColor: pickColor },
     editing: { active: editing, onChange: openEdit, state: edit, send: sendEdit },
-  }), [act, bar, closeFind, color, edit, editing, openEdit, sendEdit, find, findFocus, findOpen, findState, go, handleEvent, marking, openFind, pageFocus, pickColor, preview, requestPreview, saveRequest]);
+  }), [act, bar, closeFind, color, edit, editing, openEdit, sendEdit, find, findFocus, findOpen, findState, go, handleEvent, marking, openFind, pageFocus, pickColor, preview, requestPreview, saveRequest, printRequest]);
 }

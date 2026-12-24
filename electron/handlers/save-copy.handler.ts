@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { filePathString, nonEmptyString } from "../ipc/validation";
 import { getUniqueFilePath, isPathWithin } from "../services/file-service";
+import { bookPdfSource } from "../services/book-pdf";
 import type { PdfToolResponse, PdfToolRequest } from "../services/pdf-tools-types";
 import type { SaveCopyRequest, SaveCopyResult } from "../services/save-copy-types";
 
@@ -54,20 +55,12 @@ export function registerSaveCopyHandlers(ipcMain: IpcMain, dependencies: SaveCop
       if (request.format === "original") {
         await fs.promises.copyFile(original, outputPath, fs.constants.COPYFILE_EXCL);
       } else {
-        let source = original;
-        if (request.pagesFile) {
-          source = path.resolve(request.pagesFile);
-          if (!isPathWithin(dependencies.pagesFolder(), source)) throw new Error("Páginas desconhecidas");
-        } else if (request.edited?.byteLength) {
-          workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-copy-"));
-          source = path.join(workspace, "edited.pdf");
-          await fs.promises.writeFile(source, request.edited);
-        }
-        if (path.extname(source).toLowerCase() !== ".pdf") throw new Error("Este livro não tem páginas em PDF");
+        workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-copy-"));
+        const source = await bookPdfSource(request, original, dependencies.pagesFolder, workspace);
         const marks = Array.isArray(request.marks) ? request.marks : [];
         await dependencies.runPdfTool({
           operation: "mark-pdf",
-          input: { source, outputPath, marks, paper: request.paper ?? undefined, title: request.title, author: request.author },
+          input: { source, outputPath, marks, paper: request.paper, title: request.title, author: request.author },
         });
       }
       saved.add(outputPath);

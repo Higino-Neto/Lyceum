@@ -60,7 +60,7 @@ function Editable({ label, value, onSave, disabled, className = "" }: {
         event.preventDefault();
         setText(value);
       }}
-      className={`-mx-1.5 min-w-0 rounded border border-transparent bg-transparent px-1.5 py-0.5 placeholder:text-foreground-subtle/60 hover:border-border focus:border-border-strong focus:bg-background focus:outline-none disabled:hover:border-transparent ${className}`}
+      className={`-mx-1.5 w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 py-0.5 placeholder:text-foreground-subtle/60 hover:border-border focus:border-border-strong focus:bg-background focus:outline-none disabled:hover:border-transparent ${className}`}
     />
   );
 }
@@ -69,7 +69,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-7 items-center gap-2 text-[13px]">
       <span className="w-[88px] flex-shrink-0 truncate text-foreground-subtle">{label}</span>
-      <span className="flex min-w-0 flex-1 items-center truncate text-foreground">{children}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-foreground">{children}</span>
     </div>
   );
 }
@@ -282,7 +282,7 @@ export default function BookSheet({ fileHash, fileName, filePath, page, totalPag
       {book && (
         <>
           <Fold title={t("pdf:sheet.details")}>
-            <Row label={t("pdf:sheet.series")}>{text("series", t("pdf:sheet.series"), "flex-1")}{text("seriesIndex", t("pdf:sheet.volume"), "ml-1 w-10 text-center")}</Row>
+            <Row label={t("pdf:sheet.series")}>{text("series", t("pdf:sheet.series"), "flex-1")}{text("seriesIndex", t("pdf:sheet.volume"), "ml-1 !w-11 flex-shrink-0 border-border text-center")}</Row>
             <Row label={t("pdf:sheet.publisher")}>{text("publisher", t("pdf:sheet.publisher"), "flex-1")}</Row>
             <Row label={t("common:fields.date")}>{text("publishDate", t("common:fields.date"), "flex-1")}</Row>
             <Row label={t("pdf:sheet.language")}>{text("language", t("pdf:sheet.language"), "flex-1")}</Row>

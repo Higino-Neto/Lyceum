@@ -117,7 +117,9 @@
     "removeProfile": "Profil löschen",
     "letters": "Schrift",
     "space": "Abstände",
-    "page": "Seite"
+    "page": "Seite",
+    "back": "Zurück zum Standard: {{name}}",
+    "resize": "Bereich anpassen"
   },
   "bar": {
     "label": "Leseleiste",
@@ -161,7 +163,7 @@
     "pageOf": "{{page}} von {{total}}"
   },
   "save": {
-    "title": "Kopie speichern",
+    "title": "Speichern",
     "name": "Name",
     "format": "Format",
     "folder": "Wo",
@@ -186,5 +188,38 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "imageFailed": "Dieses Bild konnte nicht geöffnet werden"
+  },
+  "print": {
+    "title": "Drucken",
+    "printer": "Drucker",
+    "file": "Als PDF speichern",
+    "pages": "Seiten",
+    "all": "Alle",
+    "this": "Diese",
+    "chapter": "Kapitel",
+    "choose": "Auswahl",
+    "perSheet": "Seiten pro Blatt",
+    "duplex": "Beidseitig",
+    "oneSide": "Nein",
+    "asBook": "Buch",
+    "asBookHint": "Blatt seitlich wenden",
+    "asNotepad": "Block",
+    "asNotepadHint": "Blatt nach oben wenden",
+    "size": "Papier",
+    "letter": "Letter",
+    "copies": "Kopien",
+    "notes": "Notizen am Seitenende",
+    "gray": "Schwarzweiß",
+    "sheet": "Blatt {{sheet}} von {{total}}",
+    "back": "Rückseite",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "confirm_one": "{{count}} Blatt drucken",
+    "confirm_other": "{{count}} Blätter drucken",
+    "save_one": "{{count}} Blatt speichern",
+    "save_other": "{{count}} Blätter speichern",
+    "sent": "An den Drucker gesendet",
+    "saved": "PDF gespeichert",
+    "failed": "Drucken nicht möglich: {{message}}"
   }
 }
