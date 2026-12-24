@@ -119,5 +119,31 @@
       "dark": "Oscuro",
       "black": "Negro"
     }
+  },
+  "bar": {
+    "label": "Barra del lector",
+    "page": "Ir a la página",
+    "of": "de {{total}}",
+    "pageOf": "{{page}} de {{total}}",
+    "noPage": "La página no existe",
+    "find": "Buscar en el libro",
+    "findNext": "Resultado siguiente",
+    "findPrevious": "Resultado anterior",
+    "matchCase": "Distinguir mayúsculas",
+    "wholeWord": "Palabra completa",
+    "findClose": "Cerrar búsqueda",
+    "highlighter": "Resaltador",
+    "highlighterColor": "Color del resaltador",
+    "fitWidth": "Ajustar al ancho",
+    "fitPage": "Página completa",
+    "spread": "Dos páginas",
+    "rotate": "Girar",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "edit": "Editar PDF",
+    "editDone": "Listo",
+    "saveCopy": "Guardar una copia",
+    "saveAsPdf": "Guardar como PDF",
+    "info": "Detalles del archivo"
   }
 }

@@ -1,20 +1,17 @@
 // Books that are not PDFs: their pages are set again (by the host's engine) when
 // the reader changes the text size, the font, the margins or the paper. This
-// feature owns the "Aa" button, tells the host which line is being read and
-// swaps one document for the next while the sheet stays where it is.
+// feature tells the host which line is being read and swaps one document for the next while the sheet stays where it is.
 import {
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
-  EVT_TOGGLE_LOOK,
   isPdfSpot,
   isPdfSwapPages,
   scrollToKeepLine,
 } from "../../lyceum-core.mjs";
 
-const BUTTON_ID = "lyceumLookToggleButton";
 /** Where the eyes are taken to be, as a share of the height of the view. */
 const READING_LINE = 0.25;
 /** Zoom of a book never opened before: letters of a comfortable size. */
@@ -42,31 +39,6 @@ export function installPagesFeature({ bus, facade, app }) {
     return { top: rect.top + view.div.clientTop, left: rect.left + view.div.clientLeft };
   };
   const pointsToPixels = view => view.viewport.scale;
-
-  // --- The Aa button ---------------------------------------------------------
-  function updateButton({ open, label }) {
-    let button = document.getElementById(BUTTON_ID);
-    if (!button) {
-      const reference = document.getElementById("lyceumAnnotationToggleButton") ?? document.getElementById("sidebarToggleButton");
-      if (!reference) return;
-      button = document.createElement("button");
-      button.id = BUTTON_ID;
-      button.type = "button";
-      button.className = "toolbarButton lyceumLookToggle";
-      button.setAttribute("aria-haspopup", "dialog");
-      button.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const { left, top, width, height } = button.getBoundingClientRect();
-        bus.emit(EVT_TOGGLE_LOOK, { rect: { left, top, width, height } });
-      }, true);
-      reference.after(button);
-    }
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("aria-expanded", String(open));
-    button.classList.toggle("toggled", open);
-  }
 
   // --- The line being read ---------------------------------------------------
   function readingSpot() {
@@ -275,7 +247,6 @@ export function installPagesFeature({ bus, facade, app }) {
     // Pages seen before in another look must not bring back their own position.
     globalThis.PDFViewerApplicationOptions?.set("viewOnLoad", 1 /* ViewOnLoad.INITIAL */);
     document.documentElement.dataset.lyceumPages = "true";
-    updateButton({ open: data.open === true, label: typeof data.label === "string" ? data.label : "Aa" });
     if (typeof data.paper === "string" && !swapping) viewer.viewer.style.setProperty("--page-bg-color", data.paper);
   });
 

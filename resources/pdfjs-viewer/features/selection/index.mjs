@@ -24,6 +24,7 @@ import {
   CMD_SET_NOTE_CONTEXT,
   CMD_SET_STRINGS,
   EVT_NOTE_SELECTION,
+  CMD_SET_HIGHLIGHTER,
 } from "../../lyceum-core.mjs";
 
 const SELECTABLE_TEXT_SPAN_SELECTOR = ".textLayer span:not([role='img'])";
@@ -71,6 +72,15 @@ export function installSelectionFeature({ bus, facade, state }) {
       for (const key of Object.keys(DEFAULT_NOTE_STRINGS)) {
         if (typeof notes[key] === "string" && notes[key]) noteStrings[key] = notes[key];
       }
+    }
+  });
+  /** With the highlighter on, a finished selection becomes a highlight at once. */
+  let highlighter = false;
+  bus.onCommand(CMD_SET_HIGHLIGHTER, data => {
+    highlighter = data?.active === true;
+    document.documentElement.toggleAttribute("data-lyceum-highlighter", highlighter);
+    if (highlighter && state.get("selectionComplete") && state.get("currentSelectionPayload")?.text) {
+      emitNoteAction("highlight", noteContext.lastColor);
     }
   });
   bus.onCommand(CMD_SET_NOTE_CONTEXT, data => {
@@ -707,6 +717,10 @@ export function installSelectionFeature({ bus, facade, state }) {
   function renderSelectionToolbar(payload) {
     clearSelectionToolbar();
     if (!payload?.text || !state.get("selectionComplete") || state.get("toolbarDismissed")) return;
+    if (highlighter && !noteContext.readOnly) {
+      queueMicrotask(() => emitNoteAction("highlight", noteContext.lastColor));
+      return;
+    }
     const toolbar = document.createElement("div");
     toolbar.id = SELECTION_TOOLBAR_ID;
     toolbar.className = "lyceumSelectionToolbar";

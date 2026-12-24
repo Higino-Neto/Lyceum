@@ -21,18 +21,18 @@ export interface ToolbarAction {
 
 const PINS_KEY = "lyceum:browser-toolbar-pins";
 
-export function loadToolbarPins(): Record<string, boolean> {
+export function loadToolbarPins(key = PINS_KEY): Record<string, boolean> {
   try {
-    const value = JSON.parse(localStorage.getItem(PINS_KEY) ?? "{}") as unknown;
+    const value = JSON.parse(localStorage.getItem(key) ?? "{}") as unknown;
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, boolean> : {};
   } catch {
     return {};
   }
 }
 
-export function saveToolbarPins(pins: Record<string, boolean>) {
+export function saveToolbarPins(pins: Record<string, boolean>, key = PINS_KEY) {
   try {
-    localStorage.setItem(PINS_KEY, JSON.stringify(pins));
+    localStorage.setItem(key, JSON.stringify(pins));
   } catch {
     // Preference only.
   }

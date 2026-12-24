@@ -213,8 +213,8 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     }
   }, [fileHash, request, scheduleSave, swapTo]);
 
-  const sendLookState = useCallback((open: boolean, label: string) => {
-    post.current(CMD_SET_LOOK_STATE, { open, label, paper: PAPER_COLORS[lookRef.current.paper].paper });
+  const sendLookState = useCallback(() => {
+    post.current(CMD_SET_LOOK_STATE, { paper: PAPER_COLORS[lookRef.current.paper].paper });
   }, []);
 
   const url = shown?.url;

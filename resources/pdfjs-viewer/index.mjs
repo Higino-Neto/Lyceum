@@ -18,6 +18,7 @@ import { installStateEventsFeature } from "./features/state-events/index.mjs";
 import { installThemeFeature } from "./features/theme/index.mjs";
 
 import { installLinksFeature } from "./features/links/index.mjs";
+import { installHostBarFeature } from "./features/host-bar/index.mjs";
 import { installPagesFeature } from "./features/pages/index.mjs";
 import { installBookEdgeFeature } from "./features/book-edge/index.mjs";
 
@@ -55,6 +56,7 @@ document.addEventListener(
     onViewerBooted(app => {
       toolbarHandle.onAppReady(app);
       installPagesFeature({ bus, facade: fac, app });
+      installHostBarFeature({ bus, facade: fac, app });
       installPassageSearch({ bus, app });
       installBookEdgeFeature({ facade: fac, app, bus, flashNote: annotationsHandle.flash });
       installAnnotationsFeature({ bus, state, app });

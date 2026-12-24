@@ -8,7 +8,6 @@ export const EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 export const EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
 export const EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";
 export const EVT_TOGGLE_CHAPTERS = "lyceum-pdfjs:toggle-chapters";
-export const EVT_TOGGLE_ANNOTATIONS = "lyceum-pdfjs:toggle-annotations";
 
 // Commands: parent application -> viewer frame.
 export const CMD_NAVIGATE = "lyceum-pdfjs:cmd-navigate";
@@ -19,8 +18,6 @@ export const CMD_GET_OUTLINE = "lyceum-pdfjs:cmd-get-outline";
 // "command" names for these, and Pdf.js consumers already rely on them.
 /** Note highlights painted on the pages (see `PdfNoteHighlight`). */
 export const CMD_SET_HIGHLIGHTS = "lyceum-pdfjs:key-concept-highlights";
-export const CMD_SET_CHAPTERS_STATE = "lyceum-pdfjs:chapters-state";
-export const CMD_SET_ANNOTATIONS_STATE = "lyceum-pdfjs:annotations-state";
 
 export interface PdfViewState {
   page: number;
@@ -122,8 +119,8 @@ export function isBookLandmark(value: unknown): value is BookLandmark {
     (value.kind === "highlight" || value.kind === "note");
 }
 
-// Additive focus-mode command: the host hides the viewer toolbar so only the
-// pages remain on screen. Older viewers ignore it.
+// The host draws the reader bar; PDF.js's own toolbar stays hidden. It is shown
+// (hidden: false) only while a PDF is edited, with nothing but the edit tools.
 export const CMD_SET_CHROME = "lyceum-pdfjs:cmd-set-chrome";
 export interface PdfViewerChrome { hidden: boolean }
 export function isPdfViewerChrome(value: unknown): value is PdfViewerChrome {
@@ -347,7 +344,6 @@ export function isPdfNoteActivateEvent(value: unknown): value is PdfNoteActivate
 // Books that are not PDFs, whose pages are set again when the reader changes how
 // they look. The host keeps the engine; the viewer swaps one document for the
 // next without moving the sheet, and says which line is being read.
-export const EVT_TOGGLE_LOOK = "lyceum-pdfjs:toggle-look";
 export const EVT_READING_SPOT = "lyceum-pdfjs:reading-spot";
 export const EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
 export const CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
@@ -403,4 +399,106 @@ export function scrollToKeepLine(line: { top: number; bottom: number }, viewport
   if (line.top < highest) return line.top - highest;
   if (line.bottom > lowest) return line.bottom - lowest;
   return 0;
+}
+
+// The reader bar is drawn by the host (React). It asks for actions and mirrors
+// the state below; PDF.js keeps doing the work.
+export const CMD_VIEWER_ACTION = "lyceum-pdfjs:cmd-viewer-action";
+export const CMD_FIND = "lyceum-pdfjs:cmd-find";
+export const CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
+export const CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
+export const EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
+export const EVT_FIND_STATE = "lyceum-pdfjs:find-state";
+export const EVT_PAGE_PREVIEW = "lyceum-pdfjs:page-preview";
+/** A key pressed inside the frame that belongs to the host's bar. */
+export const EVT_BAR_KEY = "lyceum-pdfjs:bar-key";
+
+export const VIEWER_ACTIONS = [
+  "zoom-in", "zoom-out", "fit-width", "fit-page", "spread", "rotate",
+  "save", "edit-off", "info", "riffle", "go",
+] as const;
+export type ViewerAction = (typeof VIEWER_ACTIONS)[number];
+export interface ViewerActionCommand {
+  action: ViewerAction;
+  /** For "go": what was typed, a page label ("XXIV") or a number. */
+  text?: string;
+}
+export function isViewerActionCommand(value: unknown): value is ViewerActionCommand {
+  return isRecord(value) && VIEWER_ACTIONS.includes(value.action as ViewerAction) &&
+    (value.text === undefined || typeof value.text === "string");
+}
+
+export interface ViewerBarState {
+  page: number;
+  /** What is printed on the page, when the document says so ("XXIV"). */
+  label: string | null;
+  total: number;
+  scale: number;
+  fit: "width" | "page" | null;
+  spread: boolean;
+  /** Drawings, text or images added to the PDF and not saved in a copy. */
+  modified: boolean;
+}
+export function isViewerBarState(value: unknown): value is ViewerBarState {
+  return isRecord(value) && Number.isInteger(value.page) && (value.page as number) > 0 &&
+    (value.label === null || typeof value.label === "string") &&
+    Number.isInteger(value.total) && (value.total as number) >= 0 &&
+    isFiniteNumber(value.scale, { min: 0 }) &&
+    (value.fit === null || value.fit === "width" || value.fit === "page") &&
+    typeof value.spread === "boolean" && typeof value.modified === "boolean";
+}
+
+export interface FindRequest {
+  query: string;
+  matchCase: boolean;
+  wholeWord: boolean;
+  /** Absent for a new search; otherwise a step between the matches found. */
+  step?: "next" | "previous";
+}
+export function isFindRequest(value: unknown): value is FindRequest {
+  return isRecord(value) && typeof value.query === "string" &&
+    typeof value.matchCase === "boolean" && typeof value.wholeWord === "boolean" &&
+    (value.step === undefined || value.step === "next" || value.step === "previous");
+}
+export interface FindState {
+  current: number;
+  total: number;
+  status: "searching" | "found" | "missing";
+}
+export function isFindState(value: unknown): value is FindState {
+  return isRecord(value) && isFiniteNumber(value.current, { min: 0 }) && isFiniteNumber(value.total, { min: 0 }) &&
+    (value.status === "searching" || value.status === "found" || value.status === "missing");
+}
+
+export interface PagePreview {
+  id: number;
+  /** Null: no page goes by what was typed. */
+  page: number | null;
+  label: string | null;
+  /** JPEG data URL; null when the page could not be drawn. */
+  image: string | null;
+}
+export function isPagePreview(value: unknown): value is PagePreview {
+  return isRecord(value) && Number.isInteger(value.id) &&
+    (value.page === null || (Number.isInteger(value.page) && (value.page as number) > 0)) &&
+    (value.label === null || typeof value.label === "string") &&
+    (value.image === null || (typeof value.image === "string" && value.image.startsWith("data:image/")));
+}
+
+export type BarKey = "find" | "page" | "escape";
+export function isBarKey(value: unknown): value is BarKey {
+  return value === "find" || value === "page" || value === "escape";
+}
+
+/** One-based page for what was typed in the page field: a printed label first, then a number. */
+export function resolvePageText(text: string, total: number, labels: readonly string[] | null): number | null {
+  const typed = text.trim();
+  if (!typed) return null;
+  const exact = labels?.indexOf(typed) ?? -1;
+  if (exact >= 0) return exact + 1;
+  const loose = labels?.findIndex((label) => label.toLowerCase() === typed.toLowerCase()) ?? -1;
+  if (loose >= 0) return loose + 1;
+  if (!/^\d{1,7}$/.test(typed)) return null;
+  const page = Number(typed);
+  return page >= 1 && page <= total ? page : null;
 }

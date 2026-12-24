@@ -119,5 +119,31 @@
       "dark": "Dark",
       "black": "Black"
     }
+  },
+  "bar": {
+    "label": "Reader bar",
+    "page": "Go to page",
+    "of": "of {{total}}",
+    "pageOf": "{{page}} of {{total}}",
+    "noPage": "No such page",
+    "find": "Find in book",
+    "findNext": "Next match",
+    "findPrevious": "Previous match",
+    "matchCase": "Match case",
+    "wholeWord": "Whole word",
+    "findClose": "Close search",
+    "highlighter": "Highlighter",
+    "highlighterColor": "Highlighter colour",
+    "fitWidth": "Fit width",
+    "fitPage": "Whole page",
+    "spread": "Two pages",
+    "rotate": "Rotate",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "edit": "Edit PDF",
+    "editDone": "Done",
+    "saveCopy": "Save a copy",
+    "saveAsPdf": "Save as PDF",
+    "info": "File details"
   }
 }

@@ -13,16 +13,12 @@ import {
   EVT_NOTE_SELECTION,
   CMD_NAVIGATE,
   CMD_RESTORE,
-  CMD_SET_ANNOTATIONS_STATE,
-  CMD_SET_CHAPTERS_STATE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
-  CMD_SET_CHROME,
   CMD_SET_THEME,
   EVT_DOCUMENT_READY,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
-  EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
   EVT_EXPORT_PAGES,
   EVT_OPEN_LINK,
@@ -35,7 +31,6 @@ import {
   type PdfViewState,
 } from "./pdfBridgeProtocol";
 import { NOTE_COLORS, noteDisplayTitle, isHighlightOnly, pdfPosition, type NoteSourceInput } from "../../../../core/notes";
-import { getLastNoteColor } from "../../../../features/notes/notebookSession";
 import { highlightFill, NOTE_SWATCHES } from "../../../../features/notes/noteColors";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useReaderNotes, type SelectionDraft } from "../../../../features/notes/ui/useReaderNotes";
@@ -54,6 +49,8 @@ import { isGoogleTranslationAvailable } from "../../../../features/language-lear
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
+import { ReaderBar, type AppearanceControl } from "./bar/ReaderBar";
+import { useReaderBar } from "./bar/useReaderBar";
 import type { BookPagesMode } from "../book-pages/useBookPages";
 import { usePassages } from "../book-pages/usePassages";
 import { LiveLookupCard, type LiveSelection } from "../browser/live/LiveLookupCard";
@@ -70,13 +67,15 @@ interface PdfJsViewerProps {
   showChapters?: boolean;
   onToggleChapters?: () => void;
   onCloseChapters?: () => void;
-  /** Reader focus mode: hide the viewer toolbar and side panels. */
+  /** Reader focus mode: hide the reader bar and side panels. */
   chromeless?: boolean;
   /**
    * The pages come from a book that is not a PDF and change with its look:
    * progress is kept in pages of the printed book and notes in the text itself.
    */
   pages?: BookPagesMode;
+  /** The panel that sets the text of those pages. */
+  appearance?: AppearanceControl;
 }
 
 const SAVE_NOW_INTERVAL_MS = 15000;
@@ -102,6 +101,7 @@ export default function PdfJsViewer({
   onCloseChapters,
   chromeless = false,
   pages,
+  appearance,
 }: PdfJsViewerProps) {
   const { t, i18n } = useTranslation();
   const { effectiveTheme, effectiveSelectionAnimation, settings } = useAppSettings();
@@ -196,16 +196,14 @@ export default function PdfJsViewer({
     riffleOpen: t("pdf:bookEdge.riffleOpen"),
   }), [t]);
 
-  const syncViewerChrome = useCallback(() => {
-    postToViewer(CMD_SET_CHROME, { hidden: chromeless });
-  }, [chromeless, postToViewer]);
+  const readerBar = useReaderBar(postToViewer, fileHash, chromeless);
+  const { handleEvent: handleBarEvent, color: highlightColor, setColor: setHighlightColor } = readerBar;
 
   const syncViewerTheme = useCallback(() => {
     postToViewer(CMD_SET_THEME, viewerTheme);
   }, [postToViewer, viewerTheme]);
 
   const notesStrings = useMemo(() => ({
-    toggle: t("notes:notebook.title"),
     toolbar: t("notes:selection.toolbar"),
     highlight: t("notes:selection.highlight"),
     note: t("notes:selection.note"),
@@ -218,9 +216,8 @@ export default function PdfJsViewer({
     postToViewer(CMD_SET_STRINGS, {
       bookEdge: bookEdgeStrings,
       notes: notesStrings,
-      chapters: { toggle: t("pdf:chapters.toggle"), toggleTitle: t("pdf:chapters.toggleTitle") },
     });
-  }, [postToViewer, bookEdgeStrings, notesStrings, t]);
+  }, [postToViewer, bookEdgeStrings, notesStrings]);
 
   const { syncPickState, exportPages, pickExercises } = usePagePicking({ filePath, fileName, postToViewer });
 
@@ -236,10 +233,6 @@ export default function PdfJsViewer({
     [postToViewer, subscribeToViewerEvents],
   );
 
-  const syncChapterButtonState = useCallback(() => {
-    postToViewer(CMD_SET_CHAPTERS_STATE, { open: showChapters });
-  }, [postToViewer, showChapters]);
-
   const handleChapterNavigate = useCallback(() => {
     restoreGenRef.current += 1;
   }, []);
@@ -251,6 +244,9 @@ export default function PdfJsViewer({
     documentReady,
     handleChapterNavigate,
   );
+
+  const { outline } = chapterTracker;
+  const chapterForPage = useCallback((page: number) => chapterTitleForPage(outline, page), [outline]);
 
   const goToPage = useCallback(
     (page: number) => {
@@ -329,15 +325,9 @@ export default function PdfJsViewer({
   const noteContext = useMemo<PdfNoteContext>(() => ({
     attachTitle: readerNotes.attachTarget?.title ?? null,
     colors: NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
-    lastColor: getLastNoteColor(),
+    lastColor: highlightColor,
     translate: settable || googleTranslateOn,
-    // Recomputed when notes change so the last used colour stays current.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [googleTranslateOn, readerNotes.attachTarget?.title, readerNotes.notes, settable, t]);
-
-  const syncAnnotationButtonState = useCallback(() => {
-    postToViewer(CMD_SET_ANNOTATIONS_STATE, { open: notebookVisible, count: currentPageNoteCount });
-  }, [currentPageNoteCount, notebookVisible, postToViewer]);
+  }), [googleTranslateOn, highlightColor, readerNotes.attachTarget?.title, settable, t]);
 
   const syncNotes = useCallback(() => {
     postToViewer(CMD_SET_HIGHLIGHTS, { highlights: noteHighlights });
@@ -350,6 +340,10 @@ export default function PdfJsViewer({
   }, []);
 
   const handleNoteEvent = useCallback((data: PdfViewerEvent) => {
+    if (data.type === EVT_NOTE_SELECTION && data.action === "highlight") {
+      const used = NOTE_COLORS.find((candidate) => candidate === data.color);
+      if (used) setHighlightColor(used);
+    }
     if (data.type === EVT_NOTE_ACTIVATE) {
       readerNotes.activateNote(data.noteId, frameRect(data.rect));
       return;
@@ -410,7 +404,7 @@ export default function PdfJsViewer({
     } else {
       readerNotes.startNote(draft, frameRect(data.rect));
     }
-  }, [chapterTracker.outline, fileHash, frameRect, noteSource, pages, readerNotes, settable]);
+  }, [chapterTracker.outline, fileHash, frameRect, noteSource, pages, readerNotes, setHighlightColor, settable]);
 
   const restoreViewerState = useCallback(async () => {
     if (settable || !sourceUrl || restoreStartedRef.current) {
@@ -467,11 +461,10 @@ export default function PdfJsViewer({
       viewerSubscribersRef.current.forEach((handler) => handler(data));
       pages?.handleEvent(data);
       handlePassageEvent(data);
+      handleBarEvent(data);
 
       if (data.type === EVT_TOGGLE_CHAPTERS) {
         onToggleChapters?.();
-      } else if (data.type === EVT_TOGGLE_ANNOTATIONS) {
-        toggleNotebook();
       } else if (data.type === EVT_NOTE_SELECTION || data.type === EVT_NOTE_ACTIVATE) {
         handleNoteEvent(data);
       } else if (data.type === EVT_OPEN_LINK) {
@@ -484,16 +477,12 @@ export default function PdfJsViewer({
         restoreCompletedRef.current = true;
       } else if (data.type === "lyceum-pdfjs:ready") {
         syncViewerTheme();
-        syncViewerChrome();
         syncBookEdgeStrings();
         syncPickState();
-        syncChapterButtonState();
-        syncAnnotationButtonState();
         syncNotes();
       } else if (data.type === EVT_DOCUMENT_READY) {
         markPerf("lyceum:pdf-document-ready");
         syncViewerTheme();
-        syncViewerChrome();
         syncBookEdgeStrings();
         syncPickState();
         syncNotes();
@@ -509,27 +498,15 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
+  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPickState, syncViewerTheme]);
 
   useEffect(() => {
     syncViewerTheme();
   }, [syncViewerTheme]);
 
   useEffect(() => {
-    syncViewerChrome();
-  }, [syncViewerChrome]);
-
-  useEffect(() => {
     syncBookEdgeStrings();
   }, [syncBookEdgeStrings]);
-
-  useEffect(() => {
-    syncChapterButtonState();
-  }, [syncChapterButtonState]);
-
-  useEffect(() => {
-    syncAnnotationButtonState();
-  }, [syncAnnotationButtonState]);
 
   useEffect(() => {
     const hot = import.meta.hot;
@@ -630,7 +607,34 @@ export default function PdfJsViewer({
   if (import.meta.env.DEV) viewerUrl.searchParams.set("devrev", String(viewerRevision));
 
   return (
-    <div className="relative flex h-full w-full bg-background">
+    <div
+      className="relative flex h-full w-full flex-col bg-background"
+      onKeyDown={(event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f" || chromeless) return;
+        event.preventDefault();
+        readerBar.find.onOpen();
+      }}
+    >
+      {!chromeless && (
+        <ReaderBar
+          bar={readerBar.bar}
+          chapter={chapterForPage(readerBar.bar?.page ?? currentPage)}
+          chaptersOpen={showChapters}
+          onToggleChapters={() => onToggleChapters?.()}
+          chapterForPage={chapterForPage}
+          preview={readerBar.preview}
+          pageFocusRequest={readerBar.pageFocus}
+          requestPreview={readerBar.requestPreview}
+          onGo={readerBar.go}
+          onAction={readerBar.act}
+          find={readerBar.find}
+          highlighter={readerBar.highlighter}
+          notes={{ open: notebookVisible, count: currentPageNoteCount, onToggle: toggleNotebook }}
+          appearance={appearance}
+          editing={settable ? undefined : readerBar.editing}
+        />
+      )}
+      <div className="relative flex min-h-0 w-full flex-1">
       <AnimatePresence initial={false}>
         {showChapters && !chromeless && (
           <motion.div
@@ -667,13 +671,12 @@ export default function PdfJsViewer({
           onLoad={() => {
             syncViewerTheme();
             syncBookEdgeStrings();
-            syncChapterButtonState();
-            syncAnnotationButtonState();
           }}
           onError={() => {
             setLoadError(translate("pdf:viewer.loadFailed"));
           }}
         />
+      </div>
       </div>
 
       {readerNotes.overlay}

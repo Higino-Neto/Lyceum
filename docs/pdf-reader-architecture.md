@@ -29,7 +29,7 @@
 | --- | --- |
 | `src/core/pdf-reader-core/` | Pure, testable viewer-side logic: contract, geometry, text model, word bounds, navigation policy. Bundled into `lyceum-core.mjs`. |
 | `resources/pdfjs-viewer/core/` | Viewer-side wiring: message bus, state store, app lifecycle, PDF.js facade. |
-| `resources/pdfjs-viewer/features/` | One module per feature: toolbar, navigation, outline, state events, annotations, text selection. |
+| `resources/pdfjs-viewer/features/` | One module per feature: host-bar (actions, search and page previews for the reader bar), toolbar (keeps the native sidebar shut), navigation, outline, state events, annotations, text selection. |
 | `pdfBridgeProtocol.ts` | React-side parser/writer for the same versioned messages, re-exporting the contract. |
 
 ## Where new features go
@@ -66,8 +66,12 @@ thumbnail and conversion consumers must be checked during any upgrade.
 - [x] Harden the outline read: never trust an empty result before the viewer
       signals `outlineloaded`; surface failures over an `error` channel instead
       of silently reporting "no chapters"; the tracker retries once on empty.
-- [x] Disable the native PDF.js sidebar (layout + `PDFSidebar` JS neutralization);
-      the "Capítulos" button is the repurposed `#sidebarToggleButton`.
+- [x] Disable the native PDF.js sidebar (layout + `PDFSidebar` JS neutralization).
+- [x] Replace the PDF.js toolbar with the React reader bar
+      (`src/pages/ReadingPage/components/pdf-reader/bar/`). The bar asks for work
+      with `CMD_VIEWER_ACTION`, `CMD_FIND` and `CMD_PREVIEW_PAGE` and mirrors
+      `EVT_BAR_STATE`. A new tool is one entry in `actions` of `ReaderBar.tsx`.
+      The native strip shows only while a PDF is edited.
 - [x] Add an Electron smoke test that checks a real browser PDF.js worker.
 - [ ] Run the packaged reader smoke test on Windows and Linux before release.
 

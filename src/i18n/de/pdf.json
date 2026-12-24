@@ -119,5 +119,31 @@
       "dark": "Dunkel",
       "black": "Schwarz"
     }
+  },
+  "bar": {
+    "label": "Leseleiste",
+    "page": "Gehe zu Seite",
+    "of": "von {{total}}",
+    "pageOf": "{{page}} von {{total}}",
+    "noPage": "Seite nicht vorhanden",
+    "find": "Im Buch suchen",
+    "findNext": "Nächster Treffer",
+    "findPrevious": "Vorheriger Treffer",
+    "matchCase": "Groß-/Kleinschreibung beachten",
+    "wholeWord": "Ganzes Wort",
+    "findClose": "Suche schließen",
+    "highlighter": "Textmarker",
+    "highlighterColor": "Farbe des Textmarkers",
+    "fitWidth": "An Breite anpassen",
+    "fitPage": "Ganze Seite",
+    "spread": "Zwei Seiten",
+    "rotate": "Drehen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "edit": "PDF bearbeiten",
+    "editDone": "Fertig",
+    "saveCopy": "Kopie speichern",
+    "saveAsPdf": "Als PDF speichern",
+    "info": "Dateidetails"
   }
 }

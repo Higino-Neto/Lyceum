@@ -44,7 +44,7 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
   const canGoBack = Boolean(live?.canGoBack || activeTab?.back.length);
   const canGoForward = Boolean(live?.canGoForward || activeTab?.forward.length);
   const web = useWebTabActions(webTab);
-  const [pins, setPins] = useState(loadToolbarPins);
+  const [pins, setPins] = useState(() => loadToolbarPins());
   const pin = useCallback((id: string, pinned: boolean) => {
     setPins((current) => {
       const next = { ...current, [id]: pinned };

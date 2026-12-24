@@ -95,7 +95,8 @@ export default function LookPanel({ look, pictures, left, top, onChange, onUsual
 
   useEffect(() => {
     // The page is a frame: a click on it only shows here as the loss of focus.
-    panel.current?.focus();
+    // Not into view: a panel taller than the window would push the bar out of it.
+    panel.current?.focus({ preventScroll: true });
     const onBlur = () => close.current();
     const onPointerDown = (event: PointerEvent) => {
       if (!panel.current?.contains(event.target as Node)) close.current();
@@ -119,8 +120,8 @@ export default function LookPanel({ look, pictures, left, top, onChange, onUsual
       role="dialog"
       aria-label={t("pdf:look.title")}
       tabIndex={-1}
-      className="absolute z-30 w-64 space-y-2.5 rounded-lg border border-border-strong bg-overlay p-3 shadow-2xl"
-      style={{ left, top, outline: "none" }}
+      className="absolute z-40 w-64 space-y-2.5 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-2xl"
+      style={{ left, top, maxHeight: `calc(100% - ${top + 8}px)`, outline: "none" }}
     >
       {!pictures && (
         <>

@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { NoteColor } from "../../../../../core/notes";
+import { getLastNoteColor, rememberNoteColor } from "../../../../../features/notes/notebookSession";
+import {
+  CMD_FIND,
+  CMD_PREVIEW_PAGE,
+  CMD_SET_CHROME,
+  CMD_SET_HIGHLIGHTER,
+  CMD_VIEWER_ACTION,
+  EVT_BAR_KEY,
+  EVT_BAR_STATE,
+  EVT_DOCUMENT_READY,
+  EVT_FIND_STATE,
+  EVT_PAGE_PREVIEW,
+  type FindRequest,
+  type FindState,
+  type PagePreview,
+  type PdfViewerEvent,
+  type ViewerAction,
+  type ViewerBarState,
+} from "../pdfBridgeProtocol";
+
+type Post = (type: string, payload?: Record<string, unknown>) => void;
+
+/** State of the reader bar, kept in step with the viewer frame. */
+export function useReaderBar(postToViewer: Post, documentKey: string, chromeless: boolean) {
+  const [bar, setBar] = useState<ViewerBarState | null>(null);
+  const [preview, setPreview] = useState<PagePreview | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findState, setFindState] = useState<FindState | null>(null);
+  const [findFocus, setFindFocus] = useState(0);
+  const [pageFocus, setPageFocus] = useState(0);
+  const [marking, setMarking] = useState(false);
+  const [color, setColor] = useState<NoteColor>(getLastNoteColor);
+  const [editing, setEditing] = useState(false);
+  const previewId = useRef(0);
+
+  useEffect(() => {
+    setBar(null);
+    setPreview(null);
+    setFindOpen(false);
+    setFindState(null);
+    setMarking(false);
+    setEditing(false);
+  }, [documentKey]);
+
+  const act = useCallback((action: ViewerAction) => postToViewer(CMD_VIEWER_ACTION, { action }), [postToViewer]);
+  const go = useCallback((text: string) => postToViewer(CMD_VIEWER_ACTION, { action: "go", text }), [postToViewer]);
+  const requestPreview = useCallback((text: string) => {
+    previewId.current += 1;
+    postToViewer(CMD_PREVIEW_PAGE, { id: previewId.current, text });
+    return previewId.current;
+  }, [postToViewer]);
+
+  const openFind = useCallback(() => {
+    setFindOpen(true);
+    setFindFocus((value) => value + 1);
+  }, []);
+  const closeFind = useCallback(() => {
+    setFindOpen(false);
+    setFindState(null);
+    postToViewer(CMD_FIND, { close: true });
+  }, [postToViewer]);
+  const find = useCallback((request: FindRequest) => postToViewer(CMD_FIND, { ...request }), [postToViewer]);
+
+  const syncFrame = useCallback(() => {
+    // The frame's own strip has only the edit tools.
+    postToViewer(CMD_SET_CHROME, { hidden: chromeless || !editing });
+    postToViewer(CMD_SET_HIGHLIGHTER, { active: marking && !editing });
+  }, [chromeless, editing, marking, postToViewer]);
+  useEffect(() => {
+    syncFrame();
+  }, [syncFrame]);
+
+  const edit = useCallback((active: boolean) => {
+    setEditing(active);
+    if (active) setMarking(false);
+    else act("edit-off");
+  }, [act]);
+  const pickColor = useCallback((next: NoteColor) => {
+    rememberNoteColor(next);
+    setColor(next);
+  }, []);
+
+  const handleEvent = useCallback((event: PdfViewerEvent) => {
+    if (event.type === EVT_BAR_STATE) setBar(event.bar);
+    else if (event.type === EVT_FIND_STATE) setFindState(event.find);
+    else if (event.type === EVT_PAGE_PREVIEW) setPreview(event.preview);
+    else if (event.type === "lyceum-pdfjs:ready" || event.type === EVT_DOCUMENT_READY) syncFrame();
+    else if (event.type === EVT_BAR_KEY) {
+      if (event.key === "find") openFind();
+      else if (event.key === "page") setPageFocus((value) => value + 1);
+      else if (findOpen) closeFind();
+      else setMarking(false);
+    }
+  }, [closeFind, findOpen, openFind, syncFrame]);
+
+  return useMemo(() => ({
+    bar, preview, act, go, requestPreview, handleEvent, pageFocus, color, setColor,
+    find: { open: findOpen, state: findState, focusRequest: findFocus, onOpen: openFind, onFind: find, onClose: closeFind },
+    highlighter: { active: marking, color, onToggle: () => setMarking((value) => !value), onColor: pickColor },
+    editing: { active: editing, onChange: edit },
+  }), [act, bar, closeFind, color, edit, editing, find, findFocus, findOpen, findState, go, handleEvent, marking, openFind, pageFocus, pickColor, preview, requestPreview]);
+}

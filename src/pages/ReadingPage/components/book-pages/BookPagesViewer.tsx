@@ -5,9 +5,13 @@ import type { DocumentTab } from "../../../../types/DocumentTab";
 import type { PaneSession } from "../browser/ReaderPane";
 import EpubViewer from "../epub-reader/Viewer";
 import PdfViewer from "../pdf-reader/Viewer";
-import { EVT_DOCUMENT_READY, EVT_TOGGLE_LOOK, type PdfViewerEvent } from "../pdf-reader/pdfBridgeProtocol";
+import { EVT_DOCUMENT_READY, type PdfViewerEvent } from "../pdf-reader/pdfBridgeProtocol";
+import type { AppearanceControl } from "../pdf-reader/bar/ReaderBar";
 import LookPanel from "./LookPanel";
 import { useBookPages, type BookPagesMode } from "./useBookPages";
+
+/** w-64 of LookPanel. */
+const PANEL_WIDTH = 256;
 
 interface BookPagesViewerProps {
   tab: DocumentTab;
@@ -57,18 +61,15 @@ function UsualReader({ tab, chromeless }: Pick<BookPagesViewerProps, "tab" | "ch
 }
 
 function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps & { onUsualReader: () => void }) {
-  const { t } = useTranslation();
   const { mode, look, changeLook, pictures, sendLookState } = useBookPages(tab.fileHash, tab.filePath, onUsualReader);
   const [panel, setPanel] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const closedAt = useRef(0);
   const open = panel !== null;
-  const label = t("pdf:look.title");
 
-  const syncLookState = useCallback(() => sendLookState(open, label), [label, open, sendLookState]);
   useEffect(() => {
-    syncLookState();
-  }, [look, syncLookState]);
+    sendLookState();
+  }, [look, sendLookState]);
 
   const closePanel = useCallback(() => {
     closedAt.current = performance.now();
@@ -79,24 +80,28 @@ function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps
     ...mode,
     handleEvent: (event: PdfViewerEvent) => {
       mode.handleEvent(event);
-      if (event.type === "lyceum-pdfjs:ready" || event.type === EVT_DOCUMENT_READY) syncLookState();
-      if (event.type !== EVT_TOGGLE_LOOK) return;
+      if (event.type === "lyceum-pdfjs:ready" || event.type === EVT_DOCUMENT_READY) sendLookState();
+    },
+  }, [mode, sendLookState]);
+
+  const appearance = useMemo<AppearanceControl>(() => ({
+    open,
+    onToggle: (button) => {
       // The click on the button already closed the panel by taking the focus.
       if (performance.now() - closedAt.current < 300) return;
-      const frame = root.current?.querySelector("iframe")?.getBoundingClientRect();
       const around = root.current?.getBoundingClientRect();
-      if (!frame || !around) return;
-      setPanel((current) => current ? null : {
-        left: Math.max(8, Math.min(frame.left - around.left + event.rect.left, around.width - 264)),
-        top: frame.top - around.top + event.rect.top + event.rect.height + 6,
+      if (!around) return;
+      setPanel({
+        left: Math.max(8, Math.min(button.right - around.left - PANEL_WIDTH, around.width - PANEL_WIDTH - 8)),
+        top: button.bottom - around.top + 10,
       });
     },
-  }, [mode, syncLookState]);
+  }), [open]);
 
   if (!pages) return <Waiting />;
   return (
     <div ref={root} className="relative h-full w-full">
-      <PdfViewer fileHash={tab.fileHash} fileName={tab.fileName} filePath={tab.filePath} chromeless={chromeless} pages={pages} {...session} />
+      <PdfViewer fileHash={tab.fileHash} fileName={tab.fileName} filePath={tab.filePath} chromeless={chromeless} pages={pages} appearance={appearance} {...session} />
       {panel && !chromeless && (
         <LookPanel look={look} pictures={pictures} left={panel.left} top={panel.top} onChange={changeLook} onUsualReader={onUsualReader} onClose={closePanel} />
       )}

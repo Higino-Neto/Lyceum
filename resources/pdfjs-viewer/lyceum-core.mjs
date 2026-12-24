@@ -9,14 +9,11 @@ var EVT_STATE_CHANGED = "lyceum-pdfjs:state-changed";
 var EVT_RESTORE_COMPLETE = "lyceum-pdfjs:restore-complete";
 var EVT_OUTLINE_LOADED = "lyceum-pdfjs:outline-loaded";
 var EVT_TOGGLE_CHAPTERS = "lyceum-pdfjs:toggle-chapters";
-var EVT_TOGGLE_ANNOTATIONS = "lyceum-pdfjs:toggle-annotations";
 var CMD_NAVIGATE = "lyceum-pdfjs:cmd-navigate";
 var CMD_RESTORE = "lyceum-pdfjs:cmd-restore";
 var CMD_GET_STATE = "lyceum-pdfjs:cmd-get-state";
 var CMD_GET_OUTLINE = "lyceum-pdfjs:cmd-get-outline";
 var CMD_SET_HIGHLIGHTS = "lyceum-pdfjs:key-concept-highlights";
-var CMD_SET_CHAPTERS_STATE = "lyceum-pdfjs:chapters-state";
-var CMD_SET_ANNOTATIONS_STATE = "lyceum-pdfjs:annotations-state";
 function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -125,7 +122,6 @@ function isPdfNoteSelectionEvent(value) {
 function isPdfNoteActivateEvent(value) {
   return isRecord(value) && typeof value.noteId === "string" && value.noteId.length > 0 && isPdfFrameRect(value.rect);
 }
-var EVT_TOGGLE_LOOK = "lyceum-pdfjs:toggle-look";
 var EVT_READING_SPOT = "lyceum-pdfjs:reading-spot";
 var EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
 var CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
@@ -148,6 +144,56 @@ function scrollToKeepLine(line, viewportHeight) {
   if (line.top < highest) return line.top - highest;
   if (line.bottom > lowest) return line.bottom - lowest;
   return 0;
+}
+var CMD_VIEWER_ACTION = "lyceum-pdfjs:cmd-viewer-action";
+var CMD_FIND = "lyceum-pdfjs:cmd-find";
+var CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
+var CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
+var EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
+var EVT_FIND_STATE = "lyceum-pdfjs:find-state";
+var EVT_PAGE_PREVIEW = "lyceum-pdfjs:page-preview";
+var EVT_BAR_KEY = "lyceum-pdfjs:bar-key";
+var VIEWER_ACTIONS = [
+  "zoom-in",
+  "zoom-out",
+  "fit-width",
+  "fit-page",
+  "spread",
+  "rotate",
+  "save",
+  "edit-off",
+  "info",
+  "riffle",
+  "go"
+];
+function isViewerActionCommand(value) {
+  return isRecord(value) && VIEWER_ACTIONS.includes(value.action) && (value.text === void 0 || typeof value.text === "string");
+}
+function isViewerBarState(value) {
+  return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.label === null || typeof value.label === "string") && Number.isInteger(value.total) && value.total >= 0 && isFiniteNumber(value.scale, { min: 0 }) && (value.fit === null || value.fit === "width" || value.fit === "page") && typeof value.spread === "boolean" && typeof value.modified === "boolean";
+}
+function isFindRequest(value) {
+  return isRecord(value) && typeof value.query === "string" && typeof value.matchCase === "boolean" && typeof value.wholeWord === "boolean" && (value.step === void 0 || value.step === "next" || value.step === "previous");
+}
+function isFindState(value) {
+  return isRecord(value) && isFiniteNumber(value.current, { min: 0 }) && isFiniteNumber(value.total, { min: 0 }) && (value.status === "searching" || value.status === "found" || value.status === "missing");
+}
+function isPagePreview(value) {
+  return isRecord(value) && Number.isInteger(value.id) && (value.page === null || Number.isInteger(value.page) && value.page > 0) && (value.label === null || typeof value.label === "string") && (value.image === null || typeof value.image === "string" && value.image.startsWith("data:image/"));
+}
+function isBarKey(value) {
+  return value === "find" || value === "page" || value === "escape";
+}
+function resolvePageText(text, total, labels) {
+  const typed = text.trim();
+  if (!typed) return null;
+  const exact = labels?.indexOf(typed) ?? -1;
+  if (exact >= 0) return exact + 1;
+  const loose = labels?.findIndex((label) => label.toLowerCase() === typed.toLowerCase()) ?? -1;
+  if (loose >= 0) return loose + 1;
+  if (!/^\d{1,7}$/.test(typed)) return null;
+  const page = Number(typed);
+  return page >= 1 && page <= total ? page : null;
 }
 
 // src/core/pdf-reader-core/geometry.ts
@@ -664,16 +710,17 @@ function continuePassage(page, passage, from) {
   return null;
 }
 export {
+  CMD_FIND,
   CMD_FLASH_NOTE,
   CMD_GET_OUTLINE,
   CMD_GET_STATE,
   CMD_LOCATE_PASSAGES,
   CMD_NAVIGATE,
+  CMD_PREVIEW_PAGE,
   CMD_RESTORE,
-  CMD_SET_ANNOTATIONS_STATE,
   CMD_SET_BOOK_LANDMARKS,
-  CMD_SET_CHAPTERS_STATE,
   CMD_SET_CHROME,
+  CMD_SET_HIGHLIGHTER,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_LOOK_STATE,
   CMD_SET_NOTE_CONTEXT,
@@ -683,24 +730,28 @@ export {
   CMD_SET_THEME,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
+  CMD_VIEWER_ACTION,
+  EVT_BAR_KEY,
+  EVT_BAR_STATE,
   EVT_DOCUMENT_READY,
   EVT_EXPORT_PAGES,
+  EVT_FIND_STATE,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
   EVT_OPEN_LINK,
   EVT_OUTLINE_LOADED,
   EVT_PAGES_SWAPPED,
+  EVT_PAGE_PREVIEW,
   EVT_PASSAGES_LOCATED,
   EVT_READING_SPOT,
   EVT_READY,
   EVT_REQUEST_EXERCISE_PAGES,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
-  EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
-  EVT_TOGGLE_LOOK,
   PDF_BRIDGE_VERSION,
   PDF_VIEWER_ORIGIN,
+  VIEWER_ACTIONS,
   bookSections,
   buildSelectionBoxes,
   buildTextLayerModel,
@@ -713,13 +764,17 @@ export {
   findWordBounds,
   formatPageRanges,
   groupSelectionLines,
+  isBarKey,
   isBookLandmark,
+  isFindRequest,
+  isFindState,
   isLocatedPassages,
   isNavigateState,
   isOutlineNode,
   isPageList,
   isPageListPayload,
   isPagePicksCommand,
+  isPagePreview,
   isPdfFrameRect,
   isPdfNoteActivateEvent,
   isPdfNoteSelectionEvent,
@@ -732,12 +787,15 @@ export {
   isPdfViewerStrings,
   isPdfViewerTheme,
   isRecord,
+  isViewerActionCommand,
+  isViewerBarState,
   isWordCharacter,
   makeLayerRect,
   mergeSelectionRects,
   pageLetters,
   pageRuns,
   projectRectsToPage,
+  resolvePageText,
   rifflePages,
   scrollToKeepLine,
   withVerticalBand

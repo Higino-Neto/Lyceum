@@ -1,4 +1,20 @@
 import {
+  CMD_VIEWER_ACTION,
+  CMD_FIND,
+  CMD_PREVIEW_PAGE,
+  CMD_SET_HIGHLIGHTER,
+  EVT_BAR_STATE,
+  EVT_FIND_STATE,
+  EVT_PAGE_PREVIEW,
+  EVT_BAR_KEY,
+  isBarKey,
+  isFindState,
+  isPagePreview,
+  isViewerBarState,
+  type BarKey,
+  type FindState,
+  type PagePreview,
+  type ViewerBarState,
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
@@ -6,7 +22,6 @@ import {
   EVT_PASSAGES_LOCATED,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
-  EVT_TOGGLE_LOOK,
   isPdfSpot,
   isLocatedPassages,
   type LocatedPassage,
@@ -24,7 +39,6 @@ import {
   EVT_READY,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
-  EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
   EVT_EXPORT_PAGES,
   EVT_OPEN_LINK,
@@ -35,8 +49,6 @@ import {
   CMD_GET_OUTLINE,
   CMD_NAVIGATE,
   CMD_RESTORE,
-  CMD_SET_ANNOTATIONS_STATE,
-  CMD_SET_CHAPTERS_STATE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
   CMD_SET_CHROME,
@@ -53,6 +65,14 @@ import {
 } from "../../../../core/pdf-reader-core/contract";
 
 export {
+  CMD_VIEWER_ACTION,
+  CMD_FIND,
+  CMD_PREVIEW_PAGE,
+  CMD_SET_HIGHLIGHTER,
+  EVT_BAR_STATE,
+  EVT_FIND_STATE,
+  EVT_PAGE_PREVIEW,
+  EVT_BAR_KEY,
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
@@ -60,7 +80,6 @@ export {
   EVT_PASSAGES_LOCATED,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
-  EVT_TOGGLE_LOOK,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
   EVT_EXPORT_PAGES,
@@ -69,8 +88,6 @@ export {
   CMD_GET_OUTLINE,
   CMD_NAVIGATE,
   CMD_RESTORE,
-  CMD_SET_ANNOTATIONS_STATE,
-  CMD_SET_CHAPTERS_STATE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
   CMD_SET_CHROME,
@@ -84,7 +101,6 @@ export {
   EVT_READY,
   EVT_RESTORE_COMPLETE,
   EVT_STATE_CHANGED,
-  EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
   PDF_BRIDGE_VERSION,
   PDF_VIEWER_ORIGIN,
@@ -92,6 +108,12 @@ export {
   isPdfViewerTheme,
 };
 export type {
+  BarKey,
+  FindRequest,
+  FindState,
+  PagePreview,
+  ViewerAction,
+  ViewerBarState,
   OutlineNode,
   PdfNoteContext,
   PdfNoteHighlight,
@@ -103,8 +125,11 @@ export type {
 } from "../../../../core/pdf-reader-core/contract";
 
 export type PdfViewerEvent =
-  | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_TOGGLE_ANNOTATIONS | typeof EVT_REQUEST_EXERCISE_PAGES }
-  | { version: 1; type: typeof EVT_TOGGLE_LOOK; rect: { left: number; top: number; width: number; height: number } }
+  | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_REQUEST_EXERCISE_PAGES }
+  | { version: 1; type: typeof EVT_BAR_STATE; bar: ViewerBarState }
+  | { version: 1; type: typeof EVT_FIND_STATE; find: FindState }
+  | { version: 1; type: typeof EVT_PAGE_PREVIEW; preview: PagePreview }
+  | { version: 1; type: typeof EVT_BAR_KEY; key: BarKey }
   | { version: 1; type: typeof EVT_READING_SPOT; spot: PdfSpot }
   | { version: 1; type: typeof EVT_PAGES_SWAPPED; url: string; failed?: boolean }
   | { version: 1; type: typeof EVT_PASSAGES_LOCATED; url: string; found: LocatedPassage[] }
@@ -134,11 +159,16 @@ export function parsePdfViewerMessage(
     case EVT_READY:
     case EVT_DOCUMENT_READY:
     case EVT_TOGGLE_CHAPTERS:
-    case EVT_TOGGLE_ANNOTATIONS:
     case EVT_REQUEST_EXERCISE_PAGES:
       return data as PdfViewerEvent;
-    case EVT_TOGGLE_LOOK:
-      return isRecord(data.rect) && Number.isFinite(data.rect.left) && Number.isFinite(data.rect.top) ? data as PdfViewerEvent : null;
+    case EVT_BAR_STATE:
+      return isViewerBarState(data.bar) ? data as PdfViewerEvent : null;
+    case EVT_FIND_STATE:
+      return isFindState(data.find) ? data as PdfViewerEvent : null;
+    case EVT_PAGE_PREVIEW:
+      return isPagePreview(data.preview) ? data as PdfViewerEvent : null;
+    case EVT_BAR_KEY:
+      return isBarKey(data.key) ? data as PdfViewerEvent : null;
     case EVT_READING_SPOT:
       return isPdfSpot(data.spot) ? data as PdfViewerEvent : null;
     case EVT_PAGES_SWAPPED:

@@ -1,6 +1,8 @@
 // Stable API over the vendored PDF.js application. Features depend on this
 // facade (not on PDFViewerApplication internals) so the overlay is resilient to
 // upstream viewer changes and easy to fake in tests.
+import { resolvePageText as resolveText } from "../lyceum-core.mjs";
+
 function finitePositive(value, fallback) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : fallback;
@@ -34,6 +36,16 @@ export function createViewerFacade({
 
   function readCurrentPage(app) {
     return finitePositive(app?.page ?? app?.pdfViewer?.currentPageNumber, 1);
+  }
+
+  /** Page labels ("XXIV"); null when the document has none of its own. */
+  function readPageLabels(app) {
+    const labels = app?.pdfViewer?._pageLabels;
+    return Array.isArray(labels) ? labels : null;
+  }
+
+  function resolvePageText(app, text) {
+    return resolveText(text, readPageCount(app), readPageLabels(app));
   }
 
   function clampPage(app, page) {
@@ -316,6 +328,8 @@ export function createViewerFacade({
     getViewerContainer,
     readPageCount,
     readCurrentPage,
+    readPageLabels,
+    resolvePageText,
     clampPage,
     getPageElement,
     waitForPageElement,

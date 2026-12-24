@@ -1,8 +1,7 @@
 import {
   bookSections, edgePage, rifflePages, formatPageRanges, pageRuns, isPagePicksCommand,
   CMD_SET_BOOK_LANDMARKS, CMD_SET_STRINGS, CMD_SET_PAGE_PICKS, CMD_SET_PAGE_PICK_STATE,
-  EVT_EXPORT_PAGES, EVT_REQUEST_EXERCISE_PAGES, isBookLandmark,
-} from "../../lyceum-core.mjs";
+  EVT_EXPORT_PAGES, EVT_REQUEST_EXERCISE_PAGES, isBookLandmark, CMD_VIEWER_ACTION, isViewerActionCommand } from "../../lyceum-core.mjs";
 
 // BookEdge has three layers, from quick to thorough:
 //  1. the edge: a neutral strip beside the pages (the book seen from the side)
@@ -613,6 +612,14 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     hidePeek(true);
     open(target);
   };
+
+  bus?.onCommand(CMD_VIEWER_ACTION, data => {
+    if (!isViewerActionCommand(data) || !total) return;
+    if (data.action === "riffle") open(facade.readCurrentPage(app));
+    if (data.action !== "go") return;
+    const page = facade.resolvePageText(app, data.text ?? "");
+    if (page) void goTo(page);
+  });
 
   // --- Loading a document ---------------------------------------------------
   async function load() {
