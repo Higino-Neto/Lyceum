@@ -438,8 +438,16 @@ export const CMD_FIND = "lyceum-pdfjs:cmd-find";
 export const CMD_PREVIEW_PAGE = "lyceum-pdfjs:cmd-preview-page";
 /** The colour of the paper of a PDF; null as it is. Dark papers turn the ink light. */
 export const CMD_SET_PAPER = "lyceum-pdfjs:cmd-set-paper";
-/** `printed`: with the paper Lyceum printed in the file, if any. */
-export interface PdfPaper { color: string | null; dark: boolean; printed?: boolean }
+export interface PdfPaper {
+  color: string | null;
+  dark: boolean;
+  /** False: the reader chose a paper, and the colour the pages have gives way to it. */
+  printed?: boolean;
+  /** The reader is choosing one: the colour of the pages is worth knowing. */
+  choosing?: boolean;
+  /** Layer of marks saved in this file that the host draws itself. */
+  marksLayer?: string | null;
+}
 export function isPdfPaper(value: unknown): value is PdfPaper {
   return isRecord(value) && typeof value.dark === "boolean" &&
     (value.color === null || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color)));
@@ -480,6 +488,8 @@ export interface ViewerBarState {
   modified: boolean;
   /** Paper Lyceum printed in this file, which can be left out. */
   printedPaper?: string | null;
+  /** Colour of the pages themselves, looked for once a paper is chosen. */
+  tint?: string | null;
 }
 export function isViewerBarState(value: unknown): value is ViewerBarState {
   return isRecord(value) && Number.isInteger(value.page) && (value.page as number) > 0 &&
@@ -488,7 +498,7 @@ export function isViewerBarState(value: unknown): value is ViewerBarState {
     isFiniteNumber(value.scale, { min: 0 }) &&
     (value.fit === null || value.fit === "width" || value.fit === "page") &&
     typeof value.spread === "boolean" && typeof value.modified === "boolean" &&
-    (value.printedPaper == null || (typeof value.printedPaper === "string" && /^#[0-9a-f]{6}$/i.test(value.printedPaper)));
+    [value.printedPaper, value.tint].every((color) => color == null || (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)));
 }
 
 export interface FindRequest {

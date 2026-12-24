@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  FileText,
   AlignJustify, AlignLeft, BookOpen, BookText, Check, Minus, MoveHorizontal, Plus, RectangleVertical,
   RotateCcw, RotateCw, Star, X,
 } from "lucide-react";
@@ -58,6 +59,10 @@ export interface TextLook {
 export interface PdfLook {
   paper: PagePaper;
   onPaper: (paper: PagePaper) => void;
+  /** The colour the pages have, when it is not white. */
+  filePaper: PagePaper | null;
+  keepsPrinted: boolean;
+  onFilePaper: () => void;
   isDefault: boolean;
   onMakeDefault: () => void;
 }
@@ -152,21 +157,40 @@ function Slider({ label, value, min, max, step, shown, automatic = false, onChan
   );
 }
 
-function PaperChoice({ paper, onChange }: { paper: PagePaper; onChange: (paper: PagePaper) => void }) {
+function PaperChoice({ paper, onChange, file }: {
+  paper: PagePaper;
+  onChange: (paper: PagePaper) => void;
+  file?: { paper: PagePaper; selected: boolean; onSelect: () => void };
+}) {
   const { t } = useTranslation();
-  const own = paper.startsWith("#");
+  const own = paper.startsWith("#") && !file?.selected;
   const ring = (selected: boolean) => (selected ? "border-primary ring-2 ring-primary/40" : "border-border-strong");
   return (
     <div role="radiogroup" aria-label={t("pdf:look.paper")} className="flex items-center justify-between">
+      {file && (
+        <Tip content={t("pdf:look.papers.file")}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={file.selected}
+            aria-label={t("pdf:look.papers.file")}
+            onClick={file.onSelect}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border ${ring(file.selected)}`}
+            style={{ background: file.paper, color: paperColors(file.paper).ink }}
+          >
+            <FileText size={14} />
+          </button>
+        </Tip>
+      )}
       {PAGE_PAPERS.map((name) => (
         <Tip key={name} content={t(`pdf:look.papers.${name}`)}>
           <button
             type="button"
             role="radio"
-            aria-checked={paper === name}
+            aria-checked={paper === name && !file?.selected}
             aria-label={t(`pdf:look.papers.${name}`)}
             onClick={() => onChange(name)}
-            className={`flex h-8 w-8 items-center justify-center rounded-full border text-[13px] ${ring(paper === name)}`}
+            className={`flex h-8 w-8 items-center justify-center rounded-full border text-[13px] ${ring(paper === name && !file?.selected)}`}
             style={{ background: paperColors(name).paper, color: paperColors(name).ink }}
           >
             A
@@ -441,7 +465,13 @@ export default function LookPanel({ text, pdf, bar, onAction, onClose }: LookPan
       <Section title={t("pdf:look.paper")}>
         {text
           ? <PaperChoice paper={text.look.paper} onChange={(paper) => text.onChange({ paper })} />
-          : pdf && <PaperChoice paper={pdf.paper} onChange={pdf.onPaper} />}
+          : pdf && (
+            <PaperChoice
+              paper={pdf.paper}
+              onChange={pdf.onPaper}
+              file={pdf.filePaper ? { paper: pdf.filePaper, selected: pdf.keepsPrinted, onSelect: pdf.onFilePaper } : undefined}
+            />
+          )}
       </Section>
       <Section title={t("pdf:look.page")}>
         <div className="flex items-center gap-1">

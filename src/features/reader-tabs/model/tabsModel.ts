@@ -368,6 +368,21 @@ export function updateTabsByHash(state: TabsState, fileHash: string, update: (ta
   return changed ? { ...state, tabs } : state;
 }
 
+/** The file of a book changed: its tabs, and their history, are of the new one. */
+export function replaceBookFile(state: TabsState, from: string, to: string): TabsState {
+  const moved = <T extends TabLocation>(location: T): T => (location.kind === "book" && location.fileHash === from ? { ...location, fileHash: to } : location);
+  let changed = false;
+  const tabs = state.tabs.map((tab) => {
+    const shown = moved(tab);
+    const back = tab.back.map(moved);
+    const forward = tab.forward.map(moved);
+    if (shown === tab && back.every((item, index) => item === tab.back[index]) && forward.every((item, index) => item === tab.forward[index])) return tab;
+    changed = true;
+    return { ...shown, back, forward, ...(shown === tab ? {} : { buffer: undefined, isResolved: false, loadError: undefined }) };
+  });
+  return changed ? { ...state, tabs } : state;
+}
+
 export function findTabByLocation(state: TabsState, location: TabLocation): DocumentTab | undefined {
   if (location.kind === "newtab") return undefined;
   return state.tabs.find((tab) => isSameLocation(tab, location));

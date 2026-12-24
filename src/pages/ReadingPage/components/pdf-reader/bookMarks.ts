@@ -25,6 +25,15 @@ export interface BookPaper {
   paper: PagePaper;
   /** It is in the file already, from an earlier copy. */
   inFile: boolean;
+  /** Colour of the pages themselves, taken out when another paper is chosen. */
+  tint: string | null;
+}
+
+export interface PaperPlan {
+  /** From the pages without the paper an earlier copy printed. */
+  plain: boolean;
+  paper?: { color: string; dark: boolean } | null;
+  bleach?: { color: string; dark: boolean };
 }
 
 /**
@@ -32,9 +41,9 @@ export interface BookPaper {
  * white with the colour as a layer; only on dark ones is it part of the pages,
  * for the pictures to keep their colours.
  */
-export function paperToPrint({ paper, inFile }: BookPaper, wanted: boolean, setPages: boolean) {
+export function paperToPrint({ paper, inFile, tint }: BookPaper, wanted: boolean, setPages: boolean): PaperPlan {
   const color = paperColors(paper).paper;
   const dark = !isLightPaper(color);
-  if (wanted && ((setPages && dark) || inFile)) return { plain: false, paper: undefined };
-  return { plain: true, paper: wanted && paper !== "white" ? { color, dark } : null };
+  if (wanted && ((setPages && dark) || inFile)) return { plain: false, paper: undefined, bleach: undefined };
+  return { plain: true, bleach: tint ? { color: tint, dark: !isLightPaper(tint) } : undefined, paper: wanted && paper !== "white" ? { color, dark } : null };
 }

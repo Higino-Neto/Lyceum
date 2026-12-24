@@ -45,4 +45,17 @@ describe("marks printed in a PDF", () => {
     expect((first.lookup(PDFName.of("Contents")) as PDFHexString).decodeText()).toBe("Uma nota — ção");
     expect((await fs.promises.readFile(source)).equals(before)).toBe(true);
   });
+
+  it("saves the marks of a book again in place of those saved before", async () => {
+    const source = path.join(dir, "book.pdf");
+    const pdf = await PDFDocument.create();
+    pdf.addPage([200, 400]);
+    await fs.promises.writeFile(source, await pdf.save());
+    const [first, second] = [path.join(dir, "first.pdf"), path.join(dir, "second.pdf")];
+    const mark = { page: 1, color: "#eab308", rects: [{ left: 0.1, top: 0.1, width: 0.5, height: 0.05 }] };
+    await markPdf({ source, outputPath: first, marks: [mark, mark], marksLayer: "aaaa" });
+    await markPdf({ source: first, outputPath: second, marks: [mark], dropLayer: "aaaa", marksLayer: "bbbb", bleach: { color: "#f6eedc", dark: false } });
+    const count = async (file: string) => (await PDFDocument.load(await fs.promises.readFile(file))).getPage(0).node.Annots()?.size();
+    expect([await count(first), await count(second)]).toEqual([2, 1]);
+  });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -12,6 +12,8 @@ import { PRINT_SIZES, sheetsNeeded, type Duplex, type PagesPerSheet, type PrintS
 import { useTranslation } from "../../../../i18n";
 import { ToolbarButton } from "../browser/ToolbarButton";
 import { marksToPrint, paperToPrint, type BookPaper, type MarkedNote } from "./bookMarks";
+import { MarkedPage } from "./MarkedPage";
+import { useMarkBoxes, usePageDrawing, usePagePictures, type PreviewPage } from "./useBookPreview";
 import type { CollectedCopy, CopyMark } from "./pdfBridgeProtocol";
 
 const FILE = "";
@@ -47,11 +49,13 @@ interface PrintDialogProps {
   marked: MarkedNote[];
   paper: BookPaper;
   edited: boolean;
+  /** Marks saved over this book before. */
+  marksLayer: string | null;
   /** The PDF with the pages on screen, for a book that is not one. */
   pagesFile?: (plain?: boolean) => Promise<string | null>;
   collect: (marks: CopyMark[], edits: boolean) => Promise<CollectedCopy>;
   /** A picture of a page; null when it cannot be drawn. */
-  previewPage: (page: number, plain: boolean) => Promise<string | null>;
+  previewPage: PreviewPage;
   onClose: () => void;
 }
 
@@ -77,36 +81,9 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 
 const oneAfterAnother = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
 
-/** Pictures of the pages asked for, drawn one at a time. */
-function usePagePictures(pages: number[], draw: (page: number) => Promise<string | null>) {
-  const [pictures, setPictures] = useState<Record<number, string | null>>({});
-  const drawer = useRef(draw);
-  const known = useRef(pictures);
-  known.current = pictures;
-  const wanted = pages.join(",");
-  useEffect(() => {
-    let current = true;
-    if (drawer.current !== draw) {
-      drawer.current = draw;
-      known.current = {};
-      setPictures({});
-    }
-    void (async () => {
-      for (const page of wanted.split(",").filter(Boolean).map(Number)) {
-        if (!current) return;
-        if (known.current[page]) continue;
-        const picture = await draw(page);
-        if (current) setPictures((before) => ({ ...before, [page]: picture }));
-      }
-    })();
-    return () => { current = false; };
-  }, [draw, wanted]);
-  return pictures;
-}
-
 /** Prints the book as it is being read, or keeps the sheets in a PDF. */
 export default function PrintDialog({
-  fileHash, filePath, title, page, totalPages, chapter, marked, paper, edited, pagesFile, collect, previewPage, onClose,
+  fileHash, filePath, title, page, totalPages, chapter, marked, paper, edited, marksLayer, pagesFile, collect, previewPage, onClose,
 }: PrintDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -143,21 +120,10 @@ export default function PrintDialog({
   const at = Math.min(side, Math.max(0, sides - 1));
   const together = pages?.slice(at * perSheet, (at + 1) * perSheet) ?? [];
   const plan = useMemo(() => paperToPrint(paper, withPaper, Boolean(pagesFile)), [pagesFile, paper, withPaper]);
-  // On screen the pages have the paper of the look; on the sheet, what was asked for.
-  const elsewhere = plan.plain && paper.paper !== "white" ? pagesFile : undefined;
-  const drawPage = useCallback(async (number: number) => {
-    const file = await elsewhere?.(true).catch(() => null);
-    return file ? window.api.previewPrintPage(file, number) : previewPage(number, plan.plain);
-  }, [elsewhere, plan.plain, previewPage]);
+  const drawPage = usePageDrawing({ plan, paper, pagesFile, previewPage });
   const pictures = usePagePictures(together, drawPage);
 
-  // The boxes of the marks, found once in the text of the pages.
-  const { data: boxes } = useQuery({
-    queryKey: ["print-marks", fileHash, marked.map(({ note, mark }) => `${note.id}:${mark.page}`).join()],
-    queryFn: async () => marksToPrint(marked, await collect(marked.map(({ mark }) => mark), false)),
-    enabled: marked.length > 0,
-    staleTime: 0,
-  });
+  const { data: boxes } = useMarkBoxes(fileHash, marked, collect);
   const hasNotes = useMemo(() => boxes?.some(({ note }) => note) ?? false, [boxes]);
 
   const wide = perSheet === 2;
@@ -187,6 +153,8 @@ export default function PrintDialog({
         edited: copy?.bytes ?? null,
         marks: withMarks ? marks.map((mark) => ({ ...mark, note: undefined })) : [],
         paper: plan.paper,
+        bleach: plan.bleach,
+        dropLayer: marksLayer ?? undefined,
         printer: printer === FILE ? null : printer,
         pages,
         perSheet,
@@ -245,19 +213,7 @@ export default function PrintDialog({
                 return (
                   <div key={`${number}-${index}`} className={`flex min-h-0 min-w-0 flex-col items-center ${written.length > 0 ? "" : "justify-center"}`}>
                     {pictures[number] ? (
-                      <span className="relative flex min-h-0 max-w-full">
-                        <img src={pictures[number]!} alt={t("pdf:bookEdge.previewPage", { page: number })} className="block min-h-0 max-w-full object-contain" />
-                        {withMarks && here.flatMap((mark, place) => mark.rects.map((rect, part) => (
-                          <span
-                            key={`${place}-${part}`}
-                            className="absolute"
-                            style={{ left: `${rect.left * 100}%`, top: `${rect.top * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%`, background: mark.color, opacity: 0.4 }}
-                          />
-                        )))}
-                        {plan.paper && !plan.paper.dark && (
-                          <span className="absolute inset-0 mix-blend-multiply" style={{ background: plan.paper.color }} />
-                        )}
-                      </span>
+                      <MarkedPage picture={pictures[number]!} page={number} marks={withMarks ? here : []} paper={plan.paper ?? null} />
                     ) : pictures[number] === undefined && <Loader2 size={18} className="animate-spin" color="#8a8a8a" />}
                     {written.length > 0 && (
                       <div className="mt-1 max-h-[30%] w-full flex-shrink-0 overflow-hidden text-[6px] leading-[1.4]" style={{ color: "#444444" }}>

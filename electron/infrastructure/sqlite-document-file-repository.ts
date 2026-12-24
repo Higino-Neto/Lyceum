@@ -45,6 +45,13 @@ export function createSqliteDocumentFileRepository(
         WHERE fileHash = ?`)
         .run(newFileHash, filePath, getFileName(filePath), getFolderPath(filePath),
           getFileMtime(filePath), fileSize, oldFileHash);
+      if (oldFileHash !== newFileHash) {
+        // The notes of a book are kept by its hash.
+        db.prepare("UPDATE notes SET sourceKey = ? WHERE sourceKey = ?").run(newFileHash, oldFileHash);
+        db.prepare("UPDATE note_anchors SET sourceKey = ? WHERE sourceKey = ?").run(newFileHash, oldFileHash);
+        db.prepare("UPDATE OR REPLACE note_sources SET key = ? WHERE key = ?").run(newFileHash, oldFileHash);
+        db.prepare("UPDATE OR REPLACE book_word_index SET fileHash = ? WHERE fileHash = ?").run(newFileHash, oldFileHash);
+      }
       searchIndex.refreshByHash(newFileHash);
     },
     remove(fileHash) {

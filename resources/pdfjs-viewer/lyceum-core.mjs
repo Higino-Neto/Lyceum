@@ -180,7 +180,7 @@ function isViewerActionCommand(value) {
   return isRecord(value) && VIEWER_ACTIONS.includes(value.action) && (value.text === void 0 || typeof value.text === "string");
 }
 function isViewerBarState(value) {
-  return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.label === null || typeof value.label === "string") && Number.isInteger(value.total) && value.total >= 0 && isFiniteNumber(value.scale, { min: 0 }) && (value.fit === null || value.fit === "width" || value.fit === "page") && typeof value.spread === "boolean" && typeof value.modified === "boolean" && (value.printedPaper == null || typeof value.printedPaper === "string" && /^#[0-9a-f]{6}$/i.test(value.printedPaper));
+  return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.label === null || typeof value.label === "string") && Number.isInteger(value.total) && value.total >= 0 && isFiniteNumber(value.scale, { min: 0 }) && (value.fit === null || value.fit === "width" || value.fit === "page") && typeof value.spread === "boolean" && typeof value.modified === "boolean" && [value.printedPaper, value.tint].every((color) => color == null || typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color));
 }
 function isFindRequest(value) {
   return isRecord(value) && typeof value.query === "string" && typeof value.matchCase === "boolean" && typeof value.wholeWord === "boolean" && (value.step === void 0 || value.step === "next" || value.step === "previous");

@@ -87,6 +87,8 @@ export function savePageLook(fileHash: string, look: PageLook | null): void {
   else localStorage.removeItem(BOOK_LOOK_PREFIX + fileHash);
 }
 
+const PAPER_OF_FILE = "file";
+
 /** The colour laid over the pages of a PDF. */
 export function loadPdfPaper(fileHash: string): PagePaper {
   return normalizePaper(read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY));
@@ -94,7 +96,13 @@ export function loadPdfPaper(fileHash: string): PagePaper {
 
 /** Whether the reader chose a paper for this PDF, or for all. */
 export function hasPdfPaper(fileHash: string): boolean {
-  return (read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY)) != null;
+  const paper = read(PDF_PAPER_PREFIX + fileHash) ?? read(PDF_DEFAULT_PAPER_KEY);
+  return paper != null && paper !== PAPER_OF_FILE;
+}
+
+/** The PDF with the colour its pages have. */
+export function keepPdfPaper(fileHash: string): void {
+  write(PDF_PAPER_PREFIX + fileHash, PAPER_OF_FILE);
 }
 
 export function savePdfPaper(fileHash: string, paper: PagePaper): void {

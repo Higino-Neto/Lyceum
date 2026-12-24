@@ -108,9 +108,9 @@ export function registerPrintHandlers(ipcMain: IpcMain, dependencies: PrintDepen
       workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-print-"));
       let source = await bookPdfSource(request, original, dependencies.pagesFolder, workspace);
       const marks = Array.isArray(request.marks) ? request.marks : [];
-      if (marks.length > 0 || request.paper !== undefined) {
+      if (marks.length > 0 || request.paper !== undefined || request.bleach || request.dropLayer) {
         const marked = path.join(workspace, "marked.pdf");
-        await dependencies.runPdfTool({ operation: "mark-pdf", input: { source, outputPath: marked, marks, paper: request.paper } });
+        await dependencies.runPdfTool({ operation: "mark-pdf", input: { source, outputPath: marked, marks, paper: request.paper, bleach: request.bleach, dropLayer: request.dropLayer } });
         source = marked;
       }
       const ready = path.join(workspace, "print.pdf");

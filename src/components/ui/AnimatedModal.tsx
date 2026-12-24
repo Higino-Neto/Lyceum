@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 interface AnimatedModalProps {
@@ -49,9 +49,11 @@ export default function AnimatedModal({
     (typeof document !== "undefined" && document.documentElement.dataset.reducedEffects === "true");
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  // Before the children come in: one with autoFocus takes focus before any effect.
+  const previouslyFocused = useMemo(() => (open && document.activeElement instanceof HTMLElement ? document.activeElement : null), [open]);
+
   useEffect(() => {
     if (!open) return;
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
     // Children with autoFocus have already taken focus; otherwise start on the
     // first control so keyboard users land inside the dialog.
@@ -63,7 +65,7 @@ export default function AnimatedModal({
     return () => {
       if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, previouslyFocused]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented) return;

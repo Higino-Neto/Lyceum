@@ -1,5 +1,5 @@
 import electron from "electron";
-import type { SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
+import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
 import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
@@ -618,6 +618,7 @@ const api = {
 
   /** Null when no folder was chosen. */
   pickCopyFolder: (near?: string) => invoke<string | null>("save-copy:pick-folder", near),
+  recentCopyFolders: () => invoke<string[]>("save-copy:folders"),
   saveBookCopy: (request: SaveCopyRequest) => invoke<SaveCopyResult>("save-copy:run", request),
   listPrinters: () => invoke<PrinterChoice[]>("print:printers"),
   previewPrintPage: (filePath: string, page: number) => invoke<string | null>("print:preview", filePath, page),
@@ -647,6 +648,12 @@ const api = {
 
   showBookInFolder: (filePath: string) =>
     ipcRenderer.invoke("book:show-in-folder", filePath),
+
+  onBookFileReplaced: (callback: (change: BookFileReplaced) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, change: BookFileReplaced) => callback(change);
+    ipcRenderer.on("book:file-replaced", listener);
+    return () => { ipcRenderer.removeListener("book:file-replaced", listener); };
+  },
 
   onLibraryUpdated: (callback: () => void) => {
     ipcRenderer.on("library:updated", callback);

@@ -54,10 +54,15 @@ describe("SQLite document file repository", () => {
       "SELECT folderPath, fileType FROM documents_fts",
     ).get()).toEqual({ folderPath: "/library/New", fileType: "epub" });
 
+    db.prepare("INSERT INTO notes (id, sourceKey, createdAt, updatedAt) VALUES ('n', 'original', '', '')").run();
+    db.prepare("INSERT INTO note_anchors (id, noteId, sourceKey, locator, createdAt) VALUES ('a', 'n', 'original', '{}', '')").run();
+    db.prepare("INSERT INTO note_sources (key, kind, title) VALUES ('original', 'book', 'Book')").run();
     repository.updateIdentity("original", "new-hash", "/library/Other/renamed.epub", 2000);
     expect(db.prepare<[], { fileHash: string; folderPath: string; fileSize: number }>(
       "SELECT fileHash, folderPath, fileSize FROM documents",
     ).get()).toEqual({ fileHash: "new-hash", folderPath: "/library/Other", fileSize: 2000 });
+    expect(db.prepare(`SELECT (SELECT sourceKey FROM notes) AS note, (SELECT sourceKey FROM note_anchors) AS anchor,
+      (SELECT key FROM note_sources) AS source`).get()).toEqual({ note: "new-hash", anchor: "new-hash", source: "new-hash" });
     expect(db.prepare<[], { folderPath: string }>("SELECT folderPath FROM documents_fts").get())
       .toEqual({ folderPath: "/library/Other" });
   });

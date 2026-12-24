@@ -1,7 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import electron, { type IpcMain } from "electron";
-import { runPdfToolInWorker } from "../workers/processingClient";
+import { hashFile, runPdfToolInWorker } from "../workers/processingClient";
 import { registerPdfToolsHandlers } from "../handlers/pdf-tools.handler";
-import { getDocumentByHash } from "../local-database";
+import { registerPdfSource } from "../services/pdfSourceRegistry";
+import { USER_DATA_PATH } from "../services/file-service";
+import { getDocumentByHash, updateDocumentFileIdentity } from "../local-database";
 import { getLibraryRoots, scanLibrary as queueLibraryScan } from "../services/library-service";
 import { registerUpdateHandlers } from "../services/update-service";
 import { registerWindowHandlers } from "../handlers/windows.handler";
@@ -81,6 +85,19 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
     pagesFolder: outputFolder,
     showOpenDialog: showOpenDialogSafe,
     runPdfTool: (request) => runPdfToolInWorker(request),
+    foldersFile: () => path.join(USER_DATA_PATH(), "save-folders.json"),
+    hashFile: async (filePath) => (await hashFile(filePath)).fileHash,
+    onReplaced: (change, filePath) => {
+      const { from, to } = change;
+      updateDocumentFileIdentity(from, to, filePath, fs.statSync(filePath).size);
+      registerPdfSource(to, filePath);
+      for (const window of BrowserWindow.getAllWindows()) {
+        if (window.isDestroyed()) continue;
+        window.webContents.send("book:file-replaced", change);
+        window.webContents.send("notes:changed");
+      }
+      sendToMainWindow("library:updated");
+    },
     onSaved: () => {
       void queueLibraryScan().catch(() => undefined);
     },

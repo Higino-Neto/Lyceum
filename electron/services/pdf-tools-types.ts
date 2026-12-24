@@ -56,6 +56,12 @@ export interface MarkPdfInput {
   marks: PdfMark[];
   /** Printed over every page; dark ones turn the ink light. Null takes away what was printed before. */
   paper?: { color: string; dark: boolean } | null;
+  /** The colour the pages themselves have, turned to white first. */
+  bleach?: { color: string; dark: boolean };
+  /** Marks go in a layer of this name, so that Lyceum, which has them too, can leave it out. */
+  marksLayer?: string;
+  /** Layer of marks saved before in this file, taken out first. */
+  dropLayer?: string;
 }
 
 export interface PrintNote { page: number; color: string; text: string }

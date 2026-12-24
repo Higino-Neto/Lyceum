@@ -35,6 +35,7 @@ import {
   insertTab,
   navigateTab as navigateTabInState,
   reorderTabs as reorderTabsInState,
+  replaceBookFile,
   replaceTab,
   setSplitRatio as setSplitRatioInState,
   swapSplitSides,
@@ -43,6 +44,7 @@ import {
   type SplitSide,
   type TabsState,
 } from "../features/reader-tabs/model/tabsModel";
+import { moveBookStorage } from "../features/reader-tabs/bookIdentity";
 import { loadTabsFromStorage, saveTabsToStorage } from "../features/reader-tabs/model/tabsStorage";
 import { bookLocation, NEW_TAB_LOCATION, type BookLocationOptions } from "../features/reader-tabs/model/locations";
 
@@ -253,6 +255,11 @@ export function TabProvider({
     stateRef.current = next;
     setState(next);
   }, []);
+
+  useEffect(() => window.api?.onBookFileReplaced?.(({ from, to, marksLayer }) => {
+    moveBookStorage(from, to, marksLayer);
+    commit((current) => replaceBookFile(current, from, to));
+  }), [commit]);
 
   useEffect(() => {
     if (scope === "main") {

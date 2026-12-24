@@ -18,6 +18,7 @@ import {
   isPdfPaper,
   isViewerActionCommand,
 } from "../../lyceum-core.mjs";
+import { bleachCanvas, bleachColor, findTint } from "./tint.mjs";
 
 const PREVIEW_WIDTH = 400;
 const PREVIEW_CACHE = 24;
@@ -27,6 +28,8 @@ const SPREAD_EVEN = 2; // The cover alone, then pairs, as in a printed book.
 /** AnnotationEditorType of each tool. */
 const EDIT_MODES = { text: 3, image: 13, draw: 15 };
 const EDITOR_NONE = 0;
+/** AnnotationMode: also what was drawn or written and not saved. */
+const WITH_EDITS = 3;
 /** AnnotationEditorParamsType: of the text, then of the pen. */
 const COLOR_PARAMS = [12, 21];
 const TEXT_SIZE_PARAM = 11;
@@ -40,7 +43,40 @@ export function installHostBarFeature({ bus, facade, app }) {
 
   // The paper an earlier copy printed in this file, a layer of the document.
   let printed = null;
+  let paper = { color: null, dark: false };
   let showPrinted = true;
+  // The colour the pages themselves have, which a chosen paper takes out.
+  let tint = null;
+  let tintOf = null;
+  let marksLayer = null;
+  let choosing = false;
+  const isOwnMarks = group => Boolean(marksLayer) && group.name === `Lyceum marks ${marksLayer}`;
+
+  function showPaper() {
+    const root = document.documentElement;
+    const { color, dark } = paper;
+    const bleach = !showPrinted && tint && !dark ? tint : null;
+    // Pages dark already are not turned again.
+    if (color) root.dataset.lyceumPaper = !dark ? "light" : tint?.dark && !showPrinted ? "darkened" : "dark";
+    else delete root.dataset.lyceumPaper;
+    root.style.setProperty("--lyceum-paper", color ?? "#ffffff");
+    if (bleach) root.dataset.lyceumBleach = bleach.dark ? "dark" : "light";
+    else delete root.dataset.lyceumBleach;
+    root.style.setProperty("--lyceum-bleach", bleach ? bleachColor(bleach) : "#000000");
+  }
+
+  async function lookForTint() {
+    const pdfDocument = app.pdfDocument;
+    if (!pdfDocument || (showPrinted && !choosing) || tintOf === pdfDocument) return;
+    tintOf = pdfDocument;
+    tint = null;
+    const found = await findTint(pdfDocument, plainLayers, () => tintOf === pdfDocument && app.pdfDocument === pdfDocument);
+    if (tintOf !== pdfDocument || !found) return;
+    tint = found;
+    previews.clear();
+    showPaper();
+    sendState();
+  }
   async function applyPrinted(force = false) {
     const pdfDocument = app.pdfDocument;
     const layers = await viewer.optionalContentConfigPromise;
@@ -51,14 +87,26 @@ export function installHostBarFeature({ bus, facade, app }) {
     }).at(-1) ?? null;
     const changed = found?.color !== printed?.color;
     printed = found;
-    if (found && (force || found.visible !== showPrinted)) {
-      layers.setVisibility(found.id, showPrinted);
+    const marks = Object.entries(layers.getGroups() ?? {}).filter(([, group]) => isOwnMarks(group) && group.visible);
+    if (marks.length > 0 || (found && (force || found.visible !== showPrinted))) {
+      if (found) layers.setVisibility(found.id, showPrinted);
+      for (const [id] of marks) layers.setVisibility(id, false);
       previews.clear();
       viewer.optionalContentConfigPromise = Promise.resolve(layers);
     }
     if (changed) sendState();
+    await lookForTint();
   }
   app.eventBus.on("pagesinit", () => void applyPrinted());
+  // PDF.js would still show the notes of marks that are left out.
+  app.eventBus.on("annotationlayerrendered", async ({ source, pageNumber }) => {
+    if (!marksLayer) return;
+    const annotations = await source.pdfPage?.getAnnotations().catch(() => []) ?? [];
+    for (const { id, subtype, titleObj } of annotations) {
+      if (subtype !== "Highlight" || titleObj?.str !== "Lyceum") continue;
+      for (const part of viewer.getPageView(pageNumber - 1)?.div.querySelectorAll(`[data-annotation-id="${id}"], [data-annotation-id="popup_${id}"]`) ?? []) part.hidden = true;
+    }
+  });
 
   // --- Where the reader is ---------------------------------------------------
   let sent = "";
@@ -75,6 +123,7 @@ export function installHostBarFeature({ bus, facade, app }) {
       spread: viewer.spreadMode !== SPREAD_NONE,
       modified: Boolean(app._annotationStorageModified),
       printedPaper: printed?.color ?? null,
+      tint: tint?.color ?? null,
     };
     const key = JSON.stringify(bar);
     if (!force && key === sent) return;
@@ -92,21 +141,23 @@ export function installHostBarFeature({ bus, facade, app }) {
   let previewTask = null;
   let previewId = 0;
 
-  /** The layers of the document, without the paper printed in it. */
+  /** The layers of the document, without the paper and the marks Lyceum saved in it. */
   async function plainLayers() {
     const layers = await app.pdfDocument.getOptionalContentConfig();
-    if (printed) layers.setVisibility(printed.id, false);
+    for (const [id, group] of Object.entries(layers?.getGroups() ?? {})) {
+      if (/^Lyceum paper #/i.test(group.name ?? "") || isOwnMarks(group)) layers.setVisibility(id, false);
+    }
     return layers;
   }
 
-  async function drawPreview(number, id, plain) {
+  async function drawPreview(number, id, plain, edits) {
     const pdfDocument = app.pdfDocument;
     if (previewDocument !== pdfDocument) {
       previews.clear();
       previewDocument = pdfDocument;
     }
     const key = `${number}:${viewer.pagesRotation}:${plain}`;
-    if (previews.has(key)) return previews.get(key);
+    if (!edits && previews.has(key)) return previews.get(key);
     const page = await pdfDocument.getPage(number);
     if (id !== previewId) return null;
     const rotation = (page.rotate + viewer.pagesRotation) % 360;
@@ -115,10 +166,11 @@ export function installHostBarFeature({ bus, facade, app }) {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
-    previewTask = page.render({ canvasContext: canvas.getContext("2d"), viewport, optionalContentConfigPromise: plain ? plainLayers() : viewer.optionalContentConfigPromise });
+    previewTask = page.render({ canvasContext: canvas.getContext("2d"), viewport, optionalContentConfigPromise: plain ? plainLayers() : viewer.optionalContentConfigPromise, ...(edits ? { annotationMode: WITH_EDITS } : {}) });
     await previewTask.promise;
+    if (tint && (plain || !showPrinted)) bleachCanvas(canvas, tint);
     const image = canvas.toDataURL("image/jpeg", 0.85);
-    if (previewDocument === pdfDocument) {
+    if (previewDocument === pdfDocument && !edits) {
       previews.set(key, image);
       if (previews.size > PREVIEW_CACHE) previews.delete(previews.keys().next().value);
     }
@@ -135,7 +187,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     let image = null;
     if (page) {
       try {
-        image = await drawPreview(page, id, data.plain === true);
+        image = await drawPreview(page, id, data.plain === true, data.edits === true);
       } catch {
         // Cancelled by a newer page, or a page that cannot be drawn.
       }
@@ -179,11 +231,11 @@ export function installHostBarFeature({ bus, facade, app }) {
   bus.onCommand(CMD_SET_PAPER, data => {
     if (!isPdfPaper(data)) return;
     showPrinted = data.printed !== false;
+    marksLayer = typeof data.marksLayer === "string" ? data.marksLayer : null;
+    choosing = data.choosing === true;
+    paper = { color: data.color, dark: data.dark };
+    showPaper();
     if (app.pdfDocument) void applyPrinted();
-    const root = document.documentElement;
-    if (data.color) root.dataset.lyceumPaper = data.dark ? "dark" : "light";
-    else delete root.dataset.lyceumPaper;
-    root.style.setProperty("--lyceum-paper", data.color ?? "#ffffff");
   });
 
   // --- Actions ---------------------------------------------------------------

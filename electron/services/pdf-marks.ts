@@ -1,6 +1,6 @@
 import {
   PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFOperator, PDFOperatorNames as Ops,
-  PDFRef, PDFString, drawObject, popGraphicsState, pushGraphicsState, type PDFPage,
+  PDFObject, PDFRef, PDFString, drawObject, popGraphicsState, pushGraphicsState, type PDFPage,
 } from "pdf-lib";
 import type { MarkPdfInput, MarkRect, PdfToolResult } from "./pdf-tools-types";
 import { loadPdf, writeOutput, type PdfToolProgress } from "./pdf-tools";
@@ -33,20 +33,45 @@ export function toPageBox(rect: MarkRect, crop: Box, rotation: number): Box {
 /** Layers of the paper Lyceum prints, by name: "Lyceum paper #f6eedc". */
 const PAPER_LAYER = "Lyceum paper";
 const PAPER_OBJECT = "LyceumPaper";
+/** Layers of the marks saved over a book: "Lyceum marks 1a2b3c4d". */
+const MARKS_LAYER = "Lyceum marks";
+const MARKS_AUTHOR = "Lyceum";
 
 const layerName = (layer: unknown): string => {
   const name = layer instanceof PDFDict ? layer.get(PDFName.of("Name")) : null;
   return name instanceof PDFString || name instanceof PDFHexString ? name.decodeText() : "";
 };
 
-/** What was printed by an earlier copy: gone, not covered. */
-function removePaper(pdf: PDFDocument): void {
+/** Takes layers out of the list of the document, and says which they were. */
+function dropLayers(pdf: PDFDocument, matches: (name: string) => boolean): PDFObject[] {
   const { context } = pdf;
   const properties = pdf.catalog.lookupMaybe(PDFName.of("OCProperties"), PDFDict);
   const layers = properties?.lookupMaybe(PDFName.of("OCGs"), PDFArray);
-  const ours = layers?.asArray().filter((layer) => layerName(context.lookup(layer)).startsWith(PAPER_LAYER)) ?? [];
-  if (!properties || !layers || ours.length === 0) return;
-  properties.set(PDFName.of("OCGs"), context.obj(layers.asArray().filter((layer) => !ours.includes(layer))));
+  const ours = layers?.asArray().filter((layer) => matches(layerName(context.lookup(layer)))) ?? [];
+  if (properties && layers && ours.length > 0) {
+    properties.set(PDFName.of("OCGs"), context.obj(layers.asArray().filter((layer) => !ours.includes(layer))));
+  }
+  return ours;
+}
+
+/** Marks saved in the file before, which are about to be written again. */
+function removeMarks(pdf: PDFDocument, layer: string): void {
+  const ours = dropLayers(pdf, (name) => name === `${MARKS_LAYER} ${layer}`);
+  if (ours.length === 0) return;
+  for (const page of pdf.getPages()) {
+    const annotations = page.node.Annots();
+    for (let index = (annotations?.size() ?? 0) - 1; index >= 0; index -= 1) {
+      const annotation = pdf.context.lookup(annotations!.get(index));
+      const own = annotation instanceof PDFDict ? annotation.get(PDFName.of("OC")) : undefined;
+      if (own && ours.includes(own)) annotations!.remove(index);
+    }
+  }
+}
+
+/** What was printed by an earlier copy: gone, not covered. */
+function removePaper(pdf: PDFDocument): void {
+  const { context } = pdf;
+  if (dropLayers(pdf, (name) => name.startsWith(PAPER_LAYER)).length === 0) return;
   const emptied = new Set<string>();
   for (const page of pdf.getPages()) {
     const objects = page.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict);
@@ -58,9 +83,9 @@ function removePaper(pdf: PDFDocument): void {
   }
 }
 
-function addPaperLayer(pdf: PDFDocument, color: string): PDFRef {
+function addLayer(pdf: PDFDocument, name: string): PDFRef {
   const { context, catalog } = pdf;
-  const layer = context.register(context.obj({ Type: "OCG", Name: PDFString.of(`${PAPER_LAYER} ${color}`) }));
+  const layer = context.register(context.obj({ Type: "OCG", Name: PDFString.of(name) }));
   let properties = catalog.lookupMaybe(PDFName.of("OCProperties"), PDFDict);
   if (!properties) {
     properties = context.obj({ OCGs: [], D: { Order: [] } });
@@ -72,56 +97,88 @@ function addPaperLayer(pdf: PDFDocument, color: string): PDFRef {
   return layer;
 }
 
-/**
- * The colour of the paper, printed under and over what the pages have. It is a
- * layer of the document, so that Lyceum can show the pages without it again.
- */
-function paperPrinter(pdf: PDFDocument, { color, dark }: NonNullable<MarkPdfInput["paper"]>): (page: PDFPage) => void {
+type PageBox = [number, number, number, number];
+
+const fillBox = (red: number, green: number, blue: number, box: PageBox) => [
+  PDFOperator.of(Ops.NonStrokingColorRgb, [red, green, blue].map((value) => PDFNumber.of(value))),
+  PDFOperator.of(Ops.AppendRectangle, box.map((value) => PDFNumber.of(value))),
+  PDFOperator.of(Ops.FillNonZero),
+];
+
+const cropBox = (page: PDFPage): PageBox => {
+  const { x, y, width, height } = page.getCropBox();
+  return [x, y, width, height];
+};
+
+/** Blending needs something to blend with where the page has nothing. */
+function layWhite(pdf: PDFDocument, page: PDFPage): void {
   const { context } = pdf;
-  const [r, g, b] = channels(color);
-  const layer = addPaperLayer(pdf, color);
+  page.node.normalize();
+  const contents = page.node.Contents();
+  const white = context.register(context.contentStream([
+    PDFOperator.of(Ops.PushGraphicsState),
+    ...fillBox(1, 1, 1, cropBox(page)),
+    PDFOperator.of(Ops.PopGraphicsState),
+  ]));
+  if (contents instanceof PDFArray) contents.insert(0, white);
+  else page.node.set(PDFName.of("Contents"), context.obj([white]));
+}
+
+/** Fills laid one after the other over a page, each with its way of blending. */
+function overlay(pdf: PDFDocument, fills: { blend: string; color: [number, number, number] }[], extra: { OC?: PDFRef } = {}): (box: PageBox) => PDFRef {
+  const { context } = pdf;
   const objects = new Map<string, PDFRef>();
-  const fill = (red: number, green: number, blue: number, box: number[]) => [
-    PDFOperator.of(Ops.NonStrokingColorRgb, [red, green, blue].map((value) => PDFNumber.of(value))),
-    PDFOperator.of(Ops.AppendRectangle, box.map((value) => PDFNumber.of(value))),
-    PDFOperator.of(Ops.FillNonZero),
-  ];
-  const over = (box: number[]): PDFRef => {
+  return (box) => {
     const key = box.join(" ");
     let object = objects.get(key);
     if (!object) {
-      object = context.register(context.formXObject([
-        ...(dark ? [PDFOperator.of(Ops.SetGraphicsStateParams, [PDFName.of("Turn")]), ...fill(1, 1, 1, box)] : []),
-        PDFOperator.of(Ops.SetGraphicsStateParams, [PDFName.of("Tint")]),
-        ...fill(r, g, b, box),
-      ], {
-        BBox: context.obj([box[0]!, box[1]!, box[0]! + box[2]!, box[1]! + box[3]!]),
-        Resources: { ExtGState: { Turn: { Type: "ExtGState", BM: "Difference" }, Tint: { Type: "ExtGState", BM: dark ? "Lighten" : "Multiply" } } },
-        OC: layer,
+      object = context.register(context.formXObject(fills.flatMap(({ blend, color }) => [
+        PDFOperator.of(Ops.SetGraphicsStateParams, [PDFName.of(blend)]),
+        ...fillBox(...color, box),
+      ]), {
+        BBox: context.obj([box[0], box[1], box[0] + box[2], box[1] + box[3]]),
+        Resources: { ExtGState: Object.fromEntries(fills.map(({ blend }) => [blend, { Type: "ExtGState", BM: blend }])) },
+        ...extra,
       }));
       objects.set(key, object);
     }
     return object;
   };
+}
+
+const layOver = (page: PDFPage, name: string, object: PDFRef) =>
+  page.pushOperators(pushGraphicsState(), drawObject(page.node.newXObject(name, object)), popGraphicsState());
+
+/** Turns the colour of the pages to white, and what is on them with it. */
+function paperBleach(pdf: PDFDocument, { color, dark }: NonNullable<MarkPdfInput["bleach"]>): (page: PDFPage) => void {
+  const paper = channels(color);
+  // Dodging divides by what the colour lacks: the paper itself becomes white.
+  const over = overlay(pdf, dark
+    ? [{ blend: "Difference", color: [1, 1, 1] }, { blend: "ColorDodge", color: paper }]
+    : [{ blend: "ColorDodge", color: paper.map((value) => 1 - value) as [number, number, number] }]);
   return (page) => {
-    const { x, y, width, height } = page.getCropBox();
-    const box = [x, y, width, height];
-    // Blending needs something to blend with where the page has nothing.
-    page.node.normalize();
-    const contents = page.node.Contents();
-    const white = context.register(context.contentStream([
-      PDFOperator.of(Ops.PushGraphicsState),
-      ...fill(1, 1, 1, box),
-      PDFOperator.of(Ops.PopGraphicsState),
-    ]));
-    if (contents instanceof PDFArray) contents.insert(0, white);
-    else page.node.set(PDFName.of("Contents"), context.obj([white]));
-    page.pushOperators(pushGraphicsState(), drawObject(page.node.newXObject(PAPER_OBJECT, over(box))), popGraphicsState());
+    layWhite(pdf, page);
+    layOver(page, "LyceumWhite", over(cropBox(page)));
+  };
+}
+
+/**
+ * The colour of the paper, printed under and over what the pages have. It is a
+ * layer of the document, so that Lyceum can show the pages without it again.
+ */
+function paperPrinter(pdf: PDFDocument, { color, dark }: NonNullable<MarkPdfInput["paper"]>): (page: PDFPage) => void {
+  const tint = channels(color);
+  const over = overlay(pdf, dark
+    ? [{ blend: "Difference", color: [1, 1, 1] }, { blend: "Lighten", color: tint }]
+    : [{ blend: "Multiply", color: tint }], { OC: addLayer(pdf, `${PAPER_LAYER} ${color}`) });
+  return (page) => {
+    layWhite(pdf, page);
+    layOver(page, PAPER_OBJECT, over(cropBox(page)));
   };
 }
 
 /** A highlight any PDF reader knows as one, with its note inside. */
-function addHighlight(pdf: PDFDocument, page: PDFPage, boxes: Box[], color: string, note: string | undefined, dark: boolean): void {
+function addHighlight(pdf: PDFDocument, page: PDFPage, boxes: Box[], color: string, note: string | undefined, dark: boolean, layer?: PDFRef): void {
   const { context } = pdf;
   const [r, g, b] = channels(color);
   const left = Math.min(...boxes.map((box) => box.x));
@@ -153,6 +210,7 @@ function addHighlight(pdf: PDFDocument, page: PDFPage, boxes: Box[], color: stri
     AP: { N: appearance },
     M: PDFString.fromDate(new Date()),
     ...(note ? { Contents: PDFHexString.fromText(note) } : {}),
+    ...(layer ? { OC: layer, T: PDFString.of(MARKS_AUTHOR) } : {}),
   });
   page.node.addAnnot(context.register(annotation));
 }
@@ -164,7 +222,9 @@ export async function markPdf(input: MarkPdfInput, onProgress?: PdfToolProgress)
   if (input.title?.trim()) pdf.setTitle(input.title.trim(), { showInWindowTitleBar: true });
   if (input.author?.trim()) pdf.setAuthor(input.author.trim());
   pdf.setModificationDate(new Date());
+  if (input.dropLayer) removeMarks(pdf, input.dropLayer);
   if (input.paper !== undefined) removePaper(pdf);
+  if (input.bleach) pages.forEach(paperBleach(pdf, input.bleach));
   if (input.paper) {
     const printPaper = paperPrinter(pdf, input.paper);
     for (const [index, page] of pages.entries()) {
@@ -172,12 +232,13 @@ export async function markPdf(input: MarkPdfInput, onProgress?: PdfToolProgress)
       printPaper(page);
     }
   }
+  const layer = input.marksLayer && input.marks.length > 0 ? addLayer(pdf, `${MARKS_LAYER} ${input.marksLayer}`) : undefined;
   for (const mark of input.marks) {
     const page = pages[mark.page - 1];
     if (!page || mark.rects.length === 0) continue;
     const crop = page.getCropBox();
     const boxes = mark.rects.map((rect) => toPageBox(rect, crop, page.getRotation().angle));
-    addHighlight(pdf, page, boxes, mark.color, mark.note, input.paper?.dark ?? false);
+    addHighlight(pdf, page, boxes, mark.color, mark.note, input.paper?.dark ?? false, layer);
   }
   onProgress?.(0.9);
   const fileSize = await writeOutput(input.outputPath, await pdf.save());

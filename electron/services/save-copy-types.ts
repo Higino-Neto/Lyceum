@@ -11,15 +11,29 @@ export interface BookPdfRequest {
   marks: PdfMark[];
   /** Null takes away what Lyceum printed before; absent leaves it as it is. */
   paper?: MarkPdfInput["paper"];
+  bleach?: MarkPdfInput["bleach"];
+  /** Marks saved over the book before: the app has them, and prints them again if asked. */
+  dropLayer?: string;
 }
 
 export interface SaveCopyRequest extends BookPdfRequest {
   /** "original": the file as it is. */
   format: "pdf" | "original";
+  /** Written over the book itself, a PDF; name and folder stay. */
+  replace?: boolean;
+  marksLayer?: string;
   name: string;
   folder: string;
   title?: string;
   author?: string;
 }
 
-export type SaveCopyResult = { success: true; filePath: string } | { success: false; error: string };
+export type SaveCopyResult = { success: true; filePath: string; /** Of the book now, when it was written over. */ fileHash?: string } | { success: false; error: string };
+
+/** A book written over is another file: what belonged to one hash belongs to the other. */
+export interface BookFileReplaced {
+  from: string;
+  to: string;
+  /** Layer with the marks the reader sees already. */
+  marksLayer: string | null;
+}

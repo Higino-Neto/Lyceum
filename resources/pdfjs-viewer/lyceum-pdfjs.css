@@ -553,8 +553,21 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
   background: var(--lyceum-paper);
   mix-blend-mode: multiply;
 }
 :root[data-lyceum-paper="dark"] .canvasWrapper canvas { filter: invert(1) hue-rotate(180deg); }
-:root[data-lyceum-paper="dark"] .canvasWrapper::after { mix-blend-mode: lighten; }
+:root:is([data-lyceum-paper="dark"], [data-lyceum-paper="darkened"]) .canvasWrapper::after { mix-blend-mode: lighten; }
+
+/* The colour the pages have themselves, taken out under the paper chosen. */
+:root[data-lyceum-bleach] .canvasWrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--lyceum-bleach);
+  mix-blend-mode: color-dodge;
+}
+:root[data-lyceum-bleach="dark"] .canvasWrapper canvas { filter: invert(1); }

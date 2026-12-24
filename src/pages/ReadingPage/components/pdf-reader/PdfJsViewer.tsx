@@ -60,6 +60,7 @@ import { TranslatePopover } from "../../../../features/language-learning/ui/Tran
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import BookSheet from "./BookSheet";
 import { pointerOverPages } from "../../../../features/reader-tabs/usePeek";
+import { loadMarksLayer } from "../../../../features/reader-tabs/bookIdentity";
 import SaveCopyDialog from "./SaveCopyDialog";
 import PrintDialog from "./PrintDialog";
 import type { BookPaper, MarkedNote } from "./bookMarks";
@@ -236,9 +237,12 @@ export default function PdfJsViewer({
   useEffect(() => {
     if (readerBar.printRequest > 0) setPrinting(true);
   }, [readerBar.printRequest]);
-  const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer, readerBar.bar?.printedPaper ?? null);
+  const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer, {
+    printed: readerBar.bar?.printedPaper ?? null,
+    tint: readerBar.bar?.tint ?? null,
+  }, panel === "look");
   const paper = text ? text.look.paper : pdfPaper.paper;
-  const bookPaper = useMemo<BookPaper>(() => ({ paper, inFile: !text && pdfPaper.keepsPrinted }), [paper, pdfPaper.keepsPrinted, text]);
+  const bookPaper = useMemo<BookPaper>(() => ({ paper, inFile: !text && pdfPaper.keepsPrinted, tint: readerBar.bar?.tint ?? null }), [paper, pdfPaper.keepsPrinted, readerBar.bar?.tint, text]);
   const inkTheme = isLightPaper(paperColors(paper).paper) ? "light" : "dark";
 
   useEffect(() => registerReaderBar(fileHash), [fileHash]);
@@ -290,7 +294,7 @@ export default function PdfJsViewer({
   }), [postToViewer, subscribeToViewerEvents]);
 
   const previewId = useRef(PRINT_PREVIEW_IDS);
-  const previewPage = useCallback((page: number, plain: boolean) => new Promise<string | null>((resolve) => {
+  const previewPage = useCallback((page: number, plain: boolean, edits = false) => new Promise<string | null>((resolve) => {
     const id = (previewId.current += 1);
     const done = (image: string | null) => {
       window.clearTimeout(timer);
@@ -301,7 +305,7 @@ export default function PdfJsViewer({
     const stop = subscribeToViewerEvents((event) => {
       if (event.type === EVT_PAGE_PREVIEW && event.preview.id === id) done(event.preview.image);
     });
-    postToViewer(CMD_PREVIEW_PAGE, { id, page, plain, text: "" });
+    postToViewer(CMD_PREVIEW_PAGE, { id, page, plain, edits, text: "" });
   }), [postToViewer, subscribeToViewerEvents]);
 
   const viewerChannel = useMemo<ChapterTrackerChannelOptions>(
@@ -730,10 +734,11 @@ export default function PdfJsViewer({
       onKeyDown={(event) => {
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
         const key = event.key.toLowerCase();
-        if (key !== "f" && key !== "s") return;
+        if (key !== "f" && key !== "s" && key !== "p") return;
         event.preventDefault();
         if (key === "f") readerBar.find.onOpen();
-        else setSaving(true);
+        else if (key === "s") setSaving(true);
+        else setPrinting(true);
       }}
     >
       {barView.hides && !barView.visible && (
@@ -810,6 +815,8 @@ export default function PdfJsViewer({
           onLoad={() => {
             syncViewerTheme();
             syncBookEdgeStrings();
+            // The file changed under it: the shortcuts of the reader go on.
+            if (document.activeElement === document.body) iframeRef.current?.focus();
           }}
           onError={() => {
             setLoadError(translate("pdf:viewer.loadFailed"));
@@ -843,8 +850,11 @@ export default function PdfJsViewer({
           marked={markedNotes}
           paper={bookPaper}
           edited={!settable && Boolean(readerBar.bar?.modified)}
+          marksLayer={loadMarksLayer(fileHash)}
+          page={currentPage}
           pagesFile={pages?.file}
           collect={collectCopy}
+          previewPage={previewPage}
           onClose={closeSave}
         />
       )}
@@ -859,6 +869,7 @@ export default function PdfJsViewer({
           marked={markedNotes}
           paper={bookPaper}
           edited={!settable && Boolean(readerBar.bar?.modified)}
+          marksLayer={loadMarksLayer(fileHash)}
           pagesFile={pages?.file}
           collect={collectCopy}
           previewPage={previewPage}
