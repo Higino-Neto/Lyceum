@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Check, Download, Highlighter, Info, List, Minus,
+  Download, Highlighter, Info, List, Minus,
   NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Search,
 } from "lucide-react";
 import { Riffle } from "../../../../../components/icons/appIcons";
@@ -197,23 +197,6 @@ export function ReaderBar({
 
       <span className="min-w-2 flex-1" />
 
-      {editing?.active ? (
-        <>
-          <button
-            type="button"
-            onClick={onSave}
-            className={`flex h-8 items-center gap-2 rounded-md px-3 text-[13px] transition-colors ${bar?.modified ? "bg-primary font-semibold text-primary-foreground hover:bg-primary-hover" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"}`}
-          >
-            <Download size={15} />
-            {t("pdf:bar.saveCopy")}
-          </button>
-          <button type="button" onClick={() => editing.onChange(false)} className="flex h-8 items-center gap-2 rounded-md px-3 text-[13px] text-foreground transition-colors hover:bg-surface-muted">
-            <Check size={15} />
-            {t("pdf:bar.editDone")}
-          </button>
-        </>
-      ) : (
-        <>
           {bar && !tiny && (
             <>
               <ToolbarButton label={`${t("pdf:bar.zoomOut")} (Ctrl+−)`} onClick={() => onAction("zoom-out")}><Minus size={15} /></ToolbarButton>
@@ -247,8 +230,6 @@ export function ReaderBar({
               {!compact && t("pdf:look.title")}
             </button>
           <ToolbarOverflow actions={actions} pins={pins} onPin={pin} />
-        </>
-      )}
 
       {find.open && <FindBar state={find.state} focusRequest={find.focusRequest} onFind={find.onFind} onClose={find.onClose} />}
     </div>

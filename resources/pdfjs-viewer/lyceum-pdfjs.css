@@ -506,26 +506,9 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 @media (max-width: 480px) { .riffleHeadingIcon { display: none; } }
 @media (prefers-reduced-motion: reduce) { #lyceumBookEdge, #lyceumEdgeBack { transition: none; } #lyceumRiffle[open], #lyceumEdgePeek { animation: none; } }
 
-/* The host draws the reader bar. PDF.js's own toolbar comes back only while a
-   PDF is edited (CMD_SET_CHROME), with nothing but the edit tools in it. */
-:root:not([data-lyceum-chrome="visible"]) {
-  --toolbar-height: 0px;
-}
-
-:root:not([data-lyceum-chrome="visible"]) #toolbarContainer,
-#toolbarViewerLeft,
-#toolbarViewerMiddle,
-#editorHighlight,
-#toolbarViewerRight .verticalToolbarSeparator,
-#printButton,
-#downloadButton,
-#secondaryToolbarToggle {
-  display: none !important;
-}
-
-#toolbarContainer #toolbarViewer {
-  justify-content: center;
-}
+/* The host draws the reader bar and the edit tools. */
+:root { --toolbar-height: 0px !important; }
+#toolbarContainer { display: none !important; }
 
 :root[data-lyceum-highlighter] .textLayer,
 :root[data-lyceum-highlighter] .textLayer :is(span, br) {

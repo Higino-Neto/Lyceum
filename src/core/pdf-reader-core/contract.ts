@@ -119,12 +119,36 @@ export function isBookLandmark(value: unknown): value is BookLandmark {
     (value.kind === "highlight" || value.kind === "note");
 }
 
-// The host draws the reader bar; PDF.js's own toolbar stays hidden. It is shown
-// (hidden: false) only while a PDF is edited, with nothing but the edit tools.
-export const CMD_SET_CHROME = "lyceum-pdfjs:cmd-set-chrome";
-export interface PdfViewerChrome { hidden: boolean }
-export function isPdfViewerChrome(value: unknown): value is PdfViewerChrome {
-  return isRecord(value) && typeof value.hidden === "boolean";
+// Editing a PDF: the host draws the tools, the viewer draws on the pages.
+export const CMD_EDIT = "lyceum-pdfjs:cmd-edit";
+export const EVT_EDIT_STATE = "lyceum-pdfjs:edit-state";
+export const EDIT_TOOLS = ["text", "draw", "image"] as const;
+export type EditTool = (typeof EDIT_TOOLS)[number];
+/** Each field is one thing to do; the others are left as they are. */
+export interface EditCommand {
+  /** Null: no tool, the pages behave as usual. */
+  tool?: EditTool | null;
+  /** Of what is selected and of what is added next. */
+  color?: string;
+  textSize?: number;
+  thickness?: number;
+  run?: "undo" | "redo" | "delete";
+  /** data: address of a picture to put on the page. */
+  image?: string;
+}
+export function isEditCommand(value: unknown): value is EditCommand {
+  return isRecord(value) &&
+    (value.tool === undefined || value.tool === null || EDIT_TOOLS.includes(value.tool as EditTool)) &&
+    (value.color === undefined || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color))) &&
+    (value.textSize === undefined || isFiniteNumber(value.textSize, { min: 1 })) &&
+    (value.thickness === undefined || isFiniteNumber(value.thickness, { min: 1 })) &&
+    (value.run === undefined || value.run === "undo" || value.run === "redo" || value.run === "delete") &&
+    (value.image === undefined || (typeof value.image === "string" && value.image.startsWith("data:image/")));
+}
+export interface EditState { tool: EditTool | null; canUndo: boolean; canRedo: boolean; selected: boolean }
+export function isEditState(value: unknown): value is EditState {
+  return isRecord(value) && (value.tool === null || EDIT_TOOLS.includes(value.tool as EditTool)) &&
+    ["canUndo", "canRedo", "selected"].every((key) => typeof value[key] === "boolean");
 }
 
 // Additive theme command for the isolated viewer document. The host sends the
@@ -422,7 +446,7 @@ export const EVT_BAR_KEY = "lyceum-pdfjs:bar-key";
 
 export const VIEWER_ACTIONS = [
   "zoom-in", "zoom-out", "fit-width", "fit-page", "spread", "rotate",
-  "edit-off", "riffle", "go",
+  "riffle", "go",
 ] as const;
 export type ViewerAction = (typeof VIEWER_ACTIONS)[number];
 export interface ViewerActionCommand {

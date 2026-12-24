@@ -2,7 +2,7 @@
 // isolated document/origin, so parent CSS custom properties are not inherited;
 // the host resolves theme + accent and sends plain values over the existing
 // versioned postMessage bridge.
-import { CMD_SET_CHROME, CMD_SET_THEME, isPdfViewerChrome, isPdfViewerTheme } from "../../lyceum-core.mjs";
+import { CMD_SET_THEME, isPdfViewerTheme } from "../../lyceum-core.mjs";
 
 export function installThemeFeature({ bus }) {
   bus.onCommand(CMD_SET_THEME, data => {
@@ -19,13 +19,5 @@ export function installThemeFeature({ bus }) {
     if (typeof data.selectionMotion === "boolean") {
       root.dataset.lyceumSelectionMotion = data.selectionMotion ? "on" : "off";
     }
-  });
-
-  // Reader focus mode: hide the toolbar (see lyceum-pdfjs.css).
-  bus.onCommand(CMD_SET_CHROME, data => {
-    if (!isPdfViewerChrome(data)) {
-      return;
-    }
-    document.documentElement.dataset.lyceumChrome = data.hidden ? "hidden" : "visible";
   });
 }

@@ -55,6 +55,7 @@ import type { ViewportRect } from "../../../../features/notes/ui/floatingPositio
 import BookSheet from "./BookSheet";
 import SaveCopyDialog, { type MarkedNote } from "./SaveCopyDialog";
 import { usePagePicking } from "./usePagePicking";
+import { EditBar } from "./bar/EditBar";
 import { ReaderBar } from "./bar/ReaderBar";
 import { useBarVisibility } from "./bar/useBarVisibility";
 import { useReaderBar } from "./bar/useReaderBar";
@@ -701,6 +702,15 @@ export default function PdfJsViewer({
           appearance={{ open: panel === "look", onToggle: () => setPanel((current) => (current === "look" ? null : "look")) }}
           editing={settable ? undefined : readerBar.editing}
         />
+        {readerBar.editing.active && !settable && (
+          <EditBar
+            state={readerBar.editing.state}
+            modified={Boolean(readerBar.bar?.modified)}
+            send={readerBar.editing.send}
+            onSave={() => setSaving(true)}
+            onDone={() => readerBar.editing.onChange(false)}
+          />
+        )}
         </div>
       )}
       <div className="@container relative flex min-h-0 w-full flex-1">

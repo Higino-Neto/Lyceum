@@ -1,4 +1,6 @@
 import {
+  isEditState,
+  type EditState,
   CMD_COLLECT_COPY,
   EVT_COPY_COLLECTED,
   isCollectedCopy,
@@ -56,7 +58,8 @@ import {
   CMD_RESTORE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
-  CMD_SET_CHROME,
+  CMD_EDIT,
+  EVT_EDIT_STATE,
   CMD_SET_THEME,
   isOutlineNode,
   isPdfViewerStrings,
@@ -98,7 +101,8 @@ export {
   CMD_RESTORE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
-  CMD_SET_CHROME,
+  CMD_EDIT,
+  EVT_EDIT_STATE,
   CMD_SET_THEME,
   CMD_FLASH_NOTE,
   CMD_SET_NOTE_CONTEXT,
@@ -116,6 +120,9 @@ export {
   isPdfViewerTheme,
 };
 export type {
+  EditCommand,
+  EditState,
+  EditTool,
   CollectedCopy,
   CopyMark,
   BarKey,
@@ -138,6 +145,7 @@ export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_REQUEST_EXERCISE_PAGES }
   | { version: 1; type: typeof EVT_BAR_STATE; bar: ViewerBarState }
   | ({ version: 1; type: typeof EVT_COPY_COLLECTED } & CollectedCopy)
+  | { version: 1; type: typeof EVT_EDIT_STATE; edit: EditState }
   | { version: 1; type: typeof EVT_FIND_STATE; find: FindState }
   | { version: 1; type: typeof EVT_PAGE_PREVIEW; preview: PagePreview }
   | { version: 1; type: typeof EVT_BAR_KEY; key: BarKey }
@@ -176,6 +184,8 @@ export function parsePdfViewerMessage(
       return isViewerBarState(data.bar) ? data as PdfViewerEvent : null;
     case EVT_COPY_COLLECTED:
       return isCollectedCopy(data) ? data as unknown as PdfViewerEvent : null;
+    case EVT_EDIT_STATE:
+      return isEditState(data.edit) ? data as PdfViewerEvent : null;
     case EVT_FIND_STATE:
       return isFindState(data.find) ? data as PdfViewerEvent : null;
     case EVT_PAGE_PREVIEW:

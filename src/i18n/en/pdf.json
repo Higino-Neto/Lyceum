@@ -141,7 +141,6 @@
     "zoomOut": "Zoom out",
     "edit": "Edit PDF",
     "editDone": "Done",
-    "saveCopy": "Save a copy",
     "info": "About the book",
     "hideBar": "Hide this bar automatically",
     "keepBar": "Keep this bar visible"
@@ -177,5 +176,15 @@
     "show": "Show in folder",
     "library": "Library",
     "edits": "Changes made to the PDF"
+  },
+  "edit": {
+    "text": "Text",
+    "draw": "Draw",
+    "image": "Image",
+    "color": "Colour",
+    "thickness": "Thickness",
+    "undo": "Undo",
+    "redo": "Redo",
+    "imageFailed": "This image could not be opened"
   }
 }

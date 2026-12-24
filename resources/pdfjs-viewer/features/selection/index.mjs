@@ -1007,7 +1007,7 @@ export function installSelectionFeature({ bus, facade, state }) {
 
   function waitForText(event) {
     waiting = null;
-    if (event.pointerType === "touch" || document.documentElement.dataset.lyceumChrome === "visible") return;
+    if (event.pointerType === "touch" || document.documentElement.hasAttribute("data-lyceum-editing")) return;
     const view = document.getElementById("viewerContainer");
     if (!view?.contains(event.target) || event.target.closest("a, button, input, textarea, select, [role=button], .annotationEditorLayer .freeTextEditor")) return;
     // The scrollbars.

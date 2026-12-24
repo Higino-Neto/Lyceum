@@ -4,14 +4,17 @@ import { getLastNoteColor, rememberNoteColor } from "../../../../../features/not
 import {
   CMD_FIND,
   CMD_PREVIEW_PAGE,
-  CMD_SET_CHROME,
+  CMD_EDIT,
   CMD_SET_HIGHLIGHTER,
   CMD_VIEWER_ACTION,
   EVT_BAR_KEY,
   EVT_BAR_STATE,
   EVT_DOCUMENT_READY,
+  EVT_EDIT_STATE,
   EVT_FIND_STATE,
   EVT_PAGE_PREVIEW,
+  type EditCommand,
+  type EditState,
   type FindRequest,
   type FindState,
   type PagePreview,
@@ -19,6 +22,8 @@ import {
   type ViewerAction,
   type ViewerBarState,
 } from "../pdfBridgeProtocol";
+
+const NO_EDIT: EditState = { tool: null, canUndo: false, canRedo: false, selected: false };
 
 type Post = (type: string, payload?: Record<string, unknown>) => void;
 
@@ -34,6 +39,7 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
   const [marking, setMarking] = useState(false);
   const [color, setColor] = useState<NoteColor>(getLastNoteColor);
   const [editing, setEditing] = useState(false);
+  const [edit, setEdit] = useState<EditState>(NO_EDIT);
   const previewId = useRef(0);
 
   useEffect(() => {
@@ -43,6 +49,7 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
     setFindState(null);
     setMarking(false);
     setEditing(false);
+    setEdit(NO_EDIT);
   }, [documentKey]);
 
   const act = useCallback((action: ViewerAction) => postToViewer(CMD_VIEWER_ACTION, { action }), [postToViewer]);
@@ -65,19 +72,18 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
   const find = useCallback((request: FindRequest) => postToViewer(CMD_FIND, { ...request }), [postToViewer]);
 
   const syncFrame = useCallback(() => {
-    // The frame's own strip has only the edit tools.
-    postToViewer(CMD_SET_CHROME, { hidden: !editing });
     postToViewer(CMD_SET_HIGHLIGHTER, { active: marking && !editing });
   }, [editing, marking, postToViewer]);
   useEffect(() => {
     syncFrame();
   }, [syncFrame]);
 
-  const edit = useCallback((active: boolean) => {
+  const sendEdit = useCallback((command: EditCommand) => postToViewer(CMD_EDIT, { ...command }), [postToViewer]);
+  const openEdit = useCallback((active: boolean) => {
     setEditing(active);
     if (active) setMarking(false);
-    else act("edit-off");
-  }, [act]);
+    else sendEdit({ tool: null });
+  }, [sendEdit]);
   const pickColor = useCallback((next: NoteColor) => {
     rememberNoteColor(next);
     setColor(next);
@@ -85,6 +91,7 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
 
   const handleEvent = useCallback((event: PdfViewerEvent) => {
     if (event.type === EVT_BAR_STATE) setBar(event.bar);
+    else if (event.type === EVT_EDIT_STATE) setEdit(event.edit);
     else if (event.type === EVT_FIND_STATE) setFindState(event.find);
     else if (event.type === EVT_PAGE_PREVIEW) setPreview(event.preview);
     else if (event.type === "lyceum-pdfjs:ready" || event.type === EVT_DOCUMENT_READY) syncFrame();
@@ -101,6 +108,6 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
     bar, preview, act, go, requestPreview, handleEvent, pageFocus, saveRequest, color, setColor,
     find: { open: findOpen, state: findState, focusRequest: findFocus, onOpen: openFind, onFind: find, onClose: closeFind },
     highlighter: { active: marking, color, onToggle: () => setMarking((value) => !value), onColor: pickColor },
-    editing: { active: editing, onChange: edit },
-  }), [act, bar, closeFind, color, edit, editing, find, findFocus, findOpen, findState, go, handleEvent, marking, openFind, pageFocus, pickColor, preview, requestPreview, saveRequest]);
+    editing: { active: editing, onChange: openEdit, state: edit, send: sendEdit },
+  }), [act, bar, closeFind, color, edit, editing, openEdit, sendEdit, find, findFocus, findOpen, findState, go, handleEvent, marking, openFind, pageFocus, pickColor, preview, requestPreview, saveRequest]);
 }

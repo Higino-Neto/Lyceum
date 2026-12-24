@@ -141,7 +141,6 @@
     "zoomOut": "Diminuir zoom",
     "edit": "Editar PDF",
     "editDone": "Concluir",
-    "saveCopy": "Salvar cópia",
     "info": "Sobre o livro",
     "hideBar": "Ocultar esta barra automaticamente",
     "keepBar": "Manter esta barra visível"
@@ -177,5 +176,15 @@
     "show": "Mostrar na pasta",
     "library": "Biblioteca",
     "edits": "Alterações feitas no PDF"
+  },
+  "edit": {
+    "text": "Texto",
+    "draw": "Desenho",
+    "image": "Imagem",
+    "color": "Cor",
+    "thickness": "Espessura",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "imageFailed": "Não foi possível abrir esta imagem"
   }
 }

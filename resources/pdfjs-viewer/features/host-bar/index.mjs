@@ -4,13 +4,15 @@
 import {
   CMD_FIND,
   CMD_PREVIEW_PAGE,
-  CMD_SET_CHROME,
+  CMD_EDIT,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   EVT_BAR_KEY,
   EVT_BAR_STATE,
+  EVT_EDIT_STATE,
   EVT_FIND_STATE,
   EVT_PAGE_PREVIEW,
+  isEditCommand,
   isFindRequest,
   isPdfPaper,
   isViewerActionCommand,
@@ -20,10 +22,13 @@ const PREVIEW_WIDTH = 400;
 const PREVIEW_CACHE = 24;
 const SPREAD_NONE = 0;
 const SPREAD_EVEN = 2; // The cover alone, then pairs, as in a printed book.
-const EDITOR_NONE = 0; // AnnotationEditorType.NONE
-/** AnnotationEditorParamsType of the colour of each tool, and its field in the strip. */
-const INK_FIELDS = [[12, "editorFreeTextColor"], [21, "editorInkColor"]];
-const FIRST_INK = "#1d1d20";
+/** AnnotationEditorType of each tool. */
+const EDIT_MODES = { text: 3, image: 13, draw: 15 };
+const EDITOR_NONE = 0;
+/** AnnotationEditorParamsType: of the text, then of the pen. */
+const COLOR_PARAMS = [12, 21];
+const TEXT_SIZE_PARAM = 11;
+const THICKNESS_PARAM = 22;
 const FIND_STATUS = ["found", "missing", "found", "searching"]; // PDF.js FindState
 
 export function installHostBarFeature({ bus, facade, app }) {
@@ -147,18 +152,65 @@ export function installHostBarFeature({ bus, facade, app }) {
   });
 
   // --- Actions ---------------------------------------------------------------
-  const setEditor = mode => app.eventBus.dispatch("switchannotationeditormode", { source: app, mode });
-  // PDF.js starts from the colour of the interface's text: white, on white paper,
-  // in the dark theme. The colour picked by the reader is then left alone.
-  let inked = null;
-  bus.onCommand(CMD_SET_CHROME, data => {
-    if (data.hidden !== false || !app.pdfDocument || inked === app.pdfDocument) return;
-    inked = app.pdfDocument;
-    for (const [type, field] of INK_FIELDS) {
-      const input = document.getElementById(field);
-      if (input) input.value = FIRST_INK;
-      app.eventBus.dispatch("switchannotationeditorparams", { source: app, type, value: FIRST_INK });
+  let uiManager = null;
+  app.eventBus.on("annotationeditoruimanager", event => {
+    uiManager = event.uiManager;
+    if (!uiManager) return;
+    // PDF.js 4.10 selects and focuses a stroke while its drawing session is still
+    // open, which ends the session a second time and removes the stroke.
+    const { addLayer } = uiManager;
+    uiManager.addLayer = layer => {
+      const { createAndAddNewEditor } = layer;
+      layer.createAndAddNewEditor = (position, isCentered, data = {}) => {
+        // It also takes the end of the stroke for a click, and adds an empty one,
+        // with which the document cannot be saved.
+        if (data.drawId === undefined && uiManager.getMode() === EDIT_MODES.draw) return null;
+        if (data.drawId === undefined) return createAndAddNewEditor.call(layer, position, isCentered, data);
+        layer.commitOrRemove = () => false;
+        try {
+          return createAndAddNewEditor.call(layer, position, isCentered, data);
+        } finally {
+          delete layer.commitOrRemove;
+          queueMicrotask(() => layer.endDrawingSession());
+        }
+      };
+      return addLayer.call(uiManager, layer);
+    };
+  });
+  const edit = { tool: null, canUndo: false, canRedo: false, selected: false };
+  const sendEdit = () => bus.emit(EVT_EDIT_STATE, { edit: { ...edit } });
+  app.eventBus.on("annotationeditormodechanged", ({ mode }) => {
+    edit.tool = Object.keys(EDIT_MODES).find(tool => EDIT_MODES[tool] === mode) ?? null;
+    document.documentElement.toggleAttribute("data-lyceum-editing", edit.tool !== null);
+    sendEdit();
+  });
+  app.eventBus.on("annotationeditorstateschanged", ({ details }) => {
+    edit.canUndo = Boolean(details.hasSomethingToUndo);
+    edit.canRedo = Boolean(details.hasSomethingToRedo);
+    edit.selected = Boolean(details.hasSelectedEditor);
+    sendEdit();
+  });
+  const setMode = mode => app.eventBus.dispatch("switchannotationeditormode", { source: app, mode });
+  const setParam = (type, value) => app.eventBus.dispatch("switchannotationeditorparams", { source: app, type, value });
+  bus.onCommand(CMD_EDIT, async data => {
+    if (!isEditCommand(data) || !app.pdfDocument) return;
+    if (data.tool !== undefined) setMode(data.tool ? EDIT_MODES[data.tool] : EDITOR_NONE);
+    if (data.color) for (const type of COLOR_PARAMS) setParam(type, data.color);
+    if (data.textSize) setParam(TEXT_SIZE_PARAM, data.textSize);
+    if (data.thickness) setParam(THICKNESS_PARAM, data.thickness);
+    if (data.run) app.eventBus.dispatch("editingaction", { source: app, name: data.run });
+    if (data.image) {
+      setMode(EDIT_MODES.image);
+      const [, type, encoded] = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(data.image) ?? [];
+      if (!encoded) return;
+      // The policy of the frame does not let it fetch a data: address.
+      const bytes = Uint8Array.from(atob(encoded), letter => letter.charCodeAt(0));
+      // The mode changes in its own time; before that this would be a drawing.
+      const ready = () => uiManager?.getMode() === EDIT_MODES.image && uiManager.currentLayer;
+      for (let wait = 0; wait < 40 && !ready(); wait += 1) await new Promise(done => setTimeout(done, 50));
+      if (ready()) uiManager.currentLayer.pasteEditor(EDIT_MODES.image, { bitmapFile: new File([bytes], "image", { type }) });
     }
+    sendState(true);
   });
   const actions = {
     "zoom-in": () => app.zoomIn(),
@@ -167,7 +219,6 @@ export function installHostBarFeature({ bus, facade, app }) {
     "fit-page": () => { viewer.currentScaleValue = "page-fit"; },
     spread: () => { viewer.spreadMode = viewer.spreadMode === SPREAD_NONE ? SPREAD_EVEN : SPREAD_NONE; },
     rotate: () => app.rotatePages(90),
-    "edit-off": () => setEditor(EDITOR_NONE),
   };
   bus.onCommand(CMD_VIEWER_ACTION, async data => {
     if (!isViewerActionCommand(data) || !app.pdfDocument) return;

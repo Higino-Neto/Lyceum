@@ -141,7 +141,6 @@
     "zoomOut": "Verkleinern",
     "edit": "PDF bearbeiten",
     "editDone": "Fertig",
-    "saveCopy": "Kopie speichern",
     "info": "Über das Buch",
     "hideBar": "Diese Leiste automatisch ausblenden",
     "keepBar": "Diese Leiste anzeigen lassen"
@@ -177,5 +176,15 @@
     "show": "Im Ordner anzeigen",
     "library": "Bibliothek",
     "edits": "Änderungen an der PDF"
+  },
+  "edit": {
+    "text": "Text",
+    "draw": "Zeichnen",
+    "image": "Bild",
+    "color": "Farbe",
+    "thickness": "Stärke",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "imageFailed": "Dieses Bild konnte nicht geöffnet werden"
   }
 }
