@@ -19,10 +19,8 @@ export function getFileTypeLabel(fileType?: string, filePath?: string): string {
   return inferredType.toUpperCase();
 }
 
-export function formatPageCount(numPages: number, fileType?: string): string {
-  const key =
-    fileType === "epub" ? "library:units.chapters" : "library:units.pagesAbbrev";
-  return translate(key, { count: numPages || 0 });
+export function formatPageCount(numPages: number): string {
+  return translate("library:units.pagesAbbrev", { count: numPages || 0 });
 }
 
 export function getBookFolderLabel(filePath?: string | null): string {

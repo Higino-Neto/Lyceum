@@ -44,6 +44,8 @@ export interface NoteRect {
 export type NoteLocator =
   | { format: "pdf"; page: number; rects: NoteRect[] }
   | { format: "epub"; cfi: string; href?: string }
+  /** Books read as pages: "chapter:letters" of the line where the excerpt begins, the same in any look. */
+  | { format: "text"; place: string }
   | { format: "web"; quote: string; prefix: string; suffix: string; start?: number };
 
 export interface NoteAnchor {
@@ -169,6 +171,9 @@ export function isNoteLocator(value: unknown): value is NoteLocator {
   if (locator.format === "epub") {
     return typeof locator.cfi === "string" && locator.cfi.startsWith("epubcfi(") && locator.cfi.length < 4096 &&
       (locator.href === undefined || typeof locator.href === "string");
+  }
+  if (locator.format === "text") {
+    return typeof locator.place === "string" && /^\d{1,7}:\d{1,10}$/.test(locator.place);
   }
   if (locator.format === "web") {
     return typeof locator.quote === "string" && locator.quote.trim().length > 0 && locator.quote.length <= 20_000 &&

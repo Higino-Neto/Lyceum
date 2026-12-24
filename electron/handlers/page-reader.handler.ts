@@ -3,10 +3,13 @@ import {
   hasSettablePages,
   normalizePageLook,
   normalizePlace,
+  type PageSpot,
   type SetPages,
 } from "../../src/core/page-reader/look";
 import { filePathString, nonEmptyString } from "../ipc/validation";
-import { getDocumentByHash } from "../local-database";
+import { placeLeftByEpubReader } from "../services/epub-progress";
+import { getDocumentByHash, updateDocumentNumPages, updateReadingState } from "../local-database";
+import { sendToMainWindow } from "../app/main-window";
 import { registerEpubSource } from "../services/epubStreamSource";
 import {
   closePageSessions,
@@ -33,6 +36,8 @@ async function attempt<T>(work: () => Promise<T> | T): Promise<Result<T>> {
     return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
+
+const MAX_PLACES = 5000;
 
 export function registerPageReaderHandlers(ipcMain: IpcMain): void {
   const watched = new Set<number>();
@@ -61,7 +66,12 @@ export function registerPageReaderHandlers(ipcMain: IpcMain): void {
           closePageSessions(`${id}:`);
         });
       }
-      return session.set(normalizePageLook(look), normalizePlace(place));
+      const start = place === null ? placeLeftByEpubReader(getDocumentByHash(fileHash)?.annotations) : null;
+      const pages = await session.set(normalizePageLook(look), start ?? normalizePlace(place));
+      // The size of the printed book: the same in any look, unlike the pages here.
+      const total = pages?.printed.at(-1);
+      if (total && getDocumentByHash(fileHash)?.numPages !== total) updateDocumentNumPages(fileHash, total);
+      return pages;
     }));
 
   ipcMain.handle("page-reader:set", (event, fileHash: string, filePath: unknown, look: unknown, place: unknown, shown: unknown): Promise<Result<SetPages | null>> =>
@@ -73,6 +83,29 @@ export function registerPageReaderHandlers(ipcMain: IpcMain): void {
 
   ipcMain.handle("page-reader:place", (event, fileHash: string, page: unknown, top: unknown): Promise<Result<string>> =>
     attempt(() => getPageSession(keyFor(event.sender, fileHash)).place(Number(page) || 0, Number(top) || 0)));
+
+  ipcMain.handle("page-reader:spots", (event, fileHash: string, url: unknown, places: unknown): Promise<Result<PageSpot[] | null>> =>
+    attempt(() => {
+      if (!Array.isArray(places) || places.length > MAX_PLACES) throw new Error("not a list of places");
+      return getPageSession(keyFor(event.sender, fileHash)).spots(String(url), places.map(normalizePlace));
+    }));
+
+  /** Progress in pages of the printed book, shown in the library. */
+  ipcMain.handle("page-reader:progress", (_, fileHash: string, page: unknown): Promise<Result<true>> =>
+    attempt(() => {
+      const document = getDocumentByHash(nonEmptyString(fileHash, "fileHash", 128));
+      const currentPage = Math.max(1, Math.round(Number(page) || 1));
+      if (document && document.currentPage !== currentPage) {
+        updateReadingState(document.fileHash, {
+          currentPage,
+          currentZoom: document.currentZoom ?? 1,
+          currentScroll: document.currentScroll ?? 0,
+          annotations: document.annotations ?? "[]",
+        });
+        sendToMainWindow("library:updated");
+      }
+      return true as const;
+    }));
 
   ipcMain.handle("page-reader:close", (event, fileHash: string) => releasePageSession(keyFor(event.sender, fileHash)));
 

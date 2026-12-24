@@ -64,7 +64,8 @@ describe("reader formats", () => {
     expect(isReaderSupported("/b/livro.epub")).toBe(true);
     expect(isReaderSupported("/b/livro.MOBI")).toBe(true);
     expect(isReaderSupported("/b/livro.fb2.zip")).toBe(true);
-    expect(isReaderSupported("/b/livro.kfx")).toBe(false);
+    expect(isReaderSupported("/b/livro.kfx")).toBe(true);
+    expect(isReaderSupported("/b/pacote.lyceum")).toBe(false);
     expect(needsReaderConversion("/b/livro.pdf")).toBe(false);
     expect(needsReaderConversion("/b/quadrinho.cbr")).toBe(true);
     expect(readerErrorKey("drm")).toBe("library:reader.errors.drm");

@@ -189,7 +189,7 @@ function BookListItem({
       case "pages":
         return (
           <MutedText align="end">
-            {formatPageCount(book.numPages, book.fileType)}
+            {formatPageCount(book.numPages)}
           </MutedText>
         );
       case "progress": {

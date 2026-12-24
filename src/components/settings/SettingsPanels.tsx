@@ -1,4 +1,4 @@
-import { useAvailableBetaFeatures } from "../../features/feature-flags/betaFeatures";
+import { useAvailableBetaFeatures, useHasPageReader } from "../../features/feature-flags/betaFeatures";
 import { PERFORMANCE_MODES } from "../../lib/performanceProfile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
@@ -688,7 +688,9 @@ export function GeneralSettingsPanel() {
     settings,
     setAutoHideEnabled,
     setAutoHideOverlay,
+    setBookReader,
   } = useAppSettings();
+  const hasPageReader = useHasPageReader() === true;
   const { t } = useTranslation();
 
   return (
@@ -749,7 +751,28 @@ export function GeneralSettingsPanel() {
           )}
         </div>
       </SettingsSection>
-
+      {hasPageReader && (
+        <SettingsSection title={t("settings:bookReader.title")} description={t("settings:bookReader.hint")}>
+          <div role="radiogroup" aria-label={t("settings:bookReader.title")} className="inline-flex flex-wrap rounded border border-border-strong bg-surface p-0.5">
+            {(["pages", "epub"] as const).map((reader) => (
+              <button
+                key={reader}
+                type="button"
+                role="radio"
+                aria-checked={settings.bookReader === reader}
+                onClick={() => setBookReader(reader)}
+                className={`h-7 whitespace-nowrap rounded-sm px-3 text-sm transition-colors ${
+                  settings.bookReader === reader
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {t(`settings:bookReader.${reader}`)}
+              </button>
+            ))}
+          </div>
+        </SettingsSection>
+      )}
     </div>
   );
 }
@@ -1682,7 +1705,7 @@ function PluginToggleRow({
   );
 }
 
-const BETA_FEATURES = ["pageReader", "nextConverter", "loggedBooks", "googleDrive", "kindleEmail"] as const;
+const BETA_FEATURES = ["nextConverter", "loggedBooks", "googleDrive", "kindleEmail"] as const;
 
 export function PluginsSettingsPanel() {
   const {

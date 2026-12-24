@@ -101,6 +101,8 @@ jobs:
       - run: npm run build
       - name: Configure Windows code signing
         run: node scripts/release/windows-signing-config.mjs electron-builder.json5
+      - name: Fetch the converter and page engines
+        run: node scripts/fetch-engines.mjs
       - name: Package x64 without publishing
         run: npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --x64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-x64
       - name: Package ARM64 with an architecture-specific update feed
@@ -211,6 +213,8 @@ jobs:
           }
       - run: npm run test:run
       - run: npm run build
+      - name: Fetch the converter and page engines
+        run: node scripts/fetch-engines.mjs
       - name: Package without publishing
         run: npx electron-builder --config electron-builder.json5 --linux AppImage deb rpm --x64 -c.compression=normal --publish never
       - uses: actions/upload-artifact@v4

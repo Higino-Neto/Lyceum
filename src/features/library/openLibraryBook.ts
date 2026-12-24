@@ -40,6 +40,19 @@ export interface LibraryBookLaunch {
   source: "library";
 }
 
+/** Says that a copy for the reader is being made, when it takes long enough to be noticed. */
+export function showPreparing(filePath: string): () => void {
+  if (!needsReaderConversion(filePath)) return () => undefined;
+  let shown: string | null = null;
+  const timer = setTimeout(() => {
+    shown = toast.loading(translate("library:reader.preparing", { format: readerFormatLabel(filePath) }));
+  }, 500);
+  return () => {
+    clearTimeout(timer);
+    if (shown) toast.dismiss(shown);
+  };
+}
+
 /**
  * Reopens a library book's file (following moved files and preparing cached
  * EPUB conversions) without navigating. Shows a toast and returns null when
@@ -50,14 +63,12 @@ export async function resolveLibraryBook(
 ): Promise<LibraryBookLaunch | null> {
   const filePath = book.filePath;
   if (!filePath || !window.api?.reopenPdf) return null;
-  const preparing = needsReaderConversion(filePath)
-    ? toast.loading(translate("library:reader.preparing", { format: readerFormatLabel(filePath) }))
-    : null;
+  const stopPreparing = showPreparing(filePath);
   let result: ReopenResult | null = null;
   try {
     result = await window.api.reopenPdf(filePath, book.fileHash, true) as ReopenResult | null; // streamed by the reader
   } finally {
-    if (preparing) toast.dismiss(preparing);
+    stopPreparing();
   }
   if (!result || "error" in result) {
     const errorKey = readerErrorKey(result?.readerErrorCode);

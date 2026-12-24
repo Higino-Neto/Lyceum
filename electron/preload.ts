@@ -19,7 +19,7 @@ import type {
 
 type NotesResult<T> = { success: true; payload: T } | { success: false; error: string };
 type PageReaderResult<T> = { success: true; data: T } | { success: false; error: string };
-import type { PageLook, SetPages } from "../src/core/page-reader/look";
+import type { PageLook, PageSpot, SetPages } from "../src/core/page-reader/look";
 import type { LyceumConversionOptions } from "../src/lib/lyceum/schema/types";
 import type { OutputPreviewRequest, OutputPreviewResult } from "./services/output-preview-types";
 import type { ExerciseAnalysis, PdfToolThumbnail, ToolFileKind, ToolPickedFile, ToolRunRequest } from "./services/pdf-tools-types";
@@ -401,10 +401,11 @@ const api = {
   hasNextConverter: () => invoke<boolean>("conversion:has-next-engine"),
   nextConverterFormats: () => invoke<{ read: string[]; write: string[] } | null>("conversion:next-engine-formats"),
 
-  // Books that are not PDFs, set in pages (beta "pageReader").
+  // Books that are not PDFs, set in pages.
   hasPageReader: () => invoke<boolean>("page-reader:available"),
   enablePageReader: (enabled: boolean) => invoke<void>("page-reader:enable", enabled),
-  openPageBook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string) =>
+  /** `place` null: never opened as pages; it opens where the EPUB reader left it. */
+  openPageBook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string | null) =>
     invoke<PageReaderResult<SetPages | null>>("page-reader:open", fileHash, filePath, look, place),
   /** `shown`: address of the pages on screen, so older ones can be let go. */
   setPageLook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string, shown: string) =>
@@ -412,6 +413,12 @@ const api = {
   /** The place in the text of a height (points) of a 0-based page. */
   findPagePlace: (fileHash: string, page: number, top: number) =>
     invoke<PageReaderResult<string>>("page-reader:place", fileHash, page, top),
+  /** Where places of the text are in the pages at `url`; null when those are gone. */
+  findPageSpots: (fileHash: string, url: string, places: string[]) =>
+    invoke<PageReaderResult<PageSpot[] | null>>("page-reader:spots", fileHash, url, places),
+  /** Progress, as a page of the printed book. */
+  savePageProgress: (fileHash: string, page: number) =>
+    invoke<PageReaderResult<true>>("page-reader:progress", fileHash, page),
   closePageBook: (fileHash: string) => invoke<void>("page-reader:close", fileHash),
   prepareUsualReader: (fileHash: string, filePath: string | undefined) =>
     invoke<PageReaderResult<true>>("page-reader:prepare-usual", fileHash, filePath),
@@ -442,6 +449,9 @@ const api = {
 
   importPdf: (targetFolder: string | null, action?: "move" | "copy") =>
     ipcRenderer.invoke("dialog:import-pdf", targetFolder, action),
+
+  importFiles: (paths: string[], targetFolder: string | null) =>
+    ipcRenderer.invoke("library:import-files", paths, targetFolder) as Promise<{ success: boolean; imported?: string[]; errors: string[] }>,
 
   openImageDialog: () => ipcRenderer.invoke("dialog:open-image"),
   readImageDataUrl: (filePath: string) => ipcRenderer.invoke("read-image-data-url", filePath),

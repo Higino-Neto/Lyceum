@@ -11,6 +11,7 @@ export type WorkerTaskKind =
   | "ping"
   | "hash-file"
   | "find-file-by-hash"
+  | "count-pages"
   | "inspect-book"
   | "generate-thumbnail"
   | "convert-via-lyceum"
@@ -117,6 +118,7 @@ export interface WorkerTaskPayloads {
   ping: Record<string, never>;
   "hash-file": { filePath: string; includeBuffer?: boolean };
   "find-file-by-hash": { fileHash: string; searchPaths: string[] };
+  "count-pages": { filePath: string };
   "inspect-book": {
     filePath: string;
     fileType: BookFileType;
@@ -173,6 +175,7 @@ export interface WorkerTaskResults {
   ping: { pong: true; pid: number };
   "hash-file": HashFileResult;
   "find-file-by-hash": { filePath?: string };
+  "count-pages": { pages: number | null };
   "inspect-book": InspectBookResult;
   "generate-thumbnail": { thumbnailPath?: string };
   "convert-via-lyceum": FileConversionWorkerResult;

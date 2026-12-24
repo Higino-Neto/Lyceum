@@ -6,7 +6,7 @@ let nextConverter: Promise<boolean> | null = null;
 let pageReader: Promise<boolean> | null = null;
 
 /** The page engine is a native program that not every build carries. Null until known. */
-function useHasPageReader(): boolean | null {
+export function useHasPageReader(): boolean | null {
   const [available, setAvailable] = useState<boolean | null>(null);
   useEffect(() => {
     let mounted = true;
@@ -22,7 +22,7 @@ function useHasPageReader(): boolean | null {
 /** Whether books that are not PDFs open as pages. Null for the moment it takes to know. */
 export function useOpensAsPages(): boolean | null {
   const available = useHasPageReader();
-  return useAppSettings().settings.betaFeatures.pageReader ? available : false;
+  return useAppSettings().settings.bookReader === "pages" ? available : false;
 }
 
 /** The new converter is only offered by builds that carry it. */
@@ -48,13 +48,11 @@ export function useAvailableBetaFeatures(): Record<BetaFeature, boolean> {
   const drive = useFeatureFlag("google_drive");
   const kindleEmail = useFeatureFlag("kindle_email");
   const hasNextConverter = useHasNextConverter();
-  const hasPageReader = useHasPageReader() === true;
   return {
     googleDrive: drive && Boolean(window.api?.getDriveStatus),
     kindleEmail: kindleEmail && Boolean(window.api?.getKindleEmailConfig),
     loggedBooks: true,
     nextConverter: hasNextConverter,
-    pageReader: hasPageReader,
   };
 }
 

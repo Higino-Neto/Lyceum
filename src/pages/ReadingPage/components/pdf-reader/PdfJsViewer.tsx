@@ -54,6 +54,8 @@ import { TranslatePopover } from "../../../../features/language-learning/ui/Tran
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import { usePagePicking } from "./usePagePicking";
 import type { BookPagesMode } from "../book-pages/useBookPages";
+import { usePassages } from "../book-pages/usePassages";
+import { LiveLookupCard, type LiveSelection } from "../browser/live/LiveLookupCard";
 import { markPerf } from "../../../../lib/perfMarks";
 
 interface PdfJsViewerProps {
@@ -71,7 +73,7 @@ interface PdfJsViewerProps {
   chromeless?: boolean;
   /**
    * The pages come from a book that is not a PDF and change with its look:
-   * their numbers are not kept, neither for progress nor for notes.
+   * progress is kept in pages of the printed book and notes in the text itself.
    */
   pages?: BookPagesMode;
 }
@@ -118,6 +120,8 @@ export default function PdfJsViewer({
   const learningSettings = useMemo(() => loadLearningSettings(i18n.language.split("-")[0] || "en"), [i18n.language]);
   const googleTranslateOn = learningSettings.googleTranslate && isGoogleTranslationAvailable();
   const [translateRequest, setTranslateRequest] = useState<{ text: string; rect: ViewportRect } | null>(null);
+  const [lookup, setLookup] = useState<{ selection: LiveSelection; rect: ViewportRect } | null>(null);
+  const closeLookup = useCallback(() => setLookup(null), []);
   const closeTranslate = useCallback(() => setTranslateRequest(null), []);
 
   // The viewer is loaded once; later looks are swapped inside it.
@@ -206,8 +210,8 @@ export default function PdfJsViewer({
     note: t("notes:selection.note"),
     attach: t("notes:selection.attach"),
     copy: t("notes:selection.copy"),
-    translate: t("learning:google.translate"),
-  }), [t]);
+    translate: settable ? t("tabs:web.live.lookup.title") : t("learning:google.translate"),
+  }), [settable, t]);
 
   const syncBookEdgeStrings = useCallback(() => {
     postToViewer(CMD_SET_STRINGS, {
@@ -268,28 +272,42 @@ export default function PdfJsViewer({
     filePath: filePath ?? null,
   }), [fileHash, fileName, filePath, settable]);
 
+  const passagesRef = useRef<ReturnType<typeof usePassages>["passages"]>([]);
   const revealPassage = useCallback((request: RevealRequest) => {
     const { locator } = request.anchor;
-    if (locator.format !== "pdf") return;
-    if (!documentReady) {
+    if (!settable && locator.format !== "pdf") return;
+    const page = locator.format === "pdf"
+      ? locator.page
+      : passagesRef.current.find(({ anchor }) => anchor.id === request.anchor.id)?.page;
+    if (!documentReady || page === undefined) {
       pendingRevealRef.current = request;
       return;
     }
-    goToPage(locator.page);
+    goToPage(page);
     postToViewer(CMD_FLASH_NOTE, { noteId: request.anchor.noteId });
-  }, [documentReady, goToPage, postToViewer]);
+  }, [documentReady, goToPage, postToViewer, settable]);
 
   const readerNotes = useReaderNotes(noteSource, revealPassage);
   const { notebookVisible, toggleNotebook } = useNotebookControls();
+  const { passages, handleEvent: handlePassageEvent } = usePassages(fileHash, pages, readerNotes.notes, documentReady, postToViewer);
+  passagesRef.current = passages;
 
   useEffect(() => {
     if (!documentReady || !pendingRevealRef.current) return;
     const request = pendingRevealRef.current;
     pendingRevealRef.current = null;
     revealPassage(request);
-  }, [documentReady, revealPassage]);
+  }, [documentReady, passages, revealPassage]);
 
-  const noteHighlights = useMemo<PdfNoteHighlight[]>(() => readerNotes.notes.flatMap((note) => {
+  const noteHighlights = useMemo<PdfNoteHighlight[]>(() => settable ? passages.map(({ note, page, top, text }) => ({
+    id: note.id,
+    title: noteDisplayTitle(note, 140),
+    fill: highlightFill(note.color, effectiveTheme),
+    swatch: NOTE_SWATCHES[note.color],
+    marker: !isHighlightOnly(note),
+    rects: [],
+    find: { page, top, text },
+  })) : readerNotes.notes.flatMap((note) => {
     const rects = note.anchors.flatMap((anchor) =>
       anchor.sourceKey === fileHash && anchor.locator.format === "pdf" ? anchor.locator.rects : []);
     if (rects.length === 0) return [];
@@ -301,18 +319,17 @@ export default function PdfJsViewer({
       marker: !isHighlightOnly(note),
       rects,
     }];
-  }), [effectiveTheme, fileHash, readerNotes.notes]);
+  }), [effectiveTheme, fileHash, passages, readerNotes.notes, settable]);
 
-  const currentPageNoteCount = useMemo(() => settable ? 0 : readerNotes.notes.filter((note) =>
+  const currentPageNoteCount = useMemo(() => settable ? passages.filter(({ page }) => page === currentPage).length : readerNotes.notes.filter((note) =>
     note.anchors.some((anchor) => anchor.sourceKey === fileHash && anchor.page === currentPage)).length,
-  [currentPage, fileHash, readerNotes.notes, settable]);
+  [currentPage, fileHash, passages, readerNotes.notes, settable]);
 
   const noteContext = useMemo<PdfNoteContext>(() => ({
-    attachTitle: settable ? null : readerNotes.attachTarget?.title ?? null,
-    readOnly: settable,
-    colors: settable ? [] : NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
+    attachTitle: readerNotes.attachTarget?.title ?? null,
+    colors: NOTE_COLORS.map((color) => ({ id: color, swatch: NOTE_SWATCHES[color], label: t(`notes:color.${color}`) })),
     lastColor: getLastNoteColor(),
-    translate: googleTranslateOn,
+    translate: settable || googleTranslateOn,
     // Recomputed when notes change so the last used colour stays current.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [googleTranslateOn, readerNotes.attachTarget?.title, readerNotes.notes, settable, t]);
@@ -338,6 +355,35 @@ export default function PdfJsViewer({
     }
     if (data.type !== EVT_NOTE_SELECTION) return;
     const { selection } = data;
+    if (settable) {
+      const { spot, sentence } = selection;
+      if (data.action === "translate") {
+        const text = selection.text.replace(/-\s*\n\s*/g, "").replace(/\s+/g, " ").trim();
+        setLookup({ selection: { text, sentence: sentence ?? text, context: sentence ?? text, lang: null }, rect: frameRect(data.rect) });
+        return;
+      }
+      const rect = frameRect(data.rect);
+      const color = NOTE_COLORS.find((candidate) => candidate === data.color);
+      if (!spot || !pages) return;
+      void pages.findPlace(spot).then((place) => {
+        if (!place) return;
+        const draft: SelectionDraft = {
+          source: noteSource,
+          anchor: {
+            sourceKey: fileHash,
+            locator: { format: "text", place },
+            excerpt: selection.text,
+            position: Math.min(1, Math.max(0, pages.printedPage(selection.page) - 1) / Math.max(1, pages.printedTotal)),
+            page: null,
+            chapter: chapterTitleForPage(chapterTracker.outline, selection.page),
+          },
+        };
+        if (data.action === "highlight") void readerNotes.highlight(draft, color);
+        else if (data.action === "attach") void readerNotes.attachToActive(draft);
+        else readerNotes.startNote(draft, rect);
+      });
+      return;
+    }
     const totalPages = lastStateRef.current?.totalPages ?? 0;
     const firstRect = selection.rects.find((rect) => rect.page === selection.page) ?? selection.rects[0];
     const draft: SelectionDraft = {
@@ -363,7 +409,7 @@ export default function PdfJsViewer({
     } else {
       readerNotes.startNote(draft, frameRect(data.rect));
     }
-  }, [chapterTracker.outline, fileHash, frameRect, noteSource, readerNotes]);
+  }, [chapterTracker.outline, fileHash, frameRect, noteSource, pages, readerNotes, settable]);
 
   const restoreViewerState = useCallback(async () => {
     if (settable || !sourceUrl || restoreStartedRef.current) {
@@ -419,6 +465,7 @@ export default function PdfJsViewer({
 
       viewerSubscribersRef.current.forEach((handler) => handler(data));
       pages?.handleEvent(data);
+      handlePassageEvent(data);
 
       if (data.type === EVT_TOGGLE_CHAPTERS) {
         onToggleChapters?.();
@@ -459,7 +506,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleNoteEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
+  }, [exportPages, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, restoreViewerState, scheduleSave, syncAnnotationButtonState, syncBookEdgeStrings, syncChapterButtonState, syncNotes, syncPickState, syncViewerChrome, syncViewerTheme, toggleNotebook]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -500,8 +547,17 @@ export default function PdfJsViewer({
   }, [syncNotes]);
 
   useEffect(() => {
-    if (!documentReady || settable) return;
-    const landmarks: BookLandmark[] = readerNotes.notes.flatMap((note) => note.anchors
+    if (!documentReady) return;
+    const landmarks: BookLandmark[] = settable ? passages.map(({ note, page, text }) => {
+      const highlight = isHighlightOnly(note);
+      return {
+        page,
+        kind: highlight ? "highlight" as const : "note" as const,
+        noteId: note.id,
+        color: NOTE_SWATCHES[note.color],
+        label: (highlight ? text : noteDisplayTitle(note, 70)).replace(/\s+/g, " ").trim().slice(0, 70),
+      };
+    }) : readerNotes.notes.flatMap((note) => note.anchors
       .filter((anchor) => anchor.sourceKey === fileHash && anchor.page)
       .map((anchor) => {
         const highlight = isHighlightOnly(note);
@@ -516,7 +572,7 @@ export default function PdfJsViewer({
         };
       }));
     postToViewer(CMD_SET_BOOK_LANDMARKS, { landmarks });
-  }, [documentReady, fileHash, postToViewer, readerNotes.notes, settable]);
+  }, [documentReady, fileHash, passages, postToViewer, readerNotes.notes, settable]);
 
   useEffect(() => {
     restoreStartedRef.current = false;
@@ -618,6 +674,9 @@ export default function PdfJsViewer({
       </div>
 
       {readerNotes.overlay}
+      {lookup && (
+        <LiveLookupCard key={lookup.selection.text} selection={lookup.selection} rect={lookup.rect} pageUrl={`https://${fileHash.slice(0, 40)}.book.invalid/`} onClose={closeLookup} />
+      )}
       {translateRequest && (
         <TranslatePopover
           text={translateRequest.text}

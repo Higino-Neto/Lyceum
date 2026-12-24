@@ -57,6 +57,7 @@ import { useBetaFeature } from "../../features/feature-flags/betaFeatures";
 import { sendDesktopBooksToDevices } from "../../features/device-sync/useDesktopDeviceSync";
 import { buildLibraryQuery } from "../../features/library/application/libraryQuery";
 import { buildDisplayBooks, type MergedBookCacheEntry } from "../../features/library/model/libraryView";
+import { useFileDrop } from "./hooks/useFileDrop";
 import type { ReadingLaunchState } from "../ReadingPage/ReadingPage";
 
 const normalizeRootPath = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/g, "").toLowerCase();
@@ -316,15 +317,24 @@ function LibraryContent() {
   const handleImportConfirm = async (action: "move" | "copy") => {
     const result = await window.api.importPdf(importTarget ?? null, action);
     setImportTarget(undefined);
-    if (result.canceled) return;
-    if (result.success) {
-      if (result.errors.length > 0) toast.error(result.errors.join(", "));
-      else toast.success(result.message);
-      void refreshLibraryState();
-    } else {
-      toast.error(result.errors.join(", ") || t("library:toasts.importBookFailed"));
-    }
+    if (!result.canceled) showImported(result);
   };
+
+  const showImported = (result: { success: boolean; imported?: string[]; errors: string[] }) => {
+    const count = result.imported?.length ?? 0;
+    if (count > 0) toast.success(t("library:toasts.booksAdded", { count }));
+    if (result.errors.length > 0 || !result.success) {
+      toast.error(result.errors.join(", ") || t("library:toasts.importBookFailed"));
+    } else if (count === 0) {
+      toast.error(t("library:toasts.nothingToAdd"));
+    }
+    if (count > 0) void refreshLibraryState();
+  };
+
+  const fileDrop = useFileDrop({
+    enabled: !usbSection && !driveOpen && !loggedOpen && folderDragDrop.draggedBooks.length === 0,
+    onFiles: (paths) => void window.api.importFiles(paths, selectedFolder).then(showImported),
+  });
 
   const openConversion = (files: BookWithThumbnail[]) => {
     if (files.length === 0) return;
@@ -509,7 +519,10 @@ function LibraryContent() {
             onRegenerateThumbnails={regenerateAllThumbnails}
           />
 
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4">
+          <main
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden p-2 sm:p-4 ${fileDrop.over ? "bg-primary/5 ring-2 ring-inset ring-primary" : ""}`}
+            {...fileDrop.handlers}
+          >
             {driveOpen ? (
               <DriveLibraryView onClose={() => setDriveOpen(false)} />
             ) : loggedOpen ? (

@@ -1,7 +1,7 @@
 /** Book covers stored under userData/thumbnails and served as thumb://<hash>. */
 import path from "node:path";
 import { listReferencedThumbnailPaths } from "../local-database";
-import { findThumbnailByHash as findThumbnailFileByHash, pruneOrphanThumbnails } from "./book-file-basics";
+import { findThumbnailByHash as findThumbnailFileByHash, pruneOrphanThumbnails, type BookFileType } from "./book-file-basics";
 import { generateThumbnailInWorker } from "../workers/processingClient";
 import fs from "fs";
 
@@ -12,7 +12,7 @@ export async function generateThumbnail(
   filePath: string,
   fileHash: string,
   force = false,
-  fileType: "pdf" | "epub" | "cbz" | "azw3" | "kfx" = "pdf",
+  fileType: BookFileType = "pdf",
 ): Promise<string | null> {
   return generateThumbnailInWorker(filePath, fileHash, {
     thumbnailsDir: THUMBNAILS_DIR(),

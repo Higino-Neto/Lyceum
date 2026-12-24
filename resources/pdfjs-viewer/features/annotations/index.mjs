@@ -3,6 +3,7 @@
 // text), re-rendering when the viewer changes scale, renders pages or
 // initializes. A click on a passage or a marker opens its note in the host.
 import { CMD_FLASH_NOTE, CMD_SET_HIGHLIGHTS, EVT_NOTE_ACTIVATE } from "../../lyceum-core.mjs";
+import { findPassageRects } from "./passages.mjs";
 
 const HIGHLIGHT_LAYER_CLASS = "lyceumKeyConceptHighlightLayer";
 const HIGHLIGHT_RECT_CLASS = "lyceumKeyConceptHighlightRect";
@@ -53,7 +54,7 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
 
     const highlights = Array.isArray(state.get(HIGHLIGHTS_KEY)) ? state.get(HIGHLIGHTS_KEY) : [];
     for (const item of highlights) {
-      const rects = Array.isArray(item?.rects) ? item.rects : [];
+      const rects = item?.find ? findPassageRects(item) : Array.isArray(item?.rects) ? item.rects : [];
       let markerPlaced = false;
       for (const rect of rects) {
         const page = Number(rect?.page);
@@ -150,6 +151,10 @@ export function installAnnotationsFeature({ bus, state, app = null }) {
   if (app?.eventBus && !app.__lyceumHighlightEventsInstalled) {
     app.__lyceumHighlightEventsInstalled = true;
     app.eventBus.on?.("pagerendered", render);
+    // Passages of books set as pages are found in the text itself.
+    app.eventBus.on?.("textlayerrendered", () => {
+      if (document.documentElement.dataset.lyceumPages) render();
+    });
     app.eventBus.on?.("scalechanging", render);
     app.eventBus.on?.("pagesinit", render);
   }

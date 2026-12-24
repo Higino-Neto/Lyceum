@@ -1,10 +1,13 @@
 /** Library documents: reading state, thumbnails, imports and device-sync file transfer. */
 import path from "node:path";
+import { placeLeftByEpubReader } from "../services/epub-progress";
 import {
   addDocument,
   getAllDocuments,
   getDocumentByHash,
+  getDocumentByPath,
   getLastDocument,
+  getSourceFolders,
   updateLastOpened,
   updateReadingState,
 } from "../local-database";
@@ -15,7 +18,8 @@ import fs from "fs";
 import electron, { type IpcMain } from "electron";
 import { saveBytesToLibrary, validateCbzFile } from "../services/library-files";
 import { resolveThumbnailUrl } from "../services/thumbnails";
-import { getUniqueFilePath, moveFileAcrossDevices, resolveLibraryRelativePath } from "../services/file-service";
+import { importableExtensions, importableType } from "../services/catalog-formats";
+import { getUniqueFilePath, isPathWithin, moveFileAcrossDevices, resolveLibraryRelativePath } from "../services/file-service";
 
 const { app } = electron;
 
@@ -36,6 +40,64 @@ const MAX_IMAGE_DATA_URL_BYTES = 25 * 1024 * 1024;
 const DEVICE_SYNC_MAX_BYTES = 500 * 1024 * 1024;
 const DEVICE_SYNC_RECEIVABLE = new Set([".pdf", ".epub", ".cbz", ".mobi", ".azw", ".azw3", ".kfx"]);
 
+const MAX_DROPPED_FILES = 2000;
+
+/** The books among some files and folders. */
+async function booksAmong(paths: string[]): Promise<string[]> {
+  const found: string[] = [];
+  for (const candidate of paths) {
+    const stats = await fs.promises.stat(candidate).catch(() => null);
+    if (stats?.isDirectory()) {
+      const names = await fs.promises.readdir(candidate);
+      found.push(...await booksAmong(names.filter((name) => !name.startsWith(".")).map((name) => path.join(candidate, name))));
+    } else if (stats?.isFile() && importableType(candidate)) {
+      found.push(candidate);
+    }
+  }
+  return found;
+}
+
+/** Puts books in a folder of the library, where the watcher takes them in. */
+async function importFiles(paths: string[], targetFolder: string | null, action: "move" | "copy") {
+  try {
+    const targetDir = path.isAbsolute(targetFolder ?? "")
+      ? getSourceFolders().find((folder) => isPathWithin(folder.path, targetFolder!)) && targetFolder!
+      : resolveLibraryRelativePath(targetFolder);
+    if (!targetDir || !fs.existsSync(targetDir)) {
+      return { success: false, errors: ["Pasta de destino não existe"] };
+    }
+
+    const imported: string[] = [];
+    const errors: string[] = [];
+    for (const filePath of await booksAmong(paths)) {
+      // One of the library's own, dragged out and back.
+      if (getDocumentByPath(filePath)?.isSynced === 1) continue;
+      try {
+        const destPath = getUniqueFilePath(targetDir, path.basename(filePath));
+        if (importableType(filePath) === "cbz") await validateCbzFile(filePath);
+        if (action === "move") moveFileAcrossDevices(filePath, destPath);
+        else await fs.promises.copyFile(filePath, destPath);
+        imported.push(path.basename(destPath));
+      } catch (error) {
+        errors.push(`${path.basename(filePath)}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    return { success: true, imported, errors };
+  } catch (error) {
+    return { success: false, errors: [error instanceof Error ? error.message : "Caminho inválido"] };
+  }
+}
+
+/**
+ * The EPUB reader counts sections, while a book opened as pages has as many as
+ * the printed one: its progress is kept in the pages the library knows.
+ */
+function pageFromEpubReader(fileHash: string, annotations: unknown): number | null {
+  const place = typeof annotations === "string" ? placeLeftByEpubReader(annotations) : null;
+  if (place?.percentage === undefined) return null;
+  return Math.max(1, Math.round(place.percentage * (getDocumentByHash(fileHash)?.numPages || 1)));
+}
+
 export function registerDocumentHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("add-document", async (_, data) => {
     const { fileHash } = await hashFile(data.filePath);
@@ -55,7 +117,7 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
     if (!fileHash || !state) return;
 
     const safeState = {
-      currentPage: state.currentPage ?? 1,
+      currentPage: pageFromEpubReader(fileHash, state.annotations) ?? state.currentPage ?? 1,
       currentZoom: state.currentZoom ?? 1,
       currentScroll: state.currentScroll ?? 0,
       annotations: state.annotations ?? "[]",
@@ -105,55 +167,21 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("dialog:import-pdf", async (_, targetFolder: string | null, action: "move" | "copy" = "copy") => {
     const result = await showOpenDialogSafe({
       properties: ["openFile", "multiSelections"],
-      filters: [{ name: "Livros", extensions: ["pdf", "epub", "cbz"] }],
+      filters: [{ name: "Livros", extensions: importableExtensions() }],
     });
 
     if (result.canceled || result.filePaths.length === 0) {
       return { success: false, canceled: true };
     }
+    return importFiles(result.filePaths, targetFolder, action);
+  });
 
-    try {
-      const targetDir = resolveLibraryRelativePath(targetFolder);
-
-      if (!fs.existsSync(targetDir)) {
-        return { success: false, errors: ["Pasta de destino não existe"] };
-      }
-
-      const imported: string[] = [];
-      const errors: string[] = [];
-
-      for (const filePath of result.filePaths) {
-        try {
-          const fileName = path.basename(filePath);
-          const destPath = getUniqueFilePath(targetDir, fileName);
-          if (filePath.toLowerCase().endsWith(".cbz")) {
-            await validateCbzFile(filePath);
-          }
-
-          if (action === "move") {
-            moveFileAcrossDevices(filePath, destPath);
-          } else {
-            fs.copyFileSync(filePath, destPath);
-          }
-          imported.push(path.basename(destPath));
-        } catch (err) {
-          const error = err as Error & { code?: string };
-          errors.push(`${path.basename(filePath)}: ${error.message}`);
-        }
-      }
-
-      const actionWord = action === "move" ? "movido(s)" : "copiado(s)";
-      return { 
-        success: true, 
-        imported, 
-        errors,
-        message: imported.length > 0 
-          ? `${imported.length} livro(s) ${actionWord}` 
-          : "Nenhum livro importado"
-      };
-    } catch (error) {
-      return { success: false, errors: [error instanceof Error ? error.message : "Caminho inválido"] };
+  /** Files dropped on the library: copied, so what was dropped stays where it was. */
+  ipcMain.handle("library:import-files", (_, rawPaths: unknown, targetFolder: string | null) => {
+    if (!Array.isArray(rawPaths) || rawPaths.length === 0 || rawPaths.length > MAX_DROPPED_FILES) {
+      return { success: false, errors: ["INVALID_FILES"] };
     }
+    return importFiles(rawPaths.map((rawPath) => filePathString(rawPath, "filePath")), targetFolder, "copy");
   });
 
   ipcMain.handle("app:get-last-document", () => {

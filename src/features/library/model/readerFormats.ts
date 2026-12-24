@@ -2,11 +2,12 @@ import type { TranslationKey } from "../../../i18n";
 
 /**
  * Mirror of the main process reader strategy (electron/services/reader-format-service.ts):
- * PDF and EPUB open directly; the formats below are converted to a cached
- * EPUB (AZW4 to its embedded PDF) the first time they are opened.
+ * PDF and EPUB open directly. The formats below open as pages or, in the EPUB
+ * reader, from a cached copy made the first time (KFX has none).
  */
 const CONVERTED_EXTENSIONS = new Set([
-  "mobi", "azw", "azw3", "azw4", "prc", "txt", "html", "htm", "docx", "fb2", "cbz", "cbr",
+  "mobi", "azw", "azw3", "prc", "txt", "html", "htm", "docx", "fb2", "cbz", "cbr",
+  "kfx", "azw4", "odt", "rtf", "htmlz", "fbz", "md",
 ]);
 
 export type ReaderErrorCode =

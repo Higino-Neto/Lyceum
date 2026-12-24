@@ -102,8 +102,6 @@
     "noSubfolders": "Aucun sous-dossier"
   },
   "units": {
-    "chapters_one": "{{count}} chapitre",
-    "chapters_other": "{{count}} chapitres",
     "pagesAbbrev_one": "{{count}} page",
     "pagesAbbrev_other": "{{count}} pages",
     "file": "fichier"
@@ -741,6 +739,9 @@
     "removeStructureFailed": "Impossible de retirer la structure",
     "folderDeleted": "Dossier supprimé",
     "deleteFolderFailed": "Erreur lors de la suppression du dossier",
+    "booksAdded_one": "{{count}} livre ajouté",
+    "booksAdded_other": "{{count}} livres ajoutés",
+    "nothingToAdd": "Aucun livre que Lyceum puisse lire",
     "importBookFailed": "Erreur lors de l’import du livre",
     "noFileToDrag": "Aucun fichier à faire glisser",
     "filesCopied_one": "{{count}} fichier copié",

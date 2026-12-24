@@ -6,7 +6,9 @@ import AdmZip from "adm-zip";
 import { PDFDocument } from "pdf-lib";
 import { extractFirstCbzImage, inspectCbzPageCount, parseCbzBuffer } from "../../src/lib/lyceum/importers/cbzImporter";
 import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
-import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../../src/lib/lyceum/kfx/kfxlibBridge";
+import { DEFAULT_PAGE_LOOK, hasSettablePages } from "../../src/core/page-reader/look";
+import { COVER_READABLE_FORMATS } from "../../src/lib/lyceum/metadata/capabilities";
+import { findPageEngine, setPagesOnce } from "./page-reader";
 import { findDocxCoverImage } from "../../src/lib/lyceum/docx/coverImage";
 import { decodePdfInfoString, isJunkPdfAuthor, isUnhelpfulPdfTitle } from "../../src/core/metadata/pdfInfoText";
 
@@ -209,6 +211,67 @@ export async function extractEpubMetadata(
   }
 }
 
+/** Bigger books are left to be counted, and to get a cover, when they are opened. */
+const MAX_SET_BYTES = 80 * 1024 * 1024;
+
+/** Sets the pages of a book once, in a file that goes away after its use. */
+async function withPages<T>(filePath: string, work: (pdf: string, printed: number) => Promise<T>): Promise<T | null> {
+  if (!findPageEngine() || !hasSettablePages(filePath)) return null;
+  if ((await fs.promises.stat(filePath)).size > MAX_SET_BYTES) return null;
+  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-pages-"));
+  try {
+    const pdf = path.join(folder, "pages.pdf");
+    const { printed } = await setPagesOnce(filePath, pdf, DEFAULT_PAGE_LOOK);
+    return await work(pdf, printed);
+  } finally {
+    await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+/** Pages of the printed book, the same the reader shows; null when it has none to set. */
+export async function countPrintedPages(filePath: string): Promise<number | null> {
+  try {
+    return await withPages(filePath, async (_, printed) => printed);
+  } catch (error) {
+    console.warn(`[DocumentProcessing] Could not count the pages of ${path.basename(filePath)}:`, error);
+    return null;
+  }
+}
+
+export async function getBookPageCount(
+  filePath: string,
+  fileType: BookFileType | undefined,
+  logPrefix?: string,
+): Promise<number | undefined> {
+  if (fileType === "pdf") return getPdfPageCount(filePath, logPrefix);
+  if (fileType === "cbz") return getCbzPageCount(filePath, logPrefix);
+  if (fileType === "docx") return getDocxPageCount(filePath);
+  const printed = await countPrintedPages(filePath);
+  return printed ?? (fileType === "epub" ? getEpubChapterCount(filePath, logPrefix) : undefined);
+}
+
+/** The picture the book carries as its cover, or else its first page. */
+async function generateCoverThumbnail(
+  filePath: string,
+  fileType: BookFileType,
+  outputPath: string,
+  logPrefix: string,
+): Promise<string | null> {
+  if ((COVER_READABLE_FORMATS as readonly string[]).includes(fileType)) {
+    try {
+      const { readBookCover } = await import("../../src/lib/lyceum/metadata/fileMetadata");
+      const cover = await readBookCover(filePath, fileType);
+      if (cover) return await writeImageThumbnail(cover.data, outputPath);
+    } catch (error) {
+      console.warn(`${logPrefix} No cover inside ${path.basename(filePath)}:`, error);
+    }
+  }
+  return withPages(filePath, async (pdf) => {
+    const page = await renderPdfPageToPng(pdf, 1, { scale: 1.5, maxDimension: THUMB_WIDTH * 4 });
+    return writeImageThumbnail(Buffer.from(page.data), outputPath);
+  });
+}
+
 /** File names the app itself writes, checked before falling back to a directory scan. */
 export async function generateThumbnail(
   filePath: string,
@@ -260,12 +323,8 @@ export async function generateThumbnail(
       return await generateAzw3Thumbnail(filePath, fileHash, thumbnailsDir, logPrefix);
     }
 
-    if (fileType === "kfx") {
-      return await generateKfxThumbnail(filePath, fileHash, thumbnailsDir, logPrefix);
-    }
-
-    if (fileType === "docx") {
-      return await generateDocxThumbnail(filePath, fileHash, thumbnailsDir, logPrefix);
+    if (fileType !== "pdf") {
+      return await generateCoverThumbnail(filePath, fileType, path.join(thumbnailsDir, `${fileHash}-thumb.webp`), logPrefix);
     }
 
     const actualExt = path.extname(filePath).toLowerCase();
@@ -375,78 +434,6 @@ async function generateAzw3Thumbnail(
     return await writeImageThumbnail(cover, outputPath);
   } catch (error) {
     console.error(`${logPrefix} Error generating AZW3 thumbnail:`, error);
-    return null;
-  }
-}
-
-async function generateKfxThumbnail(
-  filePath: string,
-  fileHash: string,
-  thumbnailsDir: string,
-  logPrefix: string,
-): Promise<string | null> {
-  const kfxlibRoot = findKfxlibRoot(undefined, [process.env.APP_ROOT]);
-  if (!kfxlibRoot) {
-    console.error(`${logPrefix} kfxlib not found for KFX thumbnail extraction`);
-    return null;
-  }
-  try {
-    const { execFile } = await import("node:child_process");
-    const { promisify } = await import("node:util");
-    const execFileAsync = promisify(execFile);
-    const workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-kfx-thumb-"));
-    const outputImage = path.join(workspace, "cover.bin");
-    const scriptPath = path.join(workspace, "extract-cover.py");
-    await fs.promises.writeFile(scriptPath, String.raw`
-import json, sys, types
-payload=json.loads(sys.argv[1])
-${KFXLIB_PYTHON_PRELUDE}
-from kfxlib import YJ_Book
-book=YJ_Book(payload["inputPath"])
-book.decode_book()
-md=book.get_yj_metadata_from_book()
-if md.cover_image_data:
-    with open(payload["outputImage"], "wb") as out:
-        out.write(md.cover_image_data[1])
-`);
-    await fs.promises.mkdir(path.join(workspace, "config"), { recursive: true });
-    await execFileAsync(process.env.LYCEUM_PYTHON || "python", [scriptPath, JSON.stringify({
-      inputPath: filePath,
-      outputImage,
-      configDir: path.join(workspace, "config"),
-      kfxlibRoot,
-    })], { timeout: 10 * 60 * 1000, windowsHide: true });
-    if (!fs.existsSync(outputImage)) return null;
-    const outputPath = path.join(thumbnailsDir, `${fileHash}-thumb.webp`);
-    return await writeImageThumbnail(fs.readFileSync(outputImage), outputPath);
-  } catch (error) {
-    console.error(`${logPrefix} Error generating KFX thumbnail:`, error);
-    return null;
-  }
-}
-
-
-async function generateDocxThumbnail(
-  filePath: string,
-  fileHash: string,
-  thumbnailsDir: string,
-  logPrefix: string,
-): Promise<string | null> {
-  try {
-    const image = await findDocxCoverImage(filePath);
-    if (!image) {
-      console.log(`${logPrefix} No cover image in DOCX: ${path.basename(filePath)}`);
-      return null;
-    }
-    const outputPath = path.join(thumbnailsDir, `${fileHash}-thumb.webp`);
-    const sharp = require("sharp");
-    await sharp(image)
-      .resize(THUMB_WIDTH, undefined, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: THUMB_WEBP_QUALITY })
-      .toFile(outputPath);
-    return outputPath;
-  } catch (error) {
-    console.warn(`${logPrefix} Could not create a DOCX thumbnail for ${path.basename(filePath)}:`, error);
     return null;
   }
 }

@@ -838,7 +838,7 @@ export default function BookDetailPanel({
 
         {/* <div className="space-y-2">
           <p className="text-xs text-foreground-subtle">
-            {formatPageCount(selectedVariant.numPages, selectedVariant.fileType)}{" "}
+            {formatPageCount(selectedVariant.numPages)}{" "}
             <span className="text-foreground">|</span>{" "}
             {getFileTypeLabel(selectedVariant.fileType, selectedVariant.filePath)}{" "}
             <span className="text-foreground">|</span>{" "}

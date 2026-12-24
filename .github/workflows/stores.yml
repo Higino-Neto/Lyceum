@@ -88,6 +88,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Fetch the converter and page engines
+        run: node scripts/fetch-engines.mjs
       - name: Package MSIX for x64 and ARM64
         shell: pwsh
         run: |

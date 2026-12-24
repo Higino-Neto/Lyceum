@@ -345,10 +345,6 @@
       "kindleEmail": {
         "label": "Send to Kindle by e-mail",
         "hint": "Sends books through your e-mail, without a USB cable."
-      },
-      "pageReader": {
-        "label": "Page reader (in test)",
-        "hint": "Opens EPUB, AZW3, DOCX, CBZ and others as pages, like a PDF whose letters, margins and paper can change."
       }
     }
   },
@@ -379,5 +375,11 @@
     "options": "Options",
     "account": "Account",
     "system": "App"
+  },
+  "bookReader": {
+    "title": "Books that are not PDFs",
+    "pages": "As pages",
+    "epub": "In the EPUB reader",
+    "hint": "Pages like those of a PDF, with the letters, margins and paper you want. The EPUB reader will go away in a future version."
   }
 }

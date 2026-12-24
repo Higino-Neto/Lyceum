@@ -7,6 +7,7 @@ import { openReadableFile as openReadableDocument } from "./document-service";
 import { hashFile, inspectBookFile } from "../workers/processingClient";
 import crypto from "crypto";
 import fs from "fs";
+import { importableType } from "./catalog-formats";
 import { LIBRARY_PATH, getUniqueFilePath } from "./file-service";
 
 async function inspectOnWorker(filePath: string, fileType: "pdf" | "epub" | "cbz") {
@@ -44,8 +45,7 @@ function listReaderBookFiles(dir: string): string[] {
     if (file.isDirectory()) {
       results.push(...listReaderBookFiles(fullPath));
     } else if (file.isFile()) {
-      const fileName = file.name.toLowerCase();
-      if ((fileName.endsWith(".pdf") || fileName.endsWith(".epub") || fileName.endsWith(".cbz")) && !fileName.includes(".tmp")) {
+      if (importableType(file.name) && !file.name.toLowerCase().includes(".tmp")) {
         results.push(fullPath);
       }
     }

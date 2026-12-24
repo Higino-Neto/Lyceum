@@ -6,9 +6,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import type { BookFileType } from "../../src/types/LibraryTypes";
 import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 
-export type BookFileType = "pdf" | "epub" | "cbz" | "azw3" | "kfx" | "docx";
+export type { BookFileType };
 
 export interface PdfMetadata {
   title?: string;

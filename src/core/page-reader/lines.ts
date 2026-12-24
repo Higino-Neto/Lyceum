@@ -2,6 +2,18 @@ import type { PageSpot } from "./look";
 
 const RECORD = 20;
 
+/** Where another reader left the book, as far as it can tell. */
+export interface PlaceHint {
+  /** 0-based section of the EPUB, how many there are, and how far into it. */
+  section?: number;
+  sections?: number;
+  sectionProgress?: number;
+  /** Of the whole book, 0..1. */
+  percentage?: number;
+}
+
+const share = (value: number | undefined) => Math.max(0, Math.min(1, value ?? 0));
+
 /**
  * The lines of the pages as the engine set them, in reading order: from a height
  * of a page to the place in the text and back, without the engine. Kept as the
@@ -42,6 +54,22 @@ export class PageLines {
       line = at;
       if (this.bottom(at) > top) break;
     }
+    return `${this.chapter(line)}:${this.letters(line)}`;
+  }
+
+  /** The line closest to where another reader left the book. */
+  near(hint: PlaceHint): string {
+    if (!this.count) return "0:0";
+    const chapters = this.chapter(this.count - 1) + 1;
+    let [start, end, part] = [0, this.count, share(hint.percentage)];
+    // Sections only mean the same when both readers count as many.
+    if (hint.section !== undefined && hint.sections === chapters) {
+      const { section } = hint;
+      const from = this.first((line) => this.chapter(line) >= section);
+      const to = this.first((line) => this.chapter(line) > section);
+      if (to > from) [start, end, part] = [from, to, share(hint.sectionProgress)];
+    }
+    const line = Math.min(end - 1, start + Math.floor((end - start) * part));
     return `${this.chapter(line)}:${this.letters(line)}`;
   }
 

@@ -15,7 +15,8 @@ import {
   getDocumentByPath,
   getSourceFolders,
 } from "../local-database";
-import { isPdfMagicBytesValid, toStoredMetadata, type BookFileType } from "./book-file-basics";
+import { isPdfMagicBytesValid, toStoredMetadata } from "./book-file-basics";
+import { catalogType, titleFromFileName } from "./catalog-formats";
 import { watchIgnoreFor } from "./watcher-ignores";
 import { hashFile, inspectBookFile } from "../workers/processingClient";
 import { sendToMainWindow } from "../app/main-window";
@@ -28,17 +29,9 @@ async function processFile(filePath: string): Promise<void> {
   try {
     if (!fs.existsSync(filePath)) return;
 
-    const lowerPath = filePath.toLowerCase();
-    const isPdf = lowerPath.endsWith(".pdf");
-    const isEpub = lowerPath.endsWith(".epub");
-    const isCbz = lowerPath.endsWith(".cbz");
-    const isAzw3 = lowerPath.endsWith(".azw3");
-    const isKfx = lowerPath.endsWith(".kfx");
-    const isDocx = lowerPath.endsWith(".docx");
-    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx && !isDocx) return;
-    // Office writes a lock file ("~$name.docx") beside every open document.
-    if (path.basename(filePath).startsWith("~$")) return;
-    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : isDocx ? "docx" : "pdf";
+    const fileType = catalogType(filePath);
+    if (!fileType) return;
+    const isPdf = fileType === "pdf";
 
     // First check if document exists by path (handles file modifications that change hash)
     const existingByPath = getDocumentByPath(filePath);
@@ -68,7 +61,7 @@ async function processFile(filePath: string): Promise<void> {
         updateProcessingStatus(fileHash, "failed");
         sendToMainWindow("library:updated");
       }
-      updateDocumentNumPages(fileHash, numPages);
+      if (isPdf || !(existing.numPages > 1)) updateDocumentNumPages(fileHash, numPages);
       return;
     }
 
@@ -99,8 +92,7 @@ async function processFile(filePath: string): Promise<void> {
       }
       updateProcessingStatus(fileHash, "completed");
     } else {
-      const ext = isCbz ? ".cbz" : isEpub ? ".epub" : ".pdf";
-      const title = path.basename(filePath, ext);
+      const title = titleFromFileName(filePath);
       addDocument(
         title,
         filePath,
@@ -162,18 +154,14 @@ export function setupFileWatcher() {
   });
 
   fileWatcher.on("add", (filePath) => {
-    const isBook = [".pdf", ".epub", ".mobi", ".azw", ".azw3", ".azw4", ".kfx", ".prc", ".cbz"]
-      .includes(path.extname(filePath).toLowerCase());
-    if (isBook) {
+    if (catalogType(filePath)) {
       console.log("[Main] New book detected:", filePath);
       processFile(filePath);
     }
   });
 
   fileWatcher.on("unlink", async (filePath) => {
-    const isBook = [".pdf", ".epub", ".mobi", ".azw", ".azw3", ".azw4", ".kfx", ".prc", ".cbz"]
-      .includes(path.extname(filePath).toLowerCase());
-    if (isBook) {
+    if (catalogType(filePath)) {
       console.log("[Main] Book removed:", filePath);
       // Try to find by path first (most reliable)
       const doc = getDocumentByPath(filePath);

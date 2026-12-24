@@ -233,7 +233,7 @@ function BookCard({
         </p>
         {/* The page count yields space first; chips never wrap out of the card. */}
         <div className="mt-auto flex min-w-0 items-end justify-between gap-2 overflow-hidden pt-2 text-[11px] text-foreground-subtle">
-          <span className="min-w-0 flex-1 truncate">{formatPageCount(book.numPages, book.fileType)}</span>
+          <span className="min-w-0 flex-1 truncate">{formatPageCount(book.numPages)}</span>
           <FormatChips
             book={book}
             selectedFilesKey={selectedFilesKey}

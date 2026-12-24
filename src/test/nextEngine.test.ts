@@ -15,8 +15,7 @@ describe("choice of converter", () => {
     for (const source of ["epub", "pdf"] as const) {
       for (const target of ["epub", "pdf", "azw3"] as const) expect(nextEngineLimit(source, target, next)).toBeNull();
     }
-    expect(nextEngineLimit("cbr", "epub", next)).toBe("CBR to EPUB");
-    expect(nextEngineLimit("epub", "kfx", next)).toBe("EPUB to KFX");
+    expect(nextEngineLimit("lyceum", "epub", next)).toBe("LYCEUM to EPUB");
   });
 
   it("leaves options it does not have to the current converter", () => {
@@ -25,7 +24,7 @@ describe("choice of converter", () => {
     expect(nextEngineLimit("epub", "azw3", { ...next, pageNumbers: "estimate" })).toBe("this choice of page numbers");
     // An option of another format changes nothing.
     expect(nextEngineLimit("epub", "azw3", { ...next, pdfLineHeight: 2 })).toBeNull();
-    expect(nextEngineFallbackWarning("cbr", "epub", next)).toContain("CBR to EPUB");
+    expect(nextEngineFallbackWarning("lyceum", "epub", next)).toContain("LYCEUM to EPUB");
   });
 
   it("takes what no other converter does, whatever the setting", () => {

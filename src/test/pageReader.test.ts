@@ -1,3 +1,5 @@
+import { continuePassage, findPassage, pageLetters } from "../core/pdf-reader-core/text-anchor";
+import { placeLeftByEpubReader } from "../../electron/services/epub-progress";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -64,6 +66,44 @@ describe("the lines of the pages", () => {
     expect(lines.find("1:79")).toEqual({ page: 1, top: 64, bottom: 76 });
     expect(lines.find("1:9999")).toEqual({ page: 2, top: 50, bottom: 62 });
     expect(new PageLines(new Uint8Array()).find("1:2")).toEqual({ page: 0, top: 0, bottom: 0 });
+  });
+});
+
+describe("where the EPUB reader left a book", () => {
+  const lines = new PageLines(lineBytes([
+    [0, 0, 0, 0, 0], [1, 0, 1, 50, 62], [1, 100, 2, 50, 62], [2, 0, 3, 50, 62], [2, 100, 4, 50, 62],
+  ]));
+
+  it("goes to the same chapter, or as far into the book", () => {
+    expect(lines.near({ section: 1, sections: 3, sectionProgress: 0 })).toMatch(/^1:/);
+    expect(lines.near({ percentage: 1 })).toMatch(/^2:/);
+    expect(lines.near({ percentage: 0 })).toMatch(/^0:/);
+  });
+
+  it("reads its annotations, and nothing else", () => {
+    expect(placeLeftByEpubReader(JSON.stringify({ sectionIndex: 2, percentage: 0.4 }))).toMatchObject({ section: 2, percentage: 0.4 });
+    expect(placeLeftByEpubReader("[]")).toBeNull();
+    expect(placeLeftByEpubReader("not json")).toBeNull();
+    expect(placeLeftByEpubReader(null)).toBeNull();
+  });
+});
+
+describe("a passage in pages set again", () => {
+  const letters = (text: string) => pageLetters(text).text;
+
+  it("is found whatever the line breaks and quotation marks", () => {
+    const page = pageLetters("Ele disse: “Não é possí-\nvel, disse ela.”");
+    const [match] = findPassage(page.text, letters("não é possível"));
+    expect(match).toBeDefined();
+    expect(page.offsets[match!.start]).toBe(12);
+  });
+
+  it("goes on in the next page", () => {
+    const passage = letters("uma frase que atravessa a página inteira");
+    const [match] = findPassage(letters("começo. Uma frase que atra"), passage);
+    expect(match).toBeDefined();
+    expect(continuePassage(letters("vessa a página inteira. Fim"), passage, match!.until)).toMatchObject({ start: 0, until: passage.length });
+    expect(findPassage(letters("outra coisa"), passage)).toEqual([]);
   });
 });
 
@@ -150,10 +190,12 @@ describe.skipIf(process.platform === "win32")("page sessions", () => {
     expect((await session.set(look(14), "1:2"))?.url).not.toBe(first!.url);
   });
 
-  it("is only used for the readers when it is turned on", () => {
+  it("opens the books that are not PDFs, unless the EPUB reader is preferred", () => {
+    expect(service.opensAsPages("/a.epub")).toBe(true);
+    expect(service.opensAsPages("/a.kfx")).toBe(true);
+    service.setPageReaderEnabled(false);
     expect(service.opensAsPages("/a.epub")).toBe(false);
     service.setPageReaderEnabled(true);
-    expect(service.opensAsPages("/a.epub")).toBe(true);
     expect(service.opensAsPages("/a.pdf")).toBe(false);
   });
 });

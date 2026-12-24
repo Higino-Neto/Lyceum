@@ -39,7 +39,10 @@ export { ACCENT_COLORS };
 export type { AccentColorId, AppTheme, EffectiveTheme };
 
 /** Features that stay off until turned on in Settings → Beta features. */
-export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter" | "pageReader";
+export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter";
+
+/** What opens the books that are not PDFs: as pages, or in the older EPUB reader. */
+export type BookReader = "pages" | "epub";
 
 export interface AppSettings {
   theme: AppTheme;
@@ -51,6 +54,7 @@ export interface AppSettings {
   unifiedLibraryView: boolean;
   betaConversionEnabled: boolean;
   betaFeatures: Record<BetaFeature, boolean>;
+  bookReader: BookReader;
   reducedEffects: boolean;
   /** Soft fade-in of the text selection highlight in the readers. */
   selectionAnimation: boolean;
@@ -83,6 +87,7 @@ interface AppSettingsContextValue {
   setUnifiedLibraryView: (value: boolean) => void;
   setBetaConversionEnabled: (value: boolean) => void;
   setBetaFeature: (feature: BetaFeature, value: boolean) => void;
+  setBookReader: (value: BookReader) => void;
   setReducedEffects: (value: boolean) => void;
   setSelectionAnimation: (value: boolean) => void;
   /** Selection animation in effect (setting on and effects not reduced). */
@@ -102,10 +107,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   copyYesterdayReadings: false,
   autoHideEnabled: false,
   autoHideOverlay: false,
-  showSubfolderBooks: false,
+  showSubfolderBooks: true,
   unifiedLibraryView: false,
   betaConversionEnabled: true,
-  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false, pageReader: false },
+  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false },
+  bookReader: "pages",
   reducedEffects: false,
   selectionAnimation: true,
   performanceMode: "auto",
@@ -168,6 +174,7 @@ function loadSettings(): AppSettings {
       betaConversionEnabled:
         parsed.betaConversionEnabled ?? DEFAULT_SETTINGS.betaConversionEnabled,
       betaFeatures: { ...DEFAULT_SETTINGS.betaFeatures, ...parsed.betaFeatures },
+      bookReader: parsed.bookReader === "epub" ? "epub" : "pages",
       reducedEffects: parsed.reducedEffects ?? DEFAULT_SETTINGS.reducedEffects,
       selectionAnimation: typeof parsed.selectionAnimation === "boolean" ? parsed.selectionAnimation : DEFAULT_SETTINGS.selectionAnimation,
       performanceMode: isPerformanceMode(parsed.performanceMode) ? parsed.performanceMode : DEFAULT_SETTINGS.performanceMode,
@@ -252,11 +259,11 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
       : "false";
   }, [effectiveReducedEffects]);
 
-  // Before the tabs of the last session are opened again: with it on, books are
+  // Before the tabs of the last session are opened again: as pages, books are
   // not converted to EPUB first.
   useLayoutEffect(() => {
-    void window.api?.enablePageReader?.(settings.betaFeatures.pageReader)?.catch?.(() => undefined);
-  }, [settings.betaFeatures.pageReader]);
+    void window.api?.enablePageReader?.(settings.bookReader === "pages")?.catch?.(() => undefined);
+  }, [settings.bookReader]);
 
   const effectiveSelectionAnimation = settings.selectionAnimation && !effectiveReducedEffects;
   useEffect(() => {
@@ -313,6 +320,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         })),
       setBetaFeature: (feature, value) =>
         setSettings((current) => ({ ...current, betaFeatures: { ...current.betaFeatures, [feature]: value } })),
+      setBookReader: (value) =>
+        setSettings((current) => ({ ...current, bookReader: value })),
       setReducedEffects: (value) =>
         setSettings((current) => ({
           ...current,

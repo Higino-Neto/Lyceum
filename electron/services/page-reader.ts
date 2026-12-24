@@ -15,9 +15,10 @@ import {
   engineLook,
   hasSettablePages,
   type PageLook,
+  type PageSpot,
   type SetPages,
 } from "../../src/core/page-reader/look";
-import { PageLines } from "../../src/core/page-reader/lines";
+import { PageLines, type PlaceHint } from "../../src/core/page-reader/lines";
 
 const BINARY = process.platform === "win32" ? "lyceum-reader.exe" : "lyceum-reader";
 /** The pages of a book left for another tab are kept this long, on the disk. */
@@ -29,7 +30,8 @@ const LINGER_MS = 3_000;
 const ANSWER_LIMIT_MS = 60_000;
 
 let binary: string | null | undefined;
-let enabled = false;
+/** Until the renderer says otherwise: files opened by the system arrive before it does. */
+let enabled = true;
 
 /** The engine, or null in builds that do not carry it. */
 export function findPageEngine(): string | null {
@@ -47,7 +49,7 @@ export function findPageEngine(): string | null {
   return binary;
 }
 
-/** Follows Settings → Beta features, kept by the renderer. */
+/** Follows Settings → Reading, kept by the renderer. */
 export function setPageReaderEnabled(value: boolean): void {
   enabled = value;
 }
@@ -100,7 +102,7 @@ class PageSession {
   /** By address, the pages set and not let go yet, oldest first. */
   private readonly files = new Map<string, PagesFile>();
   private running = false;
-  private next: { look: PageLook; at: string; done: (result: SetPages | null) => void; fail: (error: Error) => void } | null = null;
+  private next: { look: PageLook; at: string | PlaceHint; done: (result: SetPages | null) => void; fail: (error: Error) => void } | null = null;
 
   constructor(private readonly engine: string, readonly key: string, private readonly filePath: string) {}
 
@@ -175,7 +177,7 @@ class PageSession {
    * Pages for a look. Only the last one asked for matters: a look that waits
    * while another is being set gives way to a newer one, and resolves to null.
    */
-  set(look: PageLook, at: string): Promise<SetPages | null> {
+  set(look: PageLook, at: string | PlaceHint): Promise<SetPages | null> {
     return new Promise((done, fail) => {
       this.next?.done(null);
       this.next = { look, at, done, fail };
@@ -200,23 +202,28 @@ class PageSession {
   }
 
   /** The newest pages, when they already have this look (a tab come back to). */
-  private already(look: PageLook, at: string): SetPages | null {
+  private already(look: PageLook, at: string | PlaceHint): SetPages | null {
     const newest = [...this.files.values()].at(-1);
     if (newest?.look !== JSON.stringify(look)) return null;
-    return { ...newest.answer, place: at, spot: newest.lines.find(at), milliseconds: 0 };
+    const place = typeof at === "string" ? at : newest.lines.near(at);
+    return { ...newest.answer, place, spot: newest.lines.find(place), milliseconds: 0 };
   }
 
-  private async make(look: PageLook, at: string): Promise<SetPages> {
+  private async make(look: PageLook, at: string | PlaceHint): Promise<SetPages> {
     await this.wake();
     // The viewer only takes addresses of the form a document has.
     const name = randomBytes(32).toString("hex");
     const url = `lyceum-pdf://document/${name}.pdf`;
     const file = path.join(outputFolder(), `${name}.pdf`);
     const linesFile = path.join(outputFolder(), `${name}.lines`);
-    const { id: _id, ...pages } = await this.ask({ op: "set", out: file, lines: linesFile, look: engineLook(look), at: { place: at } });
+    const { id: _id, ...pages } = await this.ask({ op: "set", out: file, lines: linesFile, look: engineLook(look), at: { place: typeof at === "string" ? at : "0:0" } });
     const lines = new PageLines(await fs.promises.readFile(linesFile));
     fs.rm(linesFile, { force: true }, () => undefined);
     const answer = { ...(pages as unknown as SetPages), url };
+    if (typeof at !== "string") {
+      answer.place = lines.near(at);
+      answer.spot = lines.find(answer.place);
+    }
     this.files.set(url, { file, look: JSON.stringify(look), lines, answer });
     return answer;
   }
@@ -226,6 +233,12 @@ class PageSession {
     const newest = [...this.files.values()].at(-1);
     if (!newest) throw new Error("no pages were set");
     return newest.lines.place(page, top);
+  }
+
+  /** Where places of the text are in some pages; null when those are gone. */
+  spots(url: string, places: string[]): PageSpot[] | null {
+    const lines = this.files.get(url)?.lines;
+    return lines ? places.map((place) => lines.find(place)) : null;
   }
 
   file(url: string): string | undefined {
@@ -268,6 +281,30 @@ class PageSession {
     this.end("the book is closed");
     this.child?.kill();
   }
+}
+
+/** The pages of a book, once, for its cover and its number of pages. */
+export async function setPagesOnce(filePath: string, output: string, look: PageLook): Promise<{ pages: number; printed: number }> {
+  const engine = findPageEngine();
+  if (!engine) throw new Error("this build has no page engine");
+  const requests = [
+    { id: 1, op: "open", path: filePath },
+    { id: 2, op: "set", out: output, look: engineLook(look), at: { place: "0:0" } },
+  ];
+  const child = spawn(engine, [], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, timeout: ANSWER_LIMIT_MS });
+  child.stdin.on("error", () => undefined);
+  child.stdin.end(requests.map((request) => `${JSON.stringify(request)}\n`).join(""));
+  let text = "";
+  child.stdout.on("data", (chunk: Buffer) => { text += chunk; });
+  await new Promise<void>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", () => resolve());
+  });
+  const answers = text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as Answer & Partial<SetPages> & { id: number });
+  const failure = answers.find((answer) => answer.error);
+  const pages = answers.find((answer) => answer.id === 2);
+  if (failure || !pages) throw new Error(failure?.error ?? "the page engine ended");
+  return { pages: pages.pages ?? 1, printed: pages.printed?.at(-1) ?? pages.pages ?? 1 };
 }
 
 const sessions = new Map<string, PageSession>();

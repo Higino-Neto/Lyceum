@@ -647,6 +647,31 @@ export function installSelectionFeature({ bus, facade, state }) {
     return { left, top, width: right - left, height: bottom - top };
   }
 
+  /**
+   * Books set as pages: the first line of the selection, in points, and the
+   * sentence around it (for the dictionary). PDFs keep only their rectangles.
+   */
+  function placeInText({ text, page, rects }) {
+    if (!document.documentElement.dataset.lyceumPages) return {};
+    const view = getApp()?.pdfViewer?.getPageView(page - 1);
+    const first = rects.find(rect => rect.page === page);
+    if (!view || !first) return {};
+    const points = fraction => (fraction * view.div.offsetHeight - view.div.clientTop) / view.viewport.scale;
+    const spot = { page, top: Math.max(0, points(first.top)), bottom: points(first.top + first.height) };
+    const spans = [...view.div.querySelectorAll(".textLayer span")].filter(span => !span.childElementCount);
+    let [body, start] = ["", 0];
+    const middle = view.div.getBoundingClientRect().top + (first.top + first.height / 2) * view.div.offsetHeight;
+    for (const span of spans) {
+      if (span.getBoundingClientRect().bottom < middle) start = body.length + 1;
+      body += `${body.endsWith("-") ? "" : " "}${span.textContent}`;
+    }
+    const words = text.replace(/\s+/g, " ").trim();
+    const at = body.indexOf(words, start) >= 0 ? body.indexOf(words, start) : body.indexOf(words);
+    const bounds = at >= 0 ? findSentenceBounds(body, at) : null;
+    const sentence = (bounds ? body.slice(bounds.start, bounds.end) : words).replace(/\s+/g, " ").trim().slice(0, 600);
+    return { spot, sentence };
+  }
+
   /** Hands the selection to the host as a note action, then clears it. */
   function emitNoteAction(action, color) {
     const payload = state.get("currentSelectionPayload");
@@ -654,7 +679,7 @@ export function installSelectionFeature({ bus, facade, state }) {
     bus.emit(EVT_NOTE_SELECTION, {
       action,
       ...(color ? { color } : {}),
-      selection: payload,
+      selection: { ...payload, ...placeInText(payload) },
       rect: selectionFrameRect(),
     });
     clearCustomSelection();

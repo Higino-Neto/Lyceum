@@ -3,6 +3,7 @@ import path from "node:path";
 import electron from "electron";
 import type { BookFormat } from "../../src/lib/lyceum/schema/types";
 import { convertViaLyceumInWorker } from "../workers/processingClient";
+import { opensAsPages } from "./page-reader";
 import { nextEngineInputFormat } from "../../src/lib/lyceum/conversion/nextEngine";
 
 const { app } = electron;
@@ -66,9 +67,9 @@ export function readerStrategyForPath(filePath: string): ReaderStrategy {
   return format ? { kind: "convert", format } : { kind: "unsupported", code: "unsupported" };
 }
 
-/** True for formats the reader can open, natively or through conversion. */
+/** True for formats the reader can open: natively, as pages or through conversion. */
 export function isReaderSupportedPath(filePath: string): boolean {
-  return readerStrategyForPath(filePath).kind !== "unsupported";
+  return opensAsPages(filePath) || readerStrategyForPath(filePath).kind !== "unsupported";
 }
 
 function cacheDir() {

@@ -130,6 +130,11 @@ var EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
 var CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
 var CMD_SHOW_SPOT = "lyceum-pdfjs:cmd-show-spot";
 var CMD_SWAP_PAGES = "lyceum-pdfjs:cmd-swap-pages";
+var CMD_LOCATE_PASSAGES = "lyceum-pdfjs:cmd-locate-passages";
+var EVT_PASSAGES_LOCATED = "lyceum-pdfjs:passages-located";
+function isLocatedPassages(value) {
+  return Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.id === "string" && Number.isInteger(item.page) && isFiniteNumber(item.top));
+}
 function isPdfSpot(value) {
   return isRecord(value) && Number.isInteger(value.page) && Number(value.page) > 0 && isFiniteNumber(value.top) && isFiniteNumber(value.bottom);
 }
@@ -617,10 +622,51 @@ function findSentenceBounds(text, index, lineStarts) {
   while (end > start && SPACE.test(text[end - 1])) end -= 1;
   return end > start ? { start, end } : null;
 }
+
+// src/core/pdf-reader-core/text-anchor.ts
+var LETTER = /[\p{L}\p{N}]/u;
+function pageLetters(source) {
+  let text = "";
+  const offsets = [];
+  let index = 0;
+  for (const char of source) {
+    for (const part of char.normalize("NFKC").toLowerCase()) {
+      if (LETTER.test(part)) {
+        text += part;
+        for (let unit = 0; unit < part.length; unit += 1) offsets.push(index);
+      }
+    }
+    index += char.length;
+  }
+  return { text, offsets };
+}
+var MIN_EDGE = 6;
+function findPassage(page, passage) {
+  if (!passage) return [];
+  const matches = [];
+  for (let at = page.indexOf(passage); at >= 0; at = page.indexOf(passage, at + 1)) {
+    matches.push({ start: at, end: at + passage.length, until: passage.length });
+  }
+  if (matches.length > 0) return matches;
+  for (let size = Math.min(page.length, passage.length - 1); size >= MIN_EDGE; size -= 1) {
+    if (page.endsWith(passage.slice(0, size))) {
+      return [{ start: page.length - size, end: page.length, until: size }];
+    }
+  }
+  return [];
+}
+function continuePassage(page, passage, from) {
+  const rest = passage.slice(from);
+  if (!rest || !page) return null;
+  if (page.startsWith(rest)) return { start: 0, end: rest.length, until: passage.length };
+  if (rest.startsWith(page)) return { start: 0, end: page.length, until: from + page.length };
+  return null;
+}
 export {
   CMD_FLASH_NOTE,
   CMD_GET_OUTLINE,
   CMD_GET_STATE,
+  CMD_LOCATE_PASSAGES,
   CMD_NAVIGATE,
   CMD_RESTORE,
   CMD_SET_ANNOTATIONS_STATE,
@@ -642,6 +688,7 @@ export {
   EVT_NOTE_SELECTION,
   EVT_OUTLINE_LOADED,
   EVT_PAGES_SWAPPED,
+  EVT_PASSAGES_LOCATED,
   EVT_READING_SPOT,
   EVT_READY,
   EVT_REQUEST_EXERCISE_PAGES,
@@ -656,13 +703,16 @@ export {
   buildSelectionBoxes,
   buildTextLayerModel,
   clusterIntoLines,
+  continuePassage,
   createNavigationGuard,
   edgePage,
+  findPassage,
   findSentenceBounds,
   findWordBounds,
   formatPageRanges,
   groupSelectionLines,
   isBookLandmark,
+  isLocatedPassages,
   isNavigateState,
   isOutlineNode,
   isPageList,
@@ -683,6 +733,7 @@ export {
   isWordCharacter,
   makeLayerRect,
   mergeSelectionRects,
+  pageLetters,
   pageRuns,
   projectRectsToPage,
   rifflePages,

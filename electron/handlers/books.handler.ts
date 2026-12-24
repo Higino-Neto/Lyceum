@@ -25,7 +25,9 @@ import { registerPdfSource } from "../services/pdfSourceRegistry";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
-import { USER_DATA_PATH, THUMBNAILS_DIR, generateFileHash, inferFileTypeFromPath, toReadableFileType } from "../services/file-service";
+import { USER_DATA_PATH, THUMBNAILS_DIR, generateFileHash } from "../services/file-service";
+import { importableType } from "../services/catalog-formats";
+import type { BookFileType } from "../services/book-file-basics";
 import { processFile as processLibraryFile } from "../services/library-service";
 import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import {
@@ -461,15 +463,8 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   ipcMain.handle("book:regenerate-thumbnail", async (_, fileHash: string) => {
     const doc = getDocumentByHash(fileHash);
     if (!doc) return { success: false, error: "Document not found" };
-    if (!["pdf", "epub", "cbz", "azw3", "kfx"].includes(doc.fileType)) {
-      return { success: false, error: "Thumbnail generation is only supported for PDF, EPUB, CBZ, AZW3 and KFX files" };
-    }
     try {
-      const fileType = doc.fileType === "azw3" || doc.fileType === "kfx"
-        ? doc.fileType
-        : doc.fileType === "cbz"
-          ? "cbz"
-        : inferFileTypeFromPath(doc.filePath, toReadableFileType(doc.fileType));
+      const fileType = importableType(doc.filePath) ?? (doc.fileType as BookFileType);
       const thumbnailPath = await generateThumbnail(doc.filePath, fileHash, {
         thumbnailsDir: THUMBNAILS_DIR(), force: true, fileType, logPrefix: "[BooksHandler]",
       });

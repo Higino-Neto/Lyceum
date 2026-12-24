@@ -2,10 +2,14 @@ import {
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
+  CMD_LOCATE_PASSAGES,
+  EVT_PASSAGES_LOCATED,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
   EVT_TOGGLE_LOOK,
   isPdfSpot,
+  isLocatedPassages,
+  type LocatedPassage,
   type PdfSpot,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
@@ -51,6 +55,8 @@ export {
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
+  CMD_LOCATE_PASSAGES,
+  EVT_PASSAGES_LOCATED,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
   EVT_TOGGLE_LOOK,
@@ -99,6 +105,7 @@ export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_TOGGLE_LOOK; rect: { left: number; top: number; width: number; height: number } }
   | { version: 1; type: typeof EVT_READING_SPOT; spot: PdfSpot }
   | { version: 1; type: typeof EVT_PAGES_SWAPPED; url: string; failed?: boolean }
+  | { version: 1; type: typeof EVT_PASSAGES_LOCATED; url: string; found: LocatedPassage[] }
   | { version: 1; type: typeof EVT_EXPORT_PAGES; pages: number[] }
   | { version: 1; type: typeof EVT_STATE_CHANGED; state: PdfViewState }
   | { version: 1; type: typeof EVT_RESTORE_COMPLETE; state: PdfViewState | null }
@@ -133,6 +140,8 @@ export function parsePdfViewerMessage(
       return isPdfSpot(data.spot) ? data as PdfViewerEvent : null;
     case EVT_PAGES_SWAPPED:
       return typeof data.url === "string" ? data as PdfViewerEvent : null;
+    case EVT_PASSAGES_LOCATED:
+      return typeof data.url === "string" && isLocatedPassages(data.found) ? data as PdfViewerEvent : null;
     case EVT_EXPORT_PAGES:
       return isPageListPayload(data) ? data as PdfViewerEvent : null;
     case EVT_STATE_CHANGED:

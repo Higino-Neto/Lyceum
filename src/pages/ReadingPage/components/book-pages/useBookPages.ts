@@ -3,6 +3,7 @@ import {
   PAPER_COLORS,
   normalizePageLook,
   type PageLook,
+  type PageSpot,
   type SetPages,
 } from "../../../../core/page-reader/look";
 import {
@@ -29,6 +30,10 @@ export interface BookPagesMode {
   /** Page of a printed edition for a 1-based page, the same in every look. */
   printedPage: (page: number) => number;
   printedTotal: number;
+  /** Where places of the text are in the pages on screen; null when they are changing. */
+  findSpots: (places: string[]) => Promise<PageSpot[] | null>;
+  /** The place in the text of a line on screen. */
+  findPlace: (spot: PdfSpot) => Promise<string | null>;
   connect: (post: Post) => void;
   handleEvent: (event: PdfViewerEvent) => void;
 }
@@ -56,13 +61,17 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
   const lastPlace = useRef("0:0");
   const spot = useRef<PdfSpot | null>(null);
   const scale = useRef<number | undefined>(undefined);
+  /** Page of the printed book, once the reader is where it was left. */
+  const progress = useRef<number | null>(null);
   const saveTimer = useRef(0);
   const failure = useRef(onFailure);
   failure.current = onFailure;
 
   const save = useCallback(() => {
     window.clearTimeout(saveTimer.current);
-    if (latest.current) saveBookPlace(fileHash, { place: lastPlace.current, scale: scale.current });
+    if (!latest.current) return;
+    saveBookPlace(fileHash, { place: lastPlace.current, scale: scale.current });
+    if (progress.current !== null) void window.api.savePageProgress(fileHash, progress.current);
   }, [fileHash]);
   const scheduleSave = useCallback(() => {
     window.clearTimeout(saveTimer.current);
@@ -85,8 +94,9 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     documentReady.current = false;
     const saved = loadBookPlace(fileHash);
     scale.current = saved.scale;
-    lastPlace.current = saved.place;
-    place.current = Promise.resolve(saved.place);
+    progress.current = null;
+    lastPlace.current = saved.place ?? "0:0";
+    place.current = Promise.resolve(lastPlace.current);
     requests.current += 1;
     const mine = requests.current;
     let current = true;
@@ -100,6 +110,11 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       if (mine !== requests.current) return;
       latest.current = result.data;
       spot.current = toViewer(result.data!.spot);
+      if (saved.place === null) {
+        // Where the EPUB reader left it.
+        lastPlace.current = result.data!.place;
+        place.current = Promise.resolve(lastPlace.current);
+      }
       shownUrl.current = result.data!.url;
       setShown(result.data);
     });
@@ -191,6 +206,9 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
       }).catch(() => undefined);
     } else if (event.type === EVT_STATE_CHANGED && documentReady.current) {
       scale.current = event.state.currentScale;
+      if (setting.current === 0 && latest.current?.url === shownUrl.current) {
+        progress.current = latest.current.printed[event.state.page - 1] ?? event.state.page;
+      }
       scheduleSave();
     }
   }, [fileHash, request, scheduleSave, swapTo]);
@@ -199,14 +217,26 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     post.current(CMD_SET_LOOK_STATE, { open, label, paper: PAPER_COLORS[lookRef.current.paper].paper });
   }, []);
 
+  const url = shown?.url;
+  const findSpots = useCallback(async (places: string[]) => {
+    const result = url ? await window.api.findPageSpots(fileHash, url, places) : null;
+    return result?.success ? result.data : null;
+  }, [fileHash, url]);
+  const findPlace = useCallback(async ({ page, top, bottom }: PdfSpot) => {
+    const result = await window.api.findPagePlace(fileHash, page - 1, (top + bottom) / 2);
+    return result.success ? result.data : null;
+  }, [fileHash]);
+
   const mode = useMemo<BookPagesMode | null>(() => shown && {
     currentUrl: () => latest.current?.url ?? shown.url,
     shownUrl: shown.url,
     printedPage: (page) => shown.printed[page - 1] ?? page,
     printedTotal: shown.printed.at(-1) ?? shown.pages,
+    findSpots,
+    findPlace,
     connect,
     handleEvent,
-  }, [connect, handleEvent, shown]);
+  }, [connect, findPlace, findSpots, handleEvent, shown]);
 
   return { mode, look, changeLook, pictures: shown?.pictures ?? false, sendLookState };
 }

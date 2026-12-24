@@ -6,11 +6,8 @@ import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import type { ReadingLaunchState } from "../../ReadingPage/ReadingPage";
 import type { PdfRenderer } from "../../ReadingPage/components/pdf-reader/pdfRenderer";
 import { navigateToReader } from "../../../features/reader-tabs/readerLaunch";
-import {
-  needsReaderConversion,
-  readerErrorKey,
-  readerFormatLabel,
-} from "../../../features/library/model/readerFormats";
+import { showPreparing } from "../../../features/library/openLibraryBook";
+import { readerErrorKey } from "../../../features/library/model/readerFormats";
 
 export interface UsbLibraryApi {
   openUsbBook: (filePath: string) => Promise<OpenBookResult>;
@@ -50,17 +47,14 @@ export function useBookOpening({ fromUsb, onBookRelocated }: BookOpeningOptions)
     fileHash?: string,
     pdfRenderer?: PdfRenderer,
   ): Promise<ReadingLaunchState | null> => {
-    // First open of a MOBI/DOCX/CBZ... builds a cached EPUB; say so instead of looking stuck.
-    const preparingToast = needsReaderConversion(filePath)
-      ? toast.loading(t("library:reader.preparing", { format: readerFormatLabel(filePath) }))
-      : null;
+    const stopPreparing = showPreparing(filePath);
     let result: OpenBookResult | null;
     try {
       result = fromUsb
         ? await usbLibraryApi().openUsbBook(filePath)
         : await window.api.reopenPdf(filePath, fileHash, true); // the reader streams PDFs and EPUBs
     } finally {
-      if (preparingToast) toast.dismiss(preparingToast);
+      stopPreparing();
     }
     const readerError = readerErrorKey(result?.readerErrorCode);
 

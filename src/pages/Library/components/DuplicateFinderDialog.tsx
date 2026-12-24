@@ -426,7 +426,7 @@ function DuplicateBookRow({
             {getFileTypeLabel(book.fileType, book.filePath)}
           </span>
           <span>
-            {formatFileSize(book.fileSize)} · {formatPageCount(book.numPages, book.fileType)}
+            {formatFileSize(book.fileSize)} · {formatPageCount(book.numPages)}
           </span>
         </div>
       </label>

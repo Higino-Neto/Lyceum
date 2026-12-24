@@ -42,6 +42,9 @@ export interface PdfSelectionPayload {
   text: string;
   page: number;
   rects: PdfSelectionRect[];
+  /** Books set as pages: the first line of the selection, and the sentence around it. */
+  spot?: PdfSpot;
+  sentence?: string;
 }
 
 export interface OutlineNode {
@@ -308,6 +311,8 @@ export interface PdfNoteHighlight {
   /** Written notes get a marker in the page margin. */
   marker: boolean;
   rects: PdfSelectionRect[];
+  /** Books set as pages: the passage is looked for from this line on. */
+  find?: { page: number; top: number; text: string };
 }
 
 export interface PdfNoteContext {
@@ -315,7 +320,7 @@ export interface PdfNoteContext {
   attachTitle: string | null;
   colors: Array<{ id: string; swatch: string; label: string }>;
   lastColor: string;
-  /** Offer "Translate" (Google Translate) in the selection toolbar. */
+  /** Offer "Translate" (or the dictionary) in the selection toolbar. */
   translate?: boolean;
   /** Notes cannot be anchored in this document: only copy and translate are offered. */
   readOnly?: boolean;
@@ -345,6 +350,25 @@ export const EVT_PAGES_SWAPPED = "lyceum-pdfjs:pages-swapped";
 export const CMD_SET_LOOK_STATE = "lyceum-pdfjs:cmd-set-look-state";
 export const CMD_SHOW_SPOT = "lyceum-pdfjs:cmd-show-spot";
 export const CMD_SWAP_PAGES = "lyceum-pdfjs:cmd-swap-pages";
+/** Passages marked in the EPUB reader, known only by their words. */
+export const CMD_LOCATE_PASSAGES = "lyceum-pdfjs:cmd-locate-passages";
+export const EVT_PASSAGES_LOCATED = "lyceum-pdfjs:passages-located";
+
+export interface PassageToLocate {
+  id: string;
+  text: string;
+  /** Where it should be in the book, 0..1. */
+  near: number;
+}
+export interface LocatedPassage {
+  id: string;
+  page: number;
+  top: number;
+}
+export function isLocatedPassages(value: unknown): value is LocatedPassage[] {
+  return Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.id === "string" &&
+    Number.isInteger(item.page) && isFiniteNumber(item.top));
+}
 
 /** A line: 1-based page, heights in points from the top of the page. */
 export interface PdfSpot {

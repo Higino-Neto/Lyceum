@@ -122,7 +122,7 @@ export function normalizePlace(value: unknown): string {
 }
 
 /** Files the engine opens. PDFs keep their own pages; the rest goes to the usual readers. */
-const READABLE = /\.(?:epub|azw3|mobi|azw|prc|docx|docm|odt|rtf|fb2|fb2\.zip|fbz|cbz|html?|xhtml|htmlz|txt|md|markdown)$/i;
+const READABLE = /\.(?:epub|azw3|azw4|mobi|azw|prc|kfx|docx|docm|odt|rtf|fb2|fb2\.zip|fbz|cbz|cbr|html?|xhtml|htmlz|txt|md|markdown)$/i;
 
 export function hasSettablePages(fileName: string | null | undefined): boolean {
   return Boolean(fileName && READABLE.test(fileName));

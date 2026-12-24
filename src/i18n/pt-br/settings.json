@@ -345,10 +345,6 @@
       "kindleEmail": {
         "label": "Enviar ao Kindle por e-mail",
         "hint": "Envia livros pelo seu e-mail, sem cabo USB."
-      },
-      "pageReader": {
-        "label": "Leitor de páginas (em teste)",
-        "hint": "Abre EPUB, AZW3, DOCX, CBZ e outros em páginas, como um PDF em que a letra, as margens e o papel mudam."
       }
     }
   },
@@ -379,5 +375,11 @@
     "options": "Opções",
     "account": "Conta",
     "system": "Aplicativo"
+  },
+  "bookReader": {
+    "title": "Livros que não são PDF",
+    "pages": "Em páginas",
+    "epub": "No leitor de EPUB",
+    "hint": "Páginas como as de um PDF, com a letra, as margens e o papel que você quiser. O leitor de EPUB deixará de existir em uma versão futura."
   }
 }

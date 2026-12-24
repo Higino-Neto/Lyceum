@@ -27,7 +27,7 @@
       "renamed": "Pasta renomeada",
       "moved": "Pasta movida",
       "bookMoved": "Livro movido",
-      "deleted": "Pasta excluida",
+      "deleted": "Pasta excluída",
       "createFailed": "Erro ao criar pasta",
       "renameFailed": "Erro ao renomear pasta",
       "moveFailed": "Erro ao mover pasta",
@@ -102,10 +102,8 @@
     "noSubfolders": "Nenhuma subpasta"
   },
   "units": {
-    "chapters_one": "{{count}} cap.",
-    "chapters_other": "{{count}} caps.",
-    "pagesAbbrev_one": "{{count}} pags.",
-    "pagesAbbrev_other": "{{count}} pags.",
+    "pagesAbbrev_one": "{{count}} págs.",
+    "pagesAbbrev_other": "{{count}} págs.",
     "file": "arquivo"
   },
   "header": {
@@ -741,6 +739,9 @@
     "removeStructureFailed": "Não foi possível remover a estrutura",
     "folderDeleted": "Pasta excluída",
     "deleteFolderFailed": "Erro ao excluir pasta",
+    "booksAdded_one": "{{count}} livro adicionado",
+    "booksAdded_other": "{{count}} livros adicionados",
+    "nothingToAdd": "Nenhum livro que o Lyceum leia",
     "importBookFailed": "Erro ao importar livro",
     "noFileToDrag": "Nenhum arquivo encontrado para arrastar",
     "filesCopied_one": "{{count}} arquivo copiado",

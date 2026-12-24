@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/Higino-Neto/lyceum-cli",
+  "version": "0.2.0",
+  "reader": {
+    "linux-x64": { "file": "lyceum-reader-x86_64-unknown-linux-musl.tar.gz", "sha256": "66bdad27d7db313480e7ffe121e75ff708f9cb83e3a4bc4ff252afc1cdb9136d" },
+    "win32-x64": { "file": "lyceum-reader-x86_64-pc-windows-msvc.zip", "sha256": "34913139170992c7075734ab530ff56249c4b29e951f8c944c9bf24c958ca98d" }
+  },
+  "converter": { "file": "lyceum-convert-nodejs.tgz", "sha256": "b5dc8db6b267c1166b8544125670747539f0b66a5a55b269a87dc0dd1f68651e" }
+}

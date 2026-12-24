@@ -327,12 +327,8 @@ export function disposeProcessingWorkers() {
 }
 
 function inferFileType(filePath: string): BookFileType {
-  const extension = path.extname(filePath).toLowerCase();
-  if (extension === ".epub") return "epub";
-  if (extension === ".cbz") return "cbz";
-  if (extension === ".azw3") return "azw3";
-  if (extension === ".kfx") return "kfx";
-  return "pdf";
+  if (/\.fb2\.zip$/i.test(filePath)) return "fb2";
+  return (path.extname(filePath).slice(1).toLowerCase() || "pdf") as BookFileType;
 }
 
 export async function hashFile(filePath: string): Promise<HashFileResult> {
@@ -385,11 +381,11 @@ export async function openAndProcess(input: OpenFileInput): Promise<InspectBookR
     }) as InspectBookResult & { buffer?: ArrayBuffer };
   } catch (error) {
     console.warn("[processingClient] inspection worker failed; using main-thread fallback:", error);
-    const { extractBookMetadata, generateThumbnail, getCbzPageCount, getDocxPageCount, getEpubChapterCount, getPdfPageCount } = await loadProcessing();
+    const { extractBookMetadata, generateThumbnail, getBookPageCount } = await loadProcessing();
     const base = includeBuffer ? await readAndHash(input.filePath) : await hashFile(input.filePath);
     const [metadata, numPages, thumbnailPath] = await Promise.all([
       extractBookMetadata(input.filePath, input.fileType),
-      input.fileType === "pdf" ? getPdfPageCount(input.filePath) : input.fileType === "epub" ? getEpubChapterCount(input.filePath) : input.fileType === "cbz" ? getCbzPageCount(input.filePath) : input.fileType === "docx" ? getDocxPageCount(input.filePath) : undefined,
+      getBookPageCount(input.filePath, input.fileType),
       generateThumbnail(input.filePath, base.fileHash, { thumbnailsDir: input.thumbnailsDir, force: input.force, fileType: input.fileType }),
     ]);
     return { ...base, metadata: metadata || undefined, numPages, thumbnailPath: thumbnailPath || undefined };
@@ -398,6 +394,15 @@ export async function openAndProcess(input: OpenFileInput): Promise<InspectBookR
 
 export async function inspectBookFile(input: WorkerTaskPayloads["inspect-book"]): Promise<InspectBookResult> {
   return runProcessingTask("inspect-book", input);
+}
+
+/** Pages of the printed book, for one the page engine sets; null when it cannot. */
+export async function countPrintedPagesInWorker(filePath: string): Promise<number | null> {
+  try {
+    return (await runProcessingTask("count-pages", { filePath })).pages;
+  } catch {
+    return null;
+  }
 }
 
 export async function generateThumbnailInWorker(filePath: string, fileHash: string, options: GenerateThumbnailOptions) {

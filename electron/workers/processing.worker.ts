@@ -93,10 +93,7 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
   const {
     extractBookMetadata,
     generateThumbnail,
-    getCbzPageCount,
-    getDocxPageCount,
-    getEpubChapterCount,
-    getPdfPageCount,
+    getBookPageCount,
     validateCbzFile,
   } = await import("../services/document-processing");
   if (payload.fileType === "cbz") await validateCbzFile(payload.filePath);
@@ -104,15 +101,7 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
   const metadataPromise = payload.includeMetadata
     ? extractBookMetadata(payload.filePath, payload.fileType)
     : Promise.resolve(null);
-  const pageCountPromise = payload.fileType === "pdf"
-    ? getPdfPageCount(payload.filePath, "[Worker]")
-    : payload.fileType === "epub"
-      ? getEpubChapterCount(payload.filePath, "[Worker]")
-      : payload.fileType === "cbz"
-        ? getCbzPageCount(payload.filePath, "[Worker]")
-        : payload.fileType === "docx"
-          ? getDocxPageCount(payload.filePath)
-          : Promise.resolve(undefined);
+  const pageCountPromise = getBookPageCount(payload.filePath, payload.fileType, "[Worker]");
   const thumbnailPromise = payload.includeThumbnail && payload.thumbnailsDir
     ? generateThumbnail(payload.filePath, base.fileHash, {
         thumbnailsDir: payload.thumbnailsDir,
@@ -304,6 +293,10 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
     case "find-file-by-hash": {
       const input = payload as WorkerTaskPayloads["find-file-by-hash"];
       return { filePath: await findFileByHash(input.fileHash, input.searchPaths) } as WorkerTaskResults[K];
+    }
+    case "count-pages": {
+      const { countPrintedPages } = await import("../services/document-processing");
+      return { pages: await countPrintedPages((payload as WorkerTaskPayloads["count-pages"]).filePath) } as WorkerTaskResults[K];
     }
     case "inspect-book": return await inspectBook(payload as WorkerTaskPayloads["inspect-book"]) as WorkerTaskResults[K];
     case "generate-thumbnail": {

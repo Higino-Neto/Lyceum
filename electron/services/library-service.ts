@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
+import electron from "electron";
+import { findPageEngine } from "./page-reader";
+import { placeLeftByEpubReader } from "./epub-progress";
 import { watchIgnoreFor } from "./watcher-ignores";
 import {
   getAllDocuments,
@@ -15,6 +18,7 @@ import {
   updateFileSize,
   updateMetadata,
   updateProcessingStatus,
+  updateReadingState,
   deleteDocument,
   getSourceFolders,
   getScanCacheEntry,
@@ -26,10 +30,8 @@ import {
 import {
   LIBRARY_PATH,
   THUMBNAILS_DIR,
-  isBookFileName,
-  getAllBookFiles as getAllBookFilesUtil,
-  inferBookFileTypeFromPath,
 } from "./file-service";
+import { catalogType, importableType, titleFromFileName } from "./catalog-formats";
 import {
   isPdfMagicBytesValid,
   toStoredMetadata,
@@ -37,9 +39,12 @@ import {
 } from "./book-file-basics";
 import {
   generateThumbnailInWorker as generateThumbnail,
+  countPrintedPagesInWorker,
   hashFile,
   inspectBookFile,
 } from "../workers/processingClient";
+
+const { app } = electron;
 
 export interface FolderInfo {
   name: string;
@@ -315,17 +320,7 @@ function isUnchangedSinceLastScan(filePath: string): boolean {
 }
 
 function getSupportedThumbnailFileType(filePath: string, fileType?: string | null): BookFileType | null {
-  const inferred = (fileType || inferBookFileTypeFromPath(filePath)).toLowerCase();
-  if (
-    inferred === "pdf" ||
-    inferred === "epub" ||
-    inferred === "cbz" ||
-    inferred === "azw3" ||
-    inferred === "kfx"
-  ) {
-    return inferred;
-  }
-  return null;
+  return importableType(filePath) ?? (fileType?.toLowerCase() as BookFileType | undefined) ?? null;
 }
 
 function isWithinRoot(rootPath: string, targetPath: string): boolean {
@@ -461,15 +456,9 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
   try {
     if (!fs.existsSync(filePath)) return undefined;
 
-    const lowerPath = filePath.toLowerCase();
-    const isPdf = lowerPath.endsWith(".pdf");
-    const isEpub = lowerPath.endsWith(".epub");
-    const isCbz = lowerPath.endsWith(".cbz");
-    const isAzw3 = lowerPath.endsWith(".azw3");
-    const isKfx = lowerPath.endsWith(".kfx");
-    const isDocx = lowerPath.endsWith(".docx");
-    if (!isPdf && !isEpub && !isCbz && !isAzw3 && !isKfx && !isDocx) return undefined;
-    const fileType: BookFileType = isCbz ? "cbz" : isEpub ? "epub" : isAzw3 ? "azw3" : isKfx ? "kfx" : isDocx ? "docx" : "pdf";
+    const fileType = catalogType(filePath);
+    if (!fileType) return undefined;
+    const isPdf = fileType === "pdf";
     const thumbnailsDir = THUMBNAILS_DIR();
     const shouldGenerateThumbnail = options.generateThumbnail !== false;
     const existingByPath = getDocumentByPath(filePath);
@@ -508,7 +497,8 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
           emitLibraryChanged?.();
         }
       }
-      updateDocumentNumPages(fileHash, numPages);
+      // A book opened as pages already has the size of the printed one.
+      if (isPdf || !(existing.numPages > 1)) updateDocumentNumPages(fileHash, numPages);
       updateFileSize(fileHash, stats.size);
       return { fileHash, outcome: "indexed" };
     }
@@ -545,7 +535,7 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
       updateDocumentSyncStatus(fileHash, isSynced, category);
       emitLibraryChanged?.();
     } else {
-      const title = path.basename(filePath, path.extname(filePath));
+      const title = titleFromFileName(filePath);
       addDocument(title, filePath, fileHash, thumbnailPath || undefined, numPages || 1, fileType);
       const newDoc = getDocumentByHash(fileHash);
       if (newDoc) {
@@ -716,7 +706,7 @@ export async function resyncLibrary(): Promise<{ added: number; removed: number;
   });
 
   for (const doc of docsInLibrary) {
-    if (doc.filePath && !bookFileSet.has(normalizePathForCompare(doc.filePath))) {
+    if (doc.filePath && !bookFileSet.has(normalizePathForCompare(doc.filePath)) && !fs.existsSync(doc.filePath)) {
       deleteDocument(doc.fileHash);
       removed++;
     }
@@ -750,6 +740,48 @@ export async function resyncLibrary(): Promise<{ added: number; removed: number;
   return { added, removed, updated };
 }
 
+function listCatalogFiles(directory: string): string[] {
+  return safeReadDir(directory).flatMap((item) => {
+    const fullPath = path.join(directory, item.name);
+    if (isVisibleDirectory(item)) return listCatalogFiles(fullPath);
+    return item.isFile() && catalogType(fullPath) ? [fullPath] : [];
+  });
+}
+
+/**
+ * Once: EPUBs were counted in chapter files. Counts the pages of the printed
+ * book instead, and moves the progress along, one book at a time.
+ */
+export function queueEpubPageCounts(): void {
+  if (!findPageEngine()) return;
+  const marker = path.join(app.getPath("userData"), "epub-pages-counted");
+  if (fs.existsSync(marker)) return;
+  const epubs = getAllDocuments().filter((doc) => doc.fileType === "epub" && doc.filePath && fs.existsSync(doc.filePath));
+  for (const { fileHash } of epubs) {
+    libraryJobQueue.enqueue({
+      key: `pages:${fileHash}`,
+      run: async () => {
+        const doc = getDocumentByHash(fileHash);
+        if (!doc) return false;
+        const total = await countPrintedPagesInWorker(doc.filePath);
+        if (!total || total === doc.numPages) return false;
+        const left = placeLeftByEpubReader(doc.annotations)?.percentage;
+        updateDocumentNumPages(fileHash, total);
+        if (left !== undefined) {
+          updateReadingState(fileHash, {
+            currentPage: Math.max(1, Math.round(left * total)),
+            currentZoom: doc.currentZoom ?? 1,
+            currentScroll: doc.currentScroll ?? 0,
+            annotations: doc.annotations ?? "[]",
+          });
+        }
+        return true;
+      },
+    });
+  }
+  libraryJobQueue.enqueue({ key: "pages:done", run: async () => { fs.writeFileSync(marker, ""); return false; } });
+}
+
 export function getFolderStructure(rootPath: string = LIBRARY_PATH(), useAbsolutePaths = false): FolderInfo[] {
   if (!fs.existsSync(rootPath)) return [];
 
@@ -761,7 +793,7 @@ export function getFolderStructure(rootPath: string = LIBRARY_PATH(), useAbsolut
       if (isVisibleDirectory(item)) {
         const itemFullPath = path.join(dirPath, item.name);
         const relativePath = path.relative(relativeTo, itemFullPath);
-        const bookFiles = getAllBookFilesUtil(itemFullPath);
+        const bookFiles = listCatalogFiles(itemFullPath);
         const subfolders = buildTree(itemFullPath, relativeTo);
         folders.push({
           name: item.name,
@@ -801,7 +833,7 @@ export function getFolderStructureCached(
 }
 
 function countDirectBookFiles(folderPath: string): number {
-  return safeReadDir(folderPath).filter((item) => item.isFile() && isBookFileName(item.name)).length;
+  return safeReadDir(folderPath).filter((item) => item.isFile() && catalogType(path.join(folderPath, item.name))).length;
 }
 
 function hasVisibleSubfolders(folderPath: string): boolean {
@@ -853,7 +885,7 @@ export function getFolderStats(folderPath: string | null = null): FolderStats {
         continue;
       }
 
-      if (!item.isFile() || !isBookFileName(item.name)) continue;
+      if (!item.isFile() || !catalogType(itemPath)) continue;
       const format = path.extname(item.name).slice(1).toLowerCase() || "unknown";
       bookCount++;
       totalBytes += stats.size;
@@ -1003,7 +1035,7 @@ async function getAllBookFilesAsync(dir: string): Promise<string[]> {
       results.push(...await getAllBookFilesAsync(fullPath));
       return;
     }
-    if (isBookFileName(item.name)) {
+    if (catalogType(fullPath)) {
       results.push(fullPath);
     }
   }));
@@ -1086,7 +1118,7 @@ export async function getFolderChildrenAsync(parentPath: string | null = null): 
       name: item.name,
       path: useAbsolutePaths ? itemFullPath : path.relative(target.rootPath, itemFullPath),
       fullPath: itemFullPath,
-      bookCount: children.filter((child) => child.isFile() && isBookFileName(child.name)).length,
+      bookCount: children.filter((child) => child.isFile() && catalogType(path.join(itemFullPath, child.name))).length,
       subfolders: [],
       hasChildren: children.some(isVisibleDirectory),
       isLoaded: false,
@@ -1112,8 +1144,8 @@ export async function getFolderStatsAsync(folderPath: string | null = null): Pro
       try { stats = await fs.promises.stat(itemPath); } catch { return; }
       newestMtime = Math.max(newestMtime, stats.mtimeMs);
       if (isVisibleDirectory(item)) { pending.push(itemPath); return; }
-      if (!item.isFile() || !isBookFileName(item.name)) return;
-      const format = path.extname(item.name).slice(1).toLowerCase() || "unknown";
+      const format = item.isFile() ? catalogType(itemPath) : null;
+      if (!format) return;
       bookCount++;
       totalBytes += stats.size;
       formatBreakdown[format] = (formatBreakdown[format] ?? 0) + 1;
