@@ -1,3 +1,4 @@
+import { COVER_FRAME, isCoverCrop, type CoverCrop } from "../../src/core/library/coverCrop";
 import { ipcMain, clipboard, ClipboardItem, nativeImage, shell } from "electron";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
@@ -24,8 +25,8 @@ import { cachePdfBuffer } from "../services/pdfCache";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
-import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
-import { USER_DATA_PATH, THUMBNAILS_DIR, generateFileHash } from "../services/file-service";
+import { generateThumbnailInWorker as generateThumbnail, runPdfToolInWorker } from "../workers/processingClient";
+import { USER_DATA_PATH, THUMBNAILS_DIR } from "../services/file-service";
 import { importableType } from "../services/catalog-formats";
 import type { BookFileType } from "../services/book-file-basics";
 import { processFile as processLibraryFile } from "../services/library-service";
@@ -102,7 +103,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   }
 
-  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: "replace" | "prepend") {
+  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: "replace" | "prepend", crop?: CoverCrop) {
     const doc = getDocumentByHash(fileHash);
     if (!doc || !doc.filePath) return { success: false, error: "Livro nao encontrado" };
     if (!fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo nao encontrado" };
@@ -128,6 +129,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       filePath: doc.filePath,
       fileType: doc.fileType,
       imagePath,
+      crop,
       mode,
       metadata,
       thumbnailsDir: THUMBNAILS_DIR(),
@@ -154,90 +156,6 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       };
     }
     return { success: false, error: mutation.fileResult.error || "Falha ao atualizar capa" };
-
-    if (doc.fileType !== "pdf") {
-      const metadata: EditableBookMetadata = {
-        title: doc.title,
-        author: doc.author || undefined,
-        description: doc.description || undefined,
-        isbn: doc.isbn || undefined,
-        publisher: doc.publisher || undefined,
-        publishDate: doc.publishDate || undefined,
-        language: doc.language || undefined,
-        identifier: doc.identifier || undefined,
-        asin: doc.asin || undefined,
-        subject: doc.subject || undefined,
-        series: doc.series || undefined,
-        seriesIndex: doc.seriesIndex || undefined,
-        authorSort: doc.authorSort || undefined,
-        titleSort: doc.titleSort || undefined,
-      };
-      const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
-      const fileResult = await setBookCoverInFile(doc.filePath, doc.fileType, imagePath, metadata);
-      const nextHash = fileResult.success ? generateFileHash(doc.filePath) : fileHash;
-      const thumbnailPath = path.join(THUMBNAILS_DIR(), `${nextHash}-thumb.webp`);
-      await writeThumbnailFile(imagePath, thumbnailPath);
-
-      if (fileResult.success) {
-        updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
-        updateThumbnailPath(nextHash, thumbnailPath);
-        syncMergedBookThumbnail(doc.bookId, nextHash, thumbnailPath);
-        sendToMainWindow("library:updated");
-        return { success: true, fileHash: nextHash, thumbnailPath, warnings: fileResult.warnings };
-      }
-
-      updateThumbnailPath(fileHash, thumbnailPath);
-      syncMergedBookThumbnail(doc.bookId, fileHash, thumbnailPath);
-      sendToMainWindow("library:updated");
-      return {
-        success: true,
-        fileHash,
-        thumbnailPath,
-        warnings: [
-          ...(fileResult.warnings || []),
-          fileResult.error || `Capa embutida nao suportada para ${String(doc.fileType || "este formato").toUpperCase()}. Thumbnail da biblioteca atualizado.`,
-        ],
-      };
-    }
-
-    const { PDFDocument } = await import("pdf-lib");
-    const pdfDoc = await PDFDocument.load(fs.readFileSync(doc.filePath));
-    const imageExt = path.extname(imagePath).toLowerCase();
-    let image;
-    if (imageExt === ".png") {
-      image = await pdfDoc.embedPng(fs.readFileSync(imagePath));
-    } else if (imageExt === ".jpg" || imageExt === ".jpeg") {
-      image = await pdfDoc.embedJpg(fs.readFileSync(imagePath));
-    } else {
-      return { success: false, error: "Formato de imagem nao suportado. Use PNG ou JPG." };
-    }
-
-    const { width, height } = pdfDoc.getPage(0).getSize();
-    const imageDims = image.scaleToFit(width, height);
-    if (mode === "replace") {
-      pdfDoc.removePage(0);
-      const newPage = pdfDoc.insertPage(0, [width, height]);
-      newPage.drawImage(image, { x: imageDims.x, y: imageDims.y, width: imageDims.width, height: imageDims.height });
-    } else {
-      const newPage = pdfDoc.insertPage(0, [width, height]);
-      newPage.drawImage(image, { x: imageDims.x, y: imageDims.y, width: imageDims.width, height: imageDims.height });
-    }
-
-    const pdfBytes = await pdfDoc.save();
-    const tempPath = doc.filePath + ".tmp";
-    fs.writeFileSync(tempPath, Buffer.from(pdfBytes));
-    fs.unlinkSync(doc.filePath);
-    fs.renameSync(tempPath, doc.filePath);
-
-    const nextHash = generateFileHash(doc.filePath);
-    const thumbnailPath = await generateThumbnail(doc.filePath, nextHash, {
-      thumbnailsDir: THUMBNAILS_DIR(), force: true, fileType: "pdf", logPrefix: "[BooksHandler]",
-    });
-    updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
-    if (thumbnailPath) updateThumbnailPath(nextHash, thumbnailPath);
-    syncMergedBookThumbnail(doc.bookId, nextHash, thumbnailPath);
-    if (mode === "replace") updateDocumentNumPages(nextHash, pdfDoc.getPageCount());
-    return { success: true, fileHash: nextHash, thumbnailPath: thumbnailPath || undefined };
   }
 
   async function downloadCoverImage(imageUrl: string) {
@@ -587,83 +505,22 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     return result;
   });
 
-  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: "replace" | "prepend") => {
+  /** The shape of the page a cover goes on: the first of a PDF, or that of the library. */
+  ipcMain.handle("book:cover-frame", async (_, fileHash: string): Promise<number> => {
+    const doc = getDocumentByHash(fileHash);
+    if (!doc || doc.fileType !== "pdf") return COVER_FRAME;
     try {
-      return await applyBookThumbnail(fileHash, imagePath, mode);
+      const response = await runPdfToolInWorker({ operation: "thumbnails", input: { filePath: doc.filePath, pages: [1], maxDimension: 200 } });
+      const page = response.operation === "thumbnails" ? response.thumbnails[0] : undefined;
+      return page && page.width > 0 && page.height > 0 ? page.width / page.height : COVER_FRAME;
+    } catch {
+      return COVER_FRAME;
+    }
+  });
 
-      const doc = getDocumentByHash(fileHash);
-      if (!doc || !doc.filePath) return { success: false, error: "Livro não encontrado" };
-      if (!fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo não encontrado" };
-      if (!fs.existsSync(imagePath)) return { success: false, error: "Imagem não encontrada" };
-
-      if (doc.fileType !== "pdf") {
-        const metadata: EditableBookMetadata = {
-          title: doc.title,
-          author: doc.author || undefined,
-          description: doc.description || undefined,
-          isbn: doc.isbn || undefined,
-          publisher: doc.publisher || undefined,
-          publishDate: doc.publishDate || undefined,
-          language: doc.language || undefined,
-          identifier: doc.identifier || undefined,
-          asin: doc.asin || undefined,
-          subject: doc.subject || undefined,
-          series: doc.series || undefined,
-          seriesIndex: doc.seriesIndex || undefined,
-          authorSort: doc.authorSort || undefined,
-          titleSort: doc.titleSort || undefined,
-        };
-        const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
-        const fileResult = await setBookCoverInFile(doc.filePath, doc.fileType, imagePath, metadata);
-        if (!fileResult.success) return fileResult;
-        const nextHash = generateFileHash(doc.filePath);
-        const thumbnailPath = path.join(THUMBNAILS_DIR(), `${nextHash}-thumb.webp`);
-        await writeThumbnailFile(imagePath, thumbnailPath);
-        updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
-        updateThumbnailPath(nextHash, thumbnailPath);
-        sendToMainWindow("library:updated");
-        return { success: true, fileHash: nextHash, thumbnailPath, warnings: fileResult.warnings };
-      }
-
-      const { PDFDocument } = await import("pdf-lib");
-      const pdfDoc = await PDFDocument.load(fs.readFileSync(doc.filePath));
-      const imageExt = path.extname(imagePath).toLowerCase();
-
-      let image;
-      if (imageExt === ".png") {
-        image = await pdfDoc.embedPng(fs.readFileSync(imagePath));
-      } else if (imageExt === ".jpg" || imageExt === ".jpeg") {
-        image = await pdfDoc.embedJpg(fs.readFileSync(imagePath));
-      } else {
-        return { success: false, error: "Formato de imagem não suportado. Use PNG ou JPG." };
-      }
-
-      const { width, height } = pdfDoc.getPage(0).getSize();
-      const imageDims = image.scaleToFit(width, height);
-
-      if (mode === "replace") {
-        pdfDoc.removePage(0);
-        const newPage = pdfDoc.insertPage(0, [width, height]);
-        newPage.drawImage(image, { x: imageDims.x, y: imageDims.y, width: imageDims.width, height: imageDims.height });
-      } else {
-        const newPage = pdfDoc.insertPage(0, [width, height]);
-        newPage.drawImage(image, { x: imageDims.x, y: imageDims.y, width: imageDims.width, height: imageDims.height });
-      }
-
-      const pdfBytes = await pdfDoc.save();
-      const tempPath = doc.filePath + ".tmp";
-      fs.writeFileSync(tempPath, Buffer.from(pdfBytes));
-      fs.unlinkSync(doc.filePath);
-      fs.renameSync(tempPath, doc.filePath);
-
-      const nextHash = generateFileHash(doc.filePath);
-      const thumbnailPath = await generateThumbnail(doc.filePath, nextHash, {
-        thumbnailsDir: THUMBNAILS_DIR(), force: true, fileType: "pdf", logPrefix: "[BooksHandler]",
-      });
-      updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, fs.statSync(doc.filePath).size);
-      if (thumbnailPath) updateThumbnailPath(nextHash, thumbnailPath);
-      if (mode === "replace") updateDocumentNumPages(nextHash, pdfDoc.getPageCount());
-      return { success: true, fileHash: nextHash, thumbnailPath: thumbnailPath || undefined };
+  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: "replace" | "prepend", crop: unknown) => {
+    try {
+      return await applyBookThumbnail(fileHash, imagePath, mode, isCoverCrop(crop) ? crop : undefined);
     } catch (error: unknown) {
       return { success: false, error: (error as Error).message || "Erro ao modificar PDF" };
     }

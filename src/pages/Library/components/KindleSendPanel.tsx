@@ -802,7 +802,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   );
 }
 
-/** Which e-readers are plugged in, readable at a glance: green means ready to receive. */
+/** Which e-readers are plugged in, readable at a glance: the accent means ready to receive. */
 function KindleDeviceCard({ devices, selected, loading, disabled, destination, onSelect, onRefresh }: {
   devices: KindleSendDevice[];
   selected?: KindleSendDevice;
@@ -863,11 +863,11 @@ function KindleDeviceCard({ devices, selected, loading, disabled, destination, o
             >
               <span className={`relative grid h-11 w-11 flex-shrink-0 place-items-center rounded-md ${active ? "bg-primary/15 text-primary" : "bg-surface-muted text-foreground-muted"}`}>
                 <TabletSmartphone size={22} />
-                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-success" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-primary" />
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-foreground">{repeated ? device.name : name}</span>
-                <span className="mt-0.5 flex items-center gap-1 text-xs text-success"><Usb size={12} />{t("library:kindle.connected")}</span>
+                <span className="mt-0.5 flex items-center gap-1 text-xs text-primary"><Usb size={12} />{t("library:kindle.connected")}</span>
               </span>
             </button>
             {index === 0 && refresh}

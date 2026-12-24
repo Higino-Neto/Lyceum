@@ -7,6 +7,7 @@ import {
   getBookFolderLabel,
   getTitleWithoutExtension,
 } from "../../utils";
+import CoverImage from "./CoverImage";
 import FormatChips from "./FormatChips";
 import { getFileSelectionState } from "./bookFiles";
 import { areBooksEqual } from "./bookListLayout";
@@ -133,11 +134,7 @@ function BookCard({
 
       <div ref={thumbnailRef} className="relative aspect-[2/3] overflow-hidden rounded-sm border border-border bg-surface">
         {thumbnail ? (
-          <img
-            src={thumbnail}
-            alt={book.title}
-            className="h-full w-full object-contain"
-          />
+          <CoverImage src={thumbnail} alt={book.title} />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <FileText size={28} className="text-foreground-subtle" />
@@ -192,7 +189,7 @@ function BookCard({
                   }}
                   className="flex cursor-pointer items-center gap-2 w-full px-3 py-2 text-xs hover:bg-border-strong rounded-t-sm"
                 >
-                  <Move size={12} /> Mover para library
+                  <Move size={12} /> {t("library:list.moveToLibrary")}
                 </button>
                 <button
                   onClick={(e) => {
@@ -203,7 +200,7 @@ function BookCard({
                   }}
                   className="flex items-center cursor-pointer gap-2 w-full px-3 py-2 text-xs hover:bg-border-strong"
                 >
-                  <Copy size={12} /> Copiar para library
+                  <Copy size={12} /> {t("library:list.copyToLibrary")}
                 </button>
                 {onDelete && (
                   <button
@@ -215,7 +212,7 @@ function BookCard({
                     }}
                     className="flex items-center cursor-pointer gap-2 w-full px-3 py-2 text-xs hover:bg-destructive-muted text-destructive rounded-b-sm border-t border-border-strong"
                   >
-                    <Trash2 size={12} /> Remover
+                    <Trash2 size={12} /> {t("library:list.remove")}
                   </button>
                 )}
               </div>

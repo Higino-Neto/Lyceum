@@ -32,7 +32,7 @@ lyceum convert in.epub out.epub --title "New title" --series Saga --series-index
 lyceum convert scan.pdf scan.epub --epub-layout fixed-layout --json
 ```
 
-- **Formats** come from the file extensions; override them with `--from` / `--to`. Input: EPUB, PDF, DOCX, HTML, TXT, FB2 (also zipped), CBZ, CBR, MOBI, AZW, AZW3, PRC. Output: EPUB, PDF, AZW3, KFX, HTML, TXT and `.lyceum`. `--list-formats` prints both lists.
+- **Formats** come from the file extensions; override them with `--from` / `--to`. Input: EPUB, PDF, DOCX, HTML, TXT, FB2 (also zipped), CBZ, CBR, MOBI, AZW, AZW3, PRC. Output: EPUB, PDF, AZW3, HTML, TXT and `.lyceum`. `--list-formats` prints both lists.
 - **Options.** Every engine option has a flag. `lyceum convert --list-options --from epub --to pdf` lists only the options that matter for that direction, with their defaults. Options the engine does not act on yet would be marked there; at present there are none. TXT input is analysed automatically (paragraph layout, Markdown or Textile, encoding); `--txt-paragraphs` and `--txt-formatting` override the analysis. EPUB output splits chapters larger than `--flow-size` KB (default 260, 0 never splits); a single-file HTML book is split at its chapter headings on import, with a nested table of contents.
 - **Profiles.** `--profile ereader|light|compatible` are the presets of the conversion dialog.
 - **Recipes.** `--save-recipe FILE` writes the effective options as JSON. `--recipe FILE` loads them back; flags on the command line win over the recipe.
@@ -105,6 +105,6 @@ With `--json`, a failure prints `{"ok": false, "error": {"exitCode", "code", "me
 | `LYCEUM_ELECTRON_PATH` | Lyceum/Electron executable for PDF printing |
 | `LYCEUM_CHROME_PATH`, `CHROME_PATH` | Chrome/Chromium executable for PDF printing |
 | `LYCEUM_ELECTRON_NO_SANDBOX=1` | Start the Electron print process with `--no-sandbox` |
-| `LYCEUM_KFXLIB_PATH`, `LYCEUM_PYTHON` | Optional kfxlib checkout and Python for KFX output and KFX metadata |
+| `LYCEUM_KFXLIB_PATH`, `LYCEUM_PYTHON` | Optional kfxlib checkout and Python for KFX metadata |
 | `LYCEUM_DEBUG=1` | Stack traces and engine diagnostics on stderr |
 | `SOURCE_DATE_EPOCH` | Date stamped into generated man pages |

@@ -272,7 +272,7 @@ export function moveManagedFolder(
       destinationPath = getUniqueDirPath(targetDir, folderName);
     }
     if (isPathWithin(safeSourcePath, destinationPath)) {
-      return { success: false, error: "Nao pode mover uma pasta para dentro de si mesma" };
+      return { success: false, error: "INTO_ITSELF" };
     }
 
     const docsInFolder = getAllDocuments().filter((doc) =>

@@ -1,6 +1,8 @@
+import { COVER_FRAME, cropFor, cropPixels, type CoverCrop } from "../../src/core/library/coverCrop";
 import { parentPort, threadId } from "node:worker_threads";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createPdfImageAssetRenderer } from "../../src/lib/lyceum/pdf/imageAssetRenderer";
 import type {
@@ -218,28 +220,26 @@ async function convertEpubToPdf(payload: WorkerTaskPayloads["convert-epub-to-pdf
   return { outputPath: payload.outputPath, ...hashed, thumbnailPath: thumbnailPath || undefined, numPages: converted.report.pageCount, report: converted.report };
 }
 
+/** The chosen part of an image as a JPEG, or the one that fills a page of this shape. */
+async function cutCover(imagePath: string, crop: CoverCrop | undefined, frameRatio: number): Promise<Buffer> {
+  const { default: sharp } = await import("sharp");
+  const upright = await sharp(imagePath).rotate().flatten({ background: "#ffffff" }).toBuffer({ resolveWithObject: true });
+  const { width, height } = upright.info;
+  const area = cropPixels(crop ?? cropFor(width / height, frameRatio), width, height);
+  return sharp(upright.data).extract(area).resize(1800, 2400, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+}
+
 async function applyPdfCover(payload: WorkerTaskPayloads["apply-book-cover"]): Promise<MetadataMutationWorkerResult> {
   const [{ PDFDocument }, { generateThumbnail }] = await Promise.all([
     import("pdf-lib"),
     import("../services/document-processing"),
   ]);
   const pdfDoc = await PDFDocument.load(await fs.promises.readFile(payload.filePath));
-  const imageBytes = await fs.promises.readFile(payload.imagePath);
-  const extension = path.extname(payload.imagePath).toLowerCase();
-  const image = extension === ".png" ? await pdfDoc.embedPng(imageBytes)
-    : extension === ".jpg" || extension === ".jpeg" ? await pdfDoc.embedJpg(imageBytes) : null;
-  if (!image) return { fileResult: { success: false, warnings: [], error: "Formato de imagem nao suportado. Use PNG ou JPG." } };
-  const firstPage = pdfDoc.getPage(0);
-  const { width, height } = firstPage.getSize();
-  const dimensions = image.scaleToFit(width, height);
+  const { width, height } = pdfDoc.getPage(0).getSize();
+  const image = await pdfDoc.embedJpg(await cutCover(payload.imagePath, payload.crop, width / height));
   if (payload.mode === "replace") pdfDoc.removePage(0);
   const newPage = pdfDoc.insertPage(0, [width, height]);
-  newPage.drawImage(image, {
-    x: (width - dimensions.width) / 2,
-    y: (height - dimensions.height) / 2,
-    width: dimensions.width,
-    height: dimensions.height,
-  });
+  newPage.drawImage(image, { x: 0, y: 0, width, height });
   const tempPath = `${payload.filePath}.lyceum-tmp`;
   await fs.promises.writeFile(tempPath, Buffer.from(await pdfDoc.save()));
   await fs.promises.rename(tempPath, payload.filePath);
@@ -257,11 +257,19 @@ async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): 
   const fileType = (payload.fileType || path.extname(payload.filePath).slice(1)).toLowerCase();
   if (fileType === "pdf") return applyPdfCover(payload);
   const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
-  const fileResult = await setBookCoverInFile(payload.filePath, fileType, payload.imagePath, payload.metadata);
+  let { imagePath } = payload;
+  let folder: string | undefined;
+  if (payload.crop) {
+    folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-cover-"));
+    imagePath = path.join(folder, "cover.jpg");
+    await fs.promises.writeFile(imagePath, await cutCover(payload.imagePath, payload.crop, COVER_FRAME));
+  }
+  const fileResult = await setBookCoverInFile(payload.filePath, fileType, imagePath, payload.metadata);
   const hashed = fileResult.success ? await hashPath(payload.filePath) : undefined;
   const thumbnailHash = hashed?.fileHash || payload.currentFileHash || crypto.createHash("sha256").update(payload.filePath).digest("hex");
   const thumbnailPath = path.join(payload.thumbnailsDir, `${thumbnailHash}-thumb.webp`);
-  await writeThumbnailFile(payload.imagePath, thumbnailPath);
+  await writeThumbnailFile(imagePath, thumbnailPath);
+  if (folder) await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => undefined);
   return { fileResult, ...(hashed || {}), thumbnailPath };
 }
 

@@ -34,6 +34,7 @@
   "setThumbnail": {
     "title": "Buchcover festlegen",
     "selectedImage": "Ausgewähltes Bild:",
+    "zoom": "Bildzoom",
     "loading": "Wird geladen...",
     "previewAlt": "Cover-Vorschau",
     "dropzone": "Bild hierher ziehen oder klicken, um eines auszuwählen",

@@ -48,8 +48,6 @@ interface BookListItemProps {
   compact: boolean;
   /** Row size, shared with the grid's P/M/G density control. */
   density?: ListRowDensity;
-  /** Zebra striping for easier scanning of wide tables. */
-  striped?: boolean;
 }
 
 export type { ListRowDensity } from "./bookListLayout";
@@ -93,7 +91,6 @@ function BookListItem({
   gridTemplateColumns,
   compact,
   density = "comfortable",
-  striped = false,
 }: BookListItemProps) {
   const { t } = useTranslation();
   const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
@@ -143,7 +140,7 @@ function BookListItem({
       >
         {isPartial ? <Minus size={13} /> : <Check size={13} />}
       </div>
-      <div ref={thumbnailRef} className={`${THUMB_CLASS[density]} flex-shrink-0 overflow-hidden rounded-sm bg-surface-muted shadow-sm`}>
+      <div ref={thumbnailRef} className={`${THUMB_CLASS[density]} flex-shrink-0 overflow-hidden rounded-sm bg-surface-muted`}>
         {thumbnail ? (
           <img src={thumbnail} alt={book.title} className="h-full w-full object-cover" />
         ) : (
@@ -252,14 +249,12 @@ function BookListItem({
       }}
       role="row"
       aria-selected={isSelected || isChecked}
-      className={`lyceum-interactive-row group grid cursor-pointer items-center border-x border-b border-border transition-colors duration-100 ${
+      className={`group grid cursor-pointer items-center border-b border-border/50 transition-colors duration-100 ${
         isChecked || isPartial
           ? "bg-primary-muted"
           : isSelected
             ? "bg-surface-muted shadow-[inset_2px_0_0_var(--color-primary)]"
-            : striped
-              ? "bg-surface-muted/35 hover:bg-surface-muted/70"
-              : "bg-surface hover:bg-surface-muted/70"
+            : "hover:bg-surface-muted/60"
       }`}
       style={{ gridTemplateColumns, height: listRowHeight(density, compact) }}
       draggable={!selectionMode || isChecked || isPartial}
@@ -348,7 +343,6 @@ export default memo(BookListItem, (previous, next) => (
   previous.columns === next.columns &&
   previous.compact === next.compact &&
   previous.density === next.density &&
-  previous.striped === next.striped &&
   previous.canDropOnBook === next.canDropOnBook &&
   previous.onDropOnBook === next.onDropOnBook
 ));

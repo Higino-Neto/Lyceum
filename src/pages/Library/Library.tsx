@@ -12,7 +12,7 @@ import {
   LibraryReadingPreviewPane,
   SortOption,
 } from "./components";
-import BookGrid, { type GridDensity } from "./components/BookGrid";
+import BookGrid, { type GridDensity, type LibraryViewMode } from "./components/BookGrid";
 import { getBookFiles } from "./components/BookGrid/bookFiles";
 import KindleSendPanel from "./components/KindleSendPanel";
 import DriveLibraryView from "./components/drive/DriveLibraryView";
@@ -82,7 +82,7 @@ function LibraryContent() {
   const { sidebarIsDrawer, rightPanelsAreDrawer, setShowSidebar } = layout;
 
   // ── View and filters ─────────────────────────────────────────────────────
-  const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">("library_viewMode", "grid");
+  const [viewMode, setViewMode] = useLocalStorage<LibraryViewMode>("library_viewMode", "grid");
   const [gridDensity, setGridDensity] = useLocalStorage<GridDensity>("library_gridDensity", "comfortable");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -609,14 +609,8 @@ function LibraryContent() {
                     loadingMore={loadingMore}
                     onLoadMore={fetchNextPage}
                     topContent={bookGridTopContent}
-                    bottomContent={!usbSection && deferredSearch.trim() && !hasMore ? (
-                      <OutsideFiltersSection
-                        search={deferredSearch}
-                        sort={sort}
-                        shown={displayBooks}
-                        onSelect={setSelectedBook}
-                        onOpen={(book) => void openInReader(book.filePath, book.fileHash)}
-                      />
+                    bottomContent={!usbSection && deferredSearch.trim() && !hasMore ? (showBooks) => (
+                      <OutsideFiltersSection search={deferredSearch} sort={sort} shown={displayBooks} showBooks={showBooks} />
                     ) : undefined}
                     emptyContent={libraryIsEmpty ? <LibraryWelcome onAddFiles={() => setImportTarget(null)} onAdded={refreshLibraryState} /> : usbSection || deferredSearch.trim() || fileTypeFilter.length > 0 ? undefined : (
                       <EmptyFolder

@@ -16,13 +16,12 @@ import { type ImagePresetId } from "../lib/lyceum/images/imagePresets";
 import { translate } from "../i18n";
 import { isPathBasedBook } from "../utils/localBooks";
 import { canSendToKindle, toKindleSendPayload, type KindleDelivery } from "../features/kindle/kindleConversion";
-import { selectedEngine } from "../features/conversion/converterEngine";
+import { selectedEngine, useNextConverterFormats } from "../features/conversion/converterEngine";
 import { describeKindleError } from "../features/kindle/kindleSendMessages";
 import {
   canConvertBook,
   getBookSourceFormat,
   getOptionsForProfile,
-  isSupportedConversionInput,
 } from "./conversionOptions";
 
 export type ConversionOutputFormat = "epub" | "kepub" | "pdf" | "txt" | "html" | "md" | "fb2" | "htmlz" | "docx" | "azw3" | "kfx" | "lyceum";
@@ -179,6 +178,9 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
   const [logs, setLogs] = useState<ConversionLogEntry[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [kindleDelivery, setKindleDelivery] = useState<KindleDelivery | null>(null);
+  const nextFormats = useNextConverterFormats();
+  const nextFormatsRef = useRef(nextFormats);
+  nextFormatsRef.current = nextFormats;
   const pendingRef = useRef<ConversionQueueItem[]>([]);
   const processingRef = useRef(false);
   const canceledRef = useRef(new Set<string>());
@@ -473,7 +475,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
     ({ book, targetFormat, profile, options, outputPath, outputFileName, delivery }: BookConversionConfig): ConversionQueueItem => {
       const sourceFormat = getBookSourceFormat(book);
       // Kindle delivery also accepts books the Kindle reads as-is (AZW3, MOBI...).
-      const convertible = delivery ? canSendToKindle(book) : canConvertBook(book, targetFormat);
+      const convertible = delivery ? canSendToKindle(book) : canConvertBook(book, targetFormat, nextFormatsRef.current);
 
        return {
          id: createQueueId(book, targetFormat),
@@ -488,7 +490,7 @@ export function ConversionQueueProvider({ children }: { children: ReactNode }) {
          status: convertible ? "pending" : "error",
          message: convertible
            ? translate("conversion:queue.messages.pending")
-           : isSupportedConversionInput(sourceFormat)
+           : sourceFormat === targetFormat
              ? translate("conversion:queue.messages.sameFormat")
              : translate("conversion:queue.messages.unsupportedSource"),
          progress: 0,

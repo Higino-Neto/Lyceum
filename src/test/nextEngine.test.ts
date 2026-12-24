@@ -21,7 +21,7 @@ describe("choice of converter", () => {
   it("leaves options it does not have to the current converter", () => {
     expect(nextEngineLimit("epub", "azw3", { ...next, imagePreset: "custom" })).toBe("the option imagePreset");
     expect(nextEngineLimit("pdf", "azw3", { ...next, epubLayout: "fixed-layout" })).toBe("fixed-layout pages");
-    expect(nextEngineLimit("epub", "azw3", { ...next, pageNumbers: "estimate" })).toBe("this choice of page numbers");
+    expect(nextEngineLimit("epub", "azw3", { ...next, pageNumbers: "target-count" })).toBe("this choice of page numbers");
     // An option of another format changes nothing.
     expect(nextEngineLimit("epub", "azw3", { ...next, pdfLineHeight: 2 })).toBeNull();
     expect(nextEngineFallbackWarning("lyceum", "epub", next)).toContain("LYCEUM to EPUB");

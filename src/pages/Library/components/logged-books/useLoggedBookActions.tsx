@@ -97,10 +97,16 @@ export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; 
       >
         {merging && (
           <>
-            <div className="flex items-center gap-3 text-sm text-foreground">
-              <span className="min-w-0 flex-1 break-words">{merging.entry.book.title}</span>
-              <MoveRight size={16} className="shrink-0 text-foreground-subtle" aria-hidden />
-              <span className="min-w-0 flex-1 break-words font-medium">{getTitleWithoutExtension(merging.file.title, merging.file.fileType)}</span>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-sm text-foreground">
+              <div className="min-w-0">
+                <p className="text-xs text-foreground-subtle">{t("library:external.readings")}</p>
+                <p className="mt-0.5 line-clamp-3 break-words">{merging.entry.book.title}</p>
+              </div>
+              <MoveRight size={16} className="text-foreground-subtle" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-xs text-foreground-subtle">{t("library:external.inside")}</p>
+                <p className="mt-0.5 line-clamp-3 break-words font-medium">{getTitleWithoutExtension(merging.file.title, merging.file.fileType)}</p>
+              </div>
             </div>
             <p className="text-xs text-foreground-muted">
               {t("library:external.mergeBody", { count: logged.totals.get(merging.entry.book.id)?.pages ?? 0 })}

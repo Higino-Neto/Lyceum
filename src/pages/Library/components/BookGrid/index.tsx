@@ -1,4 +1,4 @@
-import { GRID_DENSITY, type GridDensity } from "./gridDensity";
+import { GRID_DENSITY, TILE_DENSITY, type GridDensity, type LibraryViewMode } from "./gridDensity";
 import { BookOpen, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -31,6 +31,7 @@ import FolderContextMenu from "../FolderContextMenu";
 import type { SelectionModifiers } from "./selectionModifiers";
 import DropActionMenu from "../DropActionMenu";
 import BookCard from "./BookCard";
+import BookTile from "./BookTile";
 import BookListItem from "./BookListItem";
 import { listRowHeight } from "./bookListLayout";
 import BookListHeader from "./BookListHeader";
@@ -50,11 +51,11 @@ import {
   type ListColumnsState,
 } from "../../../../features/library/model/listColumns";
 
-export type { GridDensity } from "./gridDensity";
+export type { GridDensity, LibraryViewMode } from "./gridDensity";
 
 interface BookGridProps {
   books: BookWithThumbnail[];
-  viewMode: "grid" | "list";
+  viewMode: LibraryViewMode;
   gridDensity?: GridDensity;
   /** Active sort, so list-view headers can show and toggle it. */
   sort?: LibrarySortOption;
@@ -79,8 +80,8 @@ interface BookGridProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   topContent?: ReactNode;
-  /** Shown after the last book, inside the scroll area. */
-  bottomContent?: ReactNode;
+  /** Shown after the last book, inside the scroll area; can show more books, as these are. */
+  bottomContent?: (showBooks: (books: BookWithThumbnail[]) => ReactNode) => ReactNode;
   /** Replaces the "no books" message. */
   emptyContent?: ReactNode;
   folders?: FolderInfo[];
@@ -122,7 +123,9 @@ function isAbsoluteFolderPath(folderPath: string) {
 
 /** Below this width the table collapses to the title column only. */
 const COMPACT_LIST_WIDTH = 560;
-const ACTIONS_COLUMN_WIDTH = 76;
+/** Room for the columns menu; the buttons of a row need more. */
+const MENU_COLUMN_WIDTH = 40;
+const ACTIONS_COLUMN_WIDTH = 112;
 
 function useElementWidth<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -180,7 +183,7 @@ export default function BookGrid({
   loadingMore = false,
   onLoadMore,
   topContent,
-  bottomContent,
+  bottomContent: renderBottom,
   emptyContent,
   folders = EMPTY_FOLDERS,
   onFolderSelect,
@@ -217,7 +220,8 @@ export default function BookGrid({
   const [virtualizerOffset, setVirtualizerOffset] = useState(0);
   const staticContentRef = useRef<HTMLDivElement | null>(null);
   const [scrollRef, scrollWidth] = useElementWidth<HTMLDivElement>();
-  const density = GRID_DENSITY[gridDensity];
+  const density = (viewMode === "tiles" ? TILE_DENSITY : GRID_DENSITY)[gridDensity];
+  const actionsWidth = showSyncActions ? ACTIONS_COLUMN_WIDTH : MENU_COLUMN_WIDTH;
   const listColumnsState = useMemo(
     () => normalizeListColumnsState(storedListColumns),
     [storedListColumns],
@@ -226,7 +230,7 @@ export default function BookGrid({
   const compactList = scrollWidth > 0 && scrollWidth < COMPACT_LIST_WIDTH;
   const { listGridTemplate, listMinWidth } = useMemo(() => {
     if (compactList) {
-      return { listGridTemplate: `minmax(0, 1fr) ${ACTIONS_COLUMN_WIDTH}px`, listMinWidth: 0 };
+      return { listGridTemplate: `minmax(0, 1fr) ${actionsWidth}px`, listMinWidth: 0 };
     }
     const widthOf = (id: ListColumnId) => (
       resizePreview?.id === id
@@ -234,14 +238,15 @@ export default function BookGrid({
         : columnWidth(listColumnsState, listColumns.find((column) => column.id === id)!)
     );
     const tracks = listColumns.map((column) => (
-      column.id === "title" ? `minmax(${widthOf(column.id)}px, 1fr)` : `${widthOf(column.id)}px`
+      // Spare room goes to the columns of text, so none is left at the end.
+      column.align === "end" ? `${widthOf(column.id)}px` : `minmax(${widthOf(column.id)}px, ${widthOf(column.id)}fr)`
     ));
-    const total = listColumns.reduce((sum, column) => sum + widthOf(column.id), 0) + ACTIONS_COLUMN_WIDTH + 2;
+    const total = listColumns.reduce((sum, column) => sum + widthOf(column.id), 0) + actionsWidth;
     return {
-      listGridTemplate: `${tracks.join(" ")} ${ACTIONS_COLUMN_WIDTH}px`,
+      listGridTemplate: `${tracks.join(" ")} ${actionsWidth}px`,
       listMinWidth: total,
     };
-  }, [compactList, listColumns, listColumnsState, resizePreview]);
+  }, [actionsWidth, compactList, listColumns, listColumnsState, resizePreview]);
   const handleResizePreview = useCallback((id: ListColumnId, width: number | null) => {
     setResizePreview(width === null ? null : { id, width });
   }, []);
@@ -257,7 +262,7 @@ export default function BookGrid({
     const colWidth = cols > 0
       ? (scrollWidth - density.gap * (cols - 1)) / cols
       : density.minWidth;
-    const rowH = Math.ceil(Math.max(
+    const rowH = viewMode === "tiles" ? density.rowHeight : Math.ceil(Math.max(
       density.rowHeight,
       (colWidth - 8) * 1.5 + 88 + density.gap,
     ));
@@ -265,14 +270,14 @@ export default function BookGrid({
       gridColumns: cols,
       gridColumnWidth: colWidth,
       gridRowHeight: rowH,
-      rowCount: viewMode === "grid" ? Math.ceil(books.length / cols) : books.length,
+      rowCount: viewMode !== "list" ? Math.ceil(books.length / cols) : books.length,
     };
   }, [scrollWidth, density, viewMode, books.length]);
 
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => viewMode === "grid" ? gridRowHeight : listRowHeight(gridDensity, compactList),
+    estimateSize: () => viewMode !== "list" ? gridRowHeight : listRowHeight(gridDensity, compactList),
     overscan: 3,
     scrollMargin: virtualizerOffset,
   });
@@ -283,7 +288,7 @@ export default function BookGrid({
     const paths: string[] = [];
 
     for (const virtualRow of virtualRows) {
-      if (viewMode === "grid") {
+      if (viewMode !== "list") {
         const start = virtualRow.index * gridColumns;
         const end = Math.min(start + gridColumns, books.length);
 
@@ -314,7 +319,7 @@ export default function BookGrid({
     };
 
     for (const virtualRow of virtualRows) {
-      if (viewMode === "grid") {
+      if (viewMode !== "list") {
         const start = virtualRow.index * gridColumns;
         const end = Math.min(start + gridColumns, books.length);
         for (let index = start; index < end; index++) {
@@ -511,7 +516,7 @@ export default function BookGrid({
     return (
       <section className="mb-4">
         <h2 className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-foreground-subtle">
-          Pastas
+          {t("library:folderTree.title")}
         </h2>
         <div
           className="grid items-start px-1"
@@ -569,7 +574,7 @@ export default function BookGrid({
     if (folders.length === 0) return null;
 
     return (
-      <div className="space-y-1">
+      <div>
         {folders.map((folder) => {
           const displayInfo = getFolderDisplayInfo(folder);
 
@@ -659,6 +664,52 @@ export default function BookGrid({
     </div>
   ) : null;
 
+  const renderBook = (book: BookWithThumbnail) => {
+    const shared = {
+      book,
+      onOpen: handleOpenBook,
+      onClick: onBookClick ? handleClickBook : undefined,
+      isSelected: selectedBookId === book.id,
+      onDragStart,
+      onDragMove,
+      onDragEnd,
+      selectionMode,
+      selectedFilesKey: getSelectedFilesKey(book, selectedHashes),
+      selectedCount,
+      onToggleSelection: onToggleSelection ? handleToggleSelection : undefined,
+      onContextSelect: onContextSelect ? handleContextSelect : undefined,
+      onToggleFile,
+      canDropOnBook,
+      onDropOnBook: openDropMenu,
+    };
+    if (viewMode === "tiles") return <BookTile key={book.id} {...shared} />;
+    const actions = {
+      onSync: onSync ? handleSyncBook : undefined,
+      onDelete: onDelete ? handleDeleteBook : undefined,
+      showSyncActions: showSyncActions ?? false,
+    };
+    if (viewMode === "grid") return <BookCard key={book.id} {...shared} {...actions} />;
+    return (
+      <BookListItem
+        key={book.id}
+        {...shared}
+        {...actions}
+        columns={listColumns}
+        gridTemplateColumns={listGridTemplate}
+        compact={compactList}
+        density={gridDensity}
+      />
+    );
+  };
+
+  const bottomContent = renderBottom?.((more) => viewMode === "list" ? (
+    <div style={listMinWidth ? { minWidth: listMinWidth } : undefined}>{more.map(renderBook)}</div>
+  ) : (
+    <div className="grid items-start px-1" style={{ gap: density.gap, gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` }}>
+      {more.map(renderBook)}
+    </div>
+  ));
+
   if (!hasBooks && !hasFolders) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -683,7 +734,7 @@ export default function BookGrid({
     );
   }
 
-  if (viewMode === "grid") {
+  if (viewMode !== "list") {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div ref={scrollRef} data-grid-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
@@ -709,29 +760,7 @@ export default function BookGrid({
                     transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
                   }}
                 >
-                  {rowBooks.map((book) => (
-                    <BookCard
-                      key={book.id}
-                      book={book}
-                      onOpen={handleOpenBook}
-                      onSync={onSync ? handleSyncBook : undefined}
-                      onDelete={onDelete ? handleDeleteBook : undefined}
-                      showSyncActions={showSyncActions ?? false}
-                      onClick={onBookClick ? handleClickBook : undefined}
-                      isSelected={selectedBookId === book.id}
-                      onDragStart={onDragStart}
-                      onDragMove={onDragMove}
-                      onDragEnd={onDragEnd}
-                      selectionMode={selectionMode}
-                      selectedFilesKey={getSelectedFilesKey(book, selectedHashes)}
-                      selectedCount={selectedCount}
-                      onToggleSelection={onToggleSelection ? handleToggleSelection : undefined}
-                      onContextSelect={onContextSelect ? handleContextSelect : undefined}
-                    onToggleFile={onToggleFile}
-                      canDropOnBook={canDropOnBook}
-                      onDropOnBook={openDropMenu}
-                    />
-                  ))}
+                  {rowBooks.map(renderBook)}
                 </div>
               );
             })}
@@ -779,8 +808,8 @@ export default function BookGrid({
         className="min-h-0 flex-1 overflow-auto outline-none"
         style={{ scrollbarGutter: "stable" }}
       >
-        <div className="min-w-0 space-y-1" style={listMinWidth ? { minWidth: listMinWidth } : undefined}>
-          <div ref={staticContentRef} className="space-y-1">
+        <div className="min-w-0" style={listMinWidth ? { minWidth: listMinWidth } : undefined}>
+          <div ref={staticContentRef}>
             {topContent}
             <BookListHeader
               columns={listColumns}
@@ -807,31 +836,7 @@ export default function BookGrid({
                   className="absolute left-0 top-0 w-full"
                   style={{ transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)` }}
                 >
-                  <BookListItem
-                    book={book}
-                    onOpen={handleOpenBook}
-                    onSync={onSync ? handleSyncBook : undefined}
-                    onDelete={onDelete ? handleDeleteBook : undefined}
-                    showSyncActions={showSyncActions ?? false}
-                    onClick={onBookClick ? handleClickBook : undefined}
-                    isSelected={selectedBookId === book.id}
-                    onDragStart={onDragStart}
-                    onDragMove={onDragMove}
-                    onDragEnd={onDragEnd}
-                    selectionMode={selectionMode}
-                    selectedFilesKey={getSelectedFilesKey(book, selectedHashes)}
-                    selectedCount={selectedCount}
-                    onToggleSelection={onToggleSelection ? handleToggleSelection : undefined}
-                    onContextSelect={onContextSelect ? handleContextSelect : undefined}
-                    onToggleFile={onToggleFile}
-                    canDropOnBook={canDropOnBook}
-                    onDropOnBook={openDropMenu}
-                    columns={listColumns}
-                    gridTemplateColumns={listGridTemplate}
-                    compact={compactList}
-                    density={gridDensity}
-                    striped={virtualRow.index % 2 === 1}
-                  />
+                  {renderBook(book)}
                 </div>
               );
             })}

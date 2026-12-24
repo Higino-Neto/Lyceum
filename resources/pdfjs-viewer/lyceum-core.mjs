@@ -74,6 +74,7 @@ var CMD_SET_STRINGS = "lyceum-pdfjs:cmd-set-strings";
 function isPdfViewerStrings(value) {
   return isRecord(value);
 }
+var EVT_OPEN_LINK = "lyceum-pdfjs:open-link";
 var EVT_EXPORT_PAGES = "lyceum-pdfjs:export-pages";
 var EVT_REQUEST_EXERCISE_PAGES = "lyceum-pdfjs:request-exercise-pages";
 var CMD_SET_PAGE_PICKS = "lyceum-pdfjs:cmd-set-page-picks";
@@ -686,6 +687,7 @@ export {
   EVT_EXPORT_PAGES,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
+  EVT_OPEN_LINK,
   EVT_OUTLINE_LOADED,
   EVT_PAGES_SWAPPED,
   EVT_PASSAGES_LOCATED,

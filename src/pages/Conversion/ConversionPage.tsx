@@ -36,7 +36,7 @@ import {
   type ConversionOptions,
 } from "../../contexts/ConversionQueueContext";
 import { NEXT_ENGINE_ONLY_TARGETS, canConvertBook, defaultConversionOptions } from "../../contexts/conversionOptions";
-import { useNextConverterFormats } from "../../features/conversion/converterEngine";
+import { useEngineFormats, useNextConverterFormats } from "../../features/conversion/converterEngine";
 import { BookWithThumbnail } from "../../types/LibraryTypes";
 import { fetchAllLibraryBooks } from "../../components/library/fetchAllLibraryBooks";
 import {
@@ -75,7 +75,6 @@ const outputFormats: {
   { value: "kepub", descriptionKey: "conversion:formats.kepub" },
   { value: "pdf", descriptionKey: "conversion:formats.pdf" },
   { value: "azw3", descriptionKey: "conversion:formats.azw3" },
-  { value: "kfx", descriptionKey: "conversion:formats.kfx" },
   { value: "lyceum", descriptionKey: "conversion:formats.lyceum" },
   { value: "txt", descriptionKey: "conversion:formats.txt" },
   { value: "html", descriptionKey: "conversion:formats.html" },
@@ -84,6 +83,11 @@ const outputFormats: {
   { value: "htmlz", descriptionKey: "conversion:formats.htmlz" },
   { value: "docx", descriptionKey: "conversion:formats.docx" },
 ];
+
+/** The reader opens what the library does; a page of HTML or plain text stays in its folder. */
+function canOpenOutput(item: ConversionQueueItem) {
+  return Boolean(item.outputHash && item.outputPath) && !["lyceum", "html", "txt", "md"].includes(item.targetFormat);
+}
 
 function bookKey(book: BookWithThumbnail) {
   return `${book.fileHash}:${book.filePath}`;
@@ -202,6 +206,12 @@ function FormatOptions({
     const activePreset = matchPdfLayoutPreset(options);
     return (
       <div className="space-y-4">
+        <RangeOption label={t("conversion:options.pdf.fontSize")} value={options.pdfFontSizePt} min={7} max={24} step={0.5} suffix="pt" onChange={(value) => onChange({ pdfFontSizePt: value })} />
+        <MarginSliders options={options} onChange={onChange} />
+        <div className="grid grid-cols-2 gap-2">
+          <NumberOption label={t("conversion:options.pdf.lineHeight")} value={options.pdfLineHeight} min={1} max={2.4} step={0.05} onChange={(value) => onChange({ pdfLineHeight: value })} />
+          <NumberOption label={t("conversion:options.pdf.paragraphSpacing")} value={options.pdfParagraphSpacingEm} min={0} max={3} step={0.05} suffix="em" onChange={(value) => onChange({ pdfParagraphSpacingEm: value })} />
+        </div>
         <div className="space-y-1.5">
           <span className="block text-xs text-foreground-muted">{t("conversion:options.pdf.presets.label")}</span>
           <Select
@@ -230,15 +240,11 @@ function FormatOptions({
             <span className="text-foreground-subtle transition-transform group-open:rotate-90">›</span>
           </summary>
           <div className="space-y-4 border-t border-border p-3">
-            <MarginSliders options={options} onChange={onChange} />
             <div className="grid grid-cols-2 gap-2">
               <label className="col-span-2 block space-y-1 text-xs text-foreground-muted">
                 <span>{t("conversion:options.pdf.pageSize")}</span>
                 <Select value={options.pdfPageSize} onChange={(value) => onChange({ pdfPageSize: value as ConversionOptions["pdfPageSize"] })} className="h-9 w-full text-sm" items={[{ value: "A4", label: "A4" }, { value: "A5", label: "A5" }, { value: "Letter", label: t("conversion:options.pdf.pageSizes.Letter") }, { value: "Legal", label: t("conversion:options.pdf.pageSizes.Legal") }]} />
               </label>
-              <NumberOption label={t("conversion:options.pdf.fontSize")} value={options.pdfFontSizePt} min={7} max={24} step={0.5} suffix="pt" onChange={(value) => onChange({ pdfFontSizePt: value })} />
-              <NumberOption label={t("conversion:options.pdf.lineHeight")} value={options.pdfLineHeight} min={1} max={2.4} step={0.05} onChange={(value) => onChange({ pdfLineHeight: value })} />
-              <NumberOption label={t("conversion:options.pdf.paragraphSpacing")} value={options.pdfParagraphSpacingEm} min={0} max={3} step={0.05} suffix="em" onChange={(value) => onChange({ pdfParagraphSpacingEm: value })} />
             </div>
             <details className="group/sides">
               <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-foreground-subtle hover:text-foreground">
@@ -265,19 +271,19 @@ function FormatOptions({
   if (format === "epub") {
     return (
       <div className="space-y-4">
-        <label className="block space-y-1 text-xs text-foreground-muted">
-          <span>{t("conversion:options.epub.layout")}</span>
-          <Select value={options.epubLayout} onChange={(value) => onChange({ epubLayout: value as ConversionOptions["epubLayout"] })} className="h-9 w-full text-sm" items={[{ value: "auto", label: t("conversion:options.epub.layouts.auto") }, { value: "fixed-layout", label: t("conversion:options.epub.layouts.fixed-layout") }, { value: "reflow", label: t("conversion:options.epub.layouts.reflow") }]} />
-        </label>
+        <TextLookOptions options={options} onChange={onChange} />
         <div className="grid grid-cols-2 gap-2">
           <NumberOption label={t("conversion:options.epub.lineHeight")} value={options.epubLineHeight} min={1} max={2.2} step={0.05} onChange={(value) => onChange({ epubLineHeight: value })} />
           <NumberOption label={t("conversion:options.epub.paragraphSpacing")} value={options.epubParagraphSpacingEm} min={0} max={3} step={0.05} suffix="em" onChange={(value) => onChange({ epubParagraphSpacingEm: value })} />
         </div>
+        <label className="block space-y-1 text-xs text-foreground-muted">
+          <span>{t("conversion:options.epub.layout")}</span>
+          <Select value={options.epubLayout} onChange={(value) => onChange({ epubLayout: value as ConversionOptions["epubLayout"] })} className="h-9 w-full text-sm" items={[{ value: "auto", label: t("conversion:options.epub.layouts.auto") }, { value: "fixed-layout", label: t("conversion:options.epub.layouts.fixed-layout") }, { value: "reflow", label: t("conversion:options.epub.layouts.reflow") }]} />
+        </label>
         <ToggleOption label={t("conversion:options.epub.generateIndex")} checked={options.generateIndex} onChange={() => onChange({ generateIndex: !options.generateIndex })} />
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
         <ToggleOption label={t("conversion:options.polishFiles")} checked={options.polishFiles === true} onChange={() => onChange({ polishFiles: !options.polishFiles })} />
-        <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
   }
@@ -285,6 +291,7 @@ function FormatOptions({
   if (format === "azw3" || format === "kfx") {
     return (
       <div className="space-y-4">
+        {!imageOnlySource && <TextLookOptions options={options} onChange={onChange} />}
         {sourceFormat === "pdf" && (
           <label className="block space-y-1 text-xs text-foreground-muted">
             <span>{t("conversion:options.kindle.pdfLayout")}</span>
@@ -314,7 +321,6 @@ function FormatOptions({
         <ToggleOption label={t("conversion:options.bookDetailsPage")} checked={options.bookDetailsPage === true} onChange={() => onChange({ bookDetailsPage: !options.bookDetailsPage })} />
         <ToggleOption label={t("conversion:options.typographicPunctuation")} checked={options.typographicPunctuation === true} onChange={() => onChange({ typographicPunctuation: !options.typographicPunctuation })} />
         <ToggleOption label={t("conversion:options.polishFiles")} checked={options.polishFiles === true} onChange={() => onChange({ polishFiles: !options.polishFiles })} />
-        <TextLookOptions options={options} onChange={onChange} />
       </div>
     );
   }
@@ -337,6 +343,7 @@ function FormatOptions({
 /** Size and setting of the text, over the book's own; the new converter applies them. */
 function TextLookOptions({ options, onChange }: { options: ConversionOptions; onChange: (patch: Partial<ConversionOptions>) => void }) {
   const { t } = useTranslation();
+  if (!useEngineFormats()) return null;
   return (
     <div className="grid grid-cols-3 gap-2">
       <NumberOption label={t("conversion:options.look.size")} value={options.textSizePercent ?? 100} min={60} max={200} step={5} suffix="%" onChange={(value) => onChange({ textSizePercent: value })} />
@@ -348,8 +355,16 @@ function TextLookOptions({ options, onChange }: { options: ConversionOptions; on
         <span>{t("conversion:options.look.align")}</span>
         <Select value={options.textAlign ?? "book"} onChange={(value) => onChange({ textAlign: value as ConversionOptions["textAlign"] })} className="h-9 w-full text-sm" items={[{ value: "book", label: t("conversion:options.look.asBook") }, { value: "justify", label: t("conversion:options.look.justify") }, { value: "left", label: t("conversion:options.look.left") }]} />
       </label>
-      <SelectorOption label={t("conversion:options.look.tocSelector")} value={options.tocSelector ?? ""} placeholder="h1, h2" onChange={(value) => onChange({ tocSelector: value })} />
-      <SelectorOption label={t("conversion:options.look.breakSelector")} value={options.chapterBreakSelector ?? ""} placeholder="h1" onChange={(value) => onChange({ chapterBreakSelector: value })} />
+      <details className="group/marks col-span-full">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-foreground-subtle hover:text-foreground">
+          <span className="transition-transform group-open/marks:rotate-90">›</span>
+          {t("conversion:options.more")}
+        </summary>
+        <div className="mt-2 grid gap-2">
+          <SelectorOption label={t("conversion:options.look.tocSelector")} value={options.tocSelector ?? ""} placeholder="h1, h2" onChange={(value) => onChange({ tocSelector: value })} />
+          <SelectorOption label={t("conversion:options.look.breakSelector")} value={options.chapterBreakSelector ?? ""} placeholder="h1" onChange={(value) => onChange({ chapterBreakSelector: value })} />
+        </div>
+      </details>
     </div>
   );
 }
@@ -963,7 +978,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                                   <>
                                     <button
                                       type="button"
-                                      disabled={!item.outputHash || !["pdf", "epub"].includes(item.targetFormat)}
+                                      disabled={!canOpenOutput(item)}
                                       onClick={() => onOpenConverted?.(item)}
                                       className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-primary disabled:cursor-not-allowed disabled:opacity-30"
                                       title={t("conversion:queueTable.actions.openTitle")}
@@ -1076,7 +1091,7 @@ function ConversionWorkspace({ onClose, onOpenConverted, className }: Conversion
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button type="button" disabled={!item.outputHash || !["pdf", "epub"].includes(item.targetFormat)} onClick={() => onOpenConverted?.(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-primary disabled:opacity-30" title={t("conversion:queueTable.actions.openTitle")}><BookOpen size={14} /></button>
+                    <button type="button" disabled={!canOpenOutput(item)} onClick={() => onOpenConverted?.(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-primary disabled:opacity-30" title={t("conversion:queueTable.actions.openTitle")}><BookOpen size={14} /></button>
                     <button type="button" disabled={!item.outputPath} onClick={() => item.outputPath && window.api.showBookInFolder(item.outputPath)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-primary disabled:opacity-30" title={t("conversion:queueTable.actions.revealTitle")}><FolderOpen size={14} /></button>
                     <button type="button" onClick={() => void handleDeleteConversion(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-destructive-muted hover:text-destructive" title={t("conversion:queueTable.actions.deleteTitle")}
                       aria-label={t("conversion:queueTable.actions.deleteAriaLabel", { title: item.book.title })}><Trash2 size={14} /></button>

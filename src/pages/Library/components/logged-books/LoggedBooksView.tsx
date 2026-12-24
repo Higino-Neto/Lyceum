@@ -7,7 +7,7 @@ import { useLocalStorage } from "../../../../hooks/useLocalStorage";
 import { compareText, useTranslation } from "../../../../i18n";
 import type { BookWithThumbnail, DocumentRecord } from "../../../../types/LibraryTypes";
 import { getFileTypeLabel, getTitleWithoutExtension } from "../../utils";
-import { GRID_DENSITY, type GridDensity } from "../BookGrid/gridDensity";
+import { GRID_DENSITY, type GridDensity, type LibraryViewMode } from "../BookGrid/gridDensity";
 import { useLazyThumbnail } from "../BookGrid/useLazyThumbnail";
 import { SearchInput, SortSelect, type SortOption } from "../FilterBar";
 import type { LoggedBookActions, LoggedEntry } from "./useLoggedBookActions";
@@ -18,7 +18,7 @@ interface LoggedBooksViewProps {
   actions: LoggedBookActions;
   search: string;
   onSearchChange: (value: string) => void;
-  viewMode: "grid" | "list";
+  viewMode: LibraryViewMode;
   gridDensity: GridDensity;
   selectedId: string | null;
   selectedHash: string | null;

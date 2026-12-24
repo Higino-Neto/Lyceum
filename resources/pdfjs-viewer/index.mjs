@@ -17,6 +17,7 @@ import { installZoomFeature } from "./features/zoom/index.mjs";
 import { installStateEventsFeature } from "./features/state-events/index.mjs";
 import { installThemeFeature } from "./features/theme/index.mjs";
 
+import { installLinksFeature } from "./features/links/index.mjs";
 import { installPagesFeature } from "./features/pages/index.mjs";
 import { installBookEdgeFeature } from "./features/book-edge/index.mjs";
 
@@ -40,6 +41,7 @@ document.addEventListener(
     const annotationsHandle = installAnnotationsFeature({ bus, state });
     const navigationHandle = installNavigationFeature({ bus, facade: fac });
     installOutlineFeature({ bus, facade: fac });
+    installLinksFeature({ bus });
     installZoomFeature({ facade: fac });
 
     // Diagnostics kept for scripts/smoke-pdfjs-electron.cjs.

@@ -197,7 +197,8 @@ export function createWebResolver(dependencies: WebHandlerDependencies) {
 
   async function openExternal(rawUrl: unknown): Promise<boolean> {
     try {
-      await dependencies.openExternal(resolveFetchTarget(rawUrl).url);
+      const mail = typeof rawUrl === "string" && /^mailto:[^\s@]+@[^\s@]+$/i.test(rawUrl);
+      await dependencies.openExternal(mail ? rawUrl : resolveFetchTarget(rawUrl).url);
       return true;
     } catch {
       return false;

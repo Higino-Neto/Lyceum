@@ -4,6 +4,7 @@
  * fewer formats than the main pipeline and has fewer options, so a conversion
  * it cannot do as asked stays with the main one, with a warning that says why.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -105,15 +106,24 @@ export function nextEngineLimit(source: BookFormat, target: BookFormat, options:
   if (source === "pdf" && options.epubLayout === "fixed-layout") return "fixed-layout pages";
   if (target === "azw3" && options.kindleFontSizes === "original") return "the option kindleFontSizes";
   if (target !== "pdf") {
-    if (options.pageNumbers === "estimate" || options.pageNumbers === "target-count" || options.charsPerPage) return "this choice of page numbers";
+    if (options.pageNumbers === "target-count" || options.charsPerPage) return "this choice of page numbers";
   }
   return null;
+}
+
+/** Choices about the look of the text, which the current converter does not have. */
+function asksForNextEngine(target: BookFormat, options: LyceumConversionOptions = {}): boolean {
+  if (target !== "epub" && target !== "azw3") return false;
+  return Boolean(options.textSizePercent && options.textSizePercent !== 100)
+    || Boolean(options.textParagraphs && options.textParagraphs !== "book")
+    || Boolean(options.textAlign && options.textAlign !== "book")
+    || Boolean(options.tocSelector?.trim() || options.chapterBreakSelector?.trim());
 }
 
 /** Does this conversion go to the new engine? */
 export function usesNextEngine(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions): boolean {
   if (requiresNextEngine(source, target)) return findNextEngine() !== null;
-  return options?.engine === "next" && nextEngineLimit(source, target, options) === null && findNextEngine() !== null;
+  return (options?.engine === "next" || asksForNextEngine(target, options)) && nextEngineLimit(source, target, options) === null && findNextEngine() !== null;
 }
 
 /** Conversions no other engine does: they go to the new one whatever the setting. */
@@ -141,7 +151,7 @@ export function nextEngineInputExtensions(): string[] {
 
 /** Warning for a conversion that asked for the new engine and did not get it. */
 export function nextEngineFallbackWarning(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions): string | null {
-  if (options?.engine !== "next" || usesNextEngine(source, target, options)) return null;
+  if ((options?.engine !== "next" && !asksForNextEngine(target, options)) || usesNextEngine(source, target, options)) return null;
   const reason = nextEngineLimit(source, target, options);
   return reason
     ? `The new converter does not cover ${reason}: the current one was used.`
@@ -190,8 +200,15 @@ function apnxPageCount(apnx: Uint8Array): number {
   return view.getUint16(12 + view.getUint32(8) + 4);
 }
 
+/** The same book gets the same identifier every time it is converted. */
+function stableIdentifier(request: Partial<Pick<ConvertViaLyceumOptions, "sourcePath" | "metadata">>): string {
+  const seed = [request.metadata?.title, request.metadata?.author, path.basename(request.sourcePath ?? "")].join("|");
+  const hex = createHash("sha256").update(seed).digest("hex");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join("-");
+}
+
 /** The app's choices, in the engine's words. */
-export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetFormat" | "metadata" | "conversionOptions">): Array<[string, string]> {
+export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetFormat" | "metadata" | "conversionOptions"> & { sourcePath?: string }): Array<[string, string]> {
   const { targetFormat, conversionOptions = {} } = request;
   const choices = engineMetadata(request.metadata ?? {});
   if (conversionOptions.printPageCount) choices.push(["pages", String(conversionOptions.printPageCount)]);
@@ -215,6 +232,9 @@ export function engineChoices(request: Pick<ConvertViaLyceumOptions, "targetForm
   if (conversionOptions.chapterBreakSelector?.trim()) {
     choices.push(["break-before", conversionOptions.chapterBreakSelector.trim()]);
   }
+  // The number of the store edition, which some files carry, makes a Kindle look
+  // for the pages of that edition instead of those that go with this file.
+  if (targetFormat === "azw3" && !request.metadata?.asin) choices.push(["asin", stableIdentifier(request)]);
   if (targetFormat === "azw3" && conversionOptions.kindleProfile) {
     choices.push(["profile", KINDLE_DEVICES[conversionOptions.kindleProfile] ?? "generic"]);
   }

@@ -209,7 +209,7 @@ Turn an EPUB into a nice PDF, or a heavy comic into a file your e-reader opens f
 
 | From | To |
 | --- | --- |
-| EPUB · PDF · AZW3 · KFX · CBZ · TXT · HTML | EPUB · PDF · AZW3 · KFX · TXT · HTML |
+| EPUB · PDF · DOCX · AZW3 · MOBI · FB2 · CBZ · CBR · TXT · HTML | EPUB · PDF · AZW3 · TXT · HTML |
 
 - **See before you convert.** A large preview shows the final pages, page count and file size, and updates as you change the settings.
 - **Beautiful PDFs from EPUBs,** with ready-made layouts and control over margins, page size, font size and spacing.
@@ -229,7 +229,7 @@ Plug in your Kindle with a USB cable, choose the books and click Send. Lyceum co
 - **Real page numbers,** so page 213 on your Kindle matches the printed book.
 - **Images sized for your Kindle model,** and PDFs handled well: text PDFs adapt to the screen, scanned ones keep their pages.
 - **Keeps the title, author and cover,** and can organize your Kindle by author.
-- Converts EPUB, PDF, DOCX, FB2, TXT and HTML to AZW3 (or KFX).
+- Converts EPUB, PDF, DOCX, FB2, TXT and HTML to AZW3.
 
 ---
 

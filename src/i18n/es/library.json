@@ -232,7 +232,7 @@
       "alwaysVisible": "Siempre visible"
     },
     "sortBy": "Ordenar por {{column}}",
-    "outsideFilters": "También en tu biblioteca, oculto por los filtros",
+    "outsideFilters": "Libros ocultos",
     "noResults": "Nada aquí con estos filtros.",
     "showHidden_one": "Mostrar {{count}} libro oculto",
     "showHidden_other": "Mostrar {{count}} libros ocultos"
@@ -669,7 +669,8 @@
     "scanUsb": "Buscar dispositivos USB",
     "openLibraryFolder": "Abrir la carpeta de la biblioteca",
     "viewGrid": "Cuadrícula",
-    "viewList": "Lista",
+    "viewTiles": "Fichas",
+    "viewList": "Tabla",
     "densitySize": "Tamaño {{label}}",
     "regenerateAllThumbnails": "Regenerar todas las miniaturas",
     "selectAll": "Todos",

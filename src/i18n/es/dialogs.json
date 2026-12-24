@@ -34,6 +34,7 @@
   "setThumbnail": {
     "title": "Definir portada del libro",
     "selectedImage": "Imagen seleccionada:",
+    "zoom": "Zoom de la imagen",
     "loading": "Cargando...",
     "previewAlt": "Vista previa de la portada",
     "dropzone": "Suelta una imagen aquí o haz clic para elegir",

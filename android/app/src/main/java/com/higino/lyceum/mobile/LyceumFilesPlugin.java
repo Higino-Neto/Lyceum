@@ -91,6 +91,11 @@ public class LyceumFilesPlugin extends Plugin {
         return builder.toString();
     }
 
+    /** Numbers that fit in an int arrive as one, and `getLong` then gives its default. */
+    private static long longOption(PluginCall call, String name) {
+        return call.getData().optLong(name, 0L);
+    }
+
     @PluginMethod
     public void getPaths(PluginCall call) {
         JSObject response = new JSObject();
@@ -126,7 +131,7 @@ public class LyceumFilesPlugin extends Plugin {
             try {
                 File parent = target.getParentFile();
                 if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IllegalStateException("MKDIR_FAILED");
-                long total = call.getLong("size", 0L);
+                long total = longOption(call, "size");
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 long copied = 0;
                 long lastReport = 0;

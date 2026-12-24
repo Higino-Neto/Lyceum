@@ -33,7 +33,7 @@ export function createProgram(version = cliVersion()): ProgramSpec {
       { name: "LYCEUM_ELECTRON_PATH", description: "Lyceum or Electron executable used to print PDF output." },
       { name: "LYCEUM_CHROME_PATH, CHROME_PATH", description: "Chrome/Chromium executable used to print PDF output." },
       { name: "LYCEUM_ELECTRON_NO_SANDBOX", description: "Set to 1 to start the Electron print process with --no-sandbox (systems without user namespaces)." },
-      { name: "LYCEUM_KFXLIB_PATH, LYCEUM_PYTHON", description: "Optional kfxlib checkout and Python interpreter for KFX output and KFX metadata edits." },
+      { name: "LYCEUM_KFXLIB_PATH, LYCEUM_PYTHON", description: "Optional kfxlib checkout and Python interpreter for KFX metadata edits." },
       { name: "LYCEUM_DEBUG", description: "Set to 1 to print stack traces of unexpected errors." },
       { name: "SOURCE_DATE_EPOCH", description: "Date stamped into generated man pages (reproducible builds)." },
     ],

@@ -85,9 +85,9 @@ export default function FolderListItem({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={[
-        "grid min-h-12 cursor-pointer items-center rounded-sm border bg-background/70 transition-colors",
-        "hover:border-primary/55 hover:bg-surface",
-        isSelected ? "border-primary/80 bg-primary-muted" : "border-border",
+        "grid min-h-12 cursor-pointer items-center border-b transition-colors",
+        "hover:bg-surface-muted/60",
+        isSelected ? "border-border/50 bg-primary-muted" : "border-border/50",
         isDropTarget ? "border-primary bg-primary-muted ring-1 ring-focus-ring" : "",
       ].join(" ")}
       style={{ gridTemplateColumns }}

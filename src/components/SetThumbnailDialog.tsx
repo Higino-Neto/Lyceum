@@ -1,140 +1,139 @@
-import { useState, useEffect } from "react";
-import { X, Image, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { FilePlus2, Image, ImageUp, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { COVER_FRAME, cropFor, type CoverCrop } from "../core/library/coverCrop";
+import Dialog from "./ui/Dialog";
+import { Tip } from "./ui/Tip";
 
 interface SetThumbnailDialogProps {
   isOpen: boolean;
   imagePath: string;
-  onSetThumbnail: (mode: "replace" | "prepend") => void;
+  fileHash: string;
+  /** Only a PDF has a first page to keep. */
+  canPrepend: boolean;
+  onSetThumbnail: (mode: "replace" | "prepend", crop: CoverCrop) => void;
   onClose: () => void;
 }
 
-export default function SetThumbnailDialog({
-  isOpen,
-  imagePath,
-  onSetThumbnail,
-  onClose,
-}: SetThumbnailDialogProps) {
+const FRAME_HEIGHT = 340;
+const MAX_ZOOM = 4;
+
+/** Fits an image in the page: it always fills it, and can be dragged and magnified. */
+export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPrepend, onSetThumbnail, onClose }: SetThumbnailDialogProps) {
   const { t } = useTranslation();
-  const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [source, setSource] = useState<string | null>(null);
+  const [imageRatio, setImageRatio] = useState<number | null>(null);
+  const [frameRatio, setFrameRatio] = useState(COVER_FRAME);
+  const [zoom, setZoom] = useState(1);
+  const [center, setCenter] = useState({ x: 0.5, y: 0.5 });
+  const drag = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!imagePath) return;
-    setPreviewDataUrl(null);
-    setLoadingPreview(true);
-    window.api.readImageDataUrl(imagePath).then((result) => {
-      if (result.success) setPreviewDataUrl(result.data);
-      setLoadingPreview(false);
+    if (!isOpen || !imagePath) return;
+    let current = true;
+    setSource(null);
+    setImageRatio(null);
+    setZoom(1);
+    setCenter({ x: 0.5, y: 0.5 });
+    void window.api.readImageDataUrl(imagePath).then((result) => {
+      if (current && result.success) setSource(result.data);
     });
-  }, [imagePath]);
+    void window.api.getCoverFrame(fileHash).then((ratio) => {
+      if (current) setFrameRatio(ratio);
+    });
+    return () => {
+      current = false;
+    };
+  }, [fileHash, imagePath, isOpen]);
 
-  if (!isOpen) return null;
+  const frameWidth = Math.min(FRAME_HEIGHT, FRAME_HEIGHT * frameRatio);
+  const frameHeight = frameWidth / frameRatio;
+  const crop = imageRatio ? cropFor(imageRatio, frameRatio, zoom, center) : null;
 
-  const fileName = imagePath.split(/[/\\]/).pop() || imagePath;
+  const handleMove = (event: PointerEvent) => {
+    if (!drag.current || !crop) return;
+    const dx = event.clientX - drag.current.x;
+    const dy = event.clientY - drag.current.y;
+    drag.current = { x: event.clientX, y: event.clientY };
+    // From the crop, not the last center: at an edge the drag does not pile up.
+    setCenter({
+      x: crop.x + crop.width / 2 - (dx / frameWidth) * crop.width,
+      y: crop.y + crop.height / 2 - (dy / frameHeight) * crop.height,
+    });
+  };
 
+  const actionClass = "flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-sm px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
   return (
-    <div className="fixed inset-0 bg-backdrop flex items-center justify-center z-50">
-      <div className="bg-surface border border-border-strong rounded-lg w-full max-w-lg mx-4 shadow-2xl shadow-shadow">
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Image size={20} className="text-success" />
-            <h2 className="text-lg font-semibold text-foreground">
-              {t("dialogs:setThumbnail.title")}
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-surface-muted rounded-md cursor-pointer"
-          >
-            <X size={20} className="text-foreground-muted" />
-          </button>
-        </div>
-
-        <div className="p-4 space-y-4">
-          <div>
-            <p className="text-sm text-foreground-muted mb-2">
-              {t("dialogs:setThumbnail.selectedImage")}
-            </p>
-            <div className="flex items-center gap-3 p-3 bg-surface-muted/50 rounded-md border border-border-strong">
-              <div className="w-16 h-16 bg-surface-muted rounded overflow-hidden flex items-center justify-center flex-shrink-0">
-                {loadingPreview ? (
-                  <span className="text-xs text-foreground-subtle">
-                    {t("dialogs:setThumbnail.loading")}
-                  </span>
-                ) : previewDataUrl ? (
-                  <img 
-                    src={previewDataUrl}
-                    alt={t("dialogs:setThumbnail.previewAlt")}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <Image size={24} className="text-foreground-subtle" />
-                )}
-              </div>
-              <span className="text-sm text-foreground-muted truncate">{fileName}</span>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-foreground-muted mb-3">
-              {t("dialogs:setThumbnail.modePrompt")}
-            </p>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => onSetThumbnail("replace")}
-                className="flex flex-col items-center p-4 bg-surface-muted hover:bg-surface border-2 border-border-strong hover:border-primary rounded-lg transition-all cursor-pointer group"
-              >
-                <div className="flex items-center justify-center gap-2 mb-3">
-                  <div className="w-14 h-20 bg-surface rounded flex items-center justify-center">
-                    <Image size={18} className="text-foreground-subtle" />
-                  </div>
-                  <ArrowRight size={18} className="text-foreground-subtle" />
-                  <div className="w-14 h-20 bg-primary rounded flex items-center justify-center">
-                    <Image size={18} className="text-primary-foreground" />
-                  </div>
-                </div>
-                <span className="text-sm font-medium text-foreground group-hover:text-primary">
-                  {t("dialogs:setThumbnail.modes.replace")}
-                </span>
-                <span className="text-xs text-foreground-subtle mt-1 text-center">
-                  {t("dialogs:setThumbnail.modes.replaceHint")}
-                </span>
-              </button>
-
-              <button
-                onClick={() => onSetThumbnail("prepend")}
-                className="flex flex-col items-center p-4 bg-surface-muted hover:bg-surface border-2 border-border-strong hover:border-primary rounded-lg transition-all cursor-pointer group"
-              >
-                <div className="flex flex-col items-center gap-1 mb-3">
-                  <div className="w-14 h-10 bg-primary rounded flex items-center justify-center">
-                    <Image size={14} className="text-primary-foreground" />
-                  </div>
-                  <div className="w-14 h-10 bg-surface rounded flex items-center justify-center">
-                    <Image size={14} className="text-foreground-subtle" />
-                  </div>
-                </div>
-                <span className="text-sm font-medium text-foreground group-hover:text-primary">
-                  {t("dialogs:setThumbnail.modes.prepend")}
-                </span>
-                <span className="text-xs text-foreground-subtle mt-1 text-center">
-                  {t("dialogs:setThumbnail.modes.prependHint")}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 p-4 border-t border-border">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-foreground-muted hover:text-foreground hover:bg-surface-muted rounded-md cursor-pointer"
-          >
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      title={t("dialogs:setThumbnail.title")}
+      icon={<Image size={16} className="text-foreground-subtle" />}
+      footer={(
+        <>
+          <button type="button" onClick={onClose} className={`${actionClass} mr-auto text-foreground-muted hover:bg-surface-muted hover:text-foreground`}>
             {t("dialogs:setThumbnail.actions.cancel")}
           </button>
-        </div>
+          {canPrepend && (
+            <Tip content={t("dialogs:setThumbnail.modes.prependHint")}>
+              <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail("prepend", crop)} className={`${actionClass} bg-surface-muted text-foreground hover:bg-border-strong`}>
+                <FilePlus2 size={15} aria-hidden />
+                {t("dialogs:setThumbnail.modes.prepend")}
+              </button>
+            </Tip>
+          )}
+          <Tip content={canPrepend ? t("dialogs:setThumbnail.modes.replaceHint") : undefined}>
+            <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail("replace", crop)} className={`${actionClass} bg-primary text-primary-foreground hover:bg-primary-hover`}>
+              <ImageUp size={15} aria-hidden />
+              {t("dialogs:setThumbnail.modes.replace")}
+            </button>
+          </Tip>
+        </>
+      )}
+    >
+      <div
+        className="relative mx-auto touch-none select-none overflow-hidden rounded-sm border border-border-strong bg-surface-muted active:cursor-grabbing"
+        style={{ width: frameWidth, height: frameHeight, cursor: crop ? "grab" : undefined }}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX, y: event.clientY };
+        }}
+        onPointerMove={handleMove}
+        onPointerUp={() => { drag.current = null; }}
+        onPointerCancel={() => { drag.current = null; }}
+        onWheel={(event) => setZoom((current) => Math.min(MAX_ZOOM, Math.max(1, current * (event.deltaY < 0 ? 1.1 : 1 / 1.1))))}
+      >
+        {source && (
+          <img
+            src={source}
+            alt={t("dialogs:setThumbnail.previewAlt")}
+            draggable={false}
+            onLoad={({ currentTarget }) => setImageRatio(currentTarget.naturalWidth / Math.max(1, currentTarget.naturalHeight))}
+            className={`absolute max-w-none ${crop ? "" : "invisible"}`}
+            style={crop ? {
+              width: frameWidth / crop.width,
+              height: frameHeight / crop.height,
+              left: -(crop.x / crop.width) * frameWidth,
+              top: -(crop.y / crop.height) * frameHeight,
+            } : undefined}
+          />
+        )}
       </div>
-    </div>
+      <div className="mx-auto flex items-center gap-2 text-foreground-subtle" style={{ width: frameWidth }}>
+        <ZoomOut size={15} aria-hidden />
+        <input
+          type="range"
+          min={1}
+          max={MAX_ZOOM}
+          step={0.01}
+          value={zoom}
+          disabled={!crop}
+          onChange={(event) => setZoom(Number(event.target.value))}
+          aria-label={t("dialogs:setThumbnail.zoom")}
+          className="min-w-0 flex-1 accent-primary"
+        />
+        <ZoomIn size={15} aria-hidden />
+      </div>
+    </Dialog>
   );
 }

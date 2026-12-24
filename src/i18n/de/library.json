@@ -232,7 +232,7 @@
       "alwaysVisible": "Immer sichtbar"
     },
     "sortBy": "Nach {{column}} sortieren",
-    "outsideFilters": "Auch in deiner Bibliothek, durch Filter ausgeblendet",
+    "outsideFilters": "Ausgeblendete Bücher",
     "noResults": "Nichts mit diesen Filtern.",
     "showHidden_one": "{{count}} ausgeblendetes Buch zeigen",
     "showHidden_other": "{{count}} ausgeblendete Bücher zeigen"
@@ -669,7 +669,8 @@
     "scanUsb": "USB-Geräte suchen",
     "openLibraryFolder": "Bibliotheksordner öffnen",
     "viewGrid": "Raster",
-    "viewList": "Liste",
+    "viewTiles": "Kacheln",
+    "viewList": "Tabelle",
     "densitySize": "Größe {{label}}",
     "regenerateAllThumbnails": "Alle Miniaturen neu erzeugen",
     "selectAll": "Alle",

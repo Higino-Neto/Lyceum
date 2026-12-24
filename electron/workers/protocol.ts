@@ -1,3 +1,4 @@
+import type { CoverCrop } from "../../src/core/library/coverCrop";
 import type { BookFormat, ExportReport, ImportReport, LyceumBookMetadata, LyceumConversionOptions } from "../../src/lib/lyceum";
 import type { EditableBookMetadata, FileMetadataUpdateResult } from "../../src/lib/lyceum/metadata/fileMetadata";
 import type { BookFileType, EmbeddedBookMetadata } from "../services/document-processing";
@@ -149,6 +150,8 @@ export interface WorkerTaskPayloads {
     filePath: string;
     fileType?: string | null;
     imagePath: string;
+    /** The part of the image to use; without one a PDF takes what fills its page. */
+    crop?: CoverCrop;
     mode: "replace" | "prepend";
     metadata: EditableBookMetadata;
     thumbnailsDir: string;

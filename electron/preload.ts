@@ -1,4 +1,5 @@
 import electron from "electron";
+import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
   BookFormat,
   DocumentRecord,
@@ -595,8 +596,11 @@ const api = {
   regenerateThumbnail: (fileHash: string) =>
     ipcRenderer.invoke("book:regenerate-thumbnail", fileHash),
 
-  setThumbnail: (fileHash: string, imagePath: string, mode: "replace" | "prepend") =>
-    ipcRenderer.invoke("pdf:set-thumbnail", fileHash, imagePath, mode),
+  /** Width over height of the page a cover goes on. */
+  getCoverFrame: (fileHash: string) => invoke<number>("book:cover-frame", fileHash),
+
+  setThumbnail: (fileHash: string, imagePath: string, mode: "replace" | "prepend", crop?: CoverCrop) =>
+    ipcRenderer.invoke("pdf:set-thumbnail", fileHash, imagePath, mode, crop),
 
   setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: "replace" | "prepend") =>
     ipcRenderer.invoke("book:set-thumbnail-from-url", fileHash, imageUrl, mode),

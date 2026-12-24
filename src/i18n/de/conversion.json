@@ -53,6 +53,7 @@
     }
   },
   "options": {
+    "more": "Weitere Optionen",
     "pdf": {
       "pageSize": "Seitenformat",
       "pageSizes": {

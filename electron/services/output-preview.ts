@@ -65,6 +65,17 @@ function screenFor(request: OutputPreviewRequest) {
   return SCREENS[request.targetFormat] ?? SCREENS.epub!;
 }
 
+/** The look the finished book gets from the converter, over the slice shown here. */
+function textLookCss(options: OutputPreviewRequest["conversionOptions"] = {}) {
+  let css = "";
+  if (options.textSizePercent && options.textSizePercent !== 100) css += `html{font-size:${options.textSizePercent}%!important;}body{font-size:1rem!important;}`;
+  if (options.textParagraphs === "indent") css += "p{text-indent:1.5em!important;margin-top:0!important;margin-bottom:0!important;}";
+  if (options.textParagraphs === "space") css += "p{text-indent:0!important;margin-top:0!important;margin-bottom:1em!important;}";
+  if (options.textAlign === "justify") css += "p{text-align:justify!important;}";
+  if (options.textAlign === "left") css += "p{text-align:left!important;}";
+  return css;
+}
+
 /** Options that change the exported slice; the page number does not. */
 function sliceKey(sourcePath: string, stats: fs.Stats, sourceFormat: BookFormat, request: OutputPreviewRequest) {
   return crypto
@@ -153,7 +164,7 @@ export class OutputPreviewService {
       return { ...base, ...rendered, page, pageCount, viewport: { width: rendered.width, height: rendered.height, label: pdfSize } };
     }
 
-    const captured = await this.captureScreen(slice, screen, request.page, slice.result.fixedLayout, Boolean(request.measureOnly));
+    const captured = await this.captureScreen(slice, screen, request.page, slice.result.fixedLayout, textLookCss(request.conversionOptions), Boolean(request.measureOnly));
     return { ...base, ...captured, viewport: screen };
   }
 
@@ -222,7 +233,7 @@ export class OutputPreviewService {
   }
 
   /** Lays the chapter out on a reader-sized screen using CSS columns (one column = one page). */
-  private async captureScreen(slice: CachedSlice, screen: { width: number; height: number }, requestedPage: number, fixedLayout: boolean, measureOnly = false) {
+  private async captureScreen(slice: CachedSlice, screen: { width: number; height: number }, requestedPage: number, fixedLayout: boolean, lookCss: string, measureOnly = false) {
     const scale = 2;
     // Rendered at 2x (window twice the size, zoom 2) so text is sharp while the CSS viewport stays the screen size.
     const window = this.deps.createWindow({
@@ -250,7 +261,7 @@ export class OutputPreviewService {
         : `html{margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;overflow:hidden!important;background:#fff!important;}
            body{margin:0!important;box-sizing:border-box!important;height:100vh!important;padding:${PAGE_MARGIN.y}px ${PAGE_MARGIN.x}px!important;
              column-width:${screen.width - PAGE_MARGIN.x * 2}px!important;column-gap:${PAGE_MARGIN.x * 2}px!important;column-fill:auto!important;}
-           img,svg,video{max-width:100%!important;max-height:${screen.height - PAGE_MARGIN.y * 2}px!important;object-fit:contain;break-inside:avoid;}`;
+           img,svg,video{max-width:100%!important;max-height:${screen.height - PAGE_MARGIN.y * 2}px!important;object-fit:contain;break-inside:avoid;}${lookCss}`;
       await window.webContents.insertCSS(css, { cssOrigin: "user" });
       const pageCount = await window.webContents.executeJavaScript(`(async () => {
         await (document.fonts ? document.fonts.ready : Promise.resolve());

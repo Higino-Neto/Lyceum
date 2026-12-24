@@ -53,6 +53,7 @@
     }
   },
   "options": {
+    "more": "Más opciones",
     "pdf": {
       "pageSize": "Tamaño de página",
       "pageSizes": {

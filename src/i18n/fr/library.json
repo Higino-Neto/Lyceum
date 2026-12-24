@@ -232,7 +232,7 @@
       "alwaysVisible": "Toujours visible"
     },
     "sortBy": "Trier par {{column}}",
-    "outsideFilters": "Aussi dans votre bibliothèque, masqué par les filtres",
+    "outsideFilters": "Livres masqués",
     "noResults": "Rien ici avec ces filtres.",
     "showHidden_one": "Afficher {{count}} livre masqué",
     "showHidden_other": "Afficher {{count}} livres masqués"
@@ -669,7 +669,8 @@
     "scanUsb": "Rechercher des périphériques USB",
     "openLibraryFolder": "Ouvrir le dossier de la bibliothèque",
     "viewGrid": "Grille",
-    "viewList": "Liste",
+    "viewTiles": "Fiches",
+    "viewList": "Tableau",
     "densitySize": "Taille {{label}}",
     "regenerateAllThumbnails": "Régénérer toutes les miniatures",
     "selectAll": "Tous",

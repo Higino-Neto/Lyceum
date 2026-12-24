@@ -57,6 +57,7 @@ const parseRatingInput = (value: string): number | null => {
   return Number.isFinite(parsed) ? clampRating(parsed) : null;
 };
 import toast from "react-hot-toast";
+import type { CoverCrop } from "../../../core/library/coverCrop";
 import SetThumbnailDialog from "../../../components/SetThumbnailDialog";
 import BookMetadataSearchDialog from "./BookMetadataSearchDialog";
 import AnimatedModal from "../../../components/ui/AnimatedModal";
@@ -476,11 +477,12 @@ export default function BookDetailPanel({
     }
   };
 
-  const handleSetThumbnail = async (mode: "replace" | "prepend") => {
+  const handleSetThumbnail = async (mode: "replace" | "prepend", crop: CoverCrop) => {
     const result = await window.api.setThumbnail(
       selectedVariant.fileHash,
       thumbnailDialog.imagePath,
-      mode
+      mode,
+      crop,
     );
 
     if (result.success) {
@@ -1126,6 +1128,8 @@ export default function BookDetailPanel({
         <SetThumbnailDialog
           isOpen={thumbnailDialog.open}
           imagePath={thumbnailDialog.imagePath}
+          fileHash={selectedVariant.fileHash}
+          canPrepend={selectedVariant.fileType === "pdf"}
           onSetThumbnail={handleSetThumbnail}
           onClose={() => setThumbnailDialog({ open: false, imagePath: "" })}
         />

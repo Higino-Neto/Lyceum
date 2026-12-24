@@ -29,9 +29,12 @@ import { builtElectronEntry, developmentElectronBinary } from "../runtime";
 
 const ALL_FORMATS: BookFormat[] = ["epub", "pdf", "docx", "html", "cbz", "cbr", "mobi", "azw", "azw3", "azw4", "kfx", "prc", "txt", "fb2", "lyceum"];
 
+/** Read, but written only with outside tools: not offered. */
+const OUTPUT_FORMATS = ALL_FORMATS.filter((format) => format !== "kfx");
+
 const CONVERT_OWN_OPTIONS: OptionSpec[] = [
   { name: "from", type: "enum", choices: ALL_FORMATS, valueName: "FORMAT", group: "Input and output", description: "Input format, when the extension does not tell." },
-  { name: "to", type: "enum", choices: ALL_FORMATS, valueName: "FORMAT", group: "Input and output", description: "Output format, when the extension does not tell." },
+  { name: "to", type: "enum", choices: OUTPUT_FORMATS, valueName: "FORMAT", group: "Input and output", description: "Output format, when the extension does not tell." },
   { name: "list-options", type: "boolean", group: "Input and output", description: "List the options that affect this conversion (from INPUT/OUTPUT or --from/--to) and exit." },
   { name: "list-formats", type: "boolean", group: "Input and output", description: "List supported input and output formats and exit." },
   { name: "no-clobber", short: "n", type: "boolean", group: "Input and output", description: "Fail instead of overwriting an existing OUTPUT." },
@@ -193,7 +196,8 @@ async function run(context: CommandContext, args: ParsedArgs): Promise<number> {
   const json = options.json === true;
 
   if (options["list-formats"]) {
-    const formats = (await loadEngine()).supportedConversionFormats();
+    const supported = (await loadEngine()).supportedConversionFormats();
+    const formats = { ...supported, output: supported.output.filter((format) => format !== "kfx") };
     if (json) io.stdout(`${JSON.stringify({ ok: true, command: "convert", formats }, null, 2)}\n`);
     else io.stdout(`Input formats:  ${formats.input.join(", ")}\nOutput formats: ${formats.output.join(", ")}\n`);
     return EXIT.OK;
@@ -223,6 +227,8 @@ async function run(context: CommandContext, args: ParsedArgs): Promise<number> {
     return EXIT.OK;
   }
   if (!input || !output) throw new UsageError(`convert needs INPUT and OUTPUT. See "lyceum convert --help".`);
+
+  if (!options.to && inferBookFormatFromPath(output) === "kfx") throw new UsageError("KFX is not an output format. Use AZW3 for Kindle.");
 
   const engineModule = await loadEngine();
   const { conversionNeedsPdfRenderer, convertFile, resolveConversionFormats } = engineModule;
@@ -309,7 +315,7 @@ export const convertCommand: CommandSpec = {
   name: "convert",
   summary: "Convert an ebook or document to another format.",
   description: [
-    "Formats are taken from the file extensions (override with --from/--to). Supported input: EPUB, PDF, DOCX, HTML, TXT, FB2, CBZ, CBR, MOBI, AZW, AZW3, PRC. Output: EPUB, PDF, AZW3, KFX, HTML, TXT and the .lyceum package.",
+    "Formats are taken from the file extensions (override with --from/--to). Supported input: EPUB, PDF, DOCX, HTML, TXT, FB2, CBZ, CBR, MOBI, AZW, AZW3, PRC. Output: EPUB, PDF, AZW3, HTML, TXT and the .lyceum package.",
     "Metadata embedded in the input is carried over; metadata flags replace individual fields and are written into the finished file. Defaults match the desktop conversion dialog, so the same input gives the same output.",
     "PDF output from reflowable books and Word documents is paginated by Chromium: the CLI uses the Electron runtime bundled with Lyceum when available, otherwise a system Chrome/Chromium (see --pdf-engine). Progress goes to stderr; --json prints a machine-readable report on stdout.",
   ].join("\n\n"),

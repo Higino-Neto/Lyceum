@@ -31,6 +31,11 @@ public class AppUpdaterPlugin extends Plugin {
     private static final long MAX_APK_BYTES = 512L * 1024L * 1024L;
     private static final int BUFFER_SIZE = 128 * 1024;
 
+    /** Numbers that fit in an int arrive as one, and `getLong` then gives its default. */
+    private static long longOption(PluginCall call, String name) {
+        return call.getData().optLong(name, 0L);
+    }
+
     @PluginMethod
     public void getInstalledVersion(PluginCall call) {
         try {
@@ -80,7 +85,7 @@ public class AppUpdaterPlugin extends Plugin {
         String urlValue = call.getString("url");
         String expectedSha256 = call.getString("sha256", "");
         String fileName = sanitizeFileName(call.getString("fileName", "lyceum-update.apk"));
-        long expectedBytes = call.getLong("sizeBytes", 0L);
+        long expectedBytes = longOption(call, "sizeBytes");
 
         if (urlValue == null || urlValue.trim().isEmpty()) {
             call.reject("URL do APK ausente");

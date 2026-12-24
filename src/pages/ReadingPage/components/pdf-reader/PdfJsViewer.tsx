@@ -25,6 +25,7 @@ import {
   EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
   EVT_EXPORT_PAGES,
+  EVT_OPEN_LINK,
   EVT_REQUEST_EXERCISE_PAGES,
   parsePdfViewerMessage,
   postToPdfViewer,
@@ -473,6 +474,8 @@ export default function PdfJsViewer({
         toggleNotebook();
       } else if (data.type === EVT_NOTE_SELECTION || data.type === EVT_NOTE_ACTIVATE) {
         handleNoteEvent(data);
+      } else if (data.type === EVT_OPEN_LINK) {
+        void window.api?.webOpenExternal(data.url);
       } else if (data.type === EVT_EXPORT_PAGES) {
         void exportPages(data.pages);
       } else if (data.type === EVT_REQUEST_EXERCISE_PAGES) {

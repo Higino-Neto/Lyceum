@@ -21,6 +21,8 @@ import {
   Sun,
   Trash2,
   User,
+  UserCircle,
+  LogIn,
   Keyboard,
   DatabaseBackup,
   Sparkles,
@@ -403,7 +405,7 @@ export function AccountSettingsPanel({
   onRequestClose?: () => void;
 }) {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, user: signedIn } = useAuth();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -419,6 +421,7 @@ export function AccountSettingsPanel({
   const { data: user, isLoading } = useQuery({
     queryKey: ["currentUser"],
     queryFn: fetchCurrentUser,
+    enabled: Boolean(signedIn),
   });
 
   useEffect(() => {
@@ -530,6 +533,22 @@ export function AccountSettingsPanel({
     onRequestClose?.();
     navigate("/signin");
   };
+
+  if (!signedIn) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <UserCircle size={48} strokeWidth={1.25} className="text-foreground-subtle" aria-hidden />
+        <button
+          type="button"
+          onClick={() => { onRequestClose?.(); navigate("/signin"); }}
+          className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-sm bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          <LogIn size={16} />
+          {t("navigation:sidebar.signIn")}
+        </button>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

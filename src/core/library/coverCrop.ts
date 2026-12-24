@@ -1,0 +1,47 @@
+/** The part of an image used as a cover, in fractions of its width and height. */
+export interface CoverCrop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Width over height of a cover when the book has no page to take it from. */
+export const COVER_FRAME = 2 / 3;
+
+const between = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/**
+ * The part of the image that fills the frame, so no blank band is ever left:
+ * the largest one for a zoom of 1, around a center given in fractions.
+ */
+export function cropFor(imageRatio: number, frameRatio: number, zoom = 1, center = { x: 0.5, y: 0.5 }): CoverCrop {
+  const wide = imageRatio > frameRatio;
+  const scale = 1 / Math.max(1, zoom);
+  const width = (wide ? frameRatio / imageRatio : 1) * scale;
+  const height = (wide ? 1 : imageRatio / frameRatio) * scale;
+  return {
+    x: between(center.x - width / 2, 0, 1 - width),
+    y: between(center.y - height / 2, 0, 1 - height),
+    width,
+    height,
+  };
+}
+
+export function isCoverCrop(value: unknown): value is CoverCrop {
+  if (!value || typeof value !== "object") return false;
+  const { x, y, width, height } = value as Record<string, unknown>;
+  return [x, y, width, height].every((part) => typeof part === "number" && part >= 0 && part <= 1.0001) && Number(width) > 0 && Number(height) > 0;
+}
+
+/** The crop in whole pixels of an image, inside it. */
+export function cropPixels(crop: CoverCrop, imageWidth: number, imageHeight: number) {
+  const left = between(Math.round(crop.x * imageWidth), 0, imageWidth - 1);
+  const top = between(Math.round(crop.y * imageHeight), 0, imageHeight - 1);
+  return {
+    left,
+    top,
+    width: between(Math.round(crop.width * imageWidth), 1, imageWidth - left),
+    height: between(Math.round(crop.height * imageHeight), 1, imageHeight - top),
+  };
+}

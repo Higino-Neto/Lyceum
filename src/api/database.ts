@@ -534,6 +534,14 @@ export async function mergeBooks(
     .eq("book_id", sourceBookId);
   if (updateError) throw updateError;
 
+  // A reading that did not move must keep its book: nothing logged is ever lost.
+  const { count, error: countError } = await supabase
+    .from("readings")
+    .select("id", { count: "exact", head: true })
+    .eq("book_id", sourceBookId);
+  if (countError) throw countError;
+  if (count !== 0) throw new Error(translate("library:external.saveFailed"));
+
   const { error: deleteError } = await supabase
     .from("books")
     .delete()

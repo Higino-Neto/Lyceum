@@ -90,6 +90,8 @@ interface ImageResourceRecord {
 
 interface TextRecordPayload {
   raw: Uint8Array;
+  /** The rest of a character that starts in this record. */
+  overlap: Uint8Array;
 }
 
 interface NcxTbsEntry {
@@ -174,6 +176,8 @@ export interface Azw3BuildResult {
 
 const TEXT_RECORD_SIZE = 4096;
 const KF8_CHUNK_SIZE = 8192;
+const TAG_OPEN = 0x3c;
+const TAG_CLOSE = 0x3e;
 const PALMDOC_HEADER_LENGTH = 16;
 const MOBI_HEADER_LENGTH = 264;
 const MOBI_HEADER_OFFSET = PALMDOC_HEADER_LENGTH;
@@ -800,11 +804,27 @@ function safeUtf8ChunkEnd(input: Uint8Array, start: number, maxLength: number): 
   return end > start ? end : Math.min(start + maxLength, input.length);
 }
 
-function splitKf8Chunks(input: Uint8Array): Uint8Array[] {
+/**
+ * Where a piece of markup ends: right before a tag. A Kindle reads a fragment
+ * on its own, so one cut inside a tag shows the rest of the tag as text
+ * (`ockquote class="…">`) and can lock the device.
+ */
+function markupChunkEnd(input: Uint8Array, start: number, maxLength: number): number {
+  const end = safeUtf8ChunkEnd(input, start, maxLength);
+  if (end >= input.length || input[end] === TAG_OPEN) return end;
+  const tag = input.subarray(start, end).lastIndexOf(TAG_OPEN);
+  if (tag < 0) return end;
+  if (tag > 0) return start + tag;
+  // One tag longer than a whole piece, or one tag and a long text.
+  const close = input.indexOf(TAG_CLOSE, start);
+  return Math.max(close < 0 ? input.length : close + 1, end);
+}
+
+export function splitKf8Chunks(input: Uint8Array): Uint8Array[] {
   const chunks: Uint8Array[] = [];
 
   for (let offset = 0; offset < input.length;) {
-    const end = safeUtf8ChunkEnd(input, offset, KF8_CHUNK_SIZE);
+    const end = markupChunkEnd(input, offset, KF8_CHUNK_SIZE);
     chunks.push(input.slice(offset, end));
     offset = end;
   }
@@ -1191,27 +1211,20 @@ function compressPalmDocRecord(input: Uint8Array): Uint8Array {
   return output.slice(0, written);
 }
 
-function safeUtf8RecordEnd(input: Uint8Array, start: number): number {
-  let end = Math.min(start + TEXT_RECORD_SIZE, input.length);
-  if (end >= input.length) return input.length;
-
-  while (end > start && (input[end] & 0xc0) === 0x80) {
-    end -= 1;
-  }
-
-  return end > start ? end : Math.min(start + TEXT_RECORD_SIZE, input.length);
-}
-
-function splitTextRecordPayloads(rawText: Uint8Array): TextRecordPayload[] {
+/**
+ * Text records of exactly 4096 bytes: a Kindle finds the record of a place by
+ * dividing, so a shorter one moves everything after it, and the ends of tags
+ * (`ml>`) show up as text. A character cut in two is completed after the record.
+ */
+export function splitTextRecordPayloads(rawText: Uint8Array): TextRecordPayload[] {
   const records: TextRecordPayload[] = [];
-
-  for (let offset = 0; offset < rawText.length;) {
-    const end = safeUtf8RecordEnd(rawText, offset);
-    records.push({ raw: rawText.slice(offset, end) });
-    offset = end;
+  for (let offset = 0; offset < rawText.length; offset += TEXT_RECORD_SIZE) {
+    const end = Math.min(offset + TEXT_RECORD_SIZE, rawText.length);
+    let rest = end;
+    while (rest < rawText.length && rest - end < 3 && (rawText[rest] & 0xc0) === 0x80) rest += 1;
+    records.push({ raw: rawText.slice(offset, end), overlap: rawText.slice(end, rest) });
   }
-
-  return records.length > 0 ? records : [{ raw: new Uint8Array() }];
+  return records.length > 0 ? records : [{ raw: new Uint8Array(), overlap: new Uint8Array() }];
 }
 
 function buildTextRecordsKf8(
@@ -1220,11 +1233,10 @@ function buildTextRecordsKf8(
   includeTbs: boolean,
 ): PdbRecord[] {
   return payloads.map((payload, index) => {
-    const multibyteTrailer = new Uint8Array([0x00]);
     const tbs = tbsByRecord.get(index + 1) || new Uint8Array();
     const trailing = includeTbs ? encodeTrailingData(tbs) : new Uint8Array();
     return {
-      data: concatBytes([compressPalmDocRecord(payload.raw), multibyteTrailer, trailing]),
+      data: concatBytes([compressPalmDocRecord(payload.raw), payload.overlap, new Uint8Array([payload.overlap.length]), trailing]),
     };
   });
 }

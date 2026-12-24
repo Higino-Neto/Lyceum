@@ -34,6 +34,7 @@
   "setThumbnail": {
     "title": "Definir capa do livro",
     "selectedImage": "Imagem selecionada:",
+    "zoom": "Zoom da imagem",
     "loading": "Carregando...",
     "previewAlt": "Pré-visualização da capa",
     "dropzone": "Arraste uma imagem aqui ou clique para escolher",

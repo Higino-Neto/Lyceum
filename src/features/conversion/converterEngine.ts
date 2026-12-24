@@ -29,16 +29,20 @@ let nextConverterFormats: Promise<NextConverterFormats | null> | null = null;
  * window has no settings provider.
  */
 export function useNextConverterFormats(): NextConverterFormats | null {
-  const enabled = selectedEngine().engine === "next";
+  const formats = useEngineFormats();
+  return selectedEngine().engine === "next" ? formats : null;
+}
+
+/** What the new converter reads and writes, turned on or not; null when this build lacks it. */
+export function useEngineFormats(): NextConverterFormats | null {
   const [formats, setFormats] = useState<NextConverterFormats | null>(null);
   useEffect(() => {
-    if (!enabled) return;
     let mounted = true;
     nextConverterFormats ??= Promise.resolve(window.api?.nextConverterFormats?.() ?? null).catch(() => null);
     void nextConverterFormats.then((value) => mounted && setFormats(value));
     return () => {
       mounted = false;
     };
-  }, [enabled]);
-  return enabled ? formats : null;
+  }, []);
+  return formats;
 }

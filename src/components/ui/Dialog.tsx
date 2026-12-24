@@ -50,7 +50,7 @@ export default function Dialog({
         )}
       </div>
       {children && <div className="space-y-3 p-4">{children}</div>}
-      {footer && <div className="flex justify-end gap-2 border-t border-border p-4">{footer}</div>}
+      {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</div>}
     </>
   );
 
@@ -106,7 +106,7 @@ export function DialogActions({
         type="button"
         onClick={onCancel}
         disabled={cancelDisabled}
-        className="cursor-pointer rounded-sm px-4 py-2 text-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="cursor-pointer whitespace-nowrap rounded-sm px-4 py-2 text-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {cancelLabel}
       </button>
@@ -114,7 +114,7 @@ export function DialogActions({
         type={onConfirm ? "button" : "submit"}
         onClick={onConfirm}
         disabled={confirmDisabled}
-        className={`cursor-pointer rounded-sm px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${confirmTone}`}
+        className={`cursor-pointer whitespace-nowrap rounded-sm px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${confirmTone}`}
       >
         {confirmLabel}
       </button>

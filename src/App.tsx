@@ -6,7 +6,6 @@ import type { ConversionQueueItem } from "./contexts/ConversionQueueContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
 import type { SettingsTabId } from "./components/settings/SettingsDialog";
-import toast from "react-hot-toast";
 import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
 import { useAppSettings } from "./contexts/AppSettingsContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -27,6 +26,7 @@ import { useNavigationBootstrap } from "./features/navigation/useNavigationBoots
 import { useTranslation } from "./i18n";
 import AppToaster from "./components/AppToaster";
 import ZoomIndicator from "./components/ZoomIndicator";
+import { resolveLibraryBook } from "./features/library/openLibraryBook";
 import { navigateToReader } from "./features/reader-tabs/readerLaunch";
 import { isEconomyMode } from "./lib/performanceProfile";
 
@@ -364,29 +364,12 @@ function AppShell() {
   const handleOpenConverted = useCallback(
     async (item: ConversionQueueItem) => {
       if (!item.outputHash || !item.outputPath) return;
-      // The reader streams the converted file; no need to copy its bytes.
-      const result = await window.api.openDocumentByHash(item.outputHash, item.outputPath, true);
-      if (!result) {
-        toast.error(t("conversion:queue.errors.openConvertedFailed"));
-        return;
-      }
-      if ("error" in result) {
-        toast.error(
-          result.message || t("conversion:queue.errors.openConvertedFailed"),
-        );
-        return;
-      }
+      const launch = await resolveLibraryBook({ filePath: item.outputPath, fileHash: item.outputHash });
+      if (!launch) return;
       setConversionOpen(false);
-      navigateToReader(navigate, {
-        fileBuffer: result.fileBuffer,
-        fileHash: result.fileHash,
-        fileName: result.fileName,
-        filePath: result.foundAt || result.filePath || item.outputPath,
-        fileType: result.fileType ?? (item.targetFormat === "pdf" ? "pdf" : "epub"),
-        source: "library",
-      });
+      navigateToReader(navigate, launch);
     },
-    [navigate, t],
+    [navigate],
   );
 
   const handleSidebarSignOut = async () => {

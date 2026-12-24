@@ -27,6 +27,7 @@ import {
   EVT_TOGGLE_ANNOTATIONS,
   EVT_TOGGLE_CHAPTERS,
   EVT_EXPORT_PAGES,
+  EVT_OPEN_LINK,
   EVT_REQUEST_EXERCISE_PAGES,
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
@@ -63,6 +64,7 @@ export {
   CMD_SET_PAGE_PICKS,
   CMD_SET_PAGE_PICK_STATE,
   EVT_EXPORT_PAGES,
+  EVT_OPEN_LINK,
   EVT_REQUEST_EXERCISE_PAGES,
   CMD_GET_OUTLINE,
   CMD_NAVIGATE,
@@ -107,6 +109,7 @@ export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_PAGES_SWAPPED; url: string; failed?: boolean }
   | { version: 1; type: typeof EVT_PASSAGES_LOCATED; url: string; found: LocatedPassage[] }
   | { version: 1; type: typeof EVT_EXPORT_PAGES; pages: number[] }
+  | { version: 1; type: typeof EVT_OPEN_LINK; url: string }
   | { version: 1; type: typeof EVT_STATE_CHANGED; state: PdfViewState }
   | { version: 1; type: typeof EVT_RESTORE_COMPLETE; state: PdfViewState | null }
   | ({ version: 1; type: typeof EVT_NOTE_SELECTION } & PdfNoteSelectionEvent)
@@ -142,6 +145,8 @@ export function parsePdfViewerMessage(
       return typeof data.url === "string" ? data as PdfViewerEvent : null;
     case EVT_PASSAGES_LOCATED:
       return typeof data.url === "string" && isLocatedPassages(data.found) ? data as PdfViewerEvent : null;
+    case EVT_OPEN_LINK:
+      return typeof data.url === "string" && /^(https?|mailto):/i.test(data.url) ? data as PdfViewerEvent : null;
     case EVT_EXPORT_PAGES:
       return isPageListPayload(data) ? data as PdfViewerEvent : null;
     case EVT_STATE_CHANGED:

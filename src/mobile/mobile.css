@@ -11,6 +11,9 @@
   outline: none;
 }
 
+/* A field that is a button keeps its icons on the sides of the text. */
+.mobile-field.flex { display: flex; }
+
 .mobile-field::placeholder { color: var(--input-placeholder); }
 .mobile-field:focus-visible { border-color: var(--primary); outline: none !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
 .mobile-field-error { margin-top: 6px; color: var(--destructive); font-size: 13px; line-height: 1.35; }

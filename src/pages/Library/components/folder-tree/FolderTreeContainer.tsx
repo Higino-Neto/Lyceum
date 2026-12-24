@@ -403,8 +403,10 @@ function FolderTreeContainer({
       const result = libraryContext
         ? await libraryContext.moveFolder(draggingFolder, targetPath)
         : await window.api.moveFolder(draggingFolder, targetPath);
-      if (result.success) toast.success(t("library:folderTree.toasts.moved"));
-      else toast.error(result.error || t("library:folderTree.toasts.moveFailed"));
+      // Dropped where it already is, or into itself: nothing to do or say.
+      if (result.success) {
+        if (result.newPath) toast.success(t("library:folderTree.toasts.moved"));
+      } else if (result.error !== "INTO_ITSELF") toast.error(t("library:folderTree.toasts.moveFailed"));
       await refreshFolders();
     } else if (draggingBooks.length > 0) {
       const success = draggingBooks.length > 1 && onMoveBooks

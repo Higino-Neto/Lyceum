@@ -34,6 +34,7 @@
   "setThumbnail": {
     "title": "Définir la couverture",
     "selectedImage": "Image sélectionnée :",
+    "zoom": "Zoom de l’image",
     "loading": "Chargement...",
     "previewAlt": "Aperçu de la couverture",
     "dropzone": "Déposez une image ici ou cliquez pour en choisir une",

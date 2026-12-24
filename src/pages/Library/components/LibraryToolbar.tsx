@@ -4,6 +4,7 @@ import {
   FolderOpen,
   FolderSearch,
   LayoutGrid,
+  LayoutList,
   List,
   PanelLeft,
   PanelLeftClose,
@@ -14,7 +15,7 @@ import type { ReactNode } from "react";
 import MoreMenu from "../../../components/ui/MoreMenu";
 import { useTranslation } from "../../../i18n";
 import type { LibrarySection } from "../../../types/LibraryTypes";
-import type { GridDensity } from "./BookGrid";
+import type { GridDensity, LibraryViewMode } from "./BookGrid";
 import SectionTabs from "./SectionTabs";
 
 interface LibraryToolbarProps {
@@ -25,8 +26,8 @@ interface LibraryToolbarProps {
   onToggleSidebar: () => void;
   /** Opens the library folder, or scans USB devices in the USB section. */
   onOpenFolder: () => void;
-  viewMode: "grid" | "list";
-  onViewModeChange: (mode: "grid" | "list") => void;
+  viewMode: LibraryViewMode;
+  onViewModeChange: (mode: LibraryViewMode) => void;
   gridDensity: GridDensity;
   onGridDensityChange: (density: GridDensity) => void;
   /** Hides the density switch on narrow windows. */
@@ -166,6 +167,9 @@ export default function LibraryToolbar({
         <div className="flex items-center rounded-sm border border-border bg-surface p-0.5" role="group">
           <SegmentButton label={t("library:page.viewGrid")} active={viewMode === "grid"} onClick={() => onViewModeChange("grid")}>
             <LayoutGrid size={14} />
+          </SegmentButton>
+          <SegmentButton label={t("library:page.viewTiles")} active={viewMode === "tiles"} onClick={() => onViewModeChange("tiles")}>
+            <LayoutList size={14} />
           </SegmentButton>
           <SegmentButton label={t("library:page.viewList")} active={viewMode === "list"} onClick={() => onViewModeChange("list")}>
             <List size={14} />

@@ -340,29 +340,28 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
     </dl>
   );
 
+  /** Turns the page from the side of the picture it is next to. */
+  const turn = (side: "left" | "right", large = false) => {
+    const label = t(side === "left" ? "conversion:preview.previousPage" : "conversion:preview.nextPage");
+    const Icon = side === "left" ? ChevronLeft : ChevronRight;
+    return (
+      <button
+        type="button"
+        onClick={side === "left" ? goPrevious : goNext}
+        onMouseDown={(event) => event.stopPropagation()}
+        disabled={busy || (side === "left" ? atStart : atEnd)}
+        className={`z-10 inline-flex flex-none items-center justify-center rounded-full border border-border bg-overlay text-foreground shadow-md transition hover:bg-surface-muted disabled:opacity-30 ${large ? "h-12 w-12" : "h-9 w-9"}`}
+        aria-label={label}
+        title={label}
+      >
+        <Icon size={large ? 22 : 18} />
+      </button>
+    );
+  };
+
   const pager = (variant: "inline" | "overlay") => (
     <div className={`flex items-center gap-1 ${variant === "overlay" ? "rounded-sm bg-overlay px-1 py-1 shadow-lg" : ""}`}>
-      <button
-        type="button"
-        onClick={goPrevious}
-        disabled={busy || atStart}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:opacity-30"
-        aria-label={t("conversion:preview.previousPage")}
-        title={t("conversion:preview.previousPage")}
-      >
-        <ChevronLeft size={16} />
-      </button>
       <span className="min-w-0 flex-1 px-1 text-center text-xs tabular-nums text-foreground">{pageLabel}</span>
-      <button
-        type="button"
-        onClick={goNext}
-        disabled={busy || atEnd}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:opacity-30"
-        aria-label={t("conversion:preview.nextPage")}
-        title={t("conversion:preview.nextPage")}
-      >
-        <ChevronRight size={16} />
-      </button>
     </div>
   );
 
@@ -434,12 +433,13 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
             </div>
           )}
 
-          <div className="relative flex min-h-64 items-center justify-center overflow-hidden rounded-sm bg-surface-muted p-3">
+          <div className="relative flex min-h-64 items-center justify-between gap-2 overflow-hidden rounded-sm bg-surface-muted p-3">
+            {preview && turn("left")}
             {preview ? (
               <button
                 type="button"
                 onClick={() => setEnlarged(true)}
-                className="group relative cursor-zoom-in"
+                className="group relative mx-auto min-w-0 cursor-zoom-in"
                 title={t("conversion:preview.enlarge")}
               >
                 <img
@@ -452,8 +452,9 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
                 </span>
               </button>
             ) : null}
+            {preview && turn("right")}
             {busy && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-foreground-muted">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-foreground-muted">
                 <LoaderCircle size={22} className="animate-spin text-primary" />
                 <span>
                   {seeking
@@ -491,12 +492,16 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
           onMouseDown={() => setEnlarged(false)}
         >
           <div className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-6">
-            <img
-              src={preview.dataUrl}
-              alt={t("conversion:preview.alt", { page: globalPage ?? preview.page })}
-              className={`min-h-0 max-w-full flex-1 bg-white object-contain shadow-2xl transition-opacity ${busy ? "opacity-50" : ""}`}
-              onMouseDown={(event) => event.stopPropagation()}
-            />
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-4">
+              {turn("left", true)}
+              <img
+                src={preview.dataUrl}
+                alt={t("conversion:preview.alt", { page: globalPage ?? preview.page })}
+                className={`h-full min-w-0 bg-white object-contain shadow-2xl transition-opacity ${busy ? "opacity-50" : ""}`}
+                onMouseDown={(event) => event.stopPropagation()}
+              />
+              {turn("right", true)}
+            </div>
             {busy && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <LoaderCircle size={26} className="animate-spin text-primary" />

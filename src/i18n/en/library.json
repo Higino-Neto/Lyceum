@@ -232,7 +232,7 @@
       "alwaysVisible": "Always visible"
     },
     "sortBy": "Sort by {{column}}",
-    "outsideFilters": "Also in your library, hidden by the filters",
+    "outsideFilters": "Hidden books",
     "noResults": "Nothing here with these filters.",
     "showHidden_one": "Show {{count}} hidden book",
     "showHidden_other": "Show {{count}} hidden books"
@@ -669,7 +669,8 @@
     "scanUsb": "Scan USB devices",
     "openLibraryFolder": "Open library folder",
     "viewGrid": "Grid",
-    "viewList": "List",
+    "viewTiles": "Tiles",
+    "viewList": "Table",
     "densitySize": "Size {{label}}",
     "regenerateAllThumbnails": "Regenerate all thumbnails",
     "selectAll": "All",

@@ -1,11 +1,15 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { JSDOM } from "jsdom";
+import type sharpType from "sharp";
 import type { ExportInput, ExportResult, LyceumConversionOptions, LyceumExporter, LyceumTextualResource, LyceumTocItem } from "../schema/types";
 import { mergeDefinedBookMetadata } from "../schema/manifest";
 import { escapeXml } from "../textual";
 import { countBodyWords } from "../epub/htmlSanitizer";
 import { textualResourcePath } from "../package/paths";
+
+const require = createRequire(import.meta.url);
 
 function normalizeHref(value: string) {
   const withoutQuery = value.split("#")[0].split("?")[0];
@@ -174,6 +178,39 @@ function rewriteChapterDocument(
   };
 }
 
+/**
+ * The picture of an opening page that is nothing but the cover, and whether it
+ * is close enough to the shape of the paper to fill it with hardly a cut.
+ */
+async function coverPicture(body: string, paper: LyceumConversionOptions["pdfPageSize"], outputDir: string) {
+  const document = new JSDOM(body, { contentType: "text/html" }).window.document;
+  if (document.body.textContent?.trim()) return null;
+  const pictures = document.querySelectorAll("img, image");
+  if (pictures.length !== 1) return null;
+  const picture = pictures[0]!;
+  const source = picture.getAttribute("src") || picture.getAttribute("href") || picture.getAttribute("xlink:href");
+  if (!source || /^[a-z]+:/i.test(source)) return null;
+  const bytes = await fs.promises.readFile(path.join(outputDir, ...source.split("/"))).catch(() => null);
+  if (!bytes) return null;
+  const { width, height } = await (require("sharp") as typeof sharpType)(bytes).metadata().catch(() => ({ width: 0, height: 0 }));
+  if (!width || !height) return null;
+  const [paperWidth, paperHeight] = PAPER_MM[paper ?? "A4"] ?? PAPER_MM.A4;
+  const difference = (width / height) / (paperWidth / paperHeight);
+  return { source, fills: difference > 0.82 && difference < 1.22 };
+}
+
+const PAPER_MM: Record<string, [number, number]> & { A4: [number, number] } = {
+  A4: [210, 297], A5: [148, 210], Letter: [216, 279], Legal: [216, 356],
+};
+
+const COVER_CSS = `
+    @media print {
+      @page lyceum-cover { margin: 0; }
+      .lyceum-cover { page: lyceum-cover; break-after: page; height: 100vh; overflow: hidden; }
+    }
+    .lyceum-cover img { display: block; width: 100%; height: 100%; margin: 0; padding: 0; }
+`;
+
 function clamp(value: number | undefined, fallback: number, min: number, max: number) {
   return Math.min(max, Math.max(min, Number.isFinite(value) ? Number(value) : fallback));
 }
@@ -257,8 +294,13 @@ export class HtmlExporter implements LyceumExporter {
     const tocHtml = options.htmlIncludeToc === true
       ? renderToc(input.package.textual.toc, chapterTargets, tocTitleForLanguage(metadata.language))
       : "";
+    const opening = chapterDocuments[0];
+    const cover = opening ? await coverPicture(opening.document.body, options.pdfPageSize, outputDir) : null;
+    if (opening && cover) {
+      opening.document.body = `<img src="${escapeXml(cover.source)}" alt="" style="object-fit:${cover.fills ? "cover" : "contain"}" />`;
+    }
     const body = (tocHtml ? `${tocHtml}\n` : "") + chapterDocuments
-      .map(({ chapter, document, target }) => `<section class="lyceum-chapter" id="${escapeXml(target.sectionId)}" data-lyceum-chapter="${escapeXml(chapter.id)}">\n${document.body}\n</section>`)
+      .map(({ chapter, document, target }, index) => `<section class="lyceum-chapter${cover && index === 0 ? " lyceum-cover" : ""}" id="${escapeXml(target.sectionId)}" data-lyceum-chapter="${escapeXml(chapter.id)}">\n${document.body}\n</section>`)
       .join("\n");
     const html = `<!doctype html>
 <html lang="${escapeXml(metadata.language || "und")}">
@@ -268,7 +310,7 @@ export class HtmlExporter implements LyceumExporter {
 ${stylesheetLinks}
 ${inlineStyles}
   <style>
-${printCss(options)}${tocHtml ? TOC_CSS : ""}
+${printCss(options)}${tocHtml ? TOC_CSS : ""}${cover ? COVER_CSS : ""}
   </style>
 </head>
 <body>

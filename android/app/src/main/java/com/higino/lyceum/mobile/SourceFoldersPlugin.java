@@ -29,6 +29,11 @@ public class SourceFoldersPlugin extends Plugin {
     private static final long MAX_FILE_BYTES = 250L * 1024L * 1024L;
     private static final Map<String, AtomicBoolean> CANCELLATIONS = new ConcurrentHashMap<>();
 
+    /** Numbers that fit in an int arrive as one, and `getLong` then gives its default. */
+    private static long longOption(PluginCall call, String name) {
+        return call.getData().optLong(name, 0L);
+    }
+
     @PluginMethod
     public void pickFolder(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -110,7 +115,7 @@ public class SourceFoldersPlugin extends Plugin {
                     JSObject progress = new JSObject();
                     progress.put("requestId", requestId);
                     progress.put("loaded", total);
-                    progress.put("total", call.getLong("size", 0L));
+                    progress.put("total", longOption(call, "size"));
                     notifyListeners("sourceImportProgress", progress);
                 }
                 JSObject response = new JSObject();

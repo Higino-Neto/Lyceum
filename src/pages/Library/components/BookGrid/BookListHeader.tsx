@@ -66,7 +66,7 @@ export default function BookListHeader({
 
   return (
     <div
-      className="sticky top-0 z-10 grid rounded-t-sm border border-border bg-overlay text-[11px] font-medium uppercase tracking-wide text-foreground-subtle"
+      className="group/header sticky top-0 z-10 grid border-b border-border bg-background text-xs font-medium text-foreground-subtle"
       style={{ gridTemplateColumns }}
     >
       {visible.map((column) => {
@@ -89,7 +89,7 @@ export default function BookListHeader({
               <button
                 type="button"
                 onClick={() => onSortChange?.(nextSort)}
-                className={`flex min-w-0 cursor-pointer items-center gap-1 uppercase tracking-wide transition-colors hover:text-foreground ${
+                className={`flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:text-foreground ${
                   direction ? "text-foreground" : ""
                 }`}
                 title={t("library:list.sortBy", { column: label })}
@@ -102,7 +102,7 @@ export default function BookListHeader({
             {!compact && (
               <button
                 type="button"
-                className="absolute right-0 top-0 h-full w-2 cursor-col-resize border-r border-border hover:border-primary"
+                className="absolute right-0 top-0 h-full w-2 cursor-col-resize border-r border-transparent hover:border-primary group-hover/header:border-border"
                 onPointerDown={(event) => startResize(column, event)}
                 aria-label={t("library:list.resizeColumn", { column: label })}
               />

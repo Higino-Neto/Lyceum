@@ -212,6 +212,9 @@ export function isPdfViewerStrings(value: unknown): value is PdfViewerStrings {
 
 // Additive page picking in the riffle dialog: the reader marks pages across the
 // book and asks the host to export them (or to pick the detected exercises).
+// Additive: a link of the document to the outside, for the app to open.
+export const EVT_OPEN_LINK = "lyceum-pdfjs:open-link";
+
 export const EVT_EXPORT_PAGES = "lyceum-pdfjs:export-pages";
 export const EVT_REQUEST_EXERCISE_PAGES = "lyceum-pdfjs:request-exercise-pages";
 export const CMD_SET_PAGE_PICKS = "lyceum-pdfjs:cmd-set-page-picks";

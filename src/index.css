@@ -170,6 +170,9 @@ input[type="date"] {
 
 /* Scrollbar personalizada para toda a aplicação */
 @layer base {
+  /* The label of an action stays on one line in every language; the row of buttons wraps instead. */
+  :where(button, a):where(.justify-center):where(.flex, .inline-flex):not(.flex-col) { white-space: nowrap; }
+
   html, body, #root {
     background-color: var(--background, var(--ui-zinc-950));
     min-height: 100%;
@@ -452,19 +455,6 @@ input[type="date"] {
 
 [data-reduced-effects="false"] .lyceum-interactive-card:active {
   transform: translateY(0) scale(0.992);
-}
-
-[data-reduced-effects="false"] .lyceum-interactive-row {
-  transition-property: border-color, background-color, box-shadow, transform;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
-}
-
-[data-reduced-effects="false"] .lyceum-interactive-row:hover {
-  transform: translateX(2px);
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000),
-    var(--tw-ring-shadow, 0 0 #0000),
-    0 4px 14px rgb(0 0 0 / 0.14);
 }
 
 [data-reduced-effects="false"] .lyceum-selection-mark {

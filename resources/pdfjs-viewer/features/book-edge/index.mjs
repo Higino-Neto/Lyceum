@@ -84,6 +84,8 @@ const FILMSTRIP_BELOW = 720;
 const MAX_PAGE_PX = 30;
 /** How close (px) the pointer must be to a note to snap to it. */
 const SNAP_PX = 6;
+/** The first and the last page get this much of the edge, however long the book. */
+const END_PX = 14;
 const PEEK_WIDTH = 150;
 const BACK_LIMIT = 20;
 const BACK_REST_MS = 4000;
@@ -218,6 +220,13 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
   /** Fraction (0..1) of the strip for a continuous page position. */
   const fractionOf = position => (position - view.from) / Math.max(1e-6, span());
   const pageAtFraction = fraction => clamp(Math.floor(view.from + Math.max(0, Math.min(0.9999, fraction)) * span()) + 1);
+  /** The page under the pointer; the ends of the strip are the ends of what it shows. */
+  const pageAtPointer = y => {
+    const box = edge.getBoundingClientRect();
+    if (y - box.top <= END_PX) return pageAtFraction(0);
+    if (box.bottom - y <= END_PX) return pageAtFraction(1);
+    return pageAtFraction((y - box.top) / box.height);
+  };
   const markPosition = mark => mark.page - 1 + (Number.isFinite(mark.offset) ? Math.max(0, Math.min(1, mark.offset)) : 0.5);
 
   function setView(next, animate = true) {
@@ -340,6 +349,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
 
   function nearestLandmark(y) {
     const box = edge.getBoundingClientRect();
+    if (y - box.top <= END_PX / 2 || box.bottom - y <= END_PX / 2) return null;
     let best = null, distance = SNAP_PX + 1;
     for (const mark of sortedLandmarks()) {
       const position = markPosition(mark);
@@ -356,7 +366,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     const box = edge.getBoundingClientRect();
     const fraction = (y - box.top) / box.height;
     const snapped = nearestLandmark(y);
-    const target = snapped ? snapped.page : pageAtFraction(fraction);
+    const target = snapped ? snapped.page : pageAtPointer(y);
     const section = sections.find(item => target >= item.page && target <= item.end) ?? null;
     peekState = { ...peekState, page: target, section, snapped };
 
@@ -579,15 +589,12 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     if (event.detail === 0) { open(facade.readCurrentPage(app)); return; }
     const snapped = nearestLandmark(event.clientY);
     if (snapped) { void goTo(snapped.page, snapped); return; }
-    const box = edge.getBoundingClientRect();
-    void goTo(zoomed() ? pageAtFraction((event.clientY - box.top) / box.height) : edgePage((event.clientY - box.top) / box.height, total));
+    void goTo(pageAtPointer(event.clientY));
   };
   edge.addEventListener("contextmenu", event => {
     event.preventDefault();
     const snapped = nearestLandmark(event.clientY);
-    const box = edge.getBoundingClientRect();
-    const fraction = (event.clientY - box.top) / box.height;
-    const target = snapped ? snapped.page : zoomed() ? pageAtFraction(fraction) : edgePage(fraction, total);
+    const target = snapped ? snapped.page : pageAtPointer(event.clientY);
     hidePeek(true);
     open(target);
   });
