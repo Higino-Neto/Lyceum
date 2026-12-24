@@ -1,0 +1,17 @@
+---
+layout: news
+title: News
+description: Photos, decisions and thoughts from the making of Lyceum.
+permalink: /news/
+---
+<h1>News</h1>
+{% for post in site.posts %}
+<article class="entry">
+  <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%B %-d, %Y" }}</time>
+  <h2><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></h2>
+  {% if post.image %}<a href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true"><img class="cover" src="{{ post.image | relative_url }}" alt="" loading="lazy"></a>{% endif %}
+  <div class="prose">{{ post.excerpt }}</div>
+</article>
+{% else %}
+<p class="empty">Nothing here yet.</p>
+{% endfor %}

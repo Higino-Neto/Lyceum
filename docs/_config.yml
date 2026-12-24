@@ -3,6 +3,15 @@ description: A smarter home for every book you read. Ebook library, reader, conv
 lang: en
 theme: jekyll-theme-primer
 
+# News: the posts live in _posts and take the News layout.
+permalink: /news/:year/:month/:title/
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: news
+
 # Working notes, plans and checklists stay in the repository but are not
 # published on the public site.
 exclude:

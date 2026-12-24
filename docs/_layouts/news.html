@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{ page.lang | default: site.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.date %}{{ page.title | escape }} · {% endif %}Lyceum News</title>
+  {% assign summary = page.description %}{% if page.date %}{% assign summary = page.description | default: page.excerpt | strip_html | strip_newlines | truncate: 180 %}{% endif %}
+  <meta name="description" content="{{ summary | escape }}">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:title" content="{{ page.title | escape }}">
+  <meta property="og:description" content="{{ summary | escape }}">
+  <meta property="og:image" content="{{ page.image | default: '/assets/overview.webp' | absolute_url }}">
+  <meta property="og:type" content="{% if page.date %}article{% else %}website{% endif %}">
+  <link rel="icon" href="{{ '/assets/logo.svg' | relative_url }}" type="image/svg+xml">
+  <script>
+    try {
+      var savedAccent = localStorage.getItem("lyceum:accent");
+      if (savedAccent) document.documentElement.setAttribute("data-accent", savedAccent);
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/news.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="22" height="22">
+        Lyceum
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="{{ '/news/' | relative_url }}"{% unless page.date %} aria-current="page"{% endunless %}>News</a>
+        <a class="optional" href="https://github.com/Higino-Neto/Lyceum">GitHub</a>
+        <a class="nav-download" href="{{ '/#download' | relative_url }}">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="news">
+    {% if page.date %}
+    <article class="post">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
+      <h1>{{ page.title | escape }}</h1>
+      {% if page.image %}<img class="cover" src="{{ page.image | relative_url }}" alt="{{ page.image_alt | escape }}">{% endif %}
+      <div class="prose">{{ content }}</div>
+    </article>
+    <nav class="around" aria-label="Other posts">
+      {% if page.previous %}<a href="{{ page.previous.url | relative_url }}" rel="prev">← {{ page.previous.title | escape }}</a>{% endif %}
+      {% if page.next %}<a class="next" href="{{ page.next.url | relative_url }}" rel="next">{{ page.next.title | escape }} →</a>{% endif %}
+    </nav>
+    {% else %}
+    {{ content }}
+    {% endif %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>Lyceum is free software under the <a href="https://github.com/Higino-Neto/Lyceum/blob/main/LICENSE">AGPL-3.0</a> license.</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/Higino-Neto/Lyceum">Source code</a>
+        <a href="{{ '/privacy.html' | relative_url }}">Privacy</a>
+        <a href="{{ '/terms.html' | relative_url }}">Terms</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
