@@ -34,6 +34,29 @@ export interface ImagesToCbzInput {
   author?: string;
 }
 
+/** A box on a page as shown, in fractions from its top left corner. */
+export interface MarkRect { left: number; top: number; width: number; height: number }
+
+export interface PdfMark {
+  /** 1-based. */
+  page: number;
+  /** "#rrggbb" */
+  color: string;
+  rects: MarkRect[];
+  /** What was written about the passage. */
+  note?: string;
+}
+
+export interface MarkPdfInput {
+  source: string;
+  outputPath: string;
+  title?: string;
+  author?: string;
+  marks: PdfMark[];
+  /** Printed over every page; dark ones turn the ink light. */
+  paper?: { color: string; dark: boolean };
+}
+
 export interface PdfToolResult {
   outputPath: string;
   fileSize: number;
@@ -49,6 +72,7 @@ export interface PdfToolInfo {
 export type PdfToolRequest =
   | { operation: "build-pdf"; input: BuildPdfInput }
   | { operation: "images-to-cbz"; input: ImagesToCbzInput }
+  | { operation: "mark-pdf"; input: MarkPdfInput }
   | { operation: "info"; input: { filePath: string } }
   | { operation: "thumbnails"; input: { filePath: string; pages: number[]; maxDimension?: number } }
   | { operation: "analyze-exercises"; input: { filePath: string } };
@@ -62,7 +86,7 @@ export type PdfToolResponse =
   | { operation: "exercises"; analysis: ExerciseAnalysis };
 
 /** Requests the renderer may run (the read-only operations have their own channels). */
-export type ToolRunRequest = Exclude<PdfToolRequest, { operation: "info" } | { operation: "thumbnails" } | { operation: "analyze-exercises" }>;
+export type ToolRunRequest = Exclude<PdfToolRequest, { operation: "info" } | { operation: "thumbnails" } | { operation: "analyze-exercises" } | { operation: "mark-pdf" }>;
 
 export type ToolFileKind = "images" | "pdf" | "books" | "builder";
 

@@ -142,7 +142,6 @@
     "edit": "PDF bearbeiten",
     "editDone": "Fertig",
     "saveCopy": "Kopie speichern",
-    "saveAsPdf": "Als PDF speichern",
     "info": "Über das Buch",
     "hideBar": "Diese Leiste automatisch ausblenden",
     "keepBar": "Diese Leiste anzeigen lassen"
@@ -161,5 +160,22 @@
     "fileName": "Dateiname",
     "size": "Größe",
     "pageOf": "{{page}} von {{total}}"
+  },
+  "save": {
+    "title": "Kopie speichern",
+    "name": "Name",
+    "format": "Format",
+    "folder": "Wo",
+    "asShown": "wie angezeigt",
+    "original": "Originaldatei",
+    "marks": "Markierungen und Notizen",
+    "look": "Papierfarbe",
+    "beside": "Neben dem Original",
+    "other": "Anderer Ordner…",
+    "saved": "Kopie gespeichert",
+    "failed": "Die Kopie wurde nicht gespeichert: {{message}}",
+    "show": "Im Ordner anzeigen",
+    "library": "Bibliothek",
+    "edits": "Änderungen an der PDF"
   }
 }

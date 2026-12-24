@@ -1,7 +1,8 @@
 import electron, { type IpcMain } from "electron";
 import { runPdfToolInWorker } from "../workers/processingClient";
 import { registerPdfToolsHandlers } from "../handlers/pdf-tools.handler";
-import { scanLibrary as queueLibraryScan } from "../services/library-service";
+import { getDocumentByHash } from "../local-database";
+import { getLibraryRoots, scanLibrary as queueLibraryScan } from "../services/library-service";
 import { registerUpdateHandlers } from "../services/update-service";
 import { registerWindowHandlers } from "../handlers/windows.handler";
 import { registerWebHandlers } from "../handlers/web.handler";
@@ -28,6 +29,8 @@ import { registerDeepLinkHandlers } from "./deep-links";
 import { registerConversionHandlers } from "../handlers/conversion.handler";
 import { registerDocumentHandlers } from "../handlers/documents.handler";
 import { registerKindleHandlers } from "../handlers/kindle.handler";
+import { registerSaveCopyHandlers } from "../handlers/save-copy.handler";
+import { outputFolder } from "../services/page-reader";
 import { registerPageReaderHandlers } from "../handlers/page-reader.handler";
 import { registerUsbHandlers } from "../handlers/usb.handler";
 
@@ -68,6 +71,18 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
   registerFileDialogHandlers(ipcMain, {
     showOpenDialog: showOpenDialogSafe,
     openReadableFile,
+  });
+
+  registerSaveCopyHandlers(ipcMain, {
+    bookPath: (fileHash) => getDocumentByHash(fileHash)?.filePath ?? null,
+    libraryFolders: () => getLibraryRoots().map((root) => root.path),
+    pagesFolder: outputFolder,
+    showOpenDialog: showOpenDialogSafe,
+    runPdfTool: (request) => runPdfToolInWorker(request),
+    onSaved: () => {
+      void queueLibraryScan().catch(() => undefined);
+    },
+    showInFolder: (filePath) => electron.shell.showItemInFolder(filePath),
   });
 
   registerPdfToolsHandlers(ipcMain, {

@@ -1,4 +1,5 @@
 import electron from "electron";
+import type { SaveCopyRequest, SaveCopyResult } from "./handlers/save-copy.handler";
 import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
   BookFormat,
@@ -611,6 +612,11 @@ const api = {
 
   setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: "replace" | "prepend") =>
     ipcRenderer.invoke("book:set-thumbnail-from-url", fileHash, imageUrl, mode),
+
+  /** Null when no folder was chosen. */
+  pickCopyFolder: (near?: string) => invoke<string | null>("save-copy:pick-folder", near),
+  saveBookCopy: (request: SaveCopyRequest) => invoke<SaveCopyResult>("save-copy:run", request),
+  showSavedCopy: (filePath: string) => invoke<void>("save-copy:show", filePath),
 
   updateBookId: (fileHash: string, bookId: string) =>
     ipcRenderer.invoke("book:update-book-id", fileHash, bookId),

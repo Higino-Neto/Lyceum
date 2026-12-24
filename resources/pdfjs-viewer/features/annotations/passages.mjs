@@ -29,6 +29,11 @@ function readPage(page) {
   const pageElement = document.querySelector(`.page[data-page-number="${page}"]`);
   const layer = pageElement?.querySelector(".textLayer");
   if (!layer?.querySelector(".endOfContent")) return null;
+  const scale = globalThis.PDFViewerApplication?.pdfViewer?.getPageView(page - 1)?.viewport?.scale || 1;
+  return Object.assign(readLayer(layer, pageElement), { scale });
+}
+
+function readLayer(layer, pageElement) {
   const cached = layerCache.get(layer);
   if (cached) return cached;
   const nodes = [];
@@ -47,7 +52,7 @@ function readPage(page) {
     text += letters.text;
     offsets.push(letters.offsets);
   }
-  const entry = { pageElement, text, nodes, starts, offsets, found: new Map() };
+  const entry = { pageElement, text, nodes, starts, offsets, found: new Map(), scale: 1 };
   layerCache.set(layer, entry);
   return entry;
 }
@@ -91,21 +96,19 @@ function boxes(entry, page, { start, end }) {
   }));
 }
 
-/** Boxes of a passage in the pages that are drawn now. */
-export function findPassageRects({ id, find }) {
+/** Boxes of a passage in the pages that are drawn now, or in those of `pageAt`. */
+export function findPassageRects({ id, find }, pageAt = readPage) {
   const passage = lettersOf(find.text);
   if (!passage) return [];
-  const first = readPage(find.page);
-  const app = globalThis.PDFViewerApplication;
+  const first = pageAt(find.page);
   const rects = [];
   let until = 0;
   if (first) {
     const key = `${id}:${find.top}`;
     let found = first.found.get(key);
     if (!found) {
-      const scale = app?.pdfViewer?.getPageView(find.page - 1)?.viewport?.scale || 1;
       const height = first.pageElement.offsetHeight || 1;
-      const expected = (find.top * scale + first.pageElement.clientTop) / height;
+      const expected = (find.top * first.scale + first.pageElement.clientTop) / height;
       const options = findPassage(first.text, passage).map(match => ({ match, rects: boxes(first, find.page, match) }));
       const distance = option => Math.abs((option.rects[0]?.top ?? 1) - expected);
       options.sort((a, b) => distance(a) - distance(b));
@@ -116,13 +119,28 @@ export function findPassageRects({ id, find }) {
     until = found.until;
   }
   for (let page = find.page + 1; until > 0 && until < passage.length && page < find.page + MAX_PAGES; page += 1) {
-    const next = readPage(page);
+    const next = pageAt(page);
     const match = next && continuePassage(next.text, passage, until);
     if (!match) break;
     rects.push(...boxes(next, page, match));
     until = match.until;
   }
   return rects;
+}
+
+/** The text of a page laid out off screen, without a border: boxes in it are exact. */
+export async function layPage(pdfDocument, number, scale = 1.5) {
+  const page = await pdfDocument.getPage(number);
+  const viewport = page.getViewport({ scale });
+  const pageElement = document.createElement("div");
+  pageElement.style.cssText = `position:absolute;left:0;top:0;width:${viewport.width}px;height:${viewport.height}px;visibility:hidden;pointer-events:none;contain:strict;--scale-factor:${scale}`;
+  const layer = document.createElement("div");
+  layer.className = "textLayer";
+  pageElement.append(layer);
+  document.body.append(pageElement);
+  const { TextLayer } = globalThis.pdfjsLib;
+  await new TextLayer({ textContentSource: await page.getTextContent(), container: layer, viewport }).render();
+  return Object.assign(readLayer(layer, pageElement), { scale, remove: () => pageElement.remove() });
 }
 
 /**

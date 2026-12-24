@@ -167,10 +167,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     "fit-page": () => { viewer.currentScaleValue = "page-fit"; },
     spread: () => { viewer.spreadMode = viewer.spreadMode === SPREAD_NONE ? SPREAD_EVEN : SPREAD_NONE; },
     rotate: () => app.rotatePages(90),
-    // Never writes over the book: the copy is saved where the reader chooses.
-    save: () => app.downloadOrSave(),
     "edit-off": () => setEditor(EDITOR_NONE),
-    info: () => app.pdfDocumentProperties?.open(),
   };
   bus.onCommand(CMD_VIEWER_ACTION, async data => {
     if (!isViewerActionCommand(data) || !app.pdfDocument) return;
@@ -186,6 +183,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     let name = null;
     if (command && !event.altKey && !event.shiftKey && key === "f") name = "find";
     else if (command && event.altKey && key === "g") name = "page";
+    else if (command && !event.altKey && key === "s") name = "save";
     else if (key === "escape" && !document.querySelector("dialog[open]")) name = "escape";
     if (!name) return;
     if (name !== "escape") {

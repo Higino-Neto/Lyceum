@@ -278,6 +278,10 @@ async function runPdfTool(request: WorkerTaskPayloads["pdf-tool"], onProgress?: 
   switch (request.operation) {
     case "build-pdf": return { operation: "result", result: await tools.buildPdf(request.input, onProgress) };
     case "images-to-cbz": return { operation: "result", result: await tools.imagesToCbz(request.input, onProgress) };
+    case "mark-pdf": {
+      const { markPdf } = await import("../services/pdf-marks");
+      return { operation: "result", result: await markPdf(request.input, onProgress) };
+    }
     case "info": return { operation: "info", info: await tools.getPdfToolInfo(request.input.filePath) };
     case "thumbnails": return {
       operation: "thumbnails",

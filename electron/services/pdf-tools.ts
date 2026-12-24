@@ -28,7 +28,7 @@ function loadSharp() {
   return require("sharp") as typeof import("sharp").default;
 }
 
-async function writeOutput(outputPath: string, data: Uint8Array | Buffer) {
+export async function writeOutput(outputPath: string, data: Uint8Array | Buffer) {
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
   const tempPath = `${outputPath}.lyceum-tmp`;
   try {
@@ -52,7 +52,7 @@ function requireInputs(paths: string[], minimum: number, label: string) {
   }
 }
 
-async function loadPdf(filePath: string) {
+export async function loadPdf(filePath: string) {
   const pdf = await PDFDocument.load(await fs.promises.readFile(filePath), { ignoreEncryption: true, updateMetadata: false });
   if (pdf.isEncrypted) throw new Error(`O PDF "${path.basename(filePath)}" esta protegido por senha.`);
   return pdf;

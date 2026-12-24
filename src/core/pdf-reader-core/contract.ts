@@ -422,7 +422,7 @@ export const EVT_BAR_KEY = "lyceum-pdfjs:bar-key";
 
 export const VIEWER_ACTIONS = [
   "zoom-in", "zoom-out", "fit-width", "fit-page", "spread", "rotate",
-  "save", "edit-off", "info", "riffle", "go",
+  "edit-off", "riffle", "go",
 ] as const;
 export type ViewerAction = (typeof VIEWER_ACTIONS)[number];
 export interface ViewerActionCommand {
@@ -492,9 +492,9 @@ export function isPagePreview(value: unknown): value is PagePreview {
     (value.image === null || (typeof value.image === "string" && value.image.startsWith("data:image/")));
 }
 
-export type BarKey = "find" | "page" | "escape";
+export type BarKey = "find" | "page" | "save" | "escape";
 export function isBarKey(value: unknown): value is BarKey {
-  return value === "find" || value === "page" || value === "escape";
+  return value === "find" || value === "page" || value === "save" || value === "escape";
 }
 
 /** One-based page for what was typed in the page field: a printed label first, then a number. */
@@ -508,4 +508,36 @@ export function resolvePageText(text: string, total: number, labels: readonly st
   if (!/^\d{1,7}$/.test(typed)) return null;
   const page = Number(typed);
   return page >= 1 && page <= total ? page : null;
+}
+
+// What a copy of the document needs from the viewer: the exact boxes of the
+// marks, found in the text of pages that may not be drawn, and the document with
+// what was drawn on it.
+export const CMD_COLLECT_COPY = "lyceum-pdfjs:cmd-collect-copy";
+export const EVT_COPY_COLLECTED = "lyceum-pdfjs:copy-collected";
+export interface CopyMark {
+  page: number;
+  /** Points from the top of the page to the first line; `rects`, if any, tell it instead. */
+  top: number;
+  text: string;
+  /** Used when the words are not in the page (a scan). */
+  rects: PdfSelectionRect[];
+}
+export interface CollectCopyCommand { id: number; marks: CopyMark[]; edits: boolean }
+export function isCollectCopyCommand(value: unknown): value is CollectCopyCommand {
+  return isRecord(value) && Number.isInteger(value.id) && typeof value.edits === "boolean" &&
+    Array.isArray(value.marks) && value.marks.every((mark) => isRecord(mark) &&
+      Number.isInteger(mark.page) && (mark.page as number) > 0 && isFiniteNumber(mark.top) &&
+      typeof mark.text === "string" && Array.isArray(mark.rects) && mark.rects.every(isPdfSelectionRect));
+}
+export interface CollectedCopy {
+  id: number;
+  /** For each mark, its boxes as fractions of the page without its border. */
+  marks: PdfSelectionRect[][];
+  bytes: Uint8Array | null;
+}
+export function isCollectedCopy(value: unknown): value is CollectedCopy {
+  return isRecord(value) && Number.isInteger(value.id) &&
+    Array.isArray(value.marks) && value.marks.every((rects) => Array.isArray(rects) && rects.every(isPdfSelectionRect)) &&
+    (value.bytes === null || Object.prototype.toString.call(value.bytes) === "[object Uint8Array]");
 }

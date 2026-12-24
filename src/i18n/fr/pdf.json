@@ -142,7 +142,6 @@
     "edit": "Modifier le PDF",
     "editDone": "Terminer",
     "saveCopy": "Enregistrer une copie",
-    "saveAsPdf": "Enregistrer en PDF",
     "info": "À propos du livre",
     "hideBar": "Masquer cette barre automatiquement",
     "keepBar": "Garder cette barre visible"
@@ -161,5 +160,22 @@
     "fileName": "Nom du fichier",
     "size": "Taille",
     "pageOf": "{{page}} sur {{total}}"
+  },
+  "save": {
+    "title": "Enregistrer une copie",
+    "name": "Nom",
+    "format": "Format",
+    "folder": "Où",
+    "asShown": "comme à l’écran",
+    "original": "fichier d’origine",
+    "marks": "Surlignages et notes",
+    "look": "Couleur du papier",
+    "beside": "À côté de l’original",
+    "other": "Autre dossier…",
+    "saved": "Copie enregistrée",
+    "failed": "La copie n’a pas été enregistrée : {{message}}",
+    "show": "Afficher dans le dossier",
+    "library": "Bibliothèque",
+    "edits": "Modifications du PDF"
   }
 }

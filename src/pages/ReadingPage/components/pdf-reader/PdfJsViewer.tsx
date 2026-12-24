@@ -6,7 +6,9 @@ import { createPdfJsViewerUrl } from "./pdfRenderer";
 import { useChapterTracker, type ChapterTrackerChannelOptions } from "./chapters/useChapterTracker";
 import ChapterSidebar from "./chapters/ChapterSidebar";
 import {
+  CMD_COLLECT_COPY,
   CMD_FLASH_NOTE,
+  EVT_COPY_COLLECTED,
   CMD_SET_NOTE_CONTEXT,
   EVT_NOTE_ACTIVATE,
   EVT_NOTE_SELECTION,
@@ -24,6 +26,8 @@ import {
   EVT_REQUEST_EXERCISE_PAGES,
   parsePdfViewerMessage,
   postToPdfViewer,
+  type CollectedCopy,
+  type CopyMark,
   type PdfNoteContext,
   type PdfNoteHighlight,
   type PdfViewerEvent,
@@ -49,6 +53,7 @@ import { isGoogleTranslationAvailable } from "../../../../features/language-lear
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
 import BookSheet from "./BookSheet";
+import SaveCopyDialog, { type MarkedNote } from "./SaveCopyDialog";
 import { usePagePicking } from "./usePagePicking";
 import { ReaderBar } from "./bar/ReaderBar";
 import { useBarVisibility } from "./bar/useBarVisibility";
@@ -83,6 +88,8 @@ interface PdfJsViewerProps {
 }
 
 const SAVE_NOW_INTERVAL_MS = 15000;
+/** For the marks of a long book, or a big PDF with drawings. */
+const COPY_LIMIT_MS = 120_000;
 
 function toReadingState(state: PdfViewState) {
   return {
@@ -205,6 +212,11 @@ export default function PdfJsViewer({
 
   const [panel, setPanel] = useState<"look" | "book" | null>(null);
   const closePanel = useCallback(() => setPanel(null), []);
+  const [saving, setSaving] = useState(false);
+  const closeSave = useCallback(() => setSaving(false), []);
+  useEffect(() => {
+    if (readerBar.saveRequest > 0) setSaving(true);
+  }, [readerBar.saveRequest]);
   const { syncPaper, ...pdfPaper } = usePdfPaper(settable ? null : fileHash, postToViewer);
 
   useEffect(() => registerReaderBar(fileHash), [fileHash]);
@@ -238,6 +250,22 @@ export default function PdfJsViewer({
       viewerSubscribersRef.current.delete(handler);
     };
   }, []);
+
+  const copyId = useRef(0);
+  const collectCopy = useCallback((marks: CopyMark[], edits: boolean) => new Promise<CollectedCopy>((resolve, reject) => {
+    const id = (copyId.current += 1);
+    const timer = window.setTimeout(() => {
+      stop();
+      reject(new Error("the viewer did not answer"));
+    }, COPY_LIMIT_MS);
+    const stop = subscribeToViewerEvents((event) => {
+      if (event.type !== EVT_COPY_COLLECTED || event.id !== id) return;
+      window.clearTimeout(timer);
+      stop();
+      resolve(event);
+    });
+    postToViewer(CMD_COLLECT_COPY, { id, marks, edits });
+  }), [postToViewer, subscribeToViewerEvents]);
 
   const viewerChannel = useMemo<ChapterTrackerChannelOptions>(
     () => ({ postToViewer, subscribeToViewerEvents }),
@@ -328,6 +356,13 @@ export default function PdfJsViewer({
       rects,
     }];
   }), [effectiveTheme, fileHash, passages, readerNotes.notes, settable]);
+
+  const markedNotes = useMemo<MarkedNote[]>(() => (settable
+    ? passages.map(({ note, page, top, text: words }) => ({ note, mark: { page, top, text: words, rects: [] } }))
+    : readerNotes.notes.flatMap((note) => note.anchors.flatMap(({ sourceKey, locator, excerpt }) =>
+      (sourceKey === fileHash && locator.format === "pdf" && locator.rects.length > 0
+        ? [{ note, mark: { page: locator.page, top: 0, text: excerpt ?? "", rects: locator.rects } }]
+        : [])))), [fileHash, passages, readerNotes.notes, settable]);
 
   /** Page on screen now; null for a note that is not on any. */
   const pageOfNote = useCallback((note: Note) => (settable
@@ -628,9 +663,12 @@ export default function PdfJsViewer({
     <div
       className="relative flex h-full w-full flex-col bg-background"
       onKeyDown={(event) => {
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f") return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+        const key = event.key.toLowerCase();
+        if (key !== "f" && key !== "s") return;
         event.preventDefault();
-        readerBar.find.onOpen();
+        if (key === "f") readerBar.find.onOpen();
+        else setSaving(true);
       }}
     >
       {barView.hides && !barView.visible && (
@@ -655,6 +693,7 @@ export default function PdfJsViewer({
           requestPreview={readerBar.requestPreview}
           onGo={readerBar.go}
           onAction={readerBar.act}
+          onSave={() => setSaving(true)}
           sheet={{ open: panel === "book", onToggle: () => setPanel((current) => (current === "book" ? null : "book")) }}
           find={readerBar.find}
           highlighter={readerBar.highlighter}
@@ -719,6 +758,19 @@ export default function PdfJsViewer({
       )}
       </div>
 
+      {saving && (
+        <SaveCopyDialog
+          fileHash={fileHash}
+          fileName={fileName}
+          filePath={filePath}
+          marked={markedNotes}
+          paper={pdfPaper.paper}
+          edited={!settable && Boolean(readerBar.bar?.modified)}
+          pagesFile={pages?.file}
+          collect={collectCopy}
+          onClose={closeSave}
+        />
+      )}
       {readerNotes.overlay}
       {lookup && (
         <LiveLookupCard key={lookup.selection.text} selection={lookup.selection} rect={lookup.rect} pageUrl={`https://${fileHash.slice(0, 40)}.book.invalid/`} onClose={closeLookup} />

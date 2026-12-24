@@ -164,9 +164,7 @@ var VIEWER_ACTIONS = [
   "fit-page",
   "spread",
   "rotate",
-  "save",
   "edit-off",
-  "info",
   "riffle",
   "go"
 ];
@@ -186,7 +184,7 @@ function isPagePreview(value) {
   return isRecord(value) && Number.isInteger(value.id) && (value.page === null || Number.isInteger(value.page) && value.page > 0) && (value.label === null || typeof value.label === "string") && (value.image === null || typeof value.image === "string" && value.image.startsWith("data:image/"));
 }
 function isBarKey(value) {
-  return value === "find" || value === "page" || value === "escape";
+  return value === "find" || value === "page" || value === "save" || value === "escape";
 }
 function resolvePageText(text, total, labels) {
   const typed = text.trim();
@@ -198,6 +196,14 @@ function resolvePageText(text, total, labels) {
   if (!/^\d{1,7}$/.test(typed)) return null;
   const page = Number(typed);
   return page >= 1 && page <= total ? page : null;
+}
+var CMD_COLLECT_COPY = "lyceum-pdfjs:cmd-collect-copy";
+var EVT_COPY_COLLECTED = "lyceum-pdfjs:copy-collected";
+function isCollectCopyCommand(value) {
+  return isRecord(value) && Number.isInteger(value.id) && typeof value.edits === "boolean" && Array.isArray(value.marks) && value.marks.every((mark) => isRecord(mark) && Number.isInteger(mark.page) && mark.page > 0 && isFiniteNumber(mark.top) && typeof mark.text === "string" && Array.isArray(mark.rects) && mark.rects.every(isPdfSelectionRect));
+}
+function isCollectedCopy(value) {
+  return isRecord(value) && Number.isInteger(value.id) && Array.isArray(value.marks) && value.marks.every((rects) => Array.isArray(rects) && rects.every(isPdfSelectionRect)) && (value.bytes === null || Object.prototype.toString.call(value.bytes) === "[object Uint8Array]");
 }
 
 // src/core/pdf-reader-core/geometry.ts
@@ -714,6 +720,7 @@ function continuePassage(page, passage, from) {
   return null;
 }
 export {
+  CMD_COLLECT_COPY,
   CMD_FIND,
   CMD_FLASH_NOTE,
   CMD_GET_OUTLINE,
@@ -738,6 +745,7 @@ export {
   CMD_VIEWER_ACTION,
   EVT_BAR_KEY,
   EVT_BAR_STATE,
+  EVT_COPY_COLLECTED,
   EVT_DOCUMENT_READY,
   EVT_EXPORT_PAGES,
   EVT_FIND_STATE,
@@ -771,6 +779,8 @@ export {
   groupSelectionLines,
   isBarKey,
   isBookLandmark,
+  isCollectCopyCommand,
+  isCollectedCopy,
   isFindRequest,
   isFindState,
   isLocatedPassages,

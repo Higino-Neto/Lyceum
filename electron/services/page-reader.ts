@@ -66,7 +66,7 @@ interface Answer {
 
 let root = os.tmpdir();
 let folder: string | null = null;
-function outputFolder(): string {
+export function outputFolder(): string {
   folder ??= fs.mkdtempSync(path.join(root, "pages-"));
   return folder;
 }

@@ -10,6 +10,7 @@ import { createViewerFacade } from "./core/viewer-facade.mjs";
 import { installToolbarFeature } from "./features/toolbar/index.mjs";
 import { installSelectionFeature } from "./features/selection/index.mjs";
 import { installAnnotationsFeature } from "./features/annotations/index.mjs";
+import { installCopyFeature } from "./features/annotations/copy.mjs";
 import { installPassageSearch } from "./features/annotations/passages.mjs";
 import { installNavigationFeature } from "./features/navigation/index.mjs";
 import { installOutlineFeature } from "./features/outline/index.mjs";
@@ -58,6 +59,7 @@ document.addEventListener(
       installPagesFeature({ bus, facade: fac, app });
       installHostBarFeature({ bus, facade: fac, app });
       installPassageSearch({ bus, app });
+      installCopyFeature({ bus, app });
       installBookEdgeFeature({ facade: fac, app, bus, flashNote: annotationsHandle.flash });
       installAnnotationsFeature({ bus, state, app });
       installStateEventsFeature({ bus, facade: fac, app });

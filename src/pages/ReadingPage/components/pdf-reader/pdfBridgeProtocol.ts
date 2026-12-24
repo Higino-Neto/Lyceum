@@ -1,4 +1,8 @@
 import {
+  CMD_COLLECT_COPY,
+  EVT_COPY_COLLECTED,
+  isCollectedCopy,
+  type CollectedCopy,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,
@@ -66,6 +70,8 @@ import {
 } from "../../../../core/pdf-reader-core/contract";
 
 export {
+  CMD_COLLECT_COPY,
+  EVT_COPY_COLLECTED,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,
@@ -110,6 +116,8 @@ export {
   isPdfViewerTheme,
 };
 export type {
+  CollectedCopy,
+  CopyMark,
   BarKey,
   FindRequest,
   FindState,
@@ -129,6 +137,7 @@ export type {
 export type PdfViewerEvent =
   | { version: 1; type: typeof EVT_READY | typeof EVT_DOCUMENT_READY | typeof EVT_TOGGLE_CHAPTERS | typeof EVT_REQUEST_EXERCISE_PAGES }
   | { version: 1; type: typeof EVT_BAR_STATE; bar: ViewerBarState }
+  | ({ version: 1; type: typeof EVT_COPY_COLLECTED } & CollectedCopy)
   | { version: 1; type: typeof EVT_FIND_STATE; find: FindState }
   | { version: 1; type: typeof EVT_PAGE_PREVIEW; preview: PagePreview }
   | { version: 1; type: typeof EVT_BAR_KEY; key: BarKey }
@@ -165,6 +174,8 @@ export function parsePdfViewerMessage(
       return data as PdfViewerEvent;
     case EVT_BAR_STATE:
       return isViewerBarState(data.bar) ? data as PdfViewerEvent : null;
+    case EVT_COPY_COLLECTED:
+      return isCollectedCopy(data) ? data as unknown as PdfViewerEvent : null;
     case EVT_FIND_STATE:
       return isFindState(data.find) ? data as PdfViewerEvent : null;
     case EVT_PAGE_PREVIEW:
