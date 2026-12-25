@@ -17,6 +17,7 @@ import {
   updateDocumentFileIdentity,
   updateFileSize,
   updateMetadata,
+  setEmbeddedMetadata,
   updateProcessingStatus,
   updateReadingState,
   deleteDocument,
@@ -31,6 +32,7 @@ import {
   LIBRARY_PATH,
   THUMBNAILS_DIR,
 } from "./file-service";
+import { changesFromFile } from "./metadata-service";
 import { catalogType, importableType, titleFromFileName } from "./catalog-formats";
 import {
   isPdfMagicBytesValid,
@@ -481,6 +483,15 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
       updateDocumentFileIdentity(existingByPath.fileHash, fileHash, filePath, stats.size);
     }
 
+    if (existing && metadata) {
+      const embedded = toStoredMetadata(metadata);
+      // Another program changed the file: what it changed comes to the library.
+      if (existing.processingStatus === "completed" && existing.fileHash !== fileHash && !existing.metadataPending) {
+        updateMetadata(fileHash, changesFromFile(existing, embedded));
+      }
+      setEmbeddedMetadata(fileHash, embedded);
+    }
+
     if (existing && existing.processingStatus === "completed") {
       if (existing.filePath !== filePath) updateDocumentPath(fileHash, filePath);
       updateDocumentSyncStatus(fileHash, isSynced, category);
@@ -542,6 +553,7 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
         updateFileSize(fileHash, stats.size);
         if (metadata) {
           updateMetadata(fileHash, toStoredMetadata(metadata));
+          setEmbeddedMetadata(fileHash, toStoredMetadata(metadata));
         }
         updateDocumentSyncStatus(fileHash, isSynced, category);
         updateProcessingStatus(fileHash, pdfCorrupted ? "failed" : "completed");

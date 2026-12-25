@@ -2,6 +2,7 @@
  * FictionBook 2 metadata: read and write the `<description>` block
  * (title-info, publish-info) and the cover picture of .fb2 and .fb2.zip files.
  */
+import { joinTags, splitTags } from "../../../core/library/valueLists";
 import fs from "node:fs";
 import JSZip from "jszip";
 import { JSDOM } from "jsdom";
@@ -88,7 +89,7 @@ export function readFb2MetadataXml(xml: string): BookFileMetadataFields {
   const authors = children(titleInfo, "author");
   const sequence = child(titleInfo, "sequence");
   const genres = children(titleInfo, "genre").map(text).filter((value): value is string => Boolean(value));
-  const keywords = (text(child(titleInfo, "keywords")) || "").split(/[,;]/).map((value) => value.trim()).filter(Boolean);
+  const keywords = splitTags(text(child(titleInfo, "keywords")));
   const isbn = text(child(publishInfo, "isbn"));
   const date = child(titleInfo, "date");
   const subjects = [...new Set([...genres, ...keywords])];
@@ -98,7 +99,7 @@ export function readFb2MetadataXml(xml: string): BookFileMetadataFields {
     authorSort: authors[0] ? authorSortName(authors[0]) : undefined,
     description: text(child(titleInfo, "annotation")),
     language: text(child(titleInfo, "lang")),
-    subject: subjects.length ? subjects.join(", ") : undefined,
+    subject: joinTags(subjects) || undefined,
     series: sequence?.getAttribute("name")?.trim() || undefined,
     seriesIndex: sequence?.getAttribute("number")?.trim() || undefined,
     publisher: text(child(publishInfo, "publisher")),
@@ -187,8 +188,16 @@ export function writeFb2MetadataXml(xml: string, metadata: BookFileMetadataField
     }
   }
   if (metadata.subject !== undefined) {
-    const values = metadata.subject.split(/[,;]/).map((value) => value.trim()).filter(Boolean);
-    setText(document, titleInfo, "keywords", values.join(", "), laterSiblings(TITLE_INFO_ORDER, "keywords"));
+    const values = splitTags(metadata.subject);
+    setText(document, titleInfo, "keywords", joinTags(values), laterSiblings(TITLE_INFO_ORDER, "keywords"));
+    // Most readers list the genres and ignore the keywords: the tags go in both.
+    for (const genre of children(titleInfo, "genre")) genre.remove();
+    const anchor = laterSiblings(TITLE_INFO_ORDER, "genre").map((name) => child(titleInfo, name)).find(Boolean) ?? null;
+    for (const value of values) {
+      const genre = make("genre");
+      genre.textContent = value;
+      titleInfo.insertBefore(genre, anchor);
+    }
   }
   if (metadata.publishDate !== undefined) {
     const existing = child(titleInfo, "date");
@@ -214,9 +223,10 @@ export function writeFb2MetadataXml(xml: string, metadata: BookFileMetadataField
     const sequence = child(titleInfo, "sequence");
     if (sequence && /^\d+$/.test(metadata.seriesIndex.trim())) sequence.setAttribute("number", metadata.seriesIndex.trim());
   }
-  if (metadata.publisher !== undefined || metadata.isbn !== undefined) {
+  if (metadata.publisher !== undefined || metadata.isbn !== undefined || metadata.publishDate !== undefined) {
     const publishInfo = ensure(document, description, "publish-info", ["custom-info", "output"]);
     setText(document, publishInfo, "publisher", metadata.publisher, ["city", "year", "isbn", "sequence"]);
+    setText(document, publishInfo, "year", metadata.publishDate === undefined ? undefined : /^\d{4}/.exec(metadata.publishDate.trim())?.[0] ?? "", ["isbn", "sequence"]);
     setText(document, publishInfo, "isbn", metadata.isbn, ["sequence"]);
     if (!publishInfo.children.length) publishInfo.remove();
   }

@@ -91,6 +91,7 @@ describe("book metadata search", () => {
             <language><languageTerm authority="iso639-2b" type="code">por</languageTerm></language>
             <physicalDescription><extent>592 p. ; 21 cm.</extent></physicalDescription>
             <subject><topic>Fiction</topic></subject>
+            <subject><name type="personal"><namePart>Raskolnikov</namePart></name></subject>
             <identifier type="isbn">9788573265352</identifier>
             <recordInfo><recordIdentifier>12345</recordIdentifier></recordInfo>
           </mods>
@@ -101,7 +102,7 @@ describe("book metadata search", () => {
     expect(results[0]).toMatchObject({
       source: "loc",
       title: "Crime e castigo",
-      authors: ["Dostoyevsky, Fyodor."],
+      authors: ["Fyodor Dostoyevsky"],
       publisher: "The Russian Messenger",
       publishedDate: "1866",
       language: "pt-BR",

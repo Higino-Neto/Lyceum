@@ -392,5 +392,26 @@
     "pages": "Em páginas",
     "epub": "No leitor de EPUB",
     "hint": "Páginas como as de um PDF, com a letra, as margens e o papel que você quiser. O leitor de EPUB deixará de existir em uma versão futura."
+  },
+  "metadata": {
+    "title": "Metadados",
+    "writeToFile": {
+      "title": "Gravar no arquivo",
+      "description": "Título, autor, etiquetas e outros dados vão também para o arquivo do livro, onde outros programas os leem."
+    },
+    "keepBackup": {
+      "title": "Guardar uma cópia antes de gravar",
+      "description": "As cópias são apagadas após 30 dias ou quando passam de 1 GB."
+    },
+    "sidecar": {
+      "title": "Criar um arquivo .opf ao lado do livro",
+      "description": "Para programas que leem os dados de um arquivo separado."
+    },
+    "showBackups": "Abrir a pasta das cópias",
+    "googleKey": {
+      "title": "Chave do Google Books",
+      "description": "Sem uma chave própria, o Google costuma recusar as buscas. É gratuita no Google Cloud Console e fica cifrada neste computador."
+    },
+    "failed": "Não foi possível salvar"
   }
 }

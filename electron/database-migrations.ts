@@ -1,7 +1,8 @@
 import type Database from "better-sqlite3";
-import { ensureNotesSchema } from "./infrastructure/sqlite-schema";
+import { ensureCatalogSchema, ensureNotesSchema } from "./infrastructure/sqlite-schema";
+import { indexAllDocuments } from "./infrastructure/sqlite-catalog-index";
 
-export const CURRENT_SQLITE_SCHEMA_VERSION = 5;
+export const CURRENT_SQLITE_SCHEMA_VERSION = 6;
 
 /** The database was migrated by a newer Lyceum; this build cannot open it. */
 export class NewerSchemaError extends Error {
@@ -276,6 +277,25 @@ const migrations: Migration[] = [
     up(database) {
       ensureNotesSchema(database);
       migrateKeyConceptsToNotes(database);
+    },
+  },
+  {
+    version: 6,
+    name: "catalog-tags-authors",
+    up(database) {
+      for (const [column, definition] of [
+        ["subtitle", "TEXT"],
+        ["translator", "TEXT"],
+        ["mainSubject", "TEXT"],
+        // Its name in the language of the user, as the file carries it.
+        ["mainSubjectLabel", "TEXT"],
+        // 1: the library has changes the file does not have yet.
+        ["metadataPending", "INTEGER NOT NULL DEFAULT 0"],
+        // What the file itself said the last time it was read or written (JSON).
+        ["embeddedMetadata", "TEXT"],
+      ]) addColumnIfMissing(database, "documents", column!, definition!);
+      ensureCatalogSchema(database);
+      indexAllDocuments(database);
     },
   },
 ];

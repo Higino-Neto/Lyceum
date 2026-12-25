@@ -282,6 +282,14 @@ export function TabProvider({
   }, [activeTabId, tabs]);
 
   const visibleTabIds = useMemo(() => getVisibleTabIds(state), [state]);
+  const shownBooks = useMemo(
+    () => tabs.flatMap((tab) => (visibleTabIds.includes(tab.id) && tab.fileHash ? [tab.fileHash] : [])).join("|"),
+    [tabs, visibleTabIds],
+  );
+  useEffect(() => {
+    window.api?.setOpenBooks?.(scope, shownBooks ? shownBooks.split("|") : []);
+    return () => window.api?.setOpenBooks?.(scope, []);
+  }, [scope, shownBooks]);
   const activeSplit = useMemo(() => findSplit(splits, activeTabId) ?? null, [activeTabId, splits]);
 
   const openPdfFile = useCallback(async () => {

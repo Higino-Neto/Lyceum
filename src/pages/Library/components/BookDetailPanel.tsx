@@ -19,7 +19,6 @@ import {
   Upload,
   FileType,
   Sparkles,
-  Search,
   PanelRightOpen,
   Unlink,
   Shuffle,
@@ -59,7 +58,7 @@ const parseRatingInput = (value: string): number | null => {
 import toast from "react-hot-toast";
 import type { CoverCrop } from "../../../core/library/coverCrop";
 import SetThumbnailDialog from "../../../components/SetThumbnailDialog";
-import BookMetadataSearchDialog from "./BookMetadataSearchDialog";
+import MetadataEditor from "../../../features/library/metadata-editor/MetadataEditor";
 import AnimatedModal from "../../../components/ui/AnimatedModal";
 import Select from "../../../components/ui/Select";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
@@ -182,7 +181,7 @@ export default function BookDetailPanel({
   const [editMode, setEditMode] = useState<EditMode>(null);
   const [editValue, setEditValue] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [showMetadataSearchDialog, setShowMetadataSearchDialog] = useState(false);
+  const [showMetadataEditor, setShowMetadataEditor] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [thumbnailDialog, setThumbnailDialog] = useState<{
     open: boolean;
@@ -347,7 +346,9 @@ export default function BookDetailPanel({
             return;
           }
         }
-        if (result.writtenToFile === false) {
+        if (result.outcome === "pending") {
+          toast.success(t("library:metadata.toasts.savedPending"));
+        } else if (result.writtenToFile === false) {
           toast(
             t("library:metadata.toasts.savedLibraryOnly", {
               reason: result.warnings?.[0] || t("library:metadata.toasts.unknownReason"),
@@ -830,11 +831,11 @@ export default function BookDetailPanel({
         {!readOnly && (
           <button
             type="button"
-            onClick={() => setShowMetadataSearchDialog(true)}
+            onClick={() => setShowMetadataEditor(true)}
             className="flex w-full items-center justify-center gap-2 rounded-sm bg-surface-muted px-3 py-2 text-sm text-foreground transition-colors hover:bg-border-strong cursor-pointer"
           >
-            <Search size={15} />
-            {t("library:detail.searchMetadata")}
+            <Pencil size={15} />
+            {t("library:metadata.title")}
           </button>
         )}
 
@@ -1131,13 +1132,12 @@ export default function BookDetailPanel({
           onSetThumbnail={handleSetThumbnail}
           onClose={() => setThumbnailDialog({ open: false, imagePath: "" })}
         />
-        <BookMetadataSearchDialog
-          isOpen={showMetadataSearchDialog}
-          book={selectedVariant}
-          thumbnail={thumbnail}
-          onClose={() => setShowMetadataSearchDialog(false)}
-          onSaved={(fileHash) => {
-            const nextHash = fileHash || selectedVariant.fileHash;
+        <MetadataEditor
+          open={showMetadataEditor}
+          books={[{ ...selectedVariant, thumbnail, rating: groupRating }]}
+          onClose={() => setShowMetadataEditor(false)}
+          onSaved={(hashes) => {
+            const nextHash = hashes.get(selectedVariant.fileHash) ?? selectedVariant.fileHash;
             setSelectedVariantHash(nextHash);
             void onRefresh(nextHash);
           }}

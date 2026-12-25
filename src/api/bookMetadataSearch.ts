@@ -1,4 +1,12 @@
-export type MetadataSearchSource = "openlibrary" | "google" | "loc";
+import { joinPeople, joinTags } from "../core/library/valueLists";
+import { displayName, sortName, sortTitle } from "../core/library/naming";
+import { EXTRA_CATALOGS } from "./bookCatalogs";
+import { rankCandidates } from "./metadataSuggestions";
+
+export const METADATA_SOURCES = [
+  "openlibrary", "google", "apple", "brasil", "wikidata", "loc", "bnf", "dnb", "archive", "crossref", "anilist",
+] as const;
+export type MetadataSearchSource = (typeof METADATA_SOURCES)[number];
 export type MetadataSearchField = "title" | "author" | "isbn";
 export type MetadataSearchScope = MetadataSearchSource | "all";
 
@@ -8,6 +16,9 @@ export interface BookMetadataCandidate {
   sourceLabel: string;
   title: string;
   subtitle?: string;
+  translator?: string;
+  series?: string;
+  seriesIndex?: string;
   authors: string[];
   publisher?: string;
   publishedDate?: string;
@@ -26,10 +37,18 @@ export interface BookMetadataSearchResponse {
   warnings: string[];
 }
 
-const SOURCE_LABELS: Record<MetadataSearchSource, string> = {
+export const SOURCE_LABELS: Record<MetadataSearchSource, string> = {
   openlibrary: "Open Library",
   google: "Google Books",
   loc: "Library of Congress",
+  apple: "Apple Books",
+  brasil: "BrasilAPI (CBL)",
+  wikidata: "Wikidata",
+  bnf: "Bibliothèque nationale de France",
+  dnb: "Deutsche Nationalbibliothek",
+  archive: "Internet Archive",
+  crossref: "Crossref",
+  anilist: "AniList",
 };
 
 function cleanText(value: unknown): string | undefined {
@@ -99,6 +118,14 @@ function buildOpenLibraryUrl(query: string, field: MetadataSearchField, limit: n
   return `https://openlibrary.org/search.json?${params.toString()}`;
 }
 
+/** Papers and manga: asked only by name, or they bury the books. */
+const SPECIAL_SOURCES = new Set<MetadataSearchSource>(["crossref", "anilist"]);
+/** With every source at once, a slow library does not hold the others. */
+const SHARED_TIMEOUT_MS = 8_000;
+const SOURCE_TIMEOUT_MS = 25_000;
+
+export interface MetadataSearchOptions { googleBooksKey?: string; timeoutMs?: number }
+
 /** Fields read from an OpenLibrary search "doc" (all optional, validated on use). */
 interface OpenLibraryDoc {
   key?: string;
@@ -139,7 +166,9 @@ function mapOpenLibraryBook(book: OpenLibraryDoc): BookMetadataCandidate | null 
   if (!title) return null;
   const isbns = normalizeIsbn(book.isbn);
   const coverId = typeof book.cover_i === "number" ? book.cover_i : undefined;
-  const publishedDate = cleanText(book.publish_date?.[0]) || cleanText(book.first_publish_year?.toString());
+  // The record is of the work: with several editions, the lists are of all of them.
+  const only = (values: unknown) => (Array.isArray(values) && values.length === 1 ? values[0] : undefined);
+  const publishedDate = cleanText(only(book.publish_date)) || cleanText(book.first_publish_year?.toString());
   return {
     id: `openlibrary:${book.key || title}`,
     source: "openlibrary",
@@ -147,9 +176,9 @@ function mapOpenLibraryBook(book: OpenLibraryDoc): BookMetadataCandidate | null 
     title,
     subtitle: cleanText(book.subtitle),
     authors: cleanArray(book.author_name),
-    publisher: cleanText(book.publisher?.[0]),
+    publisher: cleanText(only(book.publisher)),
     publishedDate,
-    language: normalizeLanguage(book.language),
+    language: normalizeLanguage(only(book.language)),
     isbn10: isbns.isbn10,
     isbn13: isbns.isbn13,
     pageCount: typeof book.number_of_pages_median === "number" ? book.number_of_pages_median : undefined,
@@ -163,7 +192,42 @@ function mapOpenLibraryBook(book: OpenLibraryDoc): BookMetadataCandidate | null 
   };
 }
 
-function buildGoogleBooksUrl(query: string, field: MetadataSearchField, limit: number) {
+/** One edition, as the books API of Open Library gives it. */
+interface OpenLibraryEdition {
+  key?: string;
+  url?: string;
+  title?: unknown;
+  subtitle?: unknown;
+  authors?: Array<{ name?: unknown }>;
+  publishers?: Array<{ name?: unknown }>;
+  subjects?: Array<{ name?: unknown }>;
+  publish_date?: unknown;
+  number_of_pages?: unknown;
+  cover?: { large?: unknown };
+}
+
+function mapOpenLibraryEdition(edition: OpenLibraryEdition, isbn: string): BookMetadataCandidate | null {
+  const title = cleanText(edition.title);
+  if (!title) return null;
+  const names = (items: Array<{ name?: unknown }> | undefined) => cleanArray(items?.map((item) => item.name));
+  return {
+    id: `openlibrary:${edition.key || isbn}`,
+    source: "openlibrary",
+    sourceLabel: SOURCE_LABELS.openlibrary,
+    title,
+    subtitle: cleanText(edition.subtitle),
+    authors: names(edition.authors),
+    publisher: names(edition.publishers)[0],
+    publishedDate: cleanText(edition.publish_date),
+    ...normalizeIsbn([isbn]),
+    pageCount: typeof edition.number_of_pages === "number" ? edition.number_of_pages : undefined,
+    categories: names(edition.subjects).slice(0, 6),
+    thumbnailUrl: secureImageUrl(edition.cover?.large),
+    externalUrl: cleanText(edition.url),
+  };
+}
+
+function buildGoogleBooksUrl(query: string, field: MetadataSearchField, limit: number, key?: string) {
   const searchQuery = field === "isbn"
     ? `isbn:${query}`
     : field === "author"
@@ -173,6 +237,7 @@ function buildGoogleBooksUrl(query: string, field: MetadataSearchField, limit: n
     q: searchQuery,
     maxResults: String(Math.min(limit, 40)),
     printType: "books",
+    ...(key ? { key } : {}),
   });
   return `https://www.googleapis.com/books/v1/volumes?${params.toString()}`;
 }
@@ -236,7 +301,7 @@ function textFromXml(source: string, tag: string) {
 
 function textsFromXml(source: string, tag: string) {
   return Array.from(source.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi")))
-    .map((match) => cleanText(decodeXmlText(match[1]).replace(/<[^>]+>/g, " ")))
+    .map((match) => cleanText(decodeXmlText(match[1]!).replace(/<[^>]+>/g, " ")))
     .filter((item): item is string => Boolean(item));
 }
 
@@ -248,24 +313,26 @@ function parsePageCountFromExtent(extent: string | undefined) {
   if (!extent) return undefined;
   const match = extent.match(/\b(\d{2,4})\s*(?:p\.|pages|pp\.)/i);
   if (!match) return undefined;
-  const value = Number.parseInt(match[1], 10);
+  const value = Number.parseInt(match[1]!, 10);
   return Number.isFinite(value) ? value : undefined;
 }
 
 function mapLocMods(mods: string, index: number): BookMetadataCandidate | null {
   const title = textFromXml(mods, "title");
   if (!title) return null;
-  const nameBlocks = Array.from(mods.matchAll(/<name\b([^>]*)>([\s\S]*?)<\/name>/gi));
+  // Names also appear as what the book is about, and in works it relates to.
+  const own = mods.replace(/<(subject|relatedItem)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+  const nameBlocks = Array.from(own.matchAll(/<name\b([^>]*)>([\s\S]*?)<\/name>/gi));
   const authors = nameBlocks
-    .filter((match) => attrValue(match[1], "type") !== "conference")
-    .map((match) => textFromXml(match[2], "namePart"))
+    .filter((match) => attrValue(match[1]!, "type") !== "conference")
+    .map((match) => textFromXml(match[2]!, "namePart"))
     .filter((item): item is string => Boolean(item));
   const origin = mods.match(/<originInfo\b[^>]*>([\s\S]*?)<\/originInfo>/i)?.[1] || "";
   const identifiers = Array.from(mods.matchAll(/<identifier\b([^>]*)>([\s\S]*?)<\/identifier>/gi));
   const isbnValues = identifiers
-    .filter((match) => attrValue(match[1], "type") === "isbn")
-    .map((match) => decodeXmlText(match[2]));
-  const lccn = identifiers.find((match) => attrValue(match[1], "type") === "lccn")?.[2];
+    .filter((match) => attrValue(match[1]!, "type") === "isbn")
+    .map((match) => decodeXmlText(match[2]!));
+  const lccn = identifiers.find((match) => attrValue(match[1]!, "type") === "lccn")?.[2];
   const isbns = normalizeIsbn(isbnValues);
   const recordId = textFromXml(mods, "recordIdentifier") || decodeXmlText(lccn || "") || String(index);
 
@@ -282,21 +349,65 @@ function mapLocMods(mods: string, index: number): BookMetadataCandidate | null {
     isbn13: isbns.isbn13,
     pageCount: parsePageCountFromExtent(textFromXml(mods, "extent")),
     categories: uniq([...textsFromXml(mods, "topic"), ...textsFromXml(mods, "genre")]).slice(0, 6),
-    description: textFromXml(mods, "abstract") || textFromXml(mods, "note"),
+    description: textFromXml(mods, "abstract"),
     externalUrl: recordId ? `https://lccn.loc.gov/${encodeURIComponent(recordId)}` : undefined,
   };
 }
 
-async function fetchJson(url: string) {
-  const response = await fetch(url);
+async function fetchJson(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
-async function fetchText(url: string) {
-  const response = await fetch(url);
+async function fetchText(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.text();
+}
+
+/** Library catalogs write "New York, N.Y. : Scholastic Inc.," */
+const publisherName = (value: string | undefined) =>
+  value?.replace(/^[^:]+\s:\s*/, "").replace(/\s*,$/, "").trim() || undefined;
+/** What library catalogs call the kind of object, not what the book is about. */
+const CARRIERS = new Set(["text", "bibliography", "large type books", "electronic books", "accessible book", "protected daisy", "in library"]);
+
+async function askSource(
+  source: MetadataSearchSource,
+  query: string,
+  field: MetadataSearchField,
+  limit: number,
+  options: MetadataSearchOptions,
+  signal: AbortSignal,
+): Promise<Array<BookMetadataCandidate | null>> {
+  if (source === "openlibrary" && field === "isbn") {
+    const isbn = query.replace(/[^0-9Xx]/g, "").toUpperCase();
+    const data = await fetchJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`, signal);
+    return (Object.values(data ?? {}) as OpenLibraryEdition[]).map((edition) => mapOpenLibraryEdition(edition, isbn));
+  }
+  if (source === "openlibrary") {
+    const data = await fetchJson(buildOpenLibraryUrl(query, field, limit), signal);
+    return (data.docs || []).map(mapOpenLibraryBook);
+  }
+  if (source === "google") {
+    const data = await fetchJson(buildGoogleBooksUrl(query, field, limit, options.googleBooksKey), signal);
+    return (data.items || []).map(mapGoogleBook);
+  }
+  if (source === "loc") {
+    const data = await fetchText(buildLocUrl(query, field, limit), signal);
+    return Array.from(data.matchAll(/<mods\b[\s\S]*?<\/mods>/gi)).map((match, index) => mapLocMods(match[0], index));
+  }
+  const drafts = await EXTRA_CATALOGS[source]!({ query, field, limit, signal });
+  return drafts.map((draft) => ({
+    ...draft,
+    id: `${source}:${draft.id}`,
+    source,
+    sourceLabel: SOURCE_LABELS[source],
+    authors: draft.authors ?? [],
+    categories: uniq(draft.categories ?? []).slice(0, 8),
+    language: normalizeLanguage(draft.language),
+    thumbnailUrl: secureImageUrl(draft.thumbnailUrl),
+  }));
 }
 
 export async function searchBookMetadata(
@@ -304,24 +415,25 @@ export async function searchBookMetadata(
   query: string,
   field: MetadataSearchField,
   limit = 12,
+  options: MetadataSearchOptions = {},
 ): Promise<BookMetadataCandidate[]> {
   const cleanQuery = query.trim();
   if (cleanQuery.length < 2) return [];
-
-  if (source === "openlibrary") {
-    const data = await fetchJson(buildOpenLibraryUrl(cleanQuery, field, limit));
-    return (data.docs || []).map(mapOpenLibraryBook).filter(Boolean);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(new Error("timeout")), options.timeoutMs ?? SOURCE_TIMEOUT_MS);
+  try {
+    const found = await askSource(source, cleanQuery, field, limit, options, abort.signal);
+    return found.filter((candidate): candidate is BookMetadataCandidate => Boolean(candidate?.title)).map((candidate) => ({
+      ...candidate,
+      // Library catalogs write "Surname, Name, 1839-1908."
+      authors: uniq(candidate.authors.map(displayName)),
+      translator: candidate.translator ? displayName(candidate.translator) : undefined,
+      publisher: publisherName(candidate.publisher),
+      categories: uniq(candidate.categories.map((category) => category.replace(/\s*\.$/, "").trim())).filter((category) => !CARRIERS.has(category.toLowerCase())),
+    }));
+  } finally {
+    clearTimeout(timer);
   }
-
-  if (source === "google") {
-    const data = await fetchJson(buildGoogleBooksUrl(cleanQuery, field, limit));
-    return (data.items || []).map(mapGoogleBook).filter(Boolean);
-  }
-
-  const data = await fetchText(buildLocUrl(cleanQuery, field, limit));
-  return Array.from(data.matchAll(/<mods\b[\s\S]*?<\/mods>/gi))
-    .map((match, index) => mapLocMods(match[0], index))
-    .filter(Boolean);
 }
 
 export async function searchBookMetadataSources(
@@ -329,14 +441,15 @@ export async function searchBookMetadataSources(
   query: string,
   field: MetadataSearchField,
   limit = 12,
+  options: MetadataSearchOptions = {},
 ): Promise<BookMetadataSearchResponse> {
   const sources: MetadataSearchSource[] = source === "all"
-    ? ["openlibrary", "google", "loc"]
+    ? METADATA_SOURCES.filter((item) => !SPECIAL_SOURCES.has(item) && (item !== "brasil" || field === "isbn"))
     : [source];
   const settled = await Promise.allSettled(
     sources.map(async (item) => ({
       source: item,
-      results: await searchBookMetadata(item, query, field, limit),
+      results: await searchBookMetadata(item, query, field, limit, { ...(sources.length > 1 ? { timeoutMs: SHARED_TIMEOUT_MS } : {}), ...options }),
     })),
   );
   const warnings: string[] = [];
@@ -347,11 +460,11 @@ export async function searchBookMetadataSources(
       results.push(...entry.value.results);
       return;
     }
-    warnings.push(`${SOURCE_LABELS[sources[index]]}: ${entry.reason instanceof Error ? entry.reason.message : String(entry.reason)}`);
+    warnings.push(`${SOURCE_LABELS[sources[index]!]}: ${entry.reason instanceof Error ? entry.reason.message : String(entry.reason)}`);
   });
 
   return {
-    results: dedupeMetadataCandidates(results),
+    results: rankCandidates(dedupeMetadataCandidates(results), query, field),
     warnings,
   };
 }
@@ -370,19 +483,23 @@ export function dedupeMetadataCandidates(candidates: BookMetadataCandidate[]) {
   });
 }
 
+/** The candidate as fields of a book. The identifier is not here: it belongs to the file. */
 export function candidateToEditableMetadata(candidate: BookMetadataCandidate) {
   return {
     title: candidate.title,
-    author: candidate.authors.join(", "),
+    subtitle: candidate.subtitle || "",
+    author: joinPeople(candidate.authors),
+    translator: candidate.translator || "",
     description: candidate.description || "",
     isbn: candidate.isbn13 || candidate.isbn10 || "",
     publisher: candidate.publisher || "",
     publishDate: candidate.publishedDate || "",
     language: candidate.language || "",
-    identifier: candidate.isbn13 || candidate.isbn10 || candidate.id,
-    subject: uniq(candidate.categories).join(", "),
-    titleSort: candidate.title,
-    authorSort: candidate.authors.join(", "),
+    subject: joinTags(uniq(candidate.categories)),
+    series: candidate.series || "",
+    seriesIndex: candidate.seriesIndex || "",
+    titleSort: sortTitle(candidate.title, candidate.language),
+    authorSort: joinPeople(candidate.authors.map(sortName)),
     pageCount: candidate.pageCount,
   };
 }

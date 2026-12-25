@@ -10,6 +10,7 @@ import {
   LibrarySection,
   LibrarySortOption,
 } from "../../types/LibraryTypes";
+import type { BookFacets } from "../../core/library/catalog";
 import { translate } from "../../i18n";
 
 const PAGE_SIZE = 48;
@@ -22,6 +23,7 @@ interface UseBooksOptions {
   folderPath: string | null;
   includeSubfolders: boolean;
   readingStatuses?: string[] | null;
+  facets?: BookFacets;
 }
 
 interface SectionCounts {
@@ -68,6 +70,7 @@ async function loadPage(options: UseBooksOptions, offset: number): Promise<Libra
     folderPath: options.folderPath,
     includeSubfolders: options.includeSubfolders,
     readingStatuses: options.readingStatuses,
+    facets: options.facets,
     limit: PAGE_SIZE,
     offset,
   });
@@ -81,6 +84,7 @@ async function loadCounts(options: UseBooksOptions): Promise<SectionCounts> {
     folderPath: options.folderPath,
     includeSubfolders: options.includeSubfolders,
     readingStatuses: options.readingStatuses,
+    facets: options.facets,
     limit: 1,
     offset: 0,
   };
@@ -165,6 +169,7 @@ export default function useBooks(options: UseBooksOptions) {
       queryClient.invalidateQueries({ queryKey: booksQueryKey, exact: true }),
       queryClient.invalidateQueries({ queryKey: ["book-counts"] }),
       queryClient.invalidateQueries({ queryKey: ["library-categories"] }),
+      queryClient.invalidateQueries({ queryKey: ["catalog"] }),
     ]);
   }, [apiAvailable, queryClient, booksQueryKey]);
 

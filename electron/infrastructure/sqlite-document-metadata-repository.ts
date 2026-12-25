@@ -4,12 +4,13 @@ import type {
   DocumentMetadataRepository,
 } from "../../src/core/library/document-metadata";
 import type { DocumentRecord } from "../../src/types/LibraryTypes";
+import { indexDocument } from "./sqlite-catalog-index";
 import type { DocumentSearchIndex } from "./sqlite-document-search-index";
 
 const METADATA_FIELDS: readonly (keyof DocumentMetadataPatch)[] = [
   "title", "author", "description", "isbn", "publisher", "publishDate",
   "language", "identifier", "asin", "subject", "series", "seriesIndex",
-  "authorSort", "titleSort",
+  "authorSort", "titleSort", "subtitle", "translator", "mainSubject", "mainSubjectLabel", "rating",
 ];
 
 /** Owns user-editable document metadata and keeps the full-text index current. */
@@ -44,6 +45,7 @@ export function createSqliteDocumentMetadataRepository(
       sets.push("updatedAt = CURRENT_TIMESTAMP");
       db.prepare(`UPDATE documents SET ${sets.join(", ")} WHERE fileHash = ?`)
         .run(...values, fileHash);
+      if (patch.author !== undefined || patch.subject !== undefined) indexDocument(db, fileHash);
       searchIndex.refreshByHash(fileHash);
     },
     updateTitle(fileHash, title) {
@@ -54,6 +56,7 @@ export function createSqliteDocumentMetadataRepository(
     updateAuthor(fileHash, author) {
       db.prepare("UPDATE documents SET author = ?, updatedAt = CURRENT_TIMESTAMP WHERE fileHash = ?")
         .run(author, fileHash);
+      indexDocument(db, fileHash);
       searchIndex.refreshByHash(fileHash);
     },
     getFavorites() {

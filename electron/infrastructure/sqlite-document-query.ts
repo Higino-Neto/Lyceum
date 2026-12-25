@@ -6,6 +6,8 @@ import type {
   LibraryListResult,
   LibrarySortOption,
 } from "../../src/types/LibraryTypes";
+import { EFFECTIVE_STATUS, facetConditions } from "./sqlite-catalog-repository";
+import { parseFacets } from "../../src/core/library/catalog";
 import { fuzzyRank } from "../../src/core/shared/fuzzySearch";
 
 const TITLE_ORDER = "LOWER(COALESCE(NULLIF(d.title, ''), d.fileName, d.filePath))";
@@ -158,16 +160,6 @@ export function createSqliteDocumentQueryRepository(
         where.push("(d.isSynced IS NULL OR d.isSynced <> 1)");
       }
 
-      // Explicit status wins, otherwise infer from progress so the filter
-      // matches the icons shown in the book grid. A book nobody chose a
-      // status for is "unknown".
-      const effectiveStatus = `COALESCE(d.readingStatus,
-        CASE
-          WHEN COALESCE(d.numPages, 0) > 1 AND COALESCE(d.currentPage, 0) >= d.numPages THEN 'read'
-          WHEN COALESCE(d.currentPage, 0) > 1 THEN 'reading'
-          ELSE 'unknown'
-        END)`;
-
       const requestedStatuses = Array.isArray(query.readingStatuses)
         ? query.readingStatuses
         : query.readingStatus && query.readingStatus !== "all"
@@ -175,7 +167,7 @@ export function createSqliteDocumentQueryRepository(
           : [];
 
       if (requestedStatuses.length > 0) {
-        where.push(`${effectiveStatus} IN (${requestedStatuses.map(() => "?").join(",")})`);
+        where.push(`${EFFECTIVE_STATUS} IN (${requestedStatuses.map(() => "?").join(",")})`);
         values.push(...requestedStatuses);
       } else if (Array.isArray(query.readingStatuses)) {
         // Everything hidden by the eye filters.
@@ -212,6 +204,14 @@ export function createSqliteDocumentQueryRepository(
           where.push(`(d.folderPath = ? OR d.folderPath LIKE ? OR ${normalizedFilePath} LIKE ?)`);
           values.push(normalizedFolder, `${normalizedFolder}/%`, `${normalizedFolder}/%`);
         }
+      }
+
+      for (const conditions of [
+        facetConditions(parseFacets(query.facets)),
+      ]) {
+        if (!conditions) continue;
+        where.push(...conditions.where);
+        values.push(...conditions.values);
       }
 
       const ftsQuery = query.search ? tokenizeDocumentSearch(query.search) : "";

@@ -277,70 +277,69 @@
   },
   "metadata": {
     "title": "Metadaten bearbeiten",
-    "close": "Schließen",
-    "searchPlaceholder": "Titel, Autor oder ISBN",
     "search": "Suchen",
-    "apply": "Anwenden",
-    "compare": "Vergleichen",
-    "showAll": "Alle anzeigen",
-    "noCover": "Kein Cover",
-    "source": "Quelle",
-    "overwriteFields": "Vorhandene Felder beim Anwenden überschreiben",
-    "saveRemoteCover": "Online-Cover/Miniatur speichern",
-    "changedFields_one": "{{count}} geändertes Feld",
-    "changedFields_other": "{{count}} geänderte Felder",
-    "changedFieldsHint": "Bibliothek in allen Formaten aktualisiert; die Datei selbst wird aktualisiert, wenn das unterstützt wird.",
-    "restoreOriginal": "Original wiederherstellen",
-    "save": "Metadaten speichern",
-    "sources": {
-      "all": "Alle"
-    },
-    "searchFields": {
-      "title": "Titel",
-      "author": "Autor"
-    },
+    "searchAll": "Alle suchen",
+    "searchPlaceholder": "Titel, Autor oder ISBN",
+    "noResults": "Keine Ergebnisse gefunden",
+    "searchFailed": "Suche fehlgeschlagen",
+    "fill": "Lücken füllen",
+    "fillHint": "Ergänzt nur, was fehlt, mit Daten aus einer Ausgabe",
+    "original": "Original",
+    "more": "Übersetzer und Sortierung",
+    "all": "Alle",
+    "books_one": "{{count}} Buch",
+    "books_other": "{{count}} Bücher",
+    "saveBooks_one": "{{count}} Buch speichern",
+    "saveBooks_other": "{{count}} Bücher speichern",
+    "missing_one": "{{count}} fehlt",
+    "missing_other": "{{count}} fehlen",
+    "changes_one": "{{count}} geändertes Feld",
+    "changes_other": "{{count}} geänderte Felder",
+    "complete": "Vollständig",
+    "noAuthor": "Kein Autor",
+    "leaveOut": "Aus der Liste nehmen",
+    "mixed": "Verschiedene Werte",
+    "mixedShort": "Versch.",
+    "addToAll": "Allen hinzufügen",
+    "inBooks": "{{count}} von {{total}}",
+    "moreSuggestions": "Weitere Vorschläge",
+    "removeItem": "{{name}} entfernen",
+    "cover": "Cover",
+    "currentCover": "Aktuelles Cover",
+    "useCover": "Dieses Cover verwenden",
+    "chooseImage": "Bild auswählen",
+    "ownCover": "Cover aus der Datei verwenden",
+    "coverFailed": "Cover konnte nicht geändert werden",
+    "emptyTitle": "Der Titel darf nicht leer sein",
+    "discardTitle": "Änderungen verwerfen?",
+    "discardMessage": "Ihre Änderungen sind noch nicht gespeichert.",
+    "discard": "Verwerfen",
+    "saving": "Wird gespeichert…",
+    "savingCount": "{{done}} von {{total}} gespeichert…",
+    "saveFailed": "Metadaten konnten nicht gespeichert werden",
     "fields": {
       "title": "Titel",
       "subtitle": "Untertitel",
-      "author": "Autor(en)",
+      "author": "Autoren",
+      "translator": "Übersetzer",
       "publisher": "Verlag",
       "publishDate": "Datum",
       "language": "Sprache",
-      "pageCount": "Seiten",
-      "subject": "Kategorien",
-      "identifier": "Kennung",
+      "isbn": "ISBN",
       "series": "Reihe",
-      "seriesIndex": "Band",
-      "authorSort": "Autor (Sortierung)",
-      "titleSort": "Titel (Sortierung)",
-      "description": "Beschreibung"
-    },
-    "fieldStates": {
-      "empty": "Leer",
-      "current": "Aktuell",
-      "imported": "Importiert",
-      "edited": "Bearbeitet"
-    },
-    "errors": {
-      "shortQuery": "Gib mindestens 2 Zeichen ein, um zu suchen.",
-      "searchFailed": "Metadaten konnten nicht gesucht werden.",
-      "noResults": "Keine Ergebnisse gefunden.",
-      "searchError": "Fehler bei der Metadatensuche.",
-      "emptyTitle": "Der Titel darf nicht leer sein."
+      "seriesIndex": "Nr.",
+      "mainSubject": "Thema",
+      "subject": "Schlagwörter",
+      "description": "Inhalt",
+      "authorSort": "Autor zum Sortieren",
+      "titleSort": "Titel zum Sortieren",
+      "rating": "Bewertung"
     },
     "toasts": {
-      "saving": "Metadaten werden gespeichert...",
-      "saved": "Metadaten gespeichert.",
-      "savedWithWarnings_one": "Metadaten mit {{count}} Warnung gespeichert.",
-      "savedWithWarnings_other": "Metadaten mit {{count}} Warnungen gespeichert.",
-      "saveFailed": "Fehler beim Speichern der Metadaten",
-      "coverFailed": "Das Cover konnte nicht aktualisiert werden.",
-      "savedInFile": "Metadaten in der Buchdatei gespeichert.",
-      "savedInFileWithWarnings": "Metadaten in der Buchdatei gespeichert. {{warnings}}",
       "savedLibraryOnly": "Nur in der Bibliothek gespeichert – die Datei wurde nicht geändert: {{reason}}",
-      "unknownReason": "unbekannter Grund"
-    },
-    "unknownAuthor": "Unbekannter Autor"
+      "unknownReason": "unbekannter Grund",
+      "savedPending": "Gespeichert. Die Datei wird aktualisiert, sobald das Buch geschlossen ist."
+    }
   },
   "detail": {
     "title": "Buchdetails",
@@ -403,7 +402,6 @@
       "pageAdded": "Seite hinzugefügt!",
       "setThumbnailFailed": "Fehler beim Festlegen der Miniatur"
     },
-    "searchMetadata": "Metadaten suchen und bearbeiten",
     "dissolveKeepFiles": "Alle Formate trennen",
     "separateVariant": "{{format}} von diesem Buch trennen",
     "separateVariantHint": "Diese Datei wird zu einem eigenständigen Buch. Es wird nichts verschoben oder gelöscht.",
@@ -713,7 +711,8 @@
     "selectedFiles_one": "{{count}} Datei ausgewählt",
     "selectedFiles_other": "{{count}} Dateien ausgewählt",
     "separate": "Trennen",
-    "separateHint": "Löst die ausgewählten Dateien von ihrem Buch. Die Dateien bleiben, wo sie sind."
+    "separateHint": "Löst die ausgewählten Dateien von ihrem Buch. Die Dateien bleiben, wo sie sind.",
+    "metadata": "Metadaten"
   },
   "toasts": {
     "openFileFailed": "Fehler beim Öffnen der Datei",
@@ -834,9 +833,6 @@
     "clearSelection": "Leeren",
     "addSelected_one": "{{count}} Buch hinzufügen",
     "addSelected_other": "{{count}} Bücher hinzufügen"
-  },
-  "metadataSearch": {
-    "emptyTitle": "Suche, um kostenlose Metadaten zu finden."
   },
   "smartSearch": {
     "open": "Ordner mit Büchern finden",
@@ -1003,5 +999,29 @@
     "step2Body": "Cover doppelklicken. Die Seite wird gemerkt.",
     "step3": "Markieren und notieren",
     "step3Body": "Beim Lesen Text auswählen. Alles sammelt sich auf der Notizen-Seite."
+  },
+  "catalog": {
+    "filters": "Filter",
+    "facets": {
+      "mainSubject": "Thema",
+      "tag": "Schlagwörter",
+      "author": "Autoren",
+      "series": "Reihen",
+      "language": "Sprache",
+      "decade": "Jahrzehnt"
+    },
+    "decade": "{{decade}}er",
+    "removeFilter": "Filter entfernen",
+    "renameTag": "Schlagwort umbenennen",
+    "removeTag": "Aus Büchern entfernen",
+    "mergeAuthorsHint": "„{{name}}“ in allen Büchern verwenden",
+    "changed_one": "{{count}} Buch aktualisiert",
+    "changed_other": "{{count}} Bücher aktualisiert",
+    "undo": "Rückgängig",
+    "undone_one": "{{count}} Buch wiederhergestellt",
+    "undone_other": "{{count}} Bücher wiederhergestellt",
+    "name": "Name",
+    "failed": "Konnte nicht abgeschlossen werden",
+    "actions": "Aktionen für {{name}}"
   }
 }

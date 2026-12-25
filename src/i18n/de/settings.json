@@ -392,5 +392,26 @@
     "pages": "Als Seiten",
     "epub": "Im EPUB-Leser",
     "hint": "Seiten wie die eines PDFs, mit Schrift, Rändern und Papier nach Wunsch. Der EPUB-Leser entfällt in einer künftigen Version."
+  },
+  "metadata": {
+    "title": "Metadaten",
+    "writeToFile": {
+      "title": "In die Datei schreiben",
+      "description": "Titel, Autor, Schlagwörter und andere Daten kommen auch in die Buchdatei, wo andere Programme sie lesen."
+    },
+    "keepBackup": {
+      "title": "Vor dem Schreiben eine Kopie behalten",
+      "description": "Kopien werden nach 30 Tagen oder ab 1 GB gelöscht."
+    },
+    "sidecar": {
+      "title": "Eine .opf-Datei neben dem Buch anlegen",
+      "description": "Für Programme, die die Daten aus einer eigenen Datei lesen."
+    },
+    "showBackups": "Ordner der Kopien öffnen",
+    "googleKey": {
+      "title": "Google-Books-Schlüssel",
+      "description": "Ohne eigenen Schlüssel lehnt Google Suchen oft ab. Er ist in der Google Cloud Console kostenlos und bleibt auf diesem Computer verschlüsselt."
+    },
+    "failed": "Konnte nicht gespeichert werden"
   }
 }

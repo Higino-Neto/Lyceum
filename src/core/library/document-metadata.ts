@@ -15,6 +15,14 @@ export interface DocumentMetadataPatch {
   seriesIndex?: string;
   authorSort?: string;
   titleSort?: string;
+  subtitle?: string;
+  translator?: string;
+  /** Key of one of the official subjects: where the book lives. */
+  mainSubject?: string;
+  /** Its name as the user reads it, which is what the file gets. */
+  mainSubjectLabel?: string;
+  /** 0 to 10; 0 is none. */
+  rating?: number;
 }
 
 export interface DocumentMetadataRepository {

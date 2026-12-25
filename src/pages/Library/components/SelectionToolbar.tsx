@@ -2,6 +2,7 @@ import {
   CheckSquare,
   GitMerge,
   LayoutGrid,
+  Pencil,
   RefreshCw,
   Send,
   Shuffle,
@@ -26,6 +27,7 @@ interface SelectionToolbarProps {
   sendingToDevices: boolean;
   onSetStatus: (status: ReadingStatus) => void;
   onSelectAll: () => void;
+  onEditMetadata: () => void;
   onConvert: () => void;
   onSendToKindle: () => void;
   onSendToDevices: () => void;
@@ -71,6 +73,7 @@ export default function SelectionToolbar({
   sendingToDevices,
   onSetStatus,
   onSelectAll,
+  onEditMetadata,
   onConvert,
   onSendToKindle,
   onSendToDevices,
@@ -126,6 +129,7 @@ export default function SelectionToolbar({
       />
       {!readOnly && (
         <>
+          <ActionButton icon={<Pencil size={14} />} label={t("library:page.metadata")} title={t("library:metadata.title")} onClick={onEditMetadata} disabled={busy} />
           <ActionButton icon={<Send size={14} />} label="Kindle" onClick={onSendToKindle} />
           <ActionButton
             icon={<Smartphone size={14} />}

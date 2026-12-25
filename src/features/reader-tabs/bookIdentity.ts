@@ -7,14 +7,16 @@ export function loadMarksLayer(fileHash: string): string | null {
 }
 
 /** The book was written over: place, look and the rest go on with the new file. */
-export function moveBookStorage(from: string, to: string, marksLayer: string | null): void {
+export function moveBookStorage(from: string, to: string, marksLayer?: string | null): void {
   if (!from || from === to) return;
   for (const key of Object.keys(localStorage)) {
-    if (!key.includes(from)) continue;
     const value = localStorage.getItem(key);
-    if (value !== null) localStorage.setItem(key.replace(from, to), value);
-    localStorage.removeItem(key);
+    if (value === null || (!key.includes(from) && !value.includes(from))) continue;
+    // Lists of open and recent books name it inside.
+    localStorage.setItem(key.replace(from, to), value.replaceAll(from, to));
+    if (key.includes(from)) localStorage.removeItem(key);
   }
+  if (marksLayer === undefined) return;
   // Another window may have said so already.
   if (marksLayer) localStorage.setItem(MARKS_LAYER_PREFIX + to, marksLayer);
   else localStorage.removeItem(MARKS_LAYER_PREFIX + to);

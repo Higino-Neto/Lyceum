@@ -1,3 +1,4 @@
+import { indexDocument } from "./infrastructure/sqlite-catalog-index";
 import Database from "better-sqlite3";
 import electron from "electron";
 import path from "path";
@@ -519,6 +520,7 @@ export function mergeDocuments(fileHashes: string[], bookId: string): {
         sharedThumbnailPath,
         doc.fileHash,
       );
+      indexDocument(db, doc.fileHash);
       documentSearchIndex.refreshByHash(doc.fileHash);
     }
   });
@@ -638,6 +640,11 @@ export function updateNotes(fileHash: string, notes: string): void {
 
 export function updateMetadata(fileHash: string, metadata: DocumentMetadataPatch): void {
   documentMetadata.updateMetadata(fileHash, metadata);
+}
+
+/** What the file itself says, to notice later what another program changed in it. */
+export function setEmbeddedMetadata(fileHash: string, embedded: object): void {
+  db.prepare("UPDATE documents SET embeddedMetadata = ? WHERE fileHash = ?").run(JSON.stringify(embedded), fileHash);
 }
 
 export function updateProcessingStatus(

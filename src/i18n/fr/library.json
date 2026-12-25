@@ -277,70 +277,69 @@
   },
   "metadata": {
     "title": "Modifier les métadonnées",
-    "close": "Fermer",
-    "searchPlaceholder": "Titre, auteur ou ISBN",
     "search": "Rechercher",
-    "apply": "Appliquer",
-    "compare": "Comparer",
-    "showAll": "Tout afficher",
-    "noCover": "Pas de couverture",
-    "source": "Source",
-    "overwriteFields": "Écraser les champs existants lors de l’application",
-    "saveRemoteCover": "Enregistrer la couverture/miniature distante",
-    "changedFields_one": "{{count}} champ modifié",
-    "changedFields_other": "{{count}} champs modifiés",
-    "changedFieldsHint": "Bibliothèque mise à jour dans tous les formats ; le fichier physique est mis à jour quand c’est possible.",
-    "restoreOriginal": "Restaurer l’original",
-    "save": "Enregistrer les métadonnées",
-    "sources": {
-      "all": "Toutes"
-    },
-    "searchFields": {
-      "title": "Titre",
-      "author": "Auteur"
-    },
+    "searchAll": "Tout rechercher",
+    "searchPlaceholder": "Titre, auteur ou ISBN",
+    "noResults": "Aucun résultat trouvé",
+    "searchFailed": "La recherche a échoué",
+    "fill": "Remplir les vides",
+    "fillHint": "Complète seulement ce qui manque, avec les données d’une même édition",
+    "original": "Original",
+    "more": "Traducteur et tri",
+    "all": "Tous",
+    "books_one": "{{count}} livre",
+    "books_other": "{{count}} livres",
+    "saveBooks_one": "Enregistrer {{count}} livre",
+    "saveBooks_other": "Enregistrer {{count}} livres",
+    "missing_one": "{{count}} manquant",
+    "missing_other": "{{count}} manquants",
+    "changes_one": "{{count}} champ modifié",
+    "changes_other": "{{count}} champs modifiés",
+    "complete": "Complet",
+    "noAuthor": "Sans auteur",
+    "leaveOut": "Retirer de la liste",
+    "mixed": "Plusieurs valeurs",
+    "mixedShort": "Plusieurs",
+    "addToAll": "Ajouter à tous",
+    "inBooks": "{{count}} sur {{total}}",
+    "moreSuggestions": "Plus de suggestions",
+    "removeItem": "Retirer {{name}}",
+    "cover": "Couverture",
+    "currentCover": "Couverture actuelle",
+    "useCover": "Utiliser cette couverture",
+    "chooseImage": "Choisir une image",
+    "ownCover": "Utiliser la couverture du fichier",
+    "coverFailed": "la couverture n’a pas pu être changée",
+    "emptyTitle": "Le titre ne peut pas être vide",
+    "discardTitle": "Abandonner les modifications ?",
+    "discardMessage": "Vos modifications ne sont pas encore enregistrées.",
+    "discard": "Abandonner",
+    "saving": "Enregistrement…",
+    "savingCount": "Enregistrement {{done}} sur {{total}}…",
+    "saveFailed": "Impossible d’enregistrer les métadonnées",
     "fields": {
       "title": "Titre",
       "subtitle": "Sous-titre",
-      "author": "Auteur(s)",
+      "author": "Auteurs",
+      "translator": "Traducteur",
       "publisher": "Éditeur",
       "publishDate": "Date",
       "language": "Langue",
-      "pageCount": "Pages",
-      "subject": "Catégories",
-      "identifier": "Identifiant",
+      "isbn": "ISBN",
       "series": "Série",
-      "seriesIndex": "Numéro",
-      "authorSort": "Tri par auteur",
-      "titleSort": "Tri par titre",
-      "description": "Description"
-    },
-    "fieldStates": {
-      "empty": "Vide",
-      "current": "Actuel",
-      "imported": "Importé",
-      "edited": "Modifié"
-    },
-    "errors": {
-      "shortQuery": "Saisissez au moins 2 caractères pour rechercher.",
-      "searchFailed": "Impossible de rechercher des métadonnées.",
-      "noResults": "Aucun résultat.",
-      "searchError": "Erreur lors de la recherche de métadonnées.",
-      "emptyTitle": "Le titre ne peut pas être vide."
+      "seriesIndex": "N°",
+      "mainSubject": "Sujet",
+      "subject": "Étiquettes",
+      "description": "Résumé",
+      "authorSort": "Auteur pour le tri",
+      "titleSort": "Titre pour le tri",
+      "rating": "Note"
     },
     "toasts": {
-      "saving": "Enregistrement des métadonnées...",
-      "saved": "Métadonnées enregistrées.",
-      "savedWithWarnings_one": "Métadonnées enregistrées avec {{count}} avertissement.",
-      "savedWithWarnings_other": "Métadonnées enregistrées avec {{count}} avertissements.",
-      "saveFailed": "Erreur lors de l’enregistrement des métadonnées",
-      "coverFailed": "Impossible de mettre à jour la couverture.",
-      "savedInFile": "Métadonnées enregistrées dans le fichier du livre.",
-      "savedInFileWithWarnings": "Métadonnées enregistrées dans le fichier du livre. {{warnings}}",
       "savedLibraryOnly": "Enregistré dans la bibliothèque uniquement ; le fichier n’a pas été modifié : {{reason}}",
-      "unknownReason": "raison inconnue"
-    },
-    "unknownAuthor": "Auteur inconnu"
+      "unknownReason": "raison inconnue",
+      "savedPending": "Enregistré. Le fichier sera mis à jour à la fermeture du livre."
+    }
   },
   "detail": {
     "title": "Détails du livre",
@@ -403,7 +402,6 @@
       "pageAdded": "Page ajoutée !",
       "setThumbnailFailed": "Erreur lors de la définition de la miniature"
     },
-    "searchMetadata": "Rechercher et modifier les métadonnées",
     "dissolveKeepFiles": "Dégrouper tous les formats",
     "separateVariant": "Séparer {{format}} de ce livre",
     "separateVariantHint": "Ce fichier devient un livre indépendant. Rien n’est déplacé ni supprimé.",
@@ -713,7 +711,8 @@
     "selectedFiles_one": "{{count}} fichier sélectionné",
     "selectedFiles_other": "{{count}} fichiers sélectionnés",
     "separate": "Séparer",
-    "separateHint": "Détache les fichiers sélectionnés de leur livre. Les fichiers restent où ils sont."
+    "separateHint": "Détache les fichiers sélectionnés de leur livre. Les fichiers restent où ils sont.",
+    "metadata": "Métadonnées"
   },
   "toasts": {
     "openFileFailed": "Erreur à l’ouverture du fichier",
@@ -834,9 +833,6 @@
     "clearSelection": "Effacer",
     "addSelected_one": "Ajouter {{count}} livre",
     "addSelected_other": "Ajouter {{count}} livres"
-  },
-  "metadataSearch": {
-    "emptyTitle": "Lancez une recherche pour trouver des métadonnées gratuites."
   },
   "smartSearch": {
     "open": "Trouver des dossiers de livres",
@@ -1003,5 +999,29 @@
     "step2Body": "Double-cliquez sur une couverture. Votre page est mémorisée.",
     "step3": "Surlignez et annotez",
     "step3Body": "Sélectionnez du texte en lisant. Tout est rassemblé sur la page Notes."
+  },
+  "catalog": {
+    "filters": "Filtres",
+    "facets": {
+      "mainSubject": "Sujet",
+      "tag": "Étiquettes",
+      "author": "Auteurs",
+      "series": "Séries",
+      "language": "Langue",
+      "decade": "Décennie"
+    },
+    "decade": "Années {{decade}}",
+    "removeFilter": "Retirer le filtre",
+    "renameTag": "Renommer l’étiquette",
+    "removeTag": "Retirer des livres",
+    "mergeAuthorsHint": "Utiliser « {{name}} » dans tous les livres",
+    "changed_one": "{{count}} livre mis à jour",
+    "changed_other": "{{count}} livres mis à jour",
+    "undo": "Annuler",
+    "undone_one": "{{count}} livre restauré",
+    "undone_other": "{{count}} livres restaurés",
+    "name": "Nom",
+    "failed": "Impossible de terminer",
+    "actions": "Actions pour {{name}}"
   }
 }

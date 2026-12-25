@@ -1,3 +1,5 @@
+import type { BookFacets } from "../core/library/catalog";
+
 export type BookFileType =
   | "pdf"
   | "epub"
@@ -65,6 +67,12 @@ export interface DocumentRecord {
   seriesIndex: string | null;
   authorSort: string | null;
   titleSort: string | null;
+  subtitle?: string | null;
+  translator?: string | null;
+  mainSubject?: string | null;
+  mainSubjectLabel?: string | null;
+  metadataPending?: number;
+  embeddedMetadata?: string | null;
   fileSize: number;
   processingStatus: "pending" | "processing" | "completed" | "failed";
   bookId: string | null;
@@ -148,6 +156,8 @@ export interface LibraryListQuery {
   sort?: LibrarySortOption;
   readingStatus?: string | null;
   readingStatuses?: string[] | null;
+  /** Each chosen facet narrows the list; values of one facet add up. */
+  facets?: BookFacets;
   limit?: number;
   offset?: number;
 }

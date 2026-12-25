@@ -410,3 +410,48 @@ export function ensureNotesSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_note_links_b ON note_links(noteBId);
   `);
 }
+
+/** Tags, authors and the record of metadata changes. */
+export function ensureCatalogSchema(db: Database.Database): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS authors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      sortName TEXT,
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS document_authors (
+      documentId INTEGER NOT NULL,
+      authorId INTEGER NOT NULL,
+      role TEXT DEFAULT 'author',
+      PRIMARY KEY (documentId, authorId, role),
+      FOREIGN KEY (documentId) REFERENCES documents(id) ON DELETE CASCADE,
+      FOREIGN KEY (authorId) REFERENCES authors(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS tags (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      color TEXT NOT NULL DEFAULT '#6b7280',
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS document_tags (
+      documentId INTEGER NOT NULL,
+      tagId INTEGER NOT NULL,
+      PRIMARY KEY (documentId, tagId),
+      FOREIGN KEY (documentId) REFERENCES documents(id) ON DELETE CASCADE,
+      FOREIGN KEY (tagId) REFERENCES tags(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS metadata_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      batchId TEXT NOT NULL,
+      documentId INTEGER NOT NULL,
+      before TEXT NOT NULL,
+      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (documentId) REFERENCES documents(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_document_authors_author ON document_authors(authorId);
+    CREATE INDEX IF NOT EXISTS idx_document_tags_tag ON document_tags(tagId);
+    CREATE INDEX IF NOT EXISTS idx_metadata_history_batch ON metadata_history(batchId);
+    CREATE INDEX IF NOT EXISTS idx_documents_main_subject ON documents(mainSubject);
+  `);
+}

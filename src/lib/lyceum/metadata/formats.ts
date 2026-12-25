@@ -17,6 +17,7 @@ import {
   LEGACY_XMP_SERIES_INDEX,
   LEGACY_XMP_TITLE_SORT,
 } from "./interopKeys";
+import { joinTags, splitPeople, splitTags } from "../../../core/library/valueLists";
 
 export interface BookFileMetadataFields {
   title?: string;
@@ -74,7 +75,7 @@ export function decodeXml(value: string) {
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
       if (entity[0] === "#") {
-        const code = entity[1].toLowerCase() === "x"
+        const code = entity[1]!.toLowerCase() === "x"
           ? Number.parseInt(entity.slice(2), 16)
           : Number.parseInt(entity.slice(1), 10);
         return Number.isFinite(code) ? String.fromCodePoint(code) : match;
@@ -98,7 +99,7 @@ function escapeRegExp(value: string) {
 
 export function readAttr(source: string, attr: string) {
   const match = source.match(new RegExp(`(?:^|\\s)${escapeRegExp(attr)}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, "i"));
-  return match ? decodeXml(match[2]) : undefined;
+  return match ? decodeXml(match[2]!) : undefined;
 }
 
 export function normalizeIsbn(value: string | undefined) {
@@ -236,7 +237,7 @@ export function readOpfMetadata(opf: string): BookFileMetadataFields {
     publisher: textOf(findElements(block, "dc:publisher")[0]?.inner || ""),
     publishDate: textOf(findElements(block, "dc:date")[0]?.inner || ""),
     language: textOf(findElements(block, "dc:language")[0]?.inner || ""),
-    subject: subjects.length ? subjects.join(", ") : undefined,
+    subject: joinTags(subjects.filter((item): item is string => Boolean(item))) || undefined,
     identifier: unique ? textOf(unique.inner) : undefined,
     isbn,
     asin,
@@ -315,8 +316,7 @@ function upsertDc(block: string, tag: string, value: string | undefined, keep = 
 function upsertSubjects(block: string, value: string | undefined) {
   let next = block;
   for (const subject of findElements(next, "dc:subject")) next = removeElement(next, subject);
-  const subjects = (value || "").split(/[,;]/).map((item) => clean(item)).filter((item): item is string => Boolean(item));
-  for (const subject of subjects) next = insertIntoMetadata(next, `<dc:subject>${escapeXml(subject)}</dc:subject>`);
+  for (const subject of splitTags(value)) next = insertIntoMetadata(next, `<dc:subject>${escapeXml(subject)}</dc:subject>`);
   return next;
 }
 
@@ -396,12 +396,13 @@ function upsertFirstAuthorSort(block: string, version: number, authorSort: strin
 /** Maps authors onto the existing author creators, keeping their ids so EPUB 3 refinements stay valid. */
 function upsertCreators(block: string, value: string | undefined, version = 2) {
   const authors = splitAuthors(value);
-  if (authors.length === 0) return block;
+  // Undefined leaves the authors alone; an empty text clears them.
+  if (authors.length === 0 && value === undefined) return block;
   const existing = findElements(block, "dc:creator").filter((element) => isAuthorCreator(element, block));
   let next = block;
   existing.forEach((element, index) => {
     if (index < authors.length) {
-      next = setElementText(next, element, authors[index]);
+      next = setElementText(next, element, authors[index]!);
       return;
     }
     next = removeElement(next, element);
@@ -512,6 +513,8 @@ export interface PdfXmpInput extends BookFileMetadataFields {
   /** PDF/A identification carried over from the previous packet, if any. */
   pdfaPart?: string;
   pdfaConformance?: string;
+  /** rdf:Description elements of other programs, kept as they are. */
+  foreign?: string;
 }
 
 function xmpAlt(tag: string, value: string | undefined) {
@@ -529,11 +532,11 @@ function xmpSimple(tag: string, value: string | undefined) {
 }
 
 export function splitAuthors(value: string | undefined) {
-  return (value || "").split(/\s*(?:&|;)\s*/).map((item) => clean(item)).filter((item): item is string => Boolean(item));
+  return splitPeople(value);
 }
 
 export function splitSubjects(value: string | undefined) {
-  return (value || "").split(/[,;]/).map((item) => clean(item)).filter((item): item is string => Boolean(item));
+  return splitTags(value);
 }
 
 export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
@@ -551,7 +554,7 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
     xmpList("dc:subject", "Bag", subjects),
     xmpSimple("dc:identifier", clean(input.identifier) || (isbn ? `urn:isbn:${isbn}` : undefined)),
     xmpSimple("prism:isbn", isbn),
-    xmpSimple("pdf:Keywords", subjects.length ? subjects.join(", ") : undefined),
+    xmpSimple("pdf:Keywords", joinTags(subjects) || undefined),
     xmpSimple("pdf:Producer", clean(input.producer)),
     xmpSimple("xmp:CreatorTool", clean(input.creatorTool)),
     xmpSimple("xmp:ModifyDate", stamp),
@@ -583,10 +586,22 @@ export function buildXmpPacket(input: PdfXmpInput, now = new Date()): string {
       ${LEGACY_XMP_NAMESPACE_DECLARATIONS}
       xmlns:lyceum="https://lyceum.app/ns/xmp/1.0/">
       ${body}
-    </rdf:Description>
+    </rdf:Description>${input.foreign ? `\n    ${input.foreign}` : ""}
   </rdf:RDF>
 </x:xmpmeta>
 <?xpacket end="w"?>`;
+}
+
+const MANAGED_XMP = new Set([
+  "dc:title", "dc:creator", "dc:description", "dc:publisher", "dc:date", "dc:language", "dc:subject", "dc:identifier",
+  "prism:isbn", "pdf:Keywords", "pdf:Producer", "xmp:CreatorTool", "xmp:ModifyDate", "xmp:MetadataDate", "xmp:Identifier", "xmp:Rating",
+  "pdfaid:part", "pdfaid:conformance", "lyceum:asin",
+  LEGACY_XMP_SERIES, LEGACY_XMP_AUTHOR_SORT, LEGACY_XMP_TITLE_SORT, LEGACY_XMP_RATING,
+]);
+
+/** Properties `buildXmpPacket` writes itself. */
+export function isManagedXmp(name: string): boolean {
+  return MANAGED_XMP.has(name);
 }
 
 function xmpValues(xmp: string, tag: string) {
@@ -594,7 +609,7 @@ function xmpValues(xmp: string, tag: string) {
   if (!element) {
     // Simple properties may also be serialized as attributes on rdf:Description.
     const attr = xmp.match(new RegExp(`\\s${escapeRegExp(tag)}\\s*=\\s*(["'])([\\s\\S]*?)\\1`));
-    return attr ? [decodeXml(attr[2])] : [];
+    return attr ? [decodeXml(attr[2]!)] : [];
   }
   const items = findElements(element.inner, "rdf:li").map((item) => textOf(item.inner)).filter((item): item is string => Boolean(item));
   if (items.length) return items;
@@ -618,7 +633,7 @@ export function readXmpMetadata(xmp: string): BookFileMetadataFields & { pdfaPar
     publisher: first("dc:publisher"),
     publishDate: first("dc:date"),
     language: first("dc:language"),
-    subject: subjects.length ? subjects.join(", ") : undefined,
+    subject: joinTags(subjects.filter((item): item is string => Boolean(item))) || undefined,
     identifier: identifier && !/^urn:isbn:/i.test(identifier) ? identifier : undefined,
     isbn: normalizeIsbn(isbn) || normalizeIsbn(identifier) || clean(isbn),
     series: seriesElement ? xmpValues(xmp, LEGACY_XMP_SERIES)[0] : undefined,
@@ -725,7 +740,7 @@ export function readComicInfo(xml: string): BookFileMetadataFields {
     seriesIndex: field("Number"),
     description: field("Summary"),
     publishDate,
-    author: writer ? splitSubjects(writer).join(" & ") : undefined,
+    author: writer ? writer.split(/[,;]/).map((name) => name.trim()).filter(Boolean).join(" & ") : undefined,
     publisher: field("Publisher"),
     subject: field("Genre"),
     language: field("LanguageISO"),

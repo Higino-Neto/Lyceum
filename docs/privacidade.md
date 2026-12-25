@@ -50,7 +50,7 @@ O Lyceum só acessa estes serviços quando você usa o recurso correspondente:
 
 | Recurso | Serviço | Dados enviados |
 | --- | --- | --- |
-| Busca de metadados e capas | Open Library, Google Books, Library of Congress | Título, autor ou ISBN pesquisado |
+| Busca de metadados e capas | Open Library, Google Books, Apple Books, Library of Congress, Bibliothèque nationale de France, Deutsche Nationalbibliothek, Internet Archive, Wikidata, BrasilAPI | Título, autor ou ISBN pesquisado, e o ISBN do livro |
 | Tradução (painel do Google Tradutor, ligado por padrão) | Google Tradutor | A palavra ou frase traduzida |
 | Tradução online (se escolhida) | MyMemory (Translated) | A palavra ou frase traduzida |
 | Dicionário de inglês | dictionaryapi.dev | A palavra consultada |

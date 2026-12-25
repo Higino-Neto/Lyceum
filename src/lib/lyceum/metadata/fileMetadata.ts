@@ -9,6 +9,7 @@ import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 
 import {
   buildXmpPacket,
   clean,
+  isManagedXmp,
   compactMetadata,
   readComicInfo,
   readOpfMetadata,
@@ -24,6 +25,7 @@ import {
 } from "./formats";
 import { findKfxlibRoot, KFXLIB_PYTHON_PRELUDE } from "../kfx/kfxlibBridge";
 import { METADATA_READABLE_FORMATS } from "./capabilities";
+import { joinTags, splitTags } from "../../../core/library/valueLists";
 
 const require = createRequire(import.meta.url);
 const execFileAsync = promisify(execFile);
@@ -46,6 +48,8 @@ async function atomicWrite(filePath: string, data: Buffer | Uint8Array) {
   const tempPath = `${filePath}.lyceum-tmp`;
   try {
     await fs.promises.writeFile(tempPath, Buffer.from(data));
+    const mode = (await fs.promises.stat(filePath).catch(() => null))?.mode;
+    if (mode !== undefined) await fs.promises.chmod(tempPath, mode).catch(() => undefined);
     await fs.promises.rename(tempPath, filePath);
   } catch (error) {
     await fs.promises.rm(tempPath, { force: true }).catch(() => undefined);
@@ -81,6 +85,27 @@ function readPdfInfo(pdfDoc: PDFDocument) {
   };
 }
 
+/** Properties of other programs (rights, history...) in the old packet: they stay. */
+async function foreignXmp(xmp: string): Promise<string | undefined> {
+  try {
+    const { nodeXmlParser, nodeXmlSerializer } = await import("../importers/docxImporter");
+    const RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+    const document = nodeXmlParser()(xmp.replace(/<\?xpacket[^>]*\?>/g, "").trim());
+    const kept: string[] = [];
+    for (const description of Array.from(document.getElementsByTagNameNS(RDF, "Description"))) {
+      if (description.parentElement?.namespaceURI !== RDF || description.parentElement.localName !== "RDF") continue;
+      for (const child of Array.from(description.children)) if (isManagedXmp(child.nodeName)) child.remove();
+      for (const attribute of Array.from(description.attributes)) if (isManagedXmp(attribute.name)) description.removeAttributeNode(attribute);
+      const own = Array.from(description.attributes).some((attribute) => attribute.namespaceURI !== RDF && !attribute.name.startsWith("xmlns"));
+      if (description.children.length > 0 || own) kept.push(nodeXmlSerializer()(description as unknown as Document));
+    }
+    return kept.join("\n") || undefined;
+  } catch {
+    // A broken packet has nothing worth keeping.
+    return undefined;
+  }
+}
+
 async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadata, options: MetadataWriteOptions = {}): Promise<FileMetadataUpdateResult> {
   const pdfDoc = await PDFDocument.load(await fs.promises.readFile(filePath), { ignoreEncryption: true, updateMetadata: false });
   if (pdfDoc.isEncrypted) {
@@ -100,7 +125,8 @@ async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadat
   if (title) pdfDoc.setTitle(title, { showInWindowTitleBar: true });
   if (author) pdfDoc.setAuthor(author);
   if (description) pdfDoc.setSubject(description);
-  if (subjects.length > 0) pdfDoc.setKeywords(subjects);
+  // As one text: pdf-lib joins a list with spaces, which fuses the tags.
+  if (subjects.length > 0) pdfDoc.setKeywords([joinTags(subjects)]);
   if (language) pdfDoc.setLanguage(language);
   // An explicit empty string clears the Info entry (undefined leaves it alone).
   const infoRef = pdfDoc.context.trailerInfo.Info;
@@ -125,6 +151,7 @@ async function updatePdfMetadata(filePath: string, metadata: EditableBookMetadat
     pdfaPart: previous.pdfaPart,
     pdfaConformance: previous.pdfaConformance,
     rating: metadata.rating ?? previous.rating,
+    foreign: previousXmp ? await foreignXmp(previousXmp) : undefined,
   });
   // XMP must be UTF-8: pdf-lib would encode a JS string as Latin-1.
   const stream = pdfDoc.context.stream(new Uint8Array(Buffer.from(xmp, "utf8")), { Type: "Metadata", Subtype: "XML" });
@@ -147,7 +174,12 @@ async function updateEpubMetadata(filePath: string, metadata: EditableBookMetada
   const opfEntry = findOpfEntry(zip);
   if (!opfEntry) return { success: false, warnings: [], error: "OPF do EPUB nao encontrado." };
 
-  const opf = writeOpfMetadata(opfEntry.getData().toString("utf8"), metadata);
+  // Obfuscated fonts are keyed by the package identifier: changing it breaks them.
+  const keepIdentifier = zip.getEntries().some((entry) => entry.entryName === "META-INF/encryption.xml");
+  const opf = writeOpfMetadata(
+    opfEntry.getData().toString("utf8"),
+    keepIdentifier ? { ...metadata, identifier: undefined } : metadata,
+  );
   zip.updateFile(opfEntry.entryName, Buffer.from(opf, "utf8"));
   await atomicWrite(filePath, zip.toBuffer());
   return { success: true, warnings: [] };
@@ -298,7 +330,7 @@ function readAzw3Metadata(filePath: string): EditableBookMetadata {
     publisher: first(101),
     description: first(103),
     isbn: normalizeIsbn(first(104)) || first(104),
-    subject: subjects.length ? subjects.join(", ") : undefined,
+    subject: joinTags(subjects) || undefined,
     publishDate: first(106),
     identifier: first(112),
     asin: first(113) || first(504),
@@ -553,7 +585,7 @@ try:
     meta = payload.get("metadata") or {}
     md = YJ_Metadata(author_sort_fn=author_sort, replace_existing_authors_with_sort=True)
     md.title = meta.get("title") or None
-    md.authors = [meta.get("author")] if meta.get("author") else []
+    md.authors = [name.strip() for name in (meta.get("author") or "").replace(";", "&").split("&") if name.strip()]
     md.asin = meta.get("asin") or meta.get("identifier") or True
     md.cde_content_type = "EBOK"
     md.description = meta.get("description") or None
@@ -621,7 +653,7 @@ export async function writeBookMetadataToFile(
 /** Word keeps title, author, etc. in docProps/core.xml inside the zip. */
 function tagsAsKeywords(value: string | undefined): string[] | undefined {
   if (value === undefined) return undefined;
-  return value.split(/[;,]/).map((tag) => tag.trim()).filter(Boolean);
+  return splitTags(value);
 }
 
 async function updateDocxMetadata(filePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
@@ -630,13 +662,14 @@ async function updateDocxMetadata(filePath: string, metadata: EditableBookMetada
     import("../importers/docxImporter"),
   ]);
   const updated = await writeDocxCoreMetadata(await fs.promises.readFile(filePath), nodeXmlParser(), nodeXmlSerializer(), {
-    title: metadataValue(metadata, "title"),
-    author: metadataValue(metadata, "author"),
-    description: metadataValue(metadata, "description"),
+    // An empty text clears the field; undefined leaves it alone.
+    title: metadata.title,
+    author: metadata.author,
+    description: metadata.description,
     // Tags are Word's "Keywords" (cp:keywords), which is also what the reader
     // returns; dc:subject is a free-text field and is left alone.
-    keywords: tagsAsKeywords(metadataValue(metadata, "subject")),
-    language: metadataValue(metadata, "language"),
+    keywords: tagsAsKeywords(metadata.subject),
+    language: metadata.language,
   });
   await atomicWrite(filePath, updated);
   return { success: true, warnings: [] };
@@ -652,7 +685,7 @@ async function docxFieldsFromFile(filePath: string): Promise<EditableBookMetadat
     title: metadata.title,
     author: metadata.author,
     description: metadata.description,
-    subject: metadata.keywords?.length ? metadata.keywords.join(", ") : metadata.subject,
+    subject: metadata.keywords?.length ? joinTags(metadata.keywords) : metadata.subject,
     language: metadata.language,
     publishDate: metadata.created?.slice(0, 10),
     publisher: metadata.company,
@@ -676,6 +709,9 @@ async function pdfFieldsFromFile(filePath: string): Promise<EditableBookMetadata
   const fromXmp = xmp ? compactMetadata(readXmpMetadata(xmp)) : {};
   delete (fromXmp as { pdfaPart?: string }).pdfaPart;
   delete (fromXmp as { pdfaConformance?: string }).pdfaConformance;
+  // Older builds wrote the keywords fused by spaces; the XMP packet has them apart.
+  const words = (value: string | undefined) => (value ?? "").replace(/[\s,;]+/g, " ").trim();
+  const keywords = fromXmp.subject && words(fromXmp.subject) === words(info.subject) ? fromXmp.subject : info.subject;
   // The Info dictionary is what viewers edit most often, so it wins over XMP.
   return sanitizePdfFields({
     ...fromXmp,
@@ -683,7 +719,7 @@ async function pdfFieldsFromFile(filePath: string): Promise<EditableBookMetadata
       title: info.title,
       author: info.author,
       description: info.description,
-      subject: info.subject,
+      subject: keywords,
     }),
   });
 }

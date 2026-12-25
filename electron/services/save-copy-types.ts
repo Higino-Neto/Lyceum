@@ -34,6 +34,6 @@ export type SaveCopyResult = { success: true; filePath: string; /** Of the book 
 export interface BookFileReplaced {
   from: string;
   to: string;
-  /** Layer with the marks the reader sees already. */
-  marksLayer: string | null;
+  /** Layer with the marks the reader sees already; absent when the pages did not change. */
+  marksLayer?: string | null;
 }

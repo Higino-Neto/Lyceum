@@ -14,13 +14,15 @@ interface CategorySelectProps {
   ariaLabel?: string;
   /** When set, the list starts with this choice, which clears the category. */
   allLabel?: string;
+  /** False when the ids are not the ones of the reading log. */
+  remember?: boolean;
 }
 
 const PANEL_HEIGHT = 340;
 const PANEL_WIDTH = 260;
 
 /** Searchable category picker, grouped by subject, with the last ones used on top. */
-export default function CategorySelect({ value, onChange, categories, placeholder, className = "", ariaLabel, allLabel }: CategorySelectProps) {
+export default function CategorySelect({ value, onChange, categories, placeholder, className = "", ariaLabel, allLabel, remember = true }: CategorySelectProps) {
   const { t } = useTranslation();
   const listId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
     if (!open) return [];
     const groups = groupCategories(categories, t, query);
     if (query.trim()) return groups;
-    const recent = recentCategoryIds().flatMap((id): CategoryOption[] => {
+    const recent = !remember ? [] : recentCategoryIds().flatMap((id): CategoryOption[] => {
       const category = categories.find((item) => item.id === id);
       return category ? [{ id, label: categoryLabel(category.name, t) }] : [];
     });
@@ -43,7 +45,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
       ...(recent.length ? [{ id: "recent", label: t("reading:categories.recent"), options: recent }] : []),
       ...groups,
     ];
-  }, [allLabel, categories, open, query, t]);
+  }, [allLabel, categories, open, query, remember, t]);
   const options = sections.flatMap((section) => section.options);
 
   const close = (focusTrigger = true) => {
@@ -54,7 +56,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
   };
   const choose = (option: CategoryOption | undefined) => {
     if (!option) return;
-    if (option.id) rememberCategory(option.id);
+    if (option.id && remember) rememberCategory(option.id);
     onChange(option.id);
     close();
   };
@@ -123,7 +125,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
         className={`flex h-9 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-input px-3 text-left text-sm outline-none transition-colors hover:border-border-strong focus-visible:border-border-strong aria-expanded:border-border-strong ${className}`}
       >
         <span className={`truncate ${selected ? "text-foreground" : "text-foreground-subtle"}`}>
-          {selected ? categoryLabel(selected.name, t) : allLabel ?? placeholder}
+          {selected ? categoryLabel(selected.name, t) : placeholder ?? allLabel}
         </span>
         <ChevronDown size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
       </button>

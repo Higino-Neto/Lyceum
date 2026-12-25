@@ -461,7 +461,9 @@ async function prepareKindleEmailFile(
     onProgress?.(0.2, "preparing");
     await fs.promises.copyFile(localPath, outputPath);
     if (options.preserveMetadata !== false && (sourceFormat === "epub" || sourceFormat === "pdf")) {
-      const stamped = await writeBookMetadataInWorker(outputPath, sourceFormat, metadata).catch(() => null);
+      const stamped = await writeBookMetadataInWorker({
+        filePath: outputPath, fileType: sourceFormat, metadata, backupPath: path.join(tempDir, "before-metadata"),
+      }).catch(() => null);
       if (stamped && !stamped.fileResult.success) {
         console.warn("[kindle:email] Could not stamp metadata on the copy:", stamped.fileResult.error);
       }

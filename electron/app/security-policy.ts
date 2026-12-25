@@ -5,7 +5,7 @@ const SHARED_POLICY = [
   "worker-src 'self' blob: lyceum-pdfjs:",
   "frame-src 'self' blob: lyceum-epub: pdf-resource: lyceum-pdfjs: lyceum-pdf: thumb:",
   "style-src 'self' 'unsafe-inline' lyceum-epub:",
-  "img-src 'self' data: blob: lyceum-epub: thumb: img-preview: lyceum-pdfjs: https://*.supabase.co https://covers.openlibrary.org https://books.google.com https://*.googleusercontent.com https://www.loc.gov https://tile.loc.gov",
+  "img-src 'self' data: blob: lyceum-epub: thumb: img-preview: lyceum-pdfjs: https://*.supabase.co https://covers.openlibrary.org https://books.google.com https://*.googleusercontent.com https://www.loc.gov https://tile.loc.gov https://*.mzstatic.com https://archive.org https://*.archive.org https://portal.dnb.de https://s4.anilist.co",
   "font-src 'self' data: lyceum-pdfjs: lyceum-epub:",
   "media-src 'self' blob: lyceum-epub:",
   "object-src 'none'",

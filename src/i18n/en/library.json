@@ -277,70 +277,69 @@
   },
   "metadata": {
     "title": "Edit metadata",
-    "close": "Close",
-    "searchPlaceholder": "Title, author or ISBN",
     "search": "Search",
-    "apply": "Apply",
-    "compare": "Compare",
-    "showAll": "Show all",
-    "noCover": "No cover",
-    "source": "Source",
-    "overwriteFields": "Overwrite existing fields when applying",
-    "saveRemoteCover": "Save remote cover/thumbnail",
-    "changedFields_one": "{{count}} changed field",
-    "changedFields_other": "{{count}} changed fields",
-    "changedFieldsHint": "Library updated in every format; the physical file is updated when supported.",
-    "restoreOriginal": "Restore original",
-    "save": "Save metadata",
-    "sources": {
-      "all": "All"
-    },
-    "searchFields": {
-      "title": "Title",
-      "author": "Author"
-    },
+    "searchAll": "Search all",
+    "searchPlaceholder": "Title, author or ISBN",
+    "noResults": "No results found",
+    "searchFailed": "Could not search",
+    "fill": "Fill empty",
+    "fillHint": "Completes only what is missing, with data from one edition",
+    "original": "Original",
+    "more": "Translator and sorting",
+    "all": "All",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books",
+    "saveBooks_one": "Save {{count}} book",
+    "saveBooks_other": "Save {{count}} books",
+    "missing_one": "{{count}} missing",
+    "missing_other": "{{count}} missing",
+    "changes_one": "{{count}} changed field",
+    "changes_other": "{{count}} changed fields",
+    "complete": "Complete",
+    "noAuthor": "No author",
+    "leaveOut": "Take off the list",
+    "mixed": "Different values",
+    "mixedShort": "Various",
+    "addToAll": "Add to all",
+    "inBooks": "{{count}} of {{total}}",
+    "moreSuggestions": "More suggestions",
+    "removeItem": "Remove {{name}}",
+    "cover": "Cover",
+    "currentCover": "Current cover",
+    "useCover": "Use this cover",
+    "chooseImage": "Choose an image",
+    "ownCover": "Use the cover in the file",
+    "coverFailed": "the cover could not be changed",
+    "emptyTitle": "The title cannot be empty",
+    "discardTitle": "Discard changes?",
+    "discardMessage": "What you changed has not been saved yet.",
+    "discard": "Discard",
+    "saving": "Saving…",
+    "savingCount": "Saving {{done}} of {{total}}…",
+    "saveFailed": "Could not save the metadata",
     "fields": {
       "title": "Title",
       "subtitle": "Subtitle",
-      "author": "Author(s)",
+      "author": "Authors",
+      "translator": "Translator",
       "publisher": "Publisher",
       "publishDate": "Date",
       "language": "Language",
-      "pageCount": "Pages",
-      "subject": "Categories",
-      "identifier": "Identifier",
+      "isbn": "ISBN",
       "series": "Series",
-      "seriesIndex": "Index",
-      "authorSort": "Author sort",
-      "titleSort": "Title sort",
-      "description": "Description"
-    },
-    "fieldStates": {
-      "empty": "Empty",
-      "current": "Current",
-      "imported": "Imported",
-      "edited": "Edited"
-    },
-    "errors": {
-      "shortQuery": "Type at least 2 characters to search.",
-      "searchFailed": "Could not search for metadata.",
-      "noResults": "No results found.",
-      "searchError": "Error while searching for metadata.",
-      "emptyTitle": "The title cannot be empty."
+      "seriesIndex": "No.",
+      "mainSubject": "Subject",
+      "subject": "Tags",
+      "description": "Synopsis",
+      "authorSort": "Author for sorting",
+      "titleSort": "Title for sorting",
+      "rating": "Rating"
     },
     "toasts": {
-      "saving": "Saving metadata...",
-      "saved": "Metadata saved.",
-      "savedWithWarnings_one": "Metadata saved with {{count}} warning.",
-      "savedWithWarnings_other": "Metadata saved with {{count}} warnings.",
-      "saveFailed": "Error while saving metadata",
-      "coverFailed": "Could not update the cover.",
-      "savedInFile": "Metadata saved inside the book file.",
-      "savedInFileWithWarnings": "Metadata saved inside the book file. {{warnings}}",
       "savedLibraryOnly": "Saved in the library only — the file was not changed: {{reason}}",
-      "unknownReason": "unknown reason"
-    },
-    "unknownAuthor": "Unknown author"
+      "unknownReason": "unknown reason",
+      "savedPending": "Saved. The file will be updated once the book is closed."
+    }
   },
   "detail": {
     "title": "Book details",
@@ -403,7 +402,6 @@
       "pageAdded": "Page added!",
       "setThumbnailFailed": "Error while setting the thumbnail"
     },
-    "searchMetadata": "Search and edit metadata",
     "dissolveKeepFiles": "Ungroup all formats",
     "separateVariant": "Separate {{format}} from this book",
     "separateVariantHint": "This file becomes an independent book. Nothing is moved or deleted.",
@@ -713,7 +711,8 @@
     "selectedFiles_one": "{{count}} file selected",
     "selectedFiles_other": "{{count}} files selected",
     "separate": "Separate",
-    "separateHint": "Detach the selected files from their book. Files stay where they are."
+    "separateHint": "Detach the selected files from their book. Files stay where they are.",
+    "metadata": "Metadata"
   },
   "toasts": {
     "openFileFailed": "Error opening the file",
@@ -834,9 +833,6 @@
     "clearSelection": "Clear",
     "addSelected_one": "Add {{count}} book",
     "addSelected_other": "Add {{count}} books"
-  },
-  "metadataSearch": {
-    "emptyTitle": "Search to find free metadata."
   },
   "smartSearch": {
     "open": "Find folders with books",
@@ -1003,5 +999,29 @@
     "step2Body": "Double-click a cover. Your page is remembered.",
     "step3": "Highlight and take notes",
     "step3Body": "Select text while reading. Everything is gathered on the Notes page."
+  },
+  "catalog": {
+    "filters": "Filters",
+    "facets": {
+      "mainSubject": "Subject",
+      "tag": "Tags",
+      "author": "Authors",
+      "series": "Series",
+      "language": "Language",
+      "decade": "Decade"
+    },
+    "decade": "{{decade}}s",
+    "removeFilter": "Remove filter",
+    "renameTag": "Rename tag",
+    "removeTag": "Remove from books",
+    "mergeAuthorsHint": "Use “{{name}}” in every book",
+    "changed_one": "{{count}} book updated",
+    "changed_other": "{{count}} books updated",
+    "undo": "Undo",
+    "undone_one": "{{count}} book restored",
+    "undone_other": "{{count}} books restored",
+    "name": "Name",
+    "failed": "Could not finish",
+    "actions": "Actions for {{name}}"
   }
 }

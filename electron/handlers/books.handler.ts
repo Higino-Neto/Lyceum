@@ -32,12 +32,13 @@ import { USER_DATA_PATH, THUMBNAILS_DIR } from "../services/file-service";
 import { importableType } from "../services/catalog-formats";
 import type { BookFileType } from "../services/book-file-basics";
 import { processFile as processLibraryFile } from "../services/library-service";
-import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
+import { announceReplacedFile, type CatalogServices } from "../app/catalog-services";
+import { cleanPatch, metadataForFile } from "../services/metadata-service";
 import {
   applyBookCoverInWorker,
   extractVocabularyInWorker,
+  findIsbnInWorker,
   prepareCoverImageInWorker,
-  writeBookMetadataInWorker,
 } from "../workers/processingClient";
 import { searchBookMetadataSources, type MetadataSearchField, type MetadataSearchScope } from "../../src/api/bookMetadataSearch";
 import fs from "node:fs";
@@ -77,24 +78,7 @@ function getAnnotationPageThumbnailPath(bookId: string, page: number) {
   return path.join(getAnnotationsDirectory(), "page-thumbnails", safeBookId, pageFile);
 }
 
-export function registerBookHandlers(documentMetadata: DocumentMetadataRepository) {
-  function syncMergedBookMetadata(bookId: string | null | undefined, primaryHash: string, metadata: EditableBookMetadata) {
-    if (!bookId) return;
-    // A merged book shares its metadata, but never the title: each format
-    // variant keeps the name of its own file.
-    const sharedMetadata: EditableBookMetadata = {
-      ...metadata,
-      title: undefined,
-      titleSort: undefined,
-    };
-    const groupDocs = getDocumentsByBookId(bookId);
-    for (const groupDoc of groupDocs) {
-      if (groupDoc.fileHash !== primaryHash) {
-        documentMetadata.updateMetadata(groupDoc.fileHash, sharedMetadata);
-      }
-    }
-  }
-
+export function registerBookHandlers(documentMetadata: DocumentMetadataRepository, catalog: CatalogServices) {
   function syncMergedBookThumbnail(bookId: string | null | undefined, primaryHash: string, thumbnailPath: string | undefined | null) {
     if (!bookId || !thumbnailPath) return;
     const groupDocs = getDocumentsByBookId(bookId);
@@ -111,35 +95,20 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     if (!fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo nao encontrado" };
     if (!fs.existsSync(imagePath)) return { success: false, error: "Imagem nao encontrada" };
 
-    const metadata: EditableBookMetadata = {
-      title: doc.title,
-      author: doc.author || undefined,
-      description: doc.description || undefined,
-      isbn: doc.isbn || undefined,
-      publisher: doc.publisher || undefined,
-      publishDate: doc.publishDate || undefined,
-      language: doc.language || undefined,
-      identifier: doc.identifier || undefined,
-      asin: doc.asin || undefined,
-      subject: doc.subject || undefined,
-      series: doc.series || undefined,
-      seriesIndex: doc.seriesIndex || undefined,
-      authorSort: doc.authorSort || undefined,
-      titleSort: doc.titleSort || undefined,
-    };
     const mutation = await applyBookCoverInWorker({
       filePath: doc.filePath,
       fileType: doc.fileType,
       imagePath,
       crop,
       mode,
-      metadata,
+      metadata: metadataForFile(doc),
       thumbnailsDir: THUMBNAILS_DIR(),
       currentFileHash: fileHash,
     });
     const mutationHash = mutation.fileHash || fileHash;
     if (mutation.fileResult.success && mutation.fileHash) {
       updateDocumentFileIdentity(fileHash, mutationHash, doc.filePath, mutation.fileSize || fs.statSync(doc.filePath).size);
+      announceReplacedFile(fileHash, mutationHash, doc.filePath);
     }
     if (mutation.thumbnailPath) {
       updateThumbnailPath(mutationHash, mutation.thumbnailPath);
@@ -185,6 +154,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
 
   ipcMain.handle("book:update-rating", (_, fileHash: string, rating: number) => {
     documentMetadata.updateRating(fileHash, rating);
+    catalog.metadata.markPending(fileHash);
     return true;
   });
 
@@ -234,7 +204,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     try {
       return {
         success: true,
-        ...(await searchBookMetadataSources(source, query, field, limit || 12)),
+        ...(await searchBookMetadataSources(source, query, field, limit || 12, { googleBooksKey: catalog.settings.googleBooksKey() })),
       };
     } catch (error) {
       return {
@@ -246,70 +216,26 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("book:update-metadata", async (_, fileHash: string, metadata: EditableBookMetadata & { pageCount?: number }, libraryOnly = false) => {
+  ipcMain.handle("book:find-isbn", async (_, fileHash: string) => {
     const doc = getDocumentByHash(fileHash);
-    if (!doc?.filePath || !fs.existsSync(doc.filePath)) {
-      return { success: false, error: "Arquivo nao encontrado" };
-    }
+    if (!doc?.filePath || !fs.existsSync(doc.filePath)) return null;
+    return (await findIsbnInWorker(doc.filePath, doc.fileType)).isbn;
+  });
 
-    const mergedMetadata: EditableBookMetadata = {
-      title: metadata.title ?? doc.title,
-      author: metadata.author ?? doc.author ?? undefined,
-      description: metadata.description ?? doc.description ?? undefined,
-      isbn: metadata.isbn ?? doc.isbn ?? undefined,
-      publisher: metadata.publisher ?? doc.publisher ?? undefined,
-      publishDate: metadata.publishDate ?? doc.publishDate ?? undefined,
-      language: metadata.language ?? doc.language ?? undefined,
-      identifier: metadata.identifier ?? doc.identifier ?? undefined,
-      asin: metadata.asin ?? doc.asin ?? undefined,
-      subject: metadata.subject ?? doc.subject ?? undefined,
-      series: metadata.series ?? doc.series ?? undefined,
-      seriesIndex: metadata.seriesIndex ?? doc.seriesIndex ?? undefined,
-      authorSort: metadata.authorSort ?? doc.authorSort ?? undefined,
-      titleSort: metadata.titleSort ?? doc.titleSort ?? undefined,
+  /** `defer`: the book is on screen, so its file waits until it is closed. */
+  ipcMain.handle("book:update-metadata", async (_, fileHash: string, metadata: unknown, defer = false) => {
+    if (!getDocumentByHash(fileHash)) return { success: false, error: "Livro nao encontrado" };
+    const { batchId, items } = await catalog.metadata.save([{ fileHash, patch: cleanPatch(metadata) }], Boolean(defer));
+    const item = items.find((entry) => entry.from === fileHash);
+    sendToMainWindow("library:updated");
+    return {
+      success: true,
+      batchId,
+      fileHash: item?.fileHash ?? fileHash,
+      outcome: item?.outcome ?? "library",
+      writtenToFile: item?.outcome === "written",
+      warnings: items.flatMap((entry) => entry.warnings),
     };
-
-    // An open book keeps its file as it is: writing in it would make it another
-    // file, and its notes and place in the reader belong to this one.
-    if (libraryOnly) {
-      documentMetadata.updateMetadata(fileHash, mergedMetadata);
-      syncMergedBookMetadata(doc.bookId, fileHash, mergedMetadata);
-      sendToMainWindow("library:updated");
-      return { success: true, fileHash, warnings: [], writtenToFile: false };
-    }
-
-    try {
-      const mutation = await writeBookMetadataInWorker(doc.filePath, doc.fileType, mergedMetadata);
-      const fileResult = mutation.fileResult;
-      const warnings = [...(fileResult.warnings || [])];
-      if (!fileResult.success) {
-        warnings.push(fileResult.error || `Edicao de metadados nao suportada para ${String(doc.fileType || "este formato").toUpperCase()}. Dados salvos apenas na biblioteca.`);
-      }
-      documentMetadata.updateMetadata(fileHash, mergedMetadata);
-      const nextHash = mutation.fileHash || fileHash;
-      if (fileResult.success) {
-        updateDocumentFileIdentity(fileHash, nextHash, doc.filePath, mutation.fileSize || fs.statSync(doc.filePath).size);
-      }
-      syncMergedBookMetadata(doc.bookId, nextHash, mergedMetadata);
-      if (metadata.pageCount && Number.isFinite(metadata.pageCount)) {
-        updateDocumentNumPages(nextHash, metadata.pageCount);
-      }
-      sendToMainWindow("library:updated");
-      return { success: true, fileHash: nextHash, warnings, writtenToFile: fileResult.success };
-    } catch (error) {
-      documentMetadata.updateMetadata(fileHash, mergedMetadata);
-      syncMergedBookMetadata(doc.bookId, fileHash, mergedMetadata);
-      if (metadata.pageCount && Number.isFinite(metadata.pageCount)) {
-        updateDocumentNumPages(fileHash, metadata.pageCount);
-      }
-      sendToMainWindow("library:updated");
-      return {
-        success: true,
-        fileHash,
-        writtenToFile: false,
-        warnings: [error instanceof Error ? error.message : String(error)],
-      };
-    }
   });
 
   ipcMain.handle("book:update-title", (_, fileHash: string, newTitle: string) => {

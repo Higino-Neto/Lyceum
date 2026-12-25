@@ -27,6 +27,7 @@ import { useTranslation } from "./i18n";
 import AppToaster from "./components/AppToaster";
 import ZoomIndicator from "./components/ZoomIndicator";
 import { resolveLibraryBook } from "./features/library/openLibraryBook";
+import { moveBookStorage } from "./features/reader-tabs/bookIdentity";
 import { navigateToReader } from "./features/reader-tabs/readerLaunch";
 import { isEconomyMode } from "./lib/performanceProfile";
 
@@ -669,6 +670,8 @@ function AppShell() {
 
 function App() {
   const location = useLocation();
+  // Also while no reader is on screen: the file of any book may change.
+  useEffect(() => window.api?.onBookFileReplaced?.(({ from, to, marksLayer }) => moveBookStorage(from, to, marksLayer)), []);
   // Detached reading windows render only the reader, not the app shell.
   if (location.pathname === "/reader-window") {
     return (

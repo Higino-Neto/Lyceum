@@ -392,5 +392,26 @@
     "pages": "As pages",
     "epub": "In the EPUB reader",
     "hint": "Pages like those of a PDF, with the letters, margins and paper you want. The EPUB reader will go away in a future version."
+  },
+  "metadata": {
+    "title": "Metadata",
+    "writeToFile": {
+      "title": "Write to the file",
+      "description": "Title, author, tags and other data also go to the book file, where other programs read them."
+    },
+    "keepBackup": {
+      "title": "Keep a copy before writing",
+      "description": "Copies are deleted after 30 days or once they pass 1 GB."
+    },
+    "sidecar": {
+      "title": "Create an .opf file next to the book",
+      "description": "For programs that read the data from a separate file."
+    },
+    "showBackups": "Open the folder of copies",
+    "googleKey": {
+      "title": "Google Books key",
+      "description": "Without a key of your own, Google often refuses searches. It is free in the Google Cloud Console and is kept encrypted on this computer."
+    },
+    "failed": "Could not save"
   }
 }

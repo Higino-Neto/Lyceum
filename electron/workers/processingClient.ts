@@ -5,7 +5,6 @@ import crypto from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type { BookFileType, EpubMetadata, GenerateThumbnailOptions, PdfMetadata } from "../services/document-processing";
 import { generateFileHashFromBuffer } from "../services/file-service";
-import type { EditableBookMetadata } from "../../src/lib/lyceum/metadata/fileMetadata";
 import type {
   FileConversionWorkerResult,
   HashFileResult,
@@ -437,8 +436,12 @@ export async function extractVocabularyInWorker(filePath: string) {
   return (await runProcessingTask("extract-vocabulary", { filePath })).words;
 }
 
-export async function writeBookMetadataInWorker(filePath: string, fileType: string | null | undefined, metadata: EditableBookMetadata) {
-  return runProcessingTask("write-book-metadata", { filePath, fileType, metadata });
+export async function findIsbnInWorker(filePath: string, fileType: string | null) {
+  return runProcessingTask("find-isbn", { filePath, fileType });
+}
+
+export async function writeBookMetadataInWorker(input: WorkerTaskPayloads["write-book-metadata"]) {
+  return runProcessingTask("write-book-metadata", input, { timeoutMs: CONVERSION_TIMEOUT_MS });
 }
 
 export async function applyBookCoverInWorker(payload: WorkerTaskPayloads["apply-book-cover"]): Promise<MetadataMutationWorkerResult> {

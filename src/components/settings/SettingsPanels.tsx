@@ -1,3 +1,4 @@
+import MetadataSettings from "./MetadataSettings";
 import { useAvailableBetaFeatures, useHasPageReader } from "../../features/feature-flags/betaFeatures";
 import { PERFORMANCE_MODES } from "../../lib/performanceProfile";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1035,6 +1036,11 @@ export function LibrarySettingsPanel() {
           </button>
         </div>
         </div>
+      </SettingsSection>
+      <SettingsSection
+        title={t("settings:metadata.title")}
+      >
+        <MetadataSettings />
       </SettingsSection>
       <SettingsSection
         title={t("settings:library.sections.title")}

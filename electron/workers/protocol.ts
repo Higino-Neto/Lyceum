@@ -13,6 +13,7 @@ export type WorkerTaskKind =
   | "hash-file"
   | "find-file-by-hash"
   | "count-pages"
+  | "find-isbn"
   | "inspect-book"
   | "generate-thumbnail"
   | "convert-via-lyceum"
@@ -109,6 +110,8 @@ export interface FileConversionWorkerResult {
 
 export interface MetadataMutationWorkerResult {
   fileResult: FileMetadataUpdateResult;
+  /** What the file says after the change. */
+  embedded?: EditableBookMetadata;
   fileHash?: string;
   fileSize?: number;
   thumbnailPath?: string;
@@ -120,6 +123,7 @@ export interface WorkerTaskPayloads {
   "hash-file": { filePath: string; includeBuffer?: boolean };
   "find-file-by-hash": { fileHash: string; searchPaths: string[] };
   "count-pages": { filePath: string };
+  "find-isbn": { filePath: string; fileType: string | null };
   "inspect-book": {
     filePath: string;
     fileType: BookFileType;
@@ -145,7 +149,7 @@ export interface WorkerTaskPayloads {
     metadata?: { title?: string; author?: string };
   };
   "extract-vocabulary": { filePath: string };
-  "write-book-metadata": { filePath: string; fileType?: string | null; metadata: EditableBookMetadata };
+  "write-book-metadata": { filePath: string; fileType?: string | null; metadata: EditableBookMetadata; backupPath: string };
   "apply-book-cover": {
     filePath: string;
     fileType?: string | null;
@@ -179,6 +183,7 @@ export interface WorkerTaskResults {
   "hash-file": HashFileResult;
   "find-file-by-hash": { filePath?: string };
   "count-pages": { pages: number | null };
+  "find-isbn": { isbn: string | null };
   "inspect-book": InspectBookResult;
   "generate-thumbnail": { thumbnailPath?: string };
   "convert-via-lyceum": FileConversionWorkerResult;

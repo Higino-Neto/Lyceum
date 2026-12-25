@@ -1,3 +1,4 @@
+import type { BookFacets } from "../../../core/library/catalog";
 import type {
   LibrarySection,
   LibrarySortOption,
@@ -12,6 +13,7 @@ export interface LibraryQueryInput {
   selectedFolder: string | null;
   includeSubfolders: boolean;
   visibleStatuses?: readonly string[] | null;
+  facets?: BookFacets;
 }
 
 export interface BuiltLibraryQuery {
@@ -22,6 +24,7 @@ export interface BuiltLibraryQuery {
   folderPath: string | null;
   includeSubfolders: boolean;
   readingStatuses?: string[] | null;
+  facets?: BookFacets;
 }
 
 /** Builds the transport query without leaking view-state rules into the page. */
@@ -39,5 +42,6 @@ export function buildLibraryQuery(input: LibraryQueryInput): BuiltLibraryQuery {
     folderPath: input.section === "usb" ? null : input.selectedFolder,
     includeSubfolders: input.includeSubfolders,
     readingStatuses,
+    ...(input.facets && Object.keys(input.facets).length > 0 ? { facets: input.facets } : {}),
   };
 }

@@ -256,7 +256,7 @@ async function applyPdfCover(payload: WorkerTaskPayloads["apply-book-cover"]): P
 async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): Promise<MetadataMutationWorkerResult> {
   const fileType = (payload.fileType || path.extname(payload.filePath).slice(1)).toLowerCase();
   if (fileType === "pdf") return applyPdfCover(payload);
-  const { setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
+  const { readBookMetadataFromFile, setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
   let { imagePath } = payload;
   let folder: string | undefined;
   if (payload.crop) {
@@ -264,7 +264,10 @@ async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): 
     imagePath = path.join(folder, "cover.jpg");
     await fs.promises.writeFile(imagePath, await cutCover(payload.imagePath, payload.crop, COVER_FRAME));
   }
-  const fileResult = await setBookCoverInFile(payload.filePath, fileType, imagePath, payload.metadata);
+  // What the library does not know stays as the file has it.
+  const given = Object.fromEntries(Object.entries(payload.metadata).filter(([, value]) => value !== undefined));
+  const metadata = { ...await readBookMetadataFromFile(payload.filePath, fileType), ...given };
+  const fileResult = await setBookCoverInFile(payload.filePath, fileType, imagePath, metadata);
   const hashed = fileResult.success ? await hashPath(payload.filePath) : undefined;
   const thumbnailHash = hashed?.fileHash || payload.currentFileHash || crypto.createHash("sha256").update(payload.filePath).digest("hex");
   const thumbnailPath = path.join(payload.thumbnailsDir, `${thumbnailHash}-thumb.webp`);
@@ -314,6 +317,11 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
       const { countPrintedPages } = await import("../services/document-processing");
       return { pages: await countPrintedPages((payload as WorkerTaskPayloads["count-pages"]).filePath) } as WorkerTaskResults[K];
     }
+    case "find-isbn": {
+      const input = payload as WorkerTaskPayloads["find-isbn"];
+      const { findIsbnInBook } = await import("../services/isbn-finder");
+      return { isbn: await findIsbnInBook(input.filePath, input.fileType) } as WorkerTaskResults[K];
+    }
     case "inspect-book": return await inspectBook(payload as WorkerTaskPayloads["inspect-book"]) as WorkerTaskResults[K];
     case "generate-thumbnail": {
       const input = payload as WorkerTaskPayloads["generate-thumbnail"];
@@ -333,10 +341,10 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
     }
     case "write-book-metadata": {
       const input = payload as WorkerTaskPayloads["write-book-metadata"];
-      const { writeBookMetadataToFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
-      const fileResult = await writeBookMetadataToFile(input.filePath, input.fileType, input.metadata);
+      const { writeBookMetadataSafely } = await import("../../src/lib/lyceum/metadata/safeWrite");
+      const { embedded, ...fileResult } = await writeBookMetadataSafely(input.filePath, input.fileType, input.metadata, input.backupPath);
       const hashed = fileResult.success ? await hashPath(input.filePath) : undefined;
-      return { fileResult, ...(hashed || {}) } as WorkerTaskResults[K];
+      return { fileResult, embedded, ...(hashed || {}) } as WorkerTaskResults[K];
     }
     case "apply-book-cover": return await applyBookCover(payload as WorkerTaskPayloads["apply-book-cover"]) as WorkerTaskResults[K];
     case "prepare-cover-image": {

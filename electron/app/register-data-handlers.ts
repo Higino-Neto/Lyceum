@@ -9,6 +9,7 @@ import {
   getDocumentsForBackup,
 } from "../local-database";
 import { registerBackupHandlers } from "../handlers/backup.handler";
+import { registerCatalog } from "./catalog-services";
 import { registerBookHandlers } from "../handlers/books.handler";
 import { registerCategoryHandlers } from "../handlers/categories.handler";
 import { registerDictionaryHandlers } from "../handlers/dictionary.handler";
@@ -62,7 +63,7 @@ export function registerDataHandlers(ipcMain: IpcMain, database: Database.Databa
   registerPlatformHandlers(ipcMain);
   registerPerformanceHandlers(ipcMain);
   registerDiagnosticsHandlers(ipcMain, logger);
-  registerBookHandlers(getDocumentMetadataRepository());
+  registerBookHandlers(getDocumentMetadataRepository(), registerCatalog(ipcMain, database));
   registerLibraryHandlers();
   return { categories, learningBackups };
 }

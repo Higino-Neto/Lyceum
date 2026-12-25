@@ -43,6 +43,12 @@ import { useBookOpening, usbLibraryApi } from "./hooks/useBookOpening";
 import { useLibraryOverview } from "./hooks/useLibraryOverview";
 import { useBookActions } from "./hooks/useBookActions";
 import useBooks from "./useBooks";
+import type { BookFacets } from "../../core/library/catalog";
+import FacetFilter, { FacetChips } from "../../features/library/catalog/FacetFilter";
+import NameDialog, { type NameRequest } from "../../features/library/catalog/NameDialog";
+import { showMetadataChanged } from "../../features/library/catalog/undoToast";
+import MetadataEditor from "../../features/library/metadata-editor/MetadataEditor";
+import { useCatalog } from "../../features/library/catalog/useCatalog";
 import ImportBookDialog from "../../components/ImportBookDialog";
 import type { BookWithThumbnail, FolderInfo, LibrarySection, ReadingStatus } from "../../types/LibraryTypes";
 import { getFolderChildren, normalizeFolderPath } from "./utils";
@@ -97,6 +103,9 @@ function LibraryContent() {
   );
   const [activeSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "synced");
   const usbSection = activeSection === "usb";
+  const catalog = useCatalog(electronApiAvailable, showMetadataChanged);
+  const [facets, setFacets] = useState<BookFacets>({});
+  const [nameRequest, setNameRequest] = useState<NameRequest | null>(null);
   const driveEnabled = useBetaFeature("googleDrive");
   const loggedEnabled = useBetaFeature("loggedBooks");
   const [driveOpenState, setDriveOpen] = useState(false);
@@ -120,8 +129,9 @@ function LibraryContent() {
       selectedFolder,
       includeSubfolders: settings.showSubfolderBooks,
       visibleStatuses,
+      facets: usbSection ? undefined : facets,
     }),
-    [activeSection, deferredSearch, fileTypeFilter, selectedFolder, settings.showSubfolderBooks, sort, visibleStatuses],
+    [facets, usbSection, activeSection, deferredSearch, fileTypeFilter, selectedFolder, settings.showSubfolderBooks, sort, visibleStatuses],
   );
   const { books, counts, hasMore, loading, loadingMore, handleSync, fetchNextPage, refreshBooks } = useBooks(bookQuery);
   const { folderBookCounts, recentBooks, refreshLibraryState } = useLibraryOverview({
@@ -172,6 +182,7 @@ function LibraryContent() {
 
   // ── Dialogs ──────────────────────────────────────────────────────────────
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [editingBooks, setEditingBooks] = useState<BookWithThumbnail[]>([]);
   const [confirmMergeBooks, setConfirmMergeBooks] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [findingFolders, setFindingFolders] = useState(false);
@@ -425,7 +436,7 @@ function LibraryContent() {
 
   // The folder grid and its "New folder / Add book" bar are deprecated (opt-in from
   // Settings → Library). By default only a compact breadcrumb remains.
-  const libraryIsEmpty = activeSection === "synced" && selectedFolder === null && !deferredSearch.trim()
+  const libraryIsEmpty = activeSection === "synced" && Object.keys(facets).length === 0 && selectedFolder === null && !deferredSearch.trim()
     && counts.synced === 0 && Object.keys(folderBookCounts).length === 0;
   const legacyFolderGrid = settings.legacyFolderGridEnabled === true;
   const bookGridTopContent = (
@@ -555,7 +566,12 @@ function LibraryContent() {
                     onSortChange={setSort}
                     fileType={fileTypeFilter}
                     onFileTypeChange={setFileTypeFilter}
-                  />
+                  >
+                    {!usbSection && catalog.available && (
+                      <FacetFilter catalog={catalog} value={facets} onChange={setFacets} onAskName={setNameRequest} />
+                    )}
+                  </FilterBar>
+                  {!usbSection && <FacetChips value={facets} onChange={setFacets} />}
                 </div>
 
                 {selectedHashes.size > 0 && (
@@ -567,6 +583,7 @@ function LibraryContent() {
                     sendingToDevices={sendingToDevices}
                     onSetStatus={(status) => void actions.setStatusForFiles(selectedFileHashes(), status)}
                     onSelectAll={() => selection.selectAll(displayBooks)}
+                    onEditMetadata={() => setEditingBooks(selectedFiles)}
                     onConvert={() => openConversion(selectedFiles)}
                     onSendToKindle={openKindlePanel}
                     onSendToDevices={() => void sendSelectionToDevices()}
@@ -612,7 +629,7 @@ function LibraryContent() {
                     bottomContent={!usbSection && deferredSearch.trim() && !hasMore ? (showBooks) => (
                       <OutsideFiltersSection search={deferredSearch} sort={sort} shown={displayBooks} showBooks={showBooks} />
                     ) : undefined}
-                    emptyContent={libraryIsEmpty ? <LibraryWelcome onAddFiles={() => setImportTarget(null)} onAdded={refreshLibraryState} /> : usbSection || deferredSearch.trim() || fileTypeFilter.length > 0 ? undefined : (
+                    emptyContent={libraryIsEmpty ? <LibraryWelcome onAddFiles={() => setImportTarget(null)} onAdded={refreshLibraryState} /> : usbSection || Object.keys(facets).length > 0 || deferredSearch.trim() || fileTypeFilter.length > 0 ? undefined : (
                       <EmptyFolder
                         section={activeSection}
                         folderPath={selectedFolder}
@@ -694,6 +711,17 @@ function LibraryContent() {
         )}
       </div>
 
+      <MetadataEditor
+        open={editingBooks.length > 0}
+        books={editingBooks}
+        onClose={() => setEditingBooks([])}
+        onSaved={(hashes) => {
+          clearSelection();
+          if (selectedBook) void actions.refreshSelectedBook(hashes.get(selectedBook.fileHash) ?? selectedBook.fileHash);
+          else void refreshLibraryState();
+        }}
+      />
+      <NameDialog request={nameRequest} onClose={() => setNameRequest(null)} />
       <CreateFolderDialog parentPath={createFolderParent} onClose={() => setCreateFolderParent(undefined)} />
       <FolderActionDialog action={folderAction} onClose={() => setFolderAction(null)} onDeleted={handleFolderDeleted} />
       <ImportBookDialog

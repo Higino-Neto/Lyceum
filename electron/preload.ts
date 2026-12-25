@@ -1,6 +1,10 @@
 import electron from "electron";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
+import type { FacetCounts, UntidyPage } from "../src/core/library/catalog";
+import type { MetadataChange, MetadataSaveResult } from "./services/metadata-service";
+import type { MetadataPreferences, MetadataPreferencesInput } from "./services/metadata-settings";
+import type { BookMetadataSearchResponse, MetadataSearchField, MetadataSearchScope } from "../src/api/bookMetadataSearch";
 import type { CoverCrop } from "../src/core/library/coverCrop";
 import type {
   BookFormat,
@@ -108,11 +112,12 @@ interface MetadataUpdate {
   seriesIndex?: string;
   authorSort?: string;
   titleSort?: string;
-  pageCount?: number;
+  subtitle?: string;
+  translator?: string;
+  mainSubject?: string;
+  mainSubjectLabel?: string;
 }
 
-type MetadataSearchSource = "openlibrary" | "google" | "loc" | "all";
-type MetadataSearchField = "title" | "author" | "isbn";
 
 const api = {
   openExternalFile: (filePath: string) => ipcRenderer.invoke("file:open-external", filePath),
@@ -570,12 +575,37 @@ const api = {
     },
   },
 
-  searchBookMetadata: (source: MetadataSearchSource, query: string, field: MetadataSearchField, limit?: number) =>
-    ipcRenderer.invoke("book:search-metadata", source, query, field, limit),
+  searchBookMetadata: (source: MetadataSearchScope, query: string, field: MetadataSearchField, limit?: number) =>
+    invoke<BookMetadataSearchResponse & { success: boolean; error?: string }>("book:search-metadata", source, query, field, limit),
 
-  /** `libraryOnly`: the file itself is left as it is, as for a book that is open. */
-  updateMetadata: (fileHash: string, metadata: MetadataUpdate, libraryOnly = false) =>
-    ipcRenderer.invoke("book:update-metadata", fileHash, metadata, libraryOnly),
+  /** ISBN printed in the first or last pages of the book. */
+  findIsbn: (fileHash: string) => invoke<string | null>("book:find-isbn", fileHash),
+
+  /** `defer`: the book is on screen; its file is written once it is closed. */
+  updateMetadata: (fileHash: string, metadata: MetadataUpdate, defer = false) =>
+    ipcRenderer.invoke("book:update-metadata", fileHash, metadata, defer),
+
+  saveMetadata: (changes: MetadataChange[]) => invoke<MetadataSaveResult>("metadata:save-many", changes),
+  undoMetadata: (batchId: string) => invoke<MetadataSaveResult>("metadata:undo", batchId),
+  onMetadataProgress: (callback: (progress: { done: number; total: number }) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, progress: { done: number; total: number }) => callback(progress);
+    ipcRenderer.on("metadata:progress", listener);
+    return () => { ipcRenderer.removeListener("metadata:progress", listener); };
+  },
+  getMetadataSettings: () => invoke<MetadataPreferences>("metadata:settings"),
+  saveMetadataSettings: (input: MetadataPreferencesInput) => invoke<MetadataPreferences>("metadata:save-settings", input),
+  showMetadataBackups: () => invoke<void>("metadata:show-backups"),
+  /** Books on screen in one reader of this window: their files are not touched meanwhile. */
+  setOpenBooks: (reader: string, fileHashes: string[]) => ipcRenderer.send("metadata:open-books", reader, fileHashes),
+
+  catalog: {
+    facets: () => invoke<FacetCounts>("catalog:facets"),
+    authorSpellings: () => invoke<Array<Array<{ name: string; count: number }>>>("catalog:author-spellings"),
+    mergeAuthors: (from: string[], to: string) => invoke<MetadataSaveResult>("catalog:merge-authors", from, to),
+    /** `to` null removes the tag. Tags below it follow. */
+    renameTag: (from: string, to: string | null) => invoke<MetadataSaveResult>("catalog:rename-tag", from, to),
+    untidy: (limit: number, offset: number) => invoke<UntidyPage>("catalog:untidy", limit, offset),
+  },
 
   updateTitle: (fileHash: string, newTitle: string) =>
     ipcRenderer.invoke("book:update-title", fileHash, newTitle),

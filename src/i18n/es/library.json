@@ -277,70 +277,69 @@
   },
   "metadata": {
     "title": "Editar metadatos",
-    "close": "Cerrar",
-    "searchPlaceholder": "Título, autor o ISBN",
     "search": "Buscar",
-    "apply": "Aplicar",
-    "compare": "Comparar",
-    "showAll": "Mostrar todo",
-    "noCover": "Sin portada",
-    "source": "Fuente",
-    "overwriteFields": "Sobrescribir los campos existentes al aplicar",
-    "saveRemoteCover": "Guardar la portada/miniatura remota",
-    "changedFields_one": "{{count}} campo modificado",
-    "changedFields_other": "{{count}} campos modificados",
-    "changedFieldsHint": "Biblioteca actualizada en todos los formatos; el archivo físico se actualiza cuando es compatible.",
-    "restoreOriginal": "Restaurar el original",
-    "save": "Guardar metadatos",
-    "sources": {
-      "all": "Todas"
-    },
-    "searchFields": {
-      "title": "Título",
-      "author": "Autor"
-    },
+    "searchAll": "Buscar todos",
+    "searchPlaceholder": "Título, autor o ISBN",
+    "noResults": "No se encontraron resultados",
+    "searchFailed": "No se pudo buscar",
+    "fill": "Rellenar vacíos",
+    "fillHint": "Completa solo lo que falta, con datos de una misma edición",
+    "original": "Original",
+    "more": "Traductor y ordenación",
+    "all": "Todos",
+    "books_one": "{{count}} libro",
+    "books_other": "{{count}} libros",
+    "saveBooks_one": "Guardar {{count}} libro",
+    "saveBooks_other": "Guardar {{count}} libros",
+    "missing_one": "Falta {{count}}",
+    "missing_other": "Faltan {{count}}",
+    "changes_one": "{{count}} campo modificado",
+    "changes_other": "{{count}} campos modificados",
+    "complete": "Completo",
+    "noAuthor": "Sin autor",
+    "leaveOut": "Quitar de la lista",
+    "mixed": "Varios valores",
+    "mixedShort": "Varios",
+    "addToAll": "Añadir a todos",
+    "inBooks": "{{count}} de {{total}}",
+    "moreSuggestions": "Más sugerencias",
+    "removeItem": "Quitar {{name}}",
+    "cover": "Portada",
+    "currentCover": "Portada actual",
+    "useCover": "Usar esta portada",
+    "chooseImage": "Elegir una imagen",
+    "ownCover": "Usar la portada del archivo",
+    "coverFailed": "no se pudo cambiar la portada",
+    "emptyTitle": "El título no puede quedar vacío",
+    "discardTitle": "¿Descartar los cambios?",
+    "discardMessage": "Lo que cambiaste aún no se ha guardado.",
+    "discard": "Descartar",
+    "saving": "Guardando…",
+    "savingCount": "Guardando {{done}} de {{total}}…",
+    "saveFailed": "No se pudieron guardar los metadatos",
     "fields": {
       "title": "Título",
       "subtitle": "Subtítulo",
-      "author": "Autor(es)",
+      "author": "Autores",
+      "translator": "Traductor",
       "publisher": "Editorial",
       "publishDate": "Fecha",
       "language": "Idioma",
-      "pageCount": "Páginas",
-      "subject": "Categorías",
-      "identifier": "Identificador",
+      "isbn": "ISBN",
       "series": "Serie",
-      "seriesIndex": "Número",
-      "authorSort": "Orden del autor",
-      "titleSort": "Orden del título",
-      "description": "Descripción"
-    },
-    "fieldStates": {
-      "empty": "Vacío",
-      "current": "Actual",
-      "imported": "Importado",
-      "edited": "Editado"
-    },
-    "errors": {
-      "shortQuery": "Escribe al menos 2 caracteres para buscar.",
-      "searchFailed": "No se pudieron buscar metadatos.",
-      "noResults": "No se encontraron resultados.",
-      "searchError": "Error al buscar metadatos.",
-      "emptyTitle": "El título no puede estar vacío."
+      "seriesIndex": "N.º",
+      "mainSubject": "Tema",
+      "subject": "Etiquetas",
+      "description": "Sinopsis",
+      "authorSort": "Autor para ordenar",
+      "titleSort": "Título para ordenar",
+      "rating": "Nota"
     },
     "toasts": {
-      "saving": "Guardando metadatos...",
-      "saved": "Metadatos guardados.",
-      "savedWithWarnings_one": "Metadatos guardados con {{count}} aviso.",
-      "savedWithWarnings_other": "Metadatos guardados con {{count}} avisos.",
-      "saveFailed": "Error al guardar los metadatos",
-      "coverFailed": "No se pudo actualizar la portada.",
-      "savedInFile": "Metadatos guardados dentro del archivo del libro.",
-      "savedInFileWithWarnings": "Metadatos guardados dentro del archivo del libro. {{warnings}}",
       "savedLibraryOnly": "Guardado solo en la biblioteca; el archivo no se modificó: {{reason}}",
-      "unknownReason": "motivo desconocido"
-    },
-    "unknownAuthor": "Autor desconocido"
+      "unknownReason": "motivo desconocido",
+      "savedPending": "Guardado. El archivo se actualizará al cerrar el libro."
+    }
   },
   "detail": {
     "title": "Detalles del libro",
@@ -403,7 +402,6 @@
       "pageAdded": "¡Página añadida!",
       "setThumbnailFailed": "Error al definir la miniatura"
     },
-    "searchMetadata": "Buscar y editar metadatos",
     "dissolveKeepFiles": "Desagrupar todos los formatos",
     "separateVariant": "Separar {{format}} de este libro",
     "separateVariantHint": "Este archivo pasa a ser un libro independiente. No se mueve ni se borra nada.",
@@ -713,7 +711,8 @@
     "selectedFiles_one": "{{count}} archivo seleccionado",
     "selectedFiles_other": "{{count}} archivos seleccionados",
     "separate": "Separar",
-    "separateHint": "Separa los archivos seleccionados de su libro. Los archivos se quedan donde están."
+    "separateHint": "Separa los archivos seleccionados de su libro. Los archivos se quedan donde están.",
+    "metadata": "Metadatos"
   },
   "toasts": {
     "openFileFailed": "Error al abrir el archivo",
@@ -834,9 +833,6 @@
     "clearSelection": "Limpiar",
     "addSelected_one": "Añadir {{count}} libro",
     "addSelected_other": "Añadir {{count}} libros"
-  },
-  "metadataSearch": {
-    "emptyTitle": "Busca para encontrar metadatos gratuitos."
   },
   "smartSearch": {
     "open": "Buscar carpetas con libros",
@@ -1003,5 +999,29 @@
     "step2Body": "Haz doble clic en la portada. Se recuerda la página.",
     "step3": "Subraya y anota",
     "step3Body": "Selecciona texto mientras lees. Todo queda reunido en la página de Notas."
+  },
+  "catalog": {
+    "filters": "Filtros",
+    "facets": {
+      "mainSubject": "Tema",
+      "tag": "Etiquetas",
+      "author": "Autores",
+      "series": "Series",
+      "language": "Idioma",
+      "decade": "Década"
+    },
+    "decade": "Años {{decade}}",
+    "removeFilter": "Quitar filtro",
+    "renameTag": "Renombrar etiqueta",
+    "removeTag": "Quitar de los libros",
+    "mergeAuthorsHint": "Usar “{{name}}” en todos los libros",
+    "changed_one": "{{count}} libro actualizado",
+    "changed_other": "{{count}} libros actualizados",
+    "undo": "Deshacer",
+    "undone_one": "{{count}} libro restaurado",
+    "undone_other": "{{count}} libros restaurados",
+    "name": "Nombre",
+    "failed": "No se pudo completar",
+    "actions": "Acciones de {{name}}"
   }
 }

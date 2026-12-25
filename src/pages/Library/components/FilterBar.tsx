@@ -1,5 +1,5 @@
 import { ChevronDown, FileText, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   LibraryFileTypeFilter,
   LibrarySortOption,
@@ -19,6 +19,8 @@ interface FilterBarProps {
   onSortChange: (value: SortOption) => void;
   fileType: FileTypeFilter[];
   onFileTypeChange: (value: FileTypeFilter[]) => void;
+  /** More filters, after the ones of every library. */
+  children?: ReactNode;
 }
 
 const sortLabelKeys: Record<SortOption, TranslationKey> = {
@@ -90,12 +92,14 @@ export default function FilterBar({
   onSortChange,
   fileType,
   onFileTypeChange,
+  children,
 }: FilterBarProps) {
   return (
     <section className="mb-3 rounded-sm shadow-sm sm:mb-4">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <SearchInput value={search} onChange={onSearchChange} />
         <FileTypeSelect value={fileType} onChange={onFileTypeChange} />
+        {children}
         <SortSelect value={sort} onChange={onSortChange} />
       </div>
     </section>
