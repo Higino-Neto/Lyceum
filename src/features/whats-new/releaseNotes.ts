@@ -1,4 +1,6 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import metadataImage from "./images/1.30-metadata.webp";
+import metadataBatchImage from "./images/1.30-metadata-batch.webp";
 import printImage from "./images/1.29-print.webp";
 import readerImage from "./images/1.29-reader.webp";
 import saveImage from "./images/1.29-save.webp";
@@ -42,6 +44,67 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.30.0",
+    date: "2026-12-25",
+    title: {
+      en: "A library in order",
+      "pt-BR": "Uma biblioteca em ordem",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "A new metadata editor: search once and every field gets suggestions from several catalogs, with covers on the side.",
+          "pt-BR": "Um novo editor de metadados: pesquise uma vez e cada campo recebe sugestões de vários catálogos, com as capas ao lado.",
+        },
+        image: metadataImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Edit many books at once: select them in the library, change what they share, or go through them one by one in the same window.",
+          "pt-BR": "Edite vários livros de uma vez: selecione-os na biblioteca, mude o que têm em comum ou passe por um de cada vez na mesma janela.",
+        },
+        image: metadataBatchImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Fill empty completes only what is missing, and only when the book is surely the same.",
+          "pt-BR": "Preencher vazios completa só o que falta, e só quando o livro é com certeza o mesmo.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Filter the library by subject, tag, author, series, language and decade.",
+          "pt-BR": "Filtre a biblioteca por assunto, etiqueta, autor, série, idioma e década.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Undo a change of metadata, even one made to many books. Covers are the exception.",
+          "pt-BR": "Desfaça uma mudança de metadados, mesmo em vários livros. As capas são a exceção.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Metadata is written inside the book file, with a backup copy. If the book is open, it is written when you close it.",
+          "pt-BR": "Os metadados são gravados dentro do arquivo do livro, com cópia de segurança. Se o livro estiver aberto, a gravação espera você fechar.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The rating saved in a book file comes along when you add the book.",
+          "pt-BR": "A nota gravada no arquivo vem junto quando você adiciona o livro.",
+        },
+      },
+    ],
+  },
   {
     version: "1.29.0",
     date: "2026-12-24",
