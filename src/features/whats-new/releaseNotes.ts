@@ -1,4 +1,5 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import contextMenuImage from "./images/1.32-context-menu.webp";
 import metadataImage from "./images/1.30-metadata.webp";
 import metadataBatchImage from "./images/1.30-metadata-batch.webp";
 import printImage from "./images/1.29-print.webp";
@@ -44,6 +45,94 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.32.0",
+    date: "2026-12-26",
+    title: {
+      en: "Everything on the right button",
+      "pt-BR": "Tudo no botão direito",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "Right-click a book, or several selected ones, for a menu with everything that can be done with them: status, rating, cover, conversion, sending, moving to another folder and more.",
+          "pt-BR": "Clique com o botão direito em um livro, ou em vários selecionados, para um menu com tudo o que dá para fazer com eles: status, nota, capa, conversão, envio, mudança de pasta e mais.",
+        },
+        image: contextMenuImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Shortcuts for selected books: Ctrl+A selects all, F2 edits the metadata, Delete removes and Esc clears the selection.",
+          "pt-BR": "Atalhos para os livros selecionados: Ctrl+A seleciona todos, F2 edita os metadados, Delete remove e Esc limpa a seleção.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Books can be sorted by reading progress, also from the table header.",
+          "pt-BR": "Os livros podem ser ordenados pelo progresso de leitura, também pelo cabeçalho da tabela.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Selecting books no longer pushes the library down: the count sits in the header.",
+          "pt-BR": "Selecionar livros não empurra mais a biblioteca para baixo: a contagem fica no cabeçalho.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The book open in the side panel has an outline in the theme colour.",
+          "pt-BR": "O livro aberto no painel lateral tem um contorno na cor do tema.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The library remembers its filters when you leave it.",
+          "pt-BR": "A biblioteca lembra os filtros quando você sai dela.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Page edge of the PDF reader: extra room at both ends makes the first pages easy to reach without falling back to page 1.",
+          "pt-BR": "Borda de páginas do leitor de PDF: um espaço extra nas duas pontas deixa fácil acertar as primeiras páginas sem voltar para a página 1.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "In the metadata editor, translator and sorting moved to the end, below the file.",
+          "pt-BR": "No editor de metadados, tradutor e ordenação foram para o fim, abaixo do arquivo.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Sorting by size puts books with several formats in the right place.",
+          "pt-BR": "A ordenação por tamanho coloca os livros com vários formatos no lugar certo.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Some EPUB covers were not found, and the book showed only an icon.",
+          "pt-BR": "Algumas capas de EPUB não eram encontradas, e o livro mostrava só um ícone.",
+        },
+      },
+      {
+        kind: "removed",
+        text: {
+          en: "Icons no longer grow under the pointer.",
+          "pt-BR": "Os ícones não crescem mais sob o ponteiro.",
+        },
+      },
+    ],
+  },
   {
     version: "1.31.0",
     date: "2026-12-25",
