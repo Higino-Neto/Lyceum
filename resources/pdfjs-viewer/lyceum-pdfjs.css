@@ -614,3 +614,14 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 #editorUndoBar#editorUndoBar::before { display: none; }
 #editorUndoBar#editorUndoBar > div::before { display: none; }
 #editorUndoBar #editorUndoBarUndoButton#editorUndoBarUndoButton { height: 28px; padding: 0 10px; border-radius: 6px; font: inherit; font-weight: 600; }
+
+/* Pages to the edges of the window, one right after the other: a comic. */
+.pdfViewer.removePageBorders,
+.pdfViewer.removePageBorders .page {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.pdfViewer.removePageBorders .spread .page {
+  margin-inline: 0;
+}

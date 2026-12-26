@@ -8,6 +8,7 @@ import type {
 } from "../../src/types/LibraryTypes";
 import { EFFECTIVE_STATUS, facetConditions } from "./sqlite-catalog-repository";
 import { parseFacets } from "../../src/core/library/catalog";
+import type { LibraryOverview } from "../../src/core/library/overview";
 import { fuzzyRank } from "../../src/core/shared/fuzzySearch";
 
 const TITLE_ORDER = "LOWER(COALESCE(NULLIF(d.title, ''), d.fileName, d.filePath))";
@@ -60,6 +61,7 @@ export function tokenizeDocumentSearch(query: string): string {
 export interface DocumentQueryRepository {
   list(query?: LibraryListQuery): LibraryListResult;
   folderCounts(): Record<string, number>;
+  overview(folderPath: string | null, includeSubfolders: boolean): LibraryOverview;
   all(): DocumentRecord[];
   byHash(fileHash: string): DocumentRecord | undefined;
   byFilePath(filePath: string): DocumentRecord | undefined;
@@ -102,6 +104,16 @@ export function createSqliteDocumentQueryRepository(
     ]);
     const items = ranked.slice(offset, offset + limit).map(({ item }) => item);
     return { items, total: ranked.length, limit, offset, hasMore: offset + items.length < ranked.length };
+  }
+
+  /** The files of a folder, with or without the ones further down. */
+  function folderCondition(folderPath: string, includeSubfolders: boolean): { where: string; values: string[] } {
+    const absoluteFolder = path.isAbsolute(folderPath) ? folderPath : path.join(libraryPath, folderPath);
+    const folder = absoluteFolder.replace(/\\/g, "/");
+    const filePath = "REPLACE(d.filePath, '\\', '/')";
+    return includeSubfolders
+      ? { where: `(d.folderPath = ? OR d.folderPath LIKE ? OR ${filePath} LIKE ?)`, values: [folder, `${folder}/%`, `${folder}/%`] }
+      : { where: `(d.folderPath = ? OR (${filePath} LIKE ? AND ${filePath} NOT LIKE ?))`, values: [folder, `${folder}/%`, `${folder}/%/%`] };
   }
 
   return {
@@ -150,6 +162,36 @@ export function createSqliteDocumentQueryRepository(
       );
     },
 
+    overview(folderPath, includeSubfolders) {
+      const { where, values } = folderPath === null ? { where: "1 = 1", values: [] } : folderCondition(folderPath, includeSubfolders);
+      const from = `FROM documents d WHERE ${where}`;
+      const BOOKS = "COUNT(DISTINCT COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id))";
+      const totals = db.prepare<string[], Pick<LibraryOverview, "books" | "files" | "size" | "authors" | "lastAdded">>(`
+        SELECT ${BOOKS} AS books, COUNT(*) AS files, COALESCE(SUM(d.fileSize), 0) AS size,
+               COUNT(DISTINCT NULLIF(TRIM(LOWER(d.author)), '')) AS authors, MAX(COALESCE(d.importedAt, d.createdAt)) AS lastAdded ${from}
+      `).get(...values)!;
+      // Each format of a book has its own pages and rating: the book has the largest of them.
+      const reading = db.prepare<string[], Pick<LibraryOverview, "pages" | "pagesRead" | "rating" | "rated">>(`
+        SELECT COALESCE(SUM(pages), 0) AS pages, COALESCE(SUM(MIN(pages, pagesRead)), 0) AS pagesRead, AVG(NULLIF(rating, 0)) AS rating, COUNT(NULLIF(rating, 0)) AS rated
+        FROM (SELECT MAX(COALESCE(d.numPages, 0)) AS pages,
+                     MAX(CASE WHEN ${EFFECTIVE_STATUS} = 'read' THEN COALESCE(d.numPages, 0) WHEN COALESCE(d.currentPage, 0) > 1 THEN d.currentPage ELSE 0 END) AS pagesRead,
+                     MAX(COALESCE(d.rating, 0)) AS rating
+              ${from} GROUP BY COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id))
+      `).get(...values)!;
+      return {
+        ...totals,
+        ...reading,
+        statuses: db.prepare<string[], { value: string; count: number }>(`SELECT ${EFFECTIVE_STATUS} AS value, ${BOOKS} AS count ${from} GROUP BY value ORDER BY count DESC`).all(...values),
+        formats: db.prepare<string[], { value: string; count: number; size: number }>(
+          `SELECT LOWER(COALESCE(d.fileType, '')) AS value, COUNT(*) AS count, COALESCE(SUM(d.fileSize), 0) AS size ${from} GROUP BY value ORDER BY count DESC, size DESC`,
+        ).all(...values),
+        latest: db.prepare<string[], LibraryOverview["latest"][number]>(
+          `SELECT d.id, d.title, d.author, d.fileType, d.fileHash, d.thumbnailPath ${from}
+           GROUP BY COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id) ORDER BY datetime(MAX(COALESCE(d.importedAt, d.createdAt))) DESC, d.id DESC LIMIT 5`,
+        ).all(...values),
+      };
+    },
+
     list(query: LibraryListQuery = {}) {
       const limit = Math.min(Math.max(query.limit ?? 60, 1), 200);
       const offset = Math.max(query.offset ?? 0, 0);
@@ -192,21 +234,9 @@ export function createSqliteDocumentQueryRepository(
       }
 
       if (query.folderPath !== undefined && query.folderPath !== null) {
-        const absoluteFolder = path.isAbsolute(query.folderPath)
-          ? query.folderPath
-          : path.join(libraryPath, query.folderPath);
-        const normalizedFolder = absoluteFolder.replace(/\\/g, "/");
-        const normalizedFilePath = "REPLACE(d.filePath, '\\', '/')";
-
-        if (query.includeSubfolders === false) {
-          where.push(
-            `(d.folderPath = ? OR (${normalizedFilePath} LIKE ? AND ${normalizedFilePath} NOT LIKE ?))`,
-          );
-          values.push(normalizedFolder, `${normalizedFolder}/%`, `${normalizedFolder}/%/%`);
-        } else {
-          where.push(`(d.folderPath = ? OR d.folderPath LIKE ? OR ${normalizedFilePath} LIKE ?)`);
-          values.push(normalizedFolder, `${normalizedFolder}/%`, `${normalizedFolder}/%`);
-        }
+        const folder = folderCondition(query.folderPath, query.includeSubfolders !== false);
+        where.push(folder.where);
+        values.push(...folder.values);
       }
 
       for (const conditions of [

@@ -91,7 +91,7 @@ function createIdentifier(data: ArrayBuffer) {
   return `urn:lyceum:pdf:${data.byteLength.toString(16)}:${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
 
-function inferTitle(sections: Section[], fallback = "Documento convertido") {
+function inferTitle(sections: Section[], fallback = "Untitled") {
   const firstMeaningful = sections.find((section) => section.title && !(section as OutlineSection).front);
   return firstMeaningful?.title || fallback;
 }

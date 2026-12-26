@@ -39,6 +39,32 @@ export function useReaderImmersive(): boolean {
   return useSyncExternalStore(subscribe, isReaderImmersive, () => false);
 }
 
+/** The hidden tab strip and toolbar are on screen now. */
+let chromePeek = false;
+
+export function setReaderChromePeek(value: boolean): void {
+  if (chromePeek === value) return;
+  chromePeek = value;
+  listeners.forEach((listener) => listener());
+}
+
+export function useReaderChromePeek(): boolean {
+  return useSyncExternalStore(subscribe, () => chromePeek, () => false);
+}
+
+/** Height of the app's own bar while it lies over the reader: the tabs come under it. */
+let appBarOverlay = 0;
+
+export function setAppBarOverlay(height: number): void {
+  if (appBarOverlay === height) return;
+  appBarOverlay = height;
+  listeners.forEach((listener) => listener());
+}
+
+export function useAppBarOverlay(): number {
+  return useSyncExternalStore(subscribe, () => appBarOverlay, () => 0);
+}
+
 /** Height of the tab strip and toolbar while they are shown over the pages. */
 let chromeOverlay = 0;
 

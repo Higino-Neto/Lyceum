@@ -120,7 +120,9 @@
     "space": "Espace",
     "page": "Page",
     "back": "Revenir à la valeur normale : {{name}}",
-    "resize": "Redimensionner le panneau"
+    "resize": "Redimensionner le panneau",
+    "borderless": "Sans bordures",
+    "changing": "Application de la nouvelle apparence"
   },
   "bar": {
     "label": "Barre du lecteur",

@@ -2,7 +2,7 @@ import type { SessionPdfData } from "../../../../types/ReadingTypes";
 import type { BookPagesMode } from "../book-pages/useBookPages";
 import type { TextLook } from "../book-pages/LookPanel";
 import PdfJsViewer from "./PdfJsViewer";
-import { useLocalStorage } from "../../../../hooks/useLocalStorage";
+import { useCallback, useState } from "react";
 
 interface ViewerProps {
   fileHash: string;
@@ -18,20 +18,26 @@ interface ViewerProps {
   text?: TextLook;
 }
 
+/** Books with their chapters open, until the app closes: a book starts without them. */
+const withChapters = new Set<string>();
+
 export default function Viewer({
   ...props
 }: ViewerProps) {
-  const [showChapters, setShowChapters] = useLocalStorage<boolean>(
-    "pdf-chapters-open",
-    false,
-  );
+  const { fileHash } = props;
+  const [showChapters, setShowChapters] = useState(() => withChapters.has(fileHash));
+  const show = useCallback((value: boolean) => {
+    if (value) withChapters.add(fileHash);
+    else withChapters.delete(fileHash);
+    setShowChapters(value);
+  }, [fileHash]);
 
   return (
     <PdfJsViewer
       {...props}
       showChapters={showChapters}
-      onToggleChapters={() => setShowChapters((value) => !value)}
-      onCloseChapters={() => setShowChapters(false)}
+      onToggleChapters={() => show(!showChapters)}
+      onCloseChapters={() => show(false)}
     />
   );
 }

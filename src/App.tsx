@@ -6,7 +6,7 @@ import type { ConversionQueueItem } from "./contexts/ConversionQueueContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
 import type { SettingsTabId } from "./components/settings/SettingsDialog";
-import { lazy, Suspense, useEffect, useState, useRef, useCallback } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, useRef, useCallback } from "react";
 import { useAppSettings } from "./contexts/AppSettingsContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ConversionQueueProvider } from "./contexts/ConversionQueueContext";
@@ -83,7 +83,7 @@ function prefetchMainPages(): () => void {
 }
 
 const RouteFallback = () => <div className="h-full w-full bg-background" />;
-import { useReaderChromeAutoHide, useReaderImmersive } from "./features/reader-tabs/readerChrome";
+import { setAppBarOverlay, useReaderChromeAutoHide, useReaderChromePeek, useReaderImmersive } from "./features/reader-tabs/readerChrome";
 
 // import React from "react";
 // import ReactDOMClient from "react-dom/client";
@@ -152,10 +152,20 @@ function AppShell() {
   const onReadingRoute = location.pathname === "/reading";
   const immersive = useReaderImmersive() && onReadingRoute;
   // The reader's own tabs live at the top edge. When the app bar would cover
-  // them (overlay) or they hide there too, that edge belongs to the tabs and
-  // the app's bars come from the left edge only.
+  // them (overlay), that edge belongs to the tabs and the app's bars come from
+  // the left edge only. When the tabs hide there too, all of them come together:
+  // the app bar, the tabs under it, and the bar of the book under those.
   const readerChromeAutoHide = useReaderChromeAutoHide();
   const readerOwnsTopEdge = onReadingRoute && (settings.autoHideOverlay || readerChromeAutoHide);
+
+  const readerPeek = useReaderChromePeek();
+  const barWithReader = readerPeek && onReadingRoute && !immersive && settings.autoHideEnabled && Boolean(window.api?.windowMinimize);
+  // Over the page, which would be laid out again if the bar pushed it down.
+  const barOverReader = barWithReader && (settings.autoHideOverlay || !panelsVisible);
+  useLayoutEffect(() => {
+    setAppBarOverlay(barOverReader ? TITLE_BAR_HEIGHT : 0);
+    return () => setAppBarOverlay(0);
+  }, [barOverReader]);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current) {
@@ -406,6 +416,7 @@ function AppShell() {
     };
 
     const handleHotkey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const target = event.target as HTMLElement | null;
       // Ctrl/Cmd+number works everywhere, even while typing.
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
@@ -519,6 +530,7 @@ function AppShell() {
             onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
             autoHideEnabled={settings.autoHideEnabled}
             autoHideOverlay={settings.autoHideOverlay}
+            withReader={barOverReader}
             onAutoHideToggle={handleAutoHideToggle}
             onAutoHideOverlayToggle={handleAutoHideOverlayToggle}
             panelsVisible={panelsVisible}
@@ -604,7 +616,7 @@ function AppShell() {
                   <Route
                     path="/pdf-builder"
                     element={
-                      settings.betaConversionEnabled
+                      settings.betaFeatures.pdfBuilder
                         ? <PdfBuilderPage />
                         : <Navigate to="/" replace />
                     }

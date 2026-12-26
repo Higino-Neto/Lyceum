@@ -120,7 +120,9 @@
     "space": "Espaço",
     "page": "Página",
     "back": "Voltar ao padrão: {{name}}",
-    "resize": "Redimensionar painel"
+    "resize": "Redimensionar painel",
+    "borderless": "Sem bordas",
+    "changing": "Aplicando a nova aparência"
   },
   "bar": {
     "label": "Barra do leitor",

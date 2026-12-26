@@ -25,6 +25,9 @@ export interface EpubResourceGraph {
   coverPageHref?: string;
 }
 
+/** Files a page uses without the book listing them, which reading apps show all the same. */
+const ADOPTABLE = /\.(?:jpe?g|png|gif|webp|avif|svg|bmp|css|ttf|otf|woff2?)$/i;
+
 export type ReadTextEntry = (zipPath: string) => Promise<string | null>;
 
 export function normalizeZipPath(value: string) {
@@ -199,10 +202,38 @@ function itemForResolvedPath(graph: EpubResourceGraph, zipPath: string) {
   return graph.itemsByZipPath.get(normalizeZipPath(zipPath).toLowerCase());
 }
 
-function markReference(graph: EpubResourceGraph, fromZipPath: string, ref: string) {
+function adoptUnlisted(graph: EpubResourceGraph, zipPath: string, source: AdoptionSource): EpubResourceGraphItem | undefined {
+  if (!ADOPTABLE.test(zipPath) || !source.hasEntry?.(zipPath)) return undefined;
+  let id = `unlisted-${graph.items.size + 1}`;
+  while (graph.items.has(id)) id += "x";
+  const href = hrefRelativeToOpf(source.baseDirectory, zipPath);
+  const item: EpubResourceGraphItem = {
+    id,
+    href,
+    mediaType: inferMediaType(zipPath),
+    properties: "",
+    zipPath,
+    packageHref: uniqueHref(href, source.usedHrefs, `resources/${id}`),
+    referencedBy: [],
+    isLinearSpine: false,
+    isExtraSpine: false,
+    fallbackChain: [],
+  };
+  graph.items.set(id, item);
+  graph.itemsByZipPath.set(zipPath.toLowerCase(), item);
+  return item;
+}
+
+interface AdoptionSource {
+  baseDirectory: string;
+  usedHrefs: Set<string>;
+  hasEntry?: (zipPath: string) => boolean;
+}
+
+function markReference(graph: EpubResourceGraph, fromZipPath: string, ref: string, source: AdoptionSource) {
   if (isExternalHref(ref)) return;
   const targetZipPath = resolveZipPath(dirname(fromZipPath), ref);
-  const target = itemForResolvedPath(graph, targetZipPath);
+  const target = itemForResolvedPath(graph, targetZipPath) ?? adoptUnlisted(graph, targetZipPath, source);
   if (!target) {
     graph.warnings.push(`Recurso referenciado nao esta no manifesto: ${targetZipPath}`);
     return;
@@ -210,7 +241,7 @@ function markReference(graph: EpubResourceGraph, fromZipPath: string, ref: strin
   target.referencedBy.push(fromZipPath);
 }
 
-async function collectReferences(graph: EpubResourceGraph, readText: ReadTextEntry) {
+async function collectReferences(graph: EpubResourceGraph, readText: ReadTextEntry, source: AdoptionSource) {
   for (const item of graph.items.values()) {
     if (/xhtml|html/i.test(item.mediaType) || /\.(xhtml|html?)$/i.test(item.href)) {
       const html = await readText(item.zipPath);
@@ -218,14 +249,14 @@ async function collectReferences(graph: EpubResourceGraph, readText: ReadTextEnt
         graph.warnings.push(`Documento HTML nao encontrado para grafo de recursos: ${item.zipPath}`);
         continue;
       }
-      htmlReferences(html).forEach((ref) => markReference(graph, item.zipPath, ref));
+      htmlReferences(html).forEach((ref) => markReference(graph, item.zipPath, ref, source));
     } else if (item.mediaType === "text/css" || /\.css$/i.test(item.href)) {
       const css = await readText(item.zipPath);
       if (!css) {
         graph.warnings.push(`CSS nao encontrado para grafo de recursos: ${item.zipPath}`);
         continue;
       }
-      extractCssReferences(css).forEach((ref) => markReference(graph, item.zipPath, ref));
+      extractCssReferences(css).forEach((ref) => markReference(graph, item.zipPath, ref, source));
     }
   }
 }
@@ -234,6 +265,7 @@ export async function buildResourceGraph(args: {
   opf: ParsedOpf;
   opfPath: string;
   readText: ReadTextEntry;
+  hasEntry?: (zipPath: string) => boolean;
 }): Promise<EpubResourceGraph> {
   const baseDirectory = dirname(args.opfPath);
   const usedHrefs = new Set<string>();
@@ -273,7 +305,7 @@ export async function buildResourceGraph(args: {
     else graph.extraSpineItems.push(item);
   }
 
-  await collectReferences(graph, args.readText);
+  await collectReferences(graph, args.readText, { baseDirectory, usedHrefs, hasEntry: args.hasEntry });
 
   const coverGuide = args.opf.guide.find((reference) => reference.type.toLowerCase() === "cover");
   if (coverGuide) {

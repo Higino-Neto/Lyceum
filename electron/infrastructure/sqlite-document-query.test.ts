@@ -116,6 +116,21 @@ describe("SQLite document query repository", () => {
     });
   });
 
+  it("adds up a folder, or the whole library, counting the formats of a book once", () => {
+    db.prepare("UPDATE documents SET bookId = 'one', numPages = 200, fileSize = 10, rating = 8 WHERE fileHash = 'a'").run();
+    db.prepare("UPDATE documents SET bookId = 'one', numPages = 180, currentPage = 90, fileSize = 5, fileType = 'epub' WHERE fileHash = 'b'").run();
+    db.prepare("UPDATE documents SET numPages = 40, readingStatus = 'read', fileSize = 1 WHERE fileHash = 'c'").run();
+    const repository = createSqliteDocumentQueryRepository(db, libraryPath);
+    const all = repository.overview(null, true);
+    expect(all).toMatchObject({ books: 2, files: 3, size: 16, pages: 240, pagesRead: 130, rating: 8, rated: 1 });
+    expect(all.formats.reduce((sum, format) => sum + format.count, 0)).toBe(3);
+    expect(all.latest).toHaveLength(2);
+    const folder = repository.overview("Historia", false);
+    expect(folder.files).toBe(repository.list({ folderPath: "Historia", includeSubfolders: false }).total);
+    expect(repository.overview("Historia", true).files).toBe(repository.list({ folderPath: "Historia" }).total);
+    expect(repository.overview("Nothing here", true)).toMatchObject({ books: 0, size: 0, pages: 0, rating: null, latest: [] });
+  });
+
   it("resolves document identities and legacy status queries", () => {
     db.prepare("UPDATE documents SET processingStatus = 'completed' WHERE fileHash IN ('a', 'c')").run();
     db.prepare(

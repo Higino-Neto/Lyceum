@@ -322,7 +322,8 @@
     "vsOriginal": "{{delta}} ggü. Original ({{size}})",
     "measuring": "Buch wird vermessen… {{done}}/{{total}}",
     "sizeSampled": "Größe anhand von {{count}} Beispielseiten geschätzt",
-    "settings": "Konvertierungseinstellungen"
+    "settings": "Konvertierungseinstellungen",
+    "firstPages": "Erste Seiten. Der Rest des Buchs wird gelesen…"
   },
   "tools": {
     "common": {
@@ -531,7 +532,37 @@
     "azw3MissingDatp": "DATP-Eintrag fehlt; manche echten AZW3-Generatoren lassen ihn ebenfalls weg.",
     "azw3MissingTbs": "KF8-Fluss ohne TBS in den Texteinträgen; echte Kindles berechnen eventuell zu wenige Positionen oder einen falschen Fortschritt.",
     "azw3UnconvertedLinks": "{{a}} interne XHTML-Link(s) wurden nicht in kindle:pos:fid umgewandelt.",
-    "unknownError": "unbekannter Fehler"
+    "unknownError": "unbekannter Fehler",
+    "readingBook": "Buch wird gelesen",
+    "converting": "Buch wird umgewandelt",
+    "writing": "Datei wird geschrieben",
+    "converted": "Buch umgewandelt",
+    "buildingChapters": "Kapitel werden erstellt",
+    "extractingRar": "RAR-Datei wird entpackt",
+    "optimizingImages": "Bilder werden optimiert ({{a}}/{{b}})",
+    "readingPages": "Seiten werden gelesen ({{a}}/{{b}})",
+    "wordStyles": "Word-Formatvorlagen werden gelesen",
+    "pageLayout": "Seitenlayout wird vorbereitet",
+    "pagesAnalyzed": "{{a}} Seiten analysiert",
+    "checkingEpub": "EPUB wird geprüft",
+    "checkingPdf": "PDF wird geprüft",
+    "paginating": "Seiten werden umbrochen",
+    "pdfReady": "PDF fertig",
+    "paginated": "Seiten mit Stilen, Schriften, Bildern und Hintergründen des Buchs umbrochen.",
+    "canceled": "Umwandlung abgebrochen",
+    "notInLibrary": "Dieses Buch ist nicht mehr in der Bibliothek",
+    "sameFormat": "Das Buch liegt bereits in diesem Format vor",
+    "sourceMissing": "Die Originaldatei wurde auf dem Datenträger nicht gefunden",
+    "sourceUnreachable": "Die Originaldatei konnte nicht geöffnet werden",
+    "sourceUnsupported": "Dieses Format kann nicht umgewandelt werden",
+    "failed": "Das Buch konnte nicht umgewandelt werden",
+    "alreadyRunning": "Diese Umwandlung läuft bereits",
+    "previewFailed": "Die Vorschau konnte nicht erstellt werden",
+    "noText": "Dieses Buch hat keinen Inhalt für {{a}}",
+    "invalidOutput": "Die {{a}}-Datei ist fehlerhaft: {{b}}",
+    "invalidSource": "Diese {{a}}-Datei ist beschädigt: {{b}}",
+    "drm": "Dieses Buch ist durch DRM geschützt",
+    "classicUsed": "Der neue Konverter brach ab ({{a}}): Der klassische wurde verwendet."
   },
   "welcome": {
     "title": "Bücher zwischen Formaten umwandeln",

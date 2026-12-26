@@ -68,7 +68,7 @@
     "filterByCategory": "Filtrar por categoria",
     "allCategories": "Todas",
     "addFriendsTitle": "Adicione amigos para competir",
-    "addFriendsDescription": "O leaderboard agora mostra apenas você e seus amigos.",
+    "addFriendsDescription": "Veja quem leu mais na semana, no mês e no geral.",
     "addFriend": "Adicionar amigo",
     "you": "Você",
     "viewProfile": "Ver perfil",
@@ -109,7 +109,6 @@
     "searchPlaceholder": "Buscar livro cadastrado...",
     "loadingBooks": "Carregando livros...",
     "noRegisteredBooks": "Nenhum livro cadastrado encontrado",
-    "empty": "Nenhum livro na leitura rápida",
     "actions": "Ações",
     "actionsFor": "Ações de {{book}}",
     "removeFromList": "Remover da lista",
@@ -148,5 +147,21 @@
     "streak_other": "sequência de {{count}} dias",
     "recent": "Recentes:",
     "fillRow": "Preencher uma linha com {{book}}"
+  },
+  "empty": {
+    "streakTitle": "Crie o hábito de ler todo dia",
+    "streakText": "Cada dia lido enche um círculo e aumenta a sua sequência. Comece com uma meta pequena.",
+    "streakAction": "Definir meta diária",
+    "heatmapTitle": "Veja o ano de leitura de relance",
+    "heatmapText": "Cada dia vira um quadrado: quanto mais páginas você lê, mais forte é a cor.",
+    "heatmapAction": "Escolher um livro",
+    "chartsTitle": "Acompanhe quanto você lê",
+    "chartsText": "Registre uma leitura e veja aqui suas páginas por dia, por semana e por categoria.",
+    "chartsAction": "Registrar leitura",
+    "quickTitle": "Registre em segundos",
+    "quickText": "Os livros que você está lendo ficam aqui. Depois é só digitar as páginas do dia.",
+    "quickAction": "Adicionar livro",
+    "tableTitle": "Seu histórico de leituras",
+    "tableText": "Tudo o que você registrar aparece aqui, para conferir, corrigir ou apagar."
   }
 }

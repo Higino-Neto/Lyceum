@@ -16,7 +16,7 @@ import { packageHasCover, withDefaultCover } from "../images/defaultCover";
 import { splitLargeChapters } from "../structure/splitChapters";
 import { forgetFacts } from "../dom/xmlStream";
 import { DEFAULT_CONVERSION_OPTIONS } from "./defaults";
-import { convertWithNextEngine, nextEngineFallbackWarning, usesNextEngine } from "./nextEngine";
+import { convertWithNextEngine, nextEngineFallbackWarning, requiresNextEngine, usesNextEngine } from "./nextEngine";
 import { countBodyWords, wordLossWarning } from "../epub/htmlSanitizer";
 import { optimizePackageImages, resolveImageSettings } from "../images/imageOptimizer";
 
@@ -121,7 +121,16 @@ export function preparePackageForExport(pkg: LyceumPackage, options?: LyceumConv
 
 export async function convertViaLyceum(options: ConvertViaLyceumOptions): Promise<ConvertViaLyceumResult> {
   if (usesNextEngine(options.sourceFormat, options.targetFormat, options.conversionOptions)) {
-    return convertWithNextEngine(options);
+    try {
+      return await convertWithNextEngine(options);
+    } catch (error) {
+      if (requiresNextEngine(options.sourceFormat, options.targetFormat)) throw error;
+      const result = await runConversion(options);
+      result.exportReport.warnings.unshift(`The new converter stopped (${error instanceof Error ? error.message : String(error)}): the classic one was used.`);
+      return result;
+    } finally {
+      forgetFacts();
+    }
   }
   try {
     const result = await runConversion(options);

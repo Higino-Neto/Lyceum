@@ -9,6 +9,8 @@ interface TitleBarProps {
   onToggleCollapse: () => void;
   autoHideEnabled: boolean;
   autoHideOverlay: boolean;
+  /** Shown over the page with the hidden bars of the reader, whatever the panels do. */
+  withReader?: boolean;
   onAutoHideToggle: (enabled: boolean) => void;
   onAutoHideOverlayToggle: (enabled: boolean) => void;
   isLoggedIn: boolean;
@@ -22,6 +24,7 @@ export default function TitleBar({
   onToggleCollapse,
   autoHideEnabled,
   autoHideOverlay,
+  withReader = false,
   onAutoHideToggle,
   onAutoHideOverlayToggle,
   panelsVisible,
@@ -57,8 +60,8 @@ export default function TitleBar({
     }
   }, [showContextMenu]);
 
-  const isOverlayMode = autoHideEnabled && autoHideOverlay;
-  const isHidden = autoHideEnabled && !panelsVisible;
+  const isOverlayMode = withReader || (autoHideEnabled && autoHideOverlay);
+  const isHidden = autoHideEnabled && !panelsVisible && !withReader;
   const titleBarHeight = isHidden && !autoHideOverlay ? "h-0 overflow-hidden" : "h-10";
   const titleBarPosition = isOverlayMode
     ? "absolute left-0 right-0 top-0 z-50 border-b border-border-strong bg-overlay shadow-2xl shadow-shadow backdrop-blur"
@@ -74,7 +77,7 @@ export default function TitleBar({
         className={titleBarClasses}
         data-window-bar
         style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
-        onMouseEnter={onShowPanels}
+        onMouseEnter={withReader ? undefined : onShowPanels}
         onMouseLeave={onHidePanels}
       >
         <div

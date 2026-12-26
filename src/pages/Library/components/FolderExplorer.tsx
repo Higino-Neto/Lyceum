@@ -1,9 +1,9 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ChevronRight,
-  FilePlus,
   Folder,
-  FolderPlus,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
@@ -26,12 +26,12 @@ interface FolderPathBarProps {
   folders: FolderInfo[];
   selectedFolder: string | null;
   onFolderSelect: (folderPath: string | null) => void;
-  onCreateFolder?: (parentPath: string | null) => void;
-  onImportBook?: (targetFolder: string | null) => void;
-  readOnlyCurrentFolder?: boolean;
-  /** "compact" is a slim, borderless breadcrumb (the default library header). */
-  variant?: "default" | "compact";
+  /** Left out where there is no place to go back to, or forward. */
+  onBack?: () => void;
+  onForward?: () => void;
 }
+
+const STEP_BUTTON = "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
 
 interface FolderGridProps {
   folders: FolderInfo[];
@@ -71,10 +71,8 @@ export function FolderPathBar({
   folders,
   selectedFolder,
   onFolderSelect,
-  onCreateFolder,
-  onImportBook,
-  readOnlyCurrentFolder = false,
-  variant = "default",
+  onBack,
+  onForward,
 }: FolderPathBarProps) {
   const breadcrumbs = useMemo(
     () => getFolderBreadcrumbs(folders, selectedFolder),
@@ -86,115 +84,50 @@ export function FolderPathBar({
     [folders, selectedFolder],
   );
 
-  if (variant === "compact") {
-    return (
-      <nav
-        aria-label={t("library:folderTree.path")}
-        className="flex min-w-0 items-center gap-0.5 text-xs"
-      >
-        <button
-          type="button"
-          onClick={() => onFolderSelect(parentPath)}
-          disabled={!selectedFolder}
-          className="mr-1 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-foreground-subtle transition-colors hover:bg-surface-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
-          title={t("library:folderTree.upOneLevel")}
-          aria-label={t("library:folderTree.upOneLevel")}
-        >
-          <ArrowUp size={14} />
-        </button>
-        {breadcrumbs.map((crumb, index) => {
-          const isLast = index === breadcrumbs.length - 1;
-          return (
-            <div key={`${crumb.path ?? "root"}-${index}`} className="flex min-w-0 items-center">
-              {index > 0 && <ChevronRight size={12} className="mx-0.5 shrink-0 text-foreground-subtle" />}
-              <button
-                type="button"
-                onClick={() => onFolderSelect(crumb.path)}
-                disabled={isLast}
-                aria-current={isLast ? "page" : undefined}
-                className={`min-w-0 truncate rounded-sm px-1.5 py-1 text-left transition-colors ${
-                  isLast
-                    ? "cursor-default font-medium text-foreground"
-                    : "cursor-pointer text-foreground-subtle hover:bg-surface-muted hover:text-foreground"
-                }`}
-                title={crumb.label}
-              >
-                {crumb.label}
-              </button>
-            </div>
-          );
-        })}
-      </nav>
-    );
-  }
-
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-3">
+    <nav
+      aria-label={t("library:folderTree.path")}
+      className="flex min-w-0 items-center gap-0.5 text-xs"
+    >
+      <button type="button" onClick={onBack} disabled={!onBack} className={STEP_BUTTON} title={`${t("library:details.back")} (Alt+←)`} aria-label={t("library:details.back")}>
+        <ArrowLeft size={15} />
+      </button>
+      <button type="button" onClick={onForward} disabled={!onForward} className={STEP_BUTTON} title={`${t("library:details.forward")} (Alt+→)`} aria-label={t("library:details.forward")}>
+        <ArrowRight size={15} />
+      </button>
       <button
         type="button"
         onClick={() => onFolderSelect(parentPath)}
         disabled={!selectedFolder}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-foreground-muted transition-colors hover:border-border-strong hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
-        title={t("library:folderTree.upOneLevel")}
+        className={`${STEP_BUTTON} mr-1`}
+        title={`${t("library:folderTree.upOneLevel")} (Alt+↑)`}
+        aria-label={t("library:folderTree.upOneLevel")}
       >
-        <ArrowUp size={16} />
+        <ArrowUp size={15} />
       </button>
-
-      <nav className="flex min-w-0 flex-1 items-center overflow-hidden rounded-sm border border-border bg-surface px-2">
-        {breadcrumbs.map((crumb, index) => {
-          const isLast = index === breadcrumbs.length - 1;
-
-          return (
-            <div
-              key={`${crumb.path ?? "root"}-${index}`}
-              className="flex min-w-0 items-center"
+      {breadcrumbs.map((crumb, index) => {
+        const isLast = index === breadcrumbs.length - 1;
+        return (
+          <div key={`${crumb.path ?? "root"}-${index}`} className="flex min-w-0 items-center">
+            {index > 0 && <ChevronRight size={12} className="mx-0.5 shrink-0 text-foreground-subtle" />}
+            <button
+              type="button"
+              onClick={() => onFolderSelect(crumb.path)}
+              disabled={isLast}
+              aria-current={isLast ? "page" : undefined}
+              className={`min-w-0 truncate rounded-sm px-1.5 py-1 text-left transition-colors ${
+                isLast
+                  ? "cursor-default font-medium text-foreground"
+                  : "cursor-pointer text-foreground-subtle hover:bg-surface-muted hover:text-foreground"
+              }`}
+              title={crumb.label}
             >
-              {index > 0 && (
-                <ChevronRight
-                  size={13}
-                  className="mx-1 flex-shrink-0 text-foreground-subtle"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => onFolderSelect(crumb.path)}
-                disabled={isLast}
-                className={`min-w-0 truncate rounded-sm px-2 py-2 text-left text-xs transition-colors ${
-                  isLast
-                    ? "cursor-default font-medium text-foreground"
-                    : "cursor-pointer text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-                }`}
-                title={crumb.label}
-              >
-                {crumb.label}
-              </button>
-            </div>
-          );
-        })}
-      </nav>
-
-      {onCreateFolder && !readOnlyCurrentFolder && (
-        <button
-          type="button"
-          onClick={() => onCreateFolder(selectedFolder)}
-          className="flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-primary-muted hover:text-primary"
-        >
-          <FolderPlus size={15} />
-          {t("library:folders.newFolder")}
-        </button>
-      )}
-
-      {onImportBook && !readOnlyCurrentFolder && (
-        <button
-          type="button"
-          onClick={() => onImportBook(selectedFolder)}
-          className="flex h-9 cursor-pointer items-center gap-2 rounded-sm border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-foreground"
-        >
-          <FilePlus size={15} />
-          {t("library:folders.addBook")}
-        </button>
-      )}
-    </div>
+              {crumb.label}
+            </button>
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 

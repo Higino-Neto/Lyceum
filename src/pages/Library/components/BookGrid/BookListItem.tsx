@@ -1,8 +1,4 @@
-import { Check, Copy, FileText, Minus, Move, Trash2 } from "lucide-react";
-import { memo, type MouseEvent, type ReactNode } from "react";
-import { getSelectionModifiers, type SelectionModifiers } from "./selectionModifiers";
-import type { DragEvent } from "react";
-import { BookWithThumbnail } from "../../../../types/LibraryTypes";
+import { memo, type ReactNode } from "react";
 import {
   formatFileSize,
   formatShortDate,
@@ -12,36 +8,18 @@ import {
 } from "../../utils";
 import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
-import { getBookFiles, getFileSelectionState } from "./bookFiles";
+import { getBookFiles } from "./bookFiles";
+import SelectionCheck from "./SelectionCheck";
+import { areItemsEqual, useBookItem, type BookItemProps } from "./useBookItem";
 import { useLazyThumbnail } from "./useLazyThumbnail";
-import { setBookDragImage } from "../../utils/bookDragPreview";
 import { useTranslation } from "../../../../i18n";
 import { READING_STATUS_LABEL_KEYS } from "../../../../lib/readingStatus";
 import type { ListColumnDefinition } from "../../../../features/library/model/listColumns";
 import { calculateProgress } from "./progress";
-import { areBooksEqual, listRowHeight, type ListRowDensity } from "./bookListLayout";
+import { listRowHeight, type ListRowDensity } from "./bookListLayout";
 import { getDisplayRating, getDisplayReadingStatus, getReadingStatusIcon } from "./bookStatus";
 
-interface BookListItemProps {
-  book: BookWithThumbnail;
-  onOpen: (book: BookWithThumbnail) => void;
-  onSync?: (book: BookWithThumbnail, action: "move" | "copy") => void;
-  onDelete?: (book: BookWithThumbnail) => void;
-  showSyncActions: boolean;
-  onClick?: (book: BookWithThumbnail) => void;
-  isSelected?: boolean;
-  onDragStart?: (fileHash: string) => void;
-  onDragMove?: (event: DragEvent<HTMLDivElement>) => void;
-  onDragEnd?: () => void;
-  selectionMode?: boolean;
-  /** Comma-joined hashes of this book's selected files (see getSelectedFilesKey). */
-  selectedFilesKey?: string;
-  selectedCount?: number;
-  onToggleSelection?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  onContextSelect?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  onToggleFile?: (file: BookWithThumbnail) => void;
-  canDropOnBook?: (book: BookWithThumbnail) => boolean;
-  onDropOnBook?: (book: BookWithThumbnail, event: DragEvent<HTMLDivElement>) => void;
+interface BookListItemProps extends BookItemProps {
   /** Visible columns, in display order (memoized by the grid). */
   columns: ListColumnDefinition[];
   gridTemplateColumns: string;
@@ -79,52 +57,14 @@ function MutedText({ children, align }: { children: ReactNode; align?: "start" |
   );
 }
 
-function BookListItem({
-  book,
-  onOpen,
-  onSync,
-  onDelete,
-  showSyncActions,
-  onClick,
-  isSelected = false,
-  onDragStart,
-  onDragMove,
-  onDragEnd,
-  selectionMode = false,
-  selectedFilesKey = "",
-  selectedCount = 0,
-  onToggleSelection,
-  onContextSelect,
-  onToggleFile,
-  canDropOnBook,
-  onDropOnBook,
-  columns,
-  gridTemplateColumns,
-  compact,
-  density = "comfortable",
-}: BookListItemProps) {
+function BookListItem({ columns, gridTemplateColumns, compact, density = "comfortable", ...item }: BookListItemProps) {
+  const { book, framed, selectedFilesKey = "", onSelectFile } = item;
   const { t } = useTranslation();
-  const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
-  const selectionState = getFileSelectionState(book, selectedFilesKey);
-  const isChecked = selectionState === "all";
-  const isPartial = selectionState === "partial";
-
-  const handleClick = (event: MouseEvent) => {
-    const modifiers = getSelectionModifiers(event);
-    if (selectionMode || ((modifiers.shiftKey || modifiers.ctrlKey) && onToggleSelection)) {
-      onToggleSelection?.(book, modifiers);
-      return;
-    }
-
-    if (onClick) {
-      onClick(book);
-    } else {
-      onOpen(book);
-    }
-  };
+  const cover = useLazyThumbnail(book);
+  const { picked, partial, dimmed, toggle, handlers } = useBookItem(item);
 
   const formatBadge = (
-    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onToggleFile={onToggleFile} room={compact ? 14 : 6} className={compact ? "shrink-0" : ""} />
+    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onSelectFile={onSelectFile} room={compact ? 14 : 6} className={compact ? "shrink-0" : ""} />
   );
 
   const hasAuthorColumn = columns.some((column) => column.id === "author");
@@ -140,25 +80,9 @@ function BookListItem({
 
   const renderTitleCell = () => (
     <div className={`flex min-w-0 items-center gap-3 px-3 ${density === "compact" ? "py-1" : "py-2"}`}>
-      <div
-        className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-sm border transition-colors ${
-          isChecked || isPartial
-            ? "border-primary bg-primary text-primary-foreground"
-            : selectionMode
-              ? "border-border-strong bg-background text-transparent"
-              : "border-transparent text-transparent group-hover:border-border-strong"
-        }`}
-      >
-        {isPartial ? <Minus size={13} /> : <Check size={13} />}
-      </div>
-      <div ref={thumbnailRef} className={`${THUMB_CLASS[density]} flex-shrink-0 overflow-hidden rounded-sm bg-surface-muted`}>
-        {thumbnail ? (
-          <CoverImage src={thumbnail} alt="" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <FileText size={16} className="text-foreground-subtle" />
-          </div>
-        )}
+      <SelectionCheck picked={picked} partial={partial} onToggle={toggle} size={13} />
+      <div className={`${THUMB_CLASS[density]} flex-shrink-0 overflow-hidden rounded-sm bg-surface-muted`}>
+        <CoverImage src={cover} alt="" />
       </div>
       <div className="min-w-0 flex-1">
         <p
@@ -249,111 +173,21 @@ function BookListItem({
 
   return (
     <div
-      onClick={handleClick}
-      onDoubleClick={(event) => {
-        if (selectionMode || event.shiftKey || event.ctrlKey || event.metaKey) return;
-        onOpen(book);
-      }}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onContextSelect?.(book, getSelectionModifiers(e));
-      }}
+      {...handlers}
       role="row"
-      aria-selected={isSelected || isChecked}
-      className={`group grid cursor-pointer items-center overflow-hidden rounded-md transition-colors duration-100 ${
-        isChecked || isPartial
-          ? "bg-primary-muted"
-          : isSelected
-            ? "bg-surface-muted ring-1 ring-inset ring-primary"
-            : "hover:bg-surface-muted/60"
-      }`}
+      className={`group grid cursor-pointer items-center overflow-hidden rounded-md transition-colors duration-100 ${dimmed} ${
+        picked ? "bg-primary-muted" : "hover:bg-surface-muted/60"
+      } ${framed ? "ring-1 ring-inset ring-primary" : ""}`}
       style={{ gridTemplateColumns, height: listRowHeight(density, compact) }}
-      draggable={!selectionMode || isChecked || isPartial}
-      onDragStartCapture={(e) => {
-        if (selectionMode && !isChecked && !isPartial) {
-          e.preventDefault();
-          return;
-        }
-        e.dataTransfer.effectAllowed = "copyMove";
-        e.dataTransfer.setData("application/x-lyceum-book", book.fileHash);
-        setBookDragImage(e.dataTransfer, Math.max(1, selectedCount));
-        onDragStart?.(book.fileHash);
-      }}
-      onDrag={onDragMove}
-      onDragEndCapture={() => onDragEnd?.()}
-      onDragOver={(event) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(event) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onDropOnBook?.(book, event);
-      }}
     >
       {(compact ? columns.slice(0, 1) : columns).map((column) => (
         <div key={column.id} className="min-w-0">
           {renderCell(column)}
         </div>
       ))}
-
-      <div className="flex justify-end gap-1 px-2">
-        {showSyncActions && onSync && (
-          <>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSync(book, "move");
-              }}
-              className="cursor-pointer rounded p-2 hover:bg-surface-muted"
-              title={t("library:list.moveToLibrary")}
-            >
-              <Move size={15} className="text-foreground-muted" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSync(book, "copy");
-              }}
-              className="cursor-pointer rounded p-2 hover:bg-surface-muted"
-              title={t("library:list.copyToLibrary")}
-            >
-              <Copy size={15} className="text-foreground-muted" />
-            </button>
-          </>
-        )}
-        {onDelete && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(book);
-            }}
-            className="cursor-pointer rounded p-2 hover:bg-destructive-muted"
-            title={t("library:list.remove")}
-          >
-            <Trash2 size={15} className="text-destructive" />
-          </button>
-        )}
-      </div>
     </div>
   );
 }
 
-
-export default memo(BookListItem, (previous, next) => (
-  areBooksEqual(previous.book, next.book) &&
-  previous.showSyncActions === next.showSyncActions &&
-  previous.isSelected === next.isSelected &&
-  previous.selectionMode === next.selectionMode &&
-  previous.selectedFilesKey === next.selectedFilesKey &&
-  previous.onToggleFile === next.onToggleFile &&
-  previous.selectedCount === next.selectedCount &&
-  previous.gridTemplateColumns === next.gridTemplateColumns &&
-  previous.columns === next.columns &&
-  previous.compact === next.compact &&
-  previous.density === next.density &&
-  previous.canDropOnBook === next.canDropOnBook &&
-  previous.onDropOnBook === next.onDropOnBook
-));
+export default memo(BookListItem, (previous, next) =>
+  areItemsEqual(previous, next, "gridTemplateColumns", "columns", "compact", "density"));

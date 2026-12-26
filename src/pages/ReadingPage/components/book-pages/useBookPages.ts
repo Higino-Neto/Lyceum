@@ -11,6 +11,7 @@ import {
   CMD_SET_LOOK_STATE,
   CMD_SHOW_SPOT,
   CMD_SWAP_PAGES,
+  EVT_BAR_STATE,
   EVT_DOCUMENT_READY,
   EVT_PAGES_SWAPPED,
   EVT_READING_SPOT,
@@ -50,6 +51,8 @@ const toViewer = (spot: SetPages["spot"]): PdfSpot => ({ page: spot.page + 1, to
 export function useBookPages(fileHash: string, filePath: string | undefined, onFailure: () => void) {
   const [look, setLook] = useState(() => loadPageLook(fileHash));
   const [shown, setShown] = useState<SetPages | null>(null);
+  /** The pages on screen are not yet those of the look. */
+  const [changing, setChanging] = useState(false);
   // A renamed file is still the same book, already open.
   const filePathRef = useRef(filePath);
   filePathRef.current = filePath;
@@ -69,6 +72,8 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
   const lastPlace = useRef("0:0");
   const spot = useRef<PdfSpot | null>(null);
   const scale = useRef<number | undefined>(undefined);
+  /** Null once the reader zooms by hand; absent until the viewer says. */
+  const fit = useRef<"width" | "page" | null>(null);
   /** Page of the printed book, once the reader is where it was left. */
   const progress = useRef<number | null>(null);
   const saveTimer = useRef(0);
@@ -78,7 +83,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
   const save = useCallback(() => {
     window.clearTimeout(saveTimer.current);
     if (!latest.current) return;
-    saveBookPlace(fileHash, { place: lastPlace.current, scale: scale.current });
+    saveBookPlace(fileHash, { place: lastPlace.current, scale: scale.current, fit: fit.current ?? undefined });
     if (progress.current !== null) void window.api.savePageProgress(fileHash, progress.current);
   }, [fileHash]);
   const scheduleSave = useCallback(() => {
@@ -102,6 +107,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     documentReady.current = false;
     const saved = loadBookPlace(fileHash);
     scale.current = saved.scale;
+    fit.current = saved.fit ?? null;
     progress.current = null;
     lastPlace.current = saved.place ?? "0:0";
     place.current = Promise.resolve(lastPlace.current);
@@ -139,6 +145,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
 
   const request = useCallback(async () => {
     const mine = (requests.current += 1);
+    setChanging(true);
     const stale = () => mine !== requests.current || !mounted.current;
     setting.current += 1;
     try {
@@ -149,7 +156,10 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
         if (stale() || (result.success && !result.data)) return;
         if (result.success) {
           latest.current = result.data;
-          if (documentReady.current) swapTo(result.data!);
+          if (!documentReady.current) return;
+          // Asked back to the look that is still on screen.
+          if (result.data!.url === shownUrl.current) setChanging(false);
+          swapTo(result.data!);
           return;
         }
         // The engine starts again by itself; the book is still where it was.
@@ -200,11 +210,14 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     } else if (event.type === EVT_DOCUMENT_READY) {
       documentReady.current = true;
       recoveries.current = 0;
+      if (setting.current === 0 && latest.current?.url === shownUrl.current) setChanging(false);
       const pages = latest.current;
       if (!pages) return;
       post.current(CMD_SHOW_SPOT, {
         spot: { ...toViewer(pages.spot), ...(lastPlace.current === "0:0" ? { top: 0 } : {}) },
         scale: scale.current,
+        // A comic never opened before: the whole page.
+        fit: fit.current ?? (pages.pictures && scale.current === undefined ? "page" : undefined),
         pictures: pages.pictures,
       });
       if (pages.url !== shownUrl.current) swapTo(pages);
@@ -217,6 +230,7 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
         return;
       }
       swapFailures.current = 0;
+      if (event.url === latest.current?.url && setting.current === 0) setChanging(false);
       shownUrl.current = event.url;
       if (event.url === latest.current?.url) setShown(latest.current);
     } else if (event.type === EVT_READING_SPOT) {
@@ -233,6 +247,10 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
         lastPlace.current = found;
         scheduleSave();
       }).catch(() => undefined);
+    } else if (event.type === EVT_BAR_STATE && documentReady.current) {
+      if (fit.current === event.bar.fit) return;
+      fit.current = event.bar.fit;
+      scheduleSave();
     } else if (event.type === EVT_STATE_CHANGED && documentReady.current) {
       scale.current = event.state.currentScale;
       if (setting.current === 0 && latest.current?.url === shownUrl.current) {
@@ -279,5 +297,5 @@ export function useBookPages(fileHash: string, filePath: string | undefined, onF
     handleEvent,
   }, [connect, file, findPlace, findSpots, handleEvent, recover, shown]);
 
-  return { mode, look, changeLook, resetLook, pictures: shown?.pictures ?? false, sendLookState };
+  return { changing, mode, look, changeLook, resetLook, pictures: shown?.pictures ?? false, sendLookState };
 }

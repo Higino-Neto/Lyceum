@@ -9,7 +9,6 @@ import {
   ChevronDown,
   Clock,
   ExternalLink,
-  FileText,
   Info,
   Mail,
   RefreshCw,
@@ -226,10 +225,9 @@ function Section({ title, children, action }: { title?: string; children: React.
 }
 
 function MiniCover({ book }: { book: BookWithThumbnail }) {
-  const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
   return (
-    <div ref={thumbnailRef} className="flex h-12 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-background text-foreground-subtle">
-      {thumbnail ? <img src={thumbnail} alt="" className="h-full w-full object-cover" /> : <FileText size={15} />}
+    <div className="h-12 w-8 flex-shrink-0 overflow-hidden rounded-sm border border-border">
+      <img src={useLazyThumbnail(book)} alt="" className="h-full w-full object-cover" />
     </div>
   );
 }

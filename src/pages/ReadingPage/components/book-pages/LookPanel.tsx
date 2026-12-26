@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   FileText,
-  AlignJustify, AlignLeft, BookOpen, BookText, Check, Minus, MoveHorizontal, Plus, RectangleVertical,
+  AlignJustify, AlignLeft, BookOpen, BookText, Check, Maximize, Minus, MoveHorizontal, Plus, RectangleVertical,
   RotateCcw, RotateCw, Star, X,
 } from "lucide-react";
 import { ColorPicker } from "../../../../components/ui/ColorPicker";
@@ -49,6 +49,8 @@ export interface TextLook {
   look: PageLook;
   /** A comic: there is no text to set. */
   pictures: boolean;
+  /** The pages are being set in the new look. */
+  changing?: boolean;
   onChange: (change: Partial<PageLook>) => void;
   /** Back to the default look. */
   onReset: () => void;
@@ -71,6 +73,8 @@ interface LookPanelProps {
   text?: TextLook;
   pdf?: PdfLook;
   bar: ViewerBarState | null;
+  /** Pages to the edges of the window. */
+  borderless: { active: boolean; onChange: (active: boolean) => void };
   onAction: (action: ViewerAction) => void;
   onClose: () => void;
 }
@@ -439,7 +443,7 @@ function TextSections({ look, onChange }: Pick<TextLook, "look" | "onChange">) {
 }
 
 /** How this book looks. Every choice shows on the page at once. */
-export default function LookPanel({ text, pdf, bar, onAction, onClose }: LookPanelProps) {
+export default function LookPanel({ text, pdf, bar, borderless, onAction, onClose }: LookPanelProps) {
   const { t } = useTranslation();
   return (
     <ReaderSidePanel
@@ -478,6 +482,7 @@ export default function LookPanel({ text, pdf, bar, onAction, onClose }: LookPan
           <ToolbarButton label={t("pdf:bar.fitWidth")} active={bar?.fit === "width"} onClick={() => onAction("fit-width")}><MoveHorizontal size={16} /></ToolbarButton>
           <ToolbarButton label={t("pdf:bar.fitPage")} active={bar?.fit === "page"} onClick={() => onAction("fit-page")}><RectangleVertical size={16} /></ToolbarButton>
           <ToolbarButton label={t("pdf:bar.spread")} active={bar?.spread} onClick={() => onAction("spread")}><BookOpen size={16} /></ToolbarButton>
+          <ToolbarButton label={t("pdf:look.borderless")} active={borderless.active} onClick={() => borderless.onChange(!borderless.active)}><Maximize size={16} /></ToolbarButton>
           <ToolbarButton label={t("pdf:bar.rotate")} onClick={() => onAction("rotate")}><RotateCw size={16} /></ToolbarButton>
         </div>
       </Section>

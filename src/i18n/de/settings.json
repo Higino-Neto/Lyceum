@@ -337,14 +337,6 @@
     "description": "Schalte jede experimentelle Funktion in der Seitenleiste ein oder aus.",
     "toggleLabel": "{{feature}} ein- oder ausschalten",
     "features": {
-      "conversion": {
-        "label": "Konvertierung",
-        "hint": "Konvertierung zwischen Dokumentformaten."
-      },
-      "nextConverter": {
-        "label": "Neuer Konverter (im Test)",
-        "hint": "Zweite Konvertierungs-Engine, von EPUB und PDF nach EPUB, PDF und AZW3. Alles andere nutzt weiter die bisherige."
-      },
       "loggedBooks": {
         "label": "Erfasste Bücher",
         "hint": "Ein Platz in der Bibliothek für jedes erfasste Buch, auch ohne Datei."
@@ -356,6 +348,10 @@
       "kindleEmail": {
         "label": "Per E-Mail an Kindle senden",
         "hint": "Sendet Bücher über deine E-Mail, ohne USB-Kabel."
+      },
+      "pdfBuilder": {
+        "label": "PDF-Ersteller",
+        "hint": "Ein PDF aus Seiten mehrerer Dateien zusammenstellen."
       }
     }
   },
@@ -413,5 +409,11 @@
       "description": "Ohne eigenen Schlüssel lehnt Google Suchen oft ab. Er ist in der Google Cloud Console kostenlos und bleibt auf diesem Computer verschlüsselt."
     },
     "failed": "Konnte nicht gespeichert werden"
+  },
+  "converter": {
+    "title": "Konverter",
+    "next": "Neu",
+    "classic": "Klassisch",
+    "hint": "Der klassische bleibt als Reserve. Er springt auch ein, wenn der neue eine Umwandlung nicht schafft."
   }
 }

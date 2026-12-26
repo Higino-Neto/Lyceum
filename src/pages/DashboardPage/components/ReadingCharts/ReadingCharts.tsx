@@ -13,6 +13,9 @@ import CategoryChart from "./CategoryChart";
 import AreaChartComponent from "./AreaChartComponent";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { softFadeUp, springFast } from "../../../../utils/motionPresets";
+import { ChartLine, NotebookPen } from "lucide-react";
+import EmptyPrompt from "../../../../components/ui/EmptyPrompt";
+import { goToRegisterReading } from "../../registerFocus";
 import { useTranslation } from "../../../../i18n";
 
 export default function ReadingCharts() {
@@ -137,6 +140,18 @@ export default function ReadingCharts() {
         return null;
     }
   };
+
+  if (!isLoading && usersData.every((user) => user.readings.length === 0)) {
+    return (
+      <EmptyPrompt
+        className="min-h-72"
+        icon={<ChartLine size={18} />}
+        title={t("dashboard:empty.chartsTitle")}
+        description={t("dashboard:empty.chartsText")}
+        action={{ label: t("dashboard:empty.chartsAction"), icon: <NotebookPen size={14} />, onClick: goToRegisterReading }}
+      />
+    );
+  }
 
   return (
     <div className="">

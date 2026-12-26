@@ -68,7 +68,7 @@
     "filterByCategory": "Filter by category",
     "allCategories": "All",
     "addFriendsTitle": "Add friends to compete",
-    "addFriendsDescription": "The leaderboard now only shows you and your friends.",
+    "addFriendsDescription": "See who read the most this week, this month and overall.",
     "addFriend": "Add friend",
     "you": "You",
     "viewProfile": "View profile",
@@ -109,7 +109,6 @@
     "searchPlaceholder": "Search a book from the library...",
     "loadingBooks": "Loading books...",
     "noRegisteredBooks": "No books found in the library",
-    "empty": "No books in quick reading",
     "actions": "Actions",
     "actionsFor": "Actions for {{book}}",
     "removeFromList": "Remove from the list",
@@ -148,5 +147,21 @@
     "streak_other": "{{count}}-day streak",
     "recent": "Recent:",
     "fillRow": "Fill a row with {{book}}"
+  },
+  "empty": {
+    "streakTitle": "Make reading a daily habit",
+    "streakText": "Each day you read fills a circle and grows your streak. Start with a small goal.",
+    "streakAction": "Set a daily goal",
+    "heatmapTitle": "Your reading year at a glance",
+    "heatmapText": "Each day becomes a square: the more pages you read, the stronger the color.",
+    "heatmapAction": "Choose a book",
+    "chartsTitle": "See how much you read",
+    "chartsText": "Log a reading to see your pages by day, week and category here.",
+    "chartsAction": "Log a reading",
+    "quickTitle": "Log in seconds",
+    "quickText": "The books you are reading stay here. Then just type the pages of the day.",
+    "quickAction": "Add a book",
+    "tableTitle": "Your reading history",
+    "tableText": "Everything you log shows up here, to check, fix or delete."
   }
 }

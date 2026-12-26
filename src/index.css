@@ -480,5 +480,10 @@ input[type="date"] {
 @keyframes lyceum-panel-in {
   from { opacity: 0; transform: translateX(var(--panel-from, 16px)); }
 }
+@keyframes lyceum-busy-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.lyceum-busy-bar { animation: lyceum-busy-bar 1.1s ease-in-out infinite; }
 .lyceum-panel-in-left { --panel-from: -16px; animation: lyceum-panel-in 140ms ease-out; }
 .lyceum-panel-in-right { animation: lyceum-panel-in 140ms ease-out; }

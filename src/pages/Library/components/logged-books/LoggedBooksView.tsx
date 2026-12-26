@@ -9,6 +9,7 @@ import type { BookWithThumbnail, DocumentRecord } from "../../../../types/Librar
 import { getFileTypeLabel, getTitleWithoutExtension } from "../../utils";
 import { GRID_DENSITY, type GridDensity, type LibraryViewMode } from "../BookGrid/gridDensity";
 import { useLazyThumbnail } from "../BookGrid/useLazyThumbnail";
+import { defaultCoverSrc } from "../../../../features/library/cover/defaultCoverSrc";
 import { SearchInput, SortSelect, type SortOption } from "../FilterBar";
 import type { LoggedBookActions, LoggedEntry } from "./useLoggedBookActions";
 
@@ -99,7 +100,7 @@ export default function LoggedBooksView({ actions, search, onSearchChange, viewM
               <Section icon={<BookMarked size={14} />} title={t("library:external.outside")} count={outside.length}>
                 <ul {...listProps}>
                   {outside.map((entry) => (
-                    <LoggedBookItem key={entry.book.id} list={list} book={entry.book} cover={entry.book.thumbnail_url ?? undefined} totals={totals.get(entry.book.id)} selected={selectedId === entry.book.id} onClick={() => onSelect(entry)} />
+                    <LoggedBookItem key={entry.book.id} list={list} book={entry.book} cover={entry.book.thumbnail_url ?? defaultCoverSrc(entry.book)} totals={totals.get(entry.book.id)} selected={selectedId === entry.book.id} onClick={() => onSelect(entry)} />
                   ))}
                 </ul>
               </Section>
@@ -136,7 +137,7 @@ function Section({ icon, title, count, children }: { icon: ReactNode; title: str
 function SuggestionRow({ entry, totals, actions }: { entry: LoggedEntry; totals: ReadingTotals | undefined; actions: LoggedBookActions }) {
   const { t } = useTranslation();
   const match = entry.match!;
-  const { thumbnail } = useLazyThumbnail(match as unknown as BookWithThumbnail);
+  const cover = useLazyThumbnail(match as unknown as BookWithThumbnail);
   return (
     <li className="flex items-center gap-3 px-3 py-2">
       <div className="min-w-0 flex-1">
@@ -145,7 +146,7 @@ function SuggestionRow({ entry, totals, actions }: { entry: LoggedEntry; totals:
       </div>
       <MoveRight size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <Cover src={thumbnail} className="h-10 w-7" iconSize={12} />
+        <Cover src={cover} className="h-10 w-7" iconSize={12} />
         <div className="min-w-0">
           <p className="truncate text-xs text-foreground">{getTitleWithoutExtension(match.title, match.fileType)}</p>
           <p className="truncate text-[11px] uppercase text-foreground-subtle">{getFileTypeLabel(match.fileType, match.filePath)}</p>
@@ -173,8 +174,8 @@ function Cover({ src, className, iconSize }: { src: string | undefined; classNam
 }
 
 function LinkedBookItem({ item: { book, file }, ...props }: { item: LinkedBook<DocumentRecord>; list: boolean; totals: ReadingTotals | undefined; selected: boolean; onClick: () => void; onOpen: () => void }) {
-  const { thumbnail } = useLazyThumbnail(file as unknown as BookWithThumbnail);
-  return <LoggedBookItem {...props} book={{ ...book, total_pages: book.total_pages || file.numPages || null }} cover={thumbnail ?? book.thumbnail_url ?? undefined} format={getFileTypeLabel(file.fileType, file.filePath)} />;
+  const thumbnail = useLazyThumbnail(file as unknown as BookWithThumbnail);
+  return <LoggedBookItem {...props} book={{ ...book, total_pages: book.total_pages || file.numPages || null }} cover={file.thumbnailPath ? thumbnail : book.thumbnail_url ?? thumbnail} format={getFileTypeLabel(file.fileType, file.filePath)} />;
 }
 
 /** One logged book, with the measures of the library's card or row. */

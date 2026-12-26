@@ -5,6 +5,7 @@ import {
   CMD_FIND,
   CMD_PREVIEW_PAGE,
   CMD_EDIT,
+  CMD_SET_BORDERLESS,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   EVT_BAR_KEY,
@@ -15,6 +16,7 @@ import {
   EVT_POINTER_INSIDE,
   isEditCommand,
   isFindRequest,
+  isPdfBorderless,
   isPdfPaper,
   isViewerActionCommand,
 } from "../../lyceum-core.mjs";
@@ -238,6 +240,18 @@ export function installHostBarFeature({ bus, facade, app }) {
     paper = { color: data.color, dark: data.dark };
     showPaper();
     if (app.pdfDocument) void applyPrinted();
+  });
+
+  bus.onCommand(CMD_SET_BORDERLESS, data => {
+    if (!isPdfBorderless(data)) return;
+    const changed = viewer.removePageBorders !== data.borderless;
+    viewer.removePageBorders = data.borderless;
+    viewer.viewer.classList.toggle("removePageBorders", data.borderless);
+    if (!app.pdfDocument) return;
+    if (data.fit) viewer.currentScaleValue = `page-${data.fit === "page" ? "fit" : "width"}`;
+    // The same words give another size now that there is nothing around the page.
+    else if (changed && String(viewer.currentScaleValue).startsWith("page-")) viewer.currentScaleValue = String(viewer.currentScaleValue);
+    sendState(true);
   });
 
   // --- Actions ---------------------------------------------------------------

@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookMarked, Cloud, Eye, EyeOff, Folder, FolderPlus, RefreshCw, X } from "lucide-react";
+import { BookMarked, Cloud, Folder, FolderPlus, RefreshCw, Usb, X } from "lucide-react";
 import toast from "react-hot-toast";
-import type { FolderInfo, ReadingStatus } from "../../../../types/LibraryTypes";
-import {
-  LIBRARY_STATUS_FILTER_VALUES,
-  READING_STATUS_LABEL_KEYS,
-} from "../../../../lib/readingStatus";
+import type { FolderInfo } from "../../../../types/LibraryTypes";
 import { useOptionalLibraryContext } from "../../../../contexts/LibraryContext";
 import {
   folderChildrenQueryKey,
@@ -53,14 +49,6 @@ import {
   type FolderRelocatedDetail,
 } from "../../../../features/library/model/folderPathRemap";
 
-const STATUS_DOT: Record<ReadingStatus, string> = {
-  reading: "bg-primary",
-  want_to_read: "bg-foreground-muted",
-  read: "bg-primary",
-  paused: "bg-warning",
-  not_a_book: "bg-border-strong",
-  unknown: "bg-border-strong",
-};
 
 const EXPANDED_PATHS_STORAGE_KEY = "lyceum_library_folderTreeExpandedPaths";
 
@@ -173,8 +161,9 @@ function FolderTreeContainer({
   draggingBookHash,
   draggingBookHashes = [],
   onImportBook,
-  visibleStatuses = [],
-  onToggleStatus,
+  usbCount = 0,
+  usbSelected = false,
+  onUsbSelect,
   driveSelected = false,
   onDriveSelect,
   externalBookCount = 0,
@@ -443,21 +432,6 @@ function FolderTreeContainer({
     items.push(...sourceNodes);
     if (onDriveSelect) items.push({ kind: "drive" });
 
-    items.push({
-      kind: "section" as const,
-      id: "status",
-      labelKey: "library:sections.readingStatus",
-    });
-    LIBRARY_STATUS_FILTER_VALUES.forEach((status) => {
-      items.push({
-        kind: "filter" as const,
-        id: `status-${status}`,
-        status,
-        visible: visibleStatuses.includes(status),
-        onToggle: () => onToggleStatus?.(status),
-      });
-    });
-
     if (data.watchFolders.length > 0)
       items.push({
         kind: "section",
@@ -465,8 +439,9 @@ function FolderTreeContainer({
         labelKey: "library:sections.watchFolders",
       });
     items.push(...data.watchFolders.map((folder) => ({ kind: "watch" as const, folder, count: data.watchFolderCounts[folder.id] ?? "?" })));
+    if (onUsbSelect) items.push({ kind: "usb" });
     return items;
-  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, visibleStatuses, onToggleStatus, onDriveSelect, externalBookCount]);
+  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, onDriveSelect, onUsbSelect, externalBookCount]);
 
   async function handleResync() {
     setSyncing(true);
@@ -625,27 +600,6 @@ function FolderTreeContainer({
     }
     if (item.kind === "section")
       return <FolderTreeSection labelKey={item.labelKey} onAdd={item.onAdd} />;
-    if (item.kind === "filter") {
-      return (
-        <div
-          onClick={item.onToggle}
-          title={t(item.visible ? "library:filters.status.hide" : "library:filters.status.show")}
-          className={`ml-2 mr-1 flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-xs transition-colors ${
-            item.visible ? "text-foreground" : "text-foreground-subtle"
-          } hover:bg-surface-muted hover:text-foreground`}
-        >
-          <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${
-            item.visible ? STATUS_DOT[item.status] : "bg-border-strong"
-          }`} />
-          <span className={`truncate ${item.visible ? "" : "line-through decoration-border-strong"}`}>
-            {t(READING_STATUS_LABEL_KEYS[item.status])}
-          </span>
-          <span className="ml-auto flex-shrink-0">
-            {item.visible ? <Eye size={13} /> : <EyeOff size={13} />}
-          </span>
-        </div>
-      );
-    }
     if (item.kind === "watch") return renderWatchItem(item);
     if (item.kind === "drive") {
       return (
@@ -659,6 +613,24 @@ function FolderTreeContainer({
           <Cloud size={15} className="text-foreground-subtle" />
           <span className="flex-1 truncate text-left">{t("library:drive.sidebarLabel")}</span>
         </button>
+      );
+    }
+    if (item.kind === "usb") {
+      return (
+        <div className="mt-3 border-t border-border pt-2">
+          <button
+            type="button"
+            onClick={onUsbSelect}
+            aria-current={usbSelected ? "page" : undefined}
+            className={`flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
+              usbSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
+            }`}
+          >
+            <Usb size={15} className="text-foreground-subtle" />
+            <span className="flex-1 truncate text-left">{t("library:sections.usb")}</span>
+            {usbCount > 0 && <span className="mr-5 rounded-sm bg-surface-muted px-1.5 py-0.5 text-xs text-foreground-subtle">{usbCount}</span>}
+          </button>
+        </div>
       );
     }
     if (item.kind === "external") {
@@ -683,7 +655,7 @@ function FolderTreeContainer({
     return (
       <FolderTreeNode
         node={item.node}
-        selectedPath={multiSelection.size > 0 || driveSelected || externalSelected ? null : selectedFolder}
+        selectedPath={multiSelection.size > 0 || driveSelected || externalSelected || usbSelected ? null : selectedFolder}
         isMultiSelected={multiSelection.has(item.node.folder.path)}
         searchTerm={searchTerm}
         isRenaming={renamingFolder === item.node.folder.fullPath}
@@ -755,10 +727,13 @@ function FolderTreeContainer({
         </div>
 
         {folders.length === 0 && data.watchFolders.length === 0 && creatingFolderAt !== "" ? (
-          <FolderTreeEmpty
-            canAddSource={Boolean(window.api?.addSourceFolder)}
-            onAddSource={handleAddSourceFolder}
-          />
+          <>
+            <FolderTreeEmpty
+              canAddSource={Boolean(window.api?.addSourceFolder)}
+              onAddSource={handleAddSourceFolder}
+            />
+            {onUsbSelect && <div className="px-1 pb-2">{renderItem({ kind: "usb" })}</div>}
+          </>
         ) : (
           <>
             <FolderTreeVirtualizer items={listItems} renderItem={renderItem} />
@@ -822,7 +797,7 @@ function FolderTreeContainer({
       <button
         onClick={() => onFolderSelect(null)}
         className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-          selectedFolder === null && !driveSelected && !externalSelected
+          selectedFolder === null && !driveSelected && !externalSelected && !usbSelected
             ? "bg-surface-muted text-foreground"
             : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
         } ${item.dropTarget ? "bg-primary-muted text-primary ring-1 ring-focus-ring" : ""}`}

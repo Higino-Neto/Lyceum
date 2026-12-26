@@ -39,7 +39,8 @@ export { ACCENT_COLORS };
 export type { AccentColorId, AppTheme, EffectiveTheme };
 
 /** Features that stay off until turned on in Settings → Beta features. */
-export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "nextConverter";
+export type ConverterChoice = "next" | "classic";
+export type BetaFeature = "googleDrive" | "kindleEmail" | "loggedBooks" | "pdfBuilder";
 
 /** What opens the books that are not PDFs: as pages, or in the older EPUB reader. */
 export type BookReader = "pages" | "epub";
@@ -52,7 +53,8 @@ export interface AppSettings {
   autoHideOverlay: boolean;
   showSubfolderBooks: boolean;
   unifiedLibraryView: boolean;
-  betaConversionEnabled: boolean;
+  /** Engine of the conversions; the classic one stays as a way back. */
+  converter: ConverterChoice;
   betaFeatures: Record<BetaFeature, boolean>;
   bookReader: BookReader;
   reducedEffects: boolean;
@@ -86,7 +88,7 @@ interface AppSettingsContextValue {
   setAutoHideOverlay: (value: boolean) => void;
   setShowSubfolderBooks: (value: boolean) => void;
   setUnifiedLibraryView: (value: boolean) => void;
-  setBetaConversionEnabled: (value: boolean) => void;
+  setConverter: (value: ConverterChoice) => void;
   setBetaFeature: (feature: BetaFeature, value: boolean) => void;
   setBookReader: (value: BookReader) => void;
   setReducedEffects: (value: boolean) => void;
@@ -110,8 +112,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoHideOverlay: false,
   showSubfolderBooks: true,
   unifiedLibraryView: false,
-  betaConversionEnabled: true,
-  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, nextConverter: false },
+  converter: "next",
+  betaFeatures: { googleDrive: false, kindleEmail: false, loggedBooks: false, pdfBuilder: false },
   bookReader: "pages",
   reducedEffects: false,
   selectionAnimation: true,
@@ -172,8 +174,7 @@ function loadSettings(): AppSettings {
       autoHideOverlay: parsed.autoHideOverlay ?? legacy.autoHideOverlay,
       showSubfolderBooks: parsed.showSubfolderBooks ?? DEFAULT_SETTINGS.showSubfolderBooks,
       unifiedLibraryView: parsed.unifiedLibraryView ?? DEFAULT_SETTINGS.unifiedLibraryView,
-      betaConversionEnabled:
-        parsed.betaConversionEnabled ?? DEFAULT_SETTINGS.betaConversionEnabled,
+      converter: parsed.converter === "classic" ? "classic" : "next",
       betaFeatures: { ...DEFAULT_SETTINGS.betaFeatures, ...parsed.betaFeatures },
       bookReader: parsed.bookReader === "epub" ? "epub" : "pages",
       reducedEffects: parsed.reducedEffects ?? DEFAULT_SETTINGS.reducedEffects,
@@ -314,11 +315,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
           ...current,
           unifiedLibraryView: value,
         })),
-      setBetaConversionEnabled: (value) =>
-        setSettings((current) => ({
-          ...current,
-          betaConversionEnabled: value,
-        })),
+      setConverter: (value) =>
+        setSettings((current) => ({ ...current, converter: value })),
       setBetaFeature: (feature, value) =>
         setSettings((current) => ({ ...current, betaFeatures: { ...current.betaFeatures, [feature]: value } })),
       setBookReader: (value) =>

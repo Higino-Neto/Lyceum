@@ -26,7 +26,7 @@ export interface PageLook {
 
 export const MIN_FONT_SIZE = 7;
 export const MAX_FONT_SIZE = 28;
-export const MIN_MARGIN = 24;
+export const MIN_MARGIN = 0;
 export const MAX_MARGIN = 110;
 export const MIN_LINE_HEIGHT = 1.1;
 export const MAX_LINE_HEIGHT = 2.2;

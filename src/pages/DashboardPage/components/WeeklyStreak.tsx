@@ -1,7 +1,8 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { type Dispatch, FormEvent, ReactNode, type SetStateAction, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Circle, Flame, Save, Target } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import EmptyPrompt from "../../../components/ui/EmptyPrompt";
 import { useSelectedUsers } from "../../../contexts/SelectedUsersContext";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import getReadings from "../../../utils/getReadings";
@@ -215,13 +216,16 @@ function DayIcon({
 function GoalControls({
   dailyGoal,
   setDailyGoal,
+  isOpen,
+  setIsOpen,
 }: {
+  isOpen: boolean;
+  setIsOpen: Dispatch<SetStateAction<boolean>>;
   dailyGoal: number;
   setDailyGoal: (goal: number) => void;
 }) {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
-  const [isOpen, setIsOpen] = useState(false);
   const [goalDraft, setGoalDraft] = useState(dailyGoal > 0 ? String(dailyGoal) : "");
 
   useEffect(() => {
@@ -269,6 +273,7 @@ function GoalControls({
           >
             <input
               type="number"
+              autoFocus
               min="0"
               inputMode="numeric"
               value={goalDraft}
@@ -381,7 +386,7 @@ function WeeklyStreakPanel({
                 transition={{ delay: reduceMotion ? 0 : dayIndex * 0.03, duration: 0.18 }}
               >
                 <div className="group relative">
-                  <motion.div whileHover={reduceMotion ? undefined : { y: -1 }}>
+                  <div>
                     <DayIcon
                       day={day}
                       dailyGoal={dailyGoal}
@@ -390,7 +395,7 @@ function WeeklyStreakPanel({
                       isWinningDay={winningDates.has(day.date)}
                       reduceMotion={Boolean(reduceMotion)}
                     />
-                  </motion.div>
+                  </div>
                   {day.hasRead && (
                     <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-border-strong px-2 py-0.5 text-[10px] font-medium text-foreground opacity-0 transition-opacity group-hover:opacity-100">
                       {t("dashboard:streak.pages", { count: day.pagesRead })}
@@ -533,6 +538,7 @@ export function WeeklyStreak() {
     "daily_reading_goal_pages",
     0,
   );
+  const [goalOpen, setGoalOpen] = useState(false);
   const { data: readings, isLoading } = useQuery({
     queryKey: ["readings"],
     queryFn: getReadings,
@@ -603,6 +609,8 @@ export function WeeklyStreak() {
     );
   }
 
+  const isNew = (readings ?? []).length === 0 && !comparisonActive && dailyGoal <= 0;
+
   return (
     <motion.div
       className="flex h-full flex-col gap-3 rounded-sm border border-border bg-surface p-4"
@@ -610,7 +618,21 @@ export function WeeklyStreak() {
       animate={{ opacity: 1 }}
       transition={{ duration: reduceMotion ? 0 : 0.16 }}
     >
-      {people.map((person, index) => {
+      {isNew && (
+        <div className="relative flex flex-1 flex-col">
+          <div className="absolute right-0 top-0">
+            <GoalControls dailyGoal={dailyGoal} setDailyGoal={setDailyGoal} isOpen={goalOpen} setIsOpen={setGoalOpen} />
+          </div>
+          <EmptyPrompt
+            className="flex-1"
+            icon={<Flame size={18} />}
+            title={t("dashboard:empty.streakTitle")}
+            description={t("dashboard:empty.streakText")}
+            action={{ label: t("dashboard:empty.streakAction"), icon: <Target size={14} />, onClick: () => setGoalOpen(true) }}
+          />
+        </div>
+      )}
+      {!isNew && people.map((person, index) => {
         const comparisonDelta = person.isCurrentUser
           ? currentWeeklyPages - bestFriendWeeklyPages
           : weeklyTotals[index] - currentWeeklyPages;
@@ -627,7 +649,7 @@ export function WeeklyStreak() {
             winningDates={winningDatesByUser.get(person.userId) ?? new Set()}
             goalControls={
               index === 0 ? (
-                <GoalControls dailyGoal={dailyGoal} setDailyGoal={setDailyGoal} />
+                <GoalControls dailyGoal={dailyGoal} setDailyGoal={setDailyGoal} isOpen={goalOpen} setIsOpen={setGoalOpen} />
               ) : undefined
             }
           />

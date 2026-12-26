@@ -69,7 +69,8 @@ function ReaderPane({ tab, chromeless, session, onOpenFile }: ReaderPaneProps) {
   // An EPUB renders from its buffer when one came with the launch, otherwise
   // it streams from disk once the tab is resolved.
   const asPages = tab.fileType === "epub" && hasSettablePages(tab.filePath);
-  if (tab.isLoading || (asPages && opensAsPages === null) || (tab.fileType === "epub" && !tab.buffer && !tab.isResolved)) {
+  const unopened = !tab.buffer && tab.isResolved === false;
+  if (tab.isLoading || unopened || (asPages && opensAsPages === null)) {
     return (
       <div className="flex h-full items-center justify-center bg-surface text-foreground-subtle">
         <Loader2 size={20} className="animate-spin" aria-label={t("common:status.loading")} />

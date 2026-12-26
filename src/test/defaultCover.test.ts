@@ -14,9 +14,8 @@ describe("default cover", () => {
   it("is deterministic and escapes the text", () => {
     const svg = renderCoverSvg("War & Peace: A Very Long Title That Has To Wrap Over Several Lines", "Leo Tolstoy");
     expect(svg).toBe(renderCoverSvg("War & Peace: A Very Long Title That Has To Wrap Over Several Lines", "Leo Tolstoy"));
-    expect(svg).toContain("War &amp; Peace");
-    expect(svg).toContain("LEO TOLSTOY");
-    expect((svg.match(/<text /g) ?? []).length).toBeGreaterThan(2);
+    expect(svg).not.toContain("<text");
+    expect(renderCoverSvg("戦争と平和")).toContain("<text");
   });
 
   it("is added to EPUB output of a coverless TXT, and can be turned off", async () => {

@@ -5,7 +5,7 @@ import Select from "../../../../components/ui/Select";
 import { useTranslation } from "../../../../i18n";
 
 export interface SyncRequest {
-  fileHash: string;
+  fileHashes: string[];
   action: "move" | "copy";
 }
 
@@ -18,7 +18,7 @@ interface SyncToLibraryDialogProps {
   onClose: () => void;
 }
 
-/** Moves or copies a book from a watched folder into a library folder. */
+/** Moves or copies books from a watched folder into a library folder. */
 export default function SyncToLibraryDialog({ request, defaultFolder, folders, onConfirm, onClose }: SyncToLibraryDialogProps) {
   const { t } = useTranslation();
   const [targetFolder, setTargetFolder] = useState("");

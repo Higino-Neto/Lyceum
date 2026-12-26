@@ -139,17 +139,15 @@ export default function Sidebar({
           collapsed={collapsed}
           routeId="notes"
         />
-        {settings.betaConversionEnabled && (
-          <SidebarItem
-            Icon={FileConvert}
-            label={routeLabel("conversion")}
-            active={conversionOpen}
-            onClick={() => onOpenConversion?.()}
-            collapsed={collapsed}
-            routeId="conversion"
-          />
-        )}
-        {settings.betaConversionEnabled && (
+        <SidebarItem
+          Icon={FileConvert}
+          label={routeLabel("conversion")}
+          active={conversionOpen}
+          onClick={() => onOpenConversion?.()}
+          collapsed={collapsed}
+          routeId="conversion"
+        />
+        {settings.betaFeatures.pdfBuilder && (
           <SidebarItem
             Icon={PageBuilder}
             label={routeLabel("pdfBuilder")}

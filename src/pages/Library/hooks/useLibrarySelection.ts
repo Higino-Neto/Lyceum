@@ -4,134 +4,153 @@ import { getBookFiles } from "../components/BookGrid/bookFiles";
 import type { SelectionModifiers } from "../components/BookGrid/selectionModifiers";
 
 interface LibrarySelectionOptions {
-  /** Books in display order, for Shift+click ranges. */
+  /** Books in display order, for Shift ranges. */
   displayBooksRef: MutableRefObject<BookWithThumbnail[]>;
-  /** The book open in the detail panel: Ctrl/Shift+click starts from it. */
-  selectedBook: BookWithThumbnail | null;
   /** Called with clearSelection, so a drag in progress is dropped too. */
   onClear?: () => void;
 }
 
+type Files = Map<string, BookWithThumbnail>;
+/** The book the keyboard is on. Its frame is not drawn when it got there by the mouse. */
+interface Focus { hash: string; framed: boolean }
+
+const NO_FILES: Files = new Map();
+const filesOf = (books: readonly BookWithThumbnail[]): Files =>
+  new Map(books.flatMap(getBookFiles).map((file) => [file.fileHash, file]));
+
 /**
- * Multi-selection of library files. It always holds concrete files, never
- * display items: a merged book card is only a shortcut for "all of its
- * files", so every bulk action, shortcut and drag treats merged books alike.
+ * Selection of the library, with the rules of a file manager: a click selects
+ * one book, Ctrl adds or takes one, Shift takes everything from the last one.
+ * It holds concrete files, never display items: a merged book is only a
+ * shortcut for "all of its files", so bulk actions treat them all alike.
  */
-export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: LibrarySelectionOptions) {
-  const [selectedFileMap, setSelectedFileMap] = useState<Map<string, BookWithThumbnail>>(new Map());
-  const selectedHashes = useMemo(() => new Set(selectedFileMap.keys()), [selectedFileMap]);
-  const selectedFiles = useMemo(() => Array.from(selectedFileMap.values()), [selectedFileMap]);
-  // Anchor for Shift+click range selection (the last book clicked/toggled).
-  const selectionAnchorRef = useRef<string | null>(null);
-  const selectedHashesRef = useRef(selectedHashes);
-  selectedHashesRef.current = selectedHashes;
-  const selectedFilesRef = useRef(selectedFileMap);
-  selectedFilesRef.current = selectedFileMap;
+export function useLibrarySelection({ displayBooksRef, onClear }: LibrarySelectionOptions) {
+  const [selected, setSelected] = useState<Files>(NO_FILES);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const selectedHashes = useMemo(() => new Set(selected.keys()), [selected]);
+  const selectedFiles = useMemo(() => [...selected.values()], [selected]);
+  /** Where a Shift range starts. */
+  const anchorRef = useRef<string | null>(null);
   // Cards keep the handlers of their first render, so these read the present from refs.
-  const openBookRef = useRef(selectedBook);
-  openBookRef.current = selectedBook;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
 
-  /** Adds every book between the anchor and `book` (in display order). */
-  const selectRangeTo = useCallback((book: BookWithThumbnail) => {
+  const change = useCallback((next: Files) => {
+    selectedRef.current = next;
+    setSelected(next);
+  }, []);
+
+  /** Click or key on a book. */
+  const select = useCallback((book: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => {
+    const { shiftKey = false, ctrlKey = false } = modifiers ?? {};
+    setFocus({ hash: book.fileHash, framed: modifiers?.x === undefined });
     const ordered = displayBooksRef.current;
-    const picked = ordered.find((candidate) => candidate.fileHash === selectionAnchorRef.current);
-    // A book that is no longer selected starts nothing; the one open in the panel does.
-    const anchor = picked && getBookFiles(picked).some((file) => selectedHashesRef.current.has(file.fileHash)) ? picked
-      : selectedHashesRef.current.size === 0 ? openBookRef.current : null;
-    const anchorIndex = anchor ? ordered.findIndex((candidate) => candidate.fileHash === anchor.fileHash) : -1;
-    if (anchorIndex < 0) selectionAnchorRef.current = book.fileHash;
-    const targetIndex = ordered.findIndex((candidate) => candidate.fileHash === book.fileHash);
-    const range = anchorIndex < 0 || targetIndex < 0
-      ? [book]
-      : ordered.slice(Math.min(anchorIndex, targetIndex), Math.max(anchorIndex, targetIndex) + 1);
-    setSelectedFileMap((previous) => {
-      const next = new Map(previous);
-      for (const item of range) {
-        for (const file of getBookFiles(item)) next.set(file.fileHash, file);
-      }
-      return next;
-    });
-  }, [displayBooksRef]);
-
-  /**
-   * Card click in selection mode (or with Ctrl/Shift held): Ctrl toggles the
-   * book, Shift selects the range from the last anchor, a plain click toggles.
-   */
-  const toggleSelection = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
-    if (modifiers?.shiftKey) {
-      selectRangeTo(book);
+    if (shiftKey) {
+      const target = ordered.findIndex((item) => item.fileHash === book.fileHash);
+      const anchor = ordered.findIndex((item) => item.fileHash === anchorRef.current);
+      if (anchor < 0) anchorRef.current = book.fileHash;
+      const range = anchor < 0 || target < 0 ? [book] : ordered.slice(Math.min(anchor, target), Math.max(anchor, target) + 1);
+      change(new Map([...(ctrlKey ? selectedRef.current : []), ...filesOf(range)]));
       return;
     }
-    selectionAnchorRef.current = book.fileHash;
+    anchorRef.current = book.fileHash;
+    if (!ctrlKey) {
+      change(filesOf([book]));
+      return;
+    }
     const files = getBookFiles(book);
-    const openBook = openBookRef.current;
-    setSelectedFileMap((previous) => {
-      const next = new Map(previous);
-      // Ctrl+click on the first book while another one is open in the detail
-      // panel starts the selection with both of them.
-      if (modifiers?.ctrlKey && next.size === 0 && openBook && openBook.fileHash !== book.fileHash) {
-        for (const file of getBookFiles(openBook)) next.set(file.fileHash, file);
-      }
-      const allSelected = files.every((file) => next.has(file.fileHash));
-      for (const file of files) {
-        if (allSelected) next.delete(file.fileHash);
-        else next.set(file.fileHash, file);
-      }
-      return next;
-    });
-  }, [selectRangeTo]);
-
-  /** Format chip click: selects or clears exactly one file of a merged book. */
-  const toggleFileSelection = useCallback((file: BookWithThumbnail) => {
-    setSelectedFileMap((previous) => {
-      const next = new Map(previous);
-      if (next.has(file.fileHash)) next.delete(file.fileHash);
+    const next = new Map(selectedRef.current);
+    const all = files.every((file) => next.has(file.fileHash));
+    for (const file of files) {
+      if (all) next.delete(file.fileHash);
       else next.set(file.fileHash, file);
-      return next;
-    });
-  }, []);
+    }
+    change(next);
+  }, [change, displayBooksRef]);
 
-  /** Adds a book, and starts the next Shift+click from it. */
-  const addToSelection = useCallback((book: BookWithThumbnail) => {
-    selectionAnchorRef.current = book.fileHash;
-    setSelectedFileMap((previous) => {
-      const next = new Map(previous);
-      for (const file of getBookFiles(book)) next.set(file.fileHash, file);
-      return next;
-    });
-  }, []);
+  /** Moves the frame only (Ctrl + arrows). */
+  const focusBook = useCallback((book: BookWithThumbnail) => setFocus({ hash: book.fileHash, framed: true }), []);
 
-  /** What a menu opened on `book` acts on: the whole selection when the book is part of it, or else that book alone. */
-  const filesForMenu = useCallback((book: BookWithThumbnail) => {
-    const selected = getBookFiles(book).some((file) => selectedFilesRef.current.has(file.fileHash));
-    return { selection: selected, files: selected ? [...selectedFilesRef.current.values()] : getBookFiles(book) };
-  }, []);
+  /**
+   * One format of a merged book: a click takes only that file, and a second
+   * one the whole book again; Ctrl adds or takes the file.
+   */
+  const selectFile = useCallback((book: BookWithThumbnail, file: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => {
+    anchorRef.current = book.fileHash;
+    setFocus({ hash: book.fileHash, framed: false });
+    const current = selectedRef.current;
+    if (modifiers?.ctrlKey) {
+      const next = new Map(current);
+      if (!next.delete(file.fileHash)) next.set(file.fileHash, file);
+      change(next);
+      return;
+    }
+    change(current.size === 1 && current.has(file.fileHash) ? filesOf([book]) : new Map([[file.fileHash, file]]));
+  }, [change]);
 
-  const selectAll = useCallback((books: BookWithThumbnail[]) => {
-    setSelectedFileMap(new Map(books.flatMap(getBookFiles).map((file) => [file.fileHash, file])));
-  }, []);
+  /** The right button selects the book under it, unless it already is, and says what the menu acts on. */
+  const selectForMenu = useCallback((book: BookWithThumbnail) => {
+    if (!getBookFiles(book).some((file) => selectedRef.current.has(file.fileHash))) {
+      anchorRef.current = book.fileHash;
+      setFocus({ hash: book.fileHash, framed: false });
+      change(filesOf([book]));
+    }
+    return [...selectedRef.current.values()];
+  }, [change]);
 
-  /** Empties the selection only (folder/section change). */
-  const resetSelection = useCallback(() => setSelectedFileMap(new Map()), []);
+  /** Everything inside the box being drawn; with Ctrl, besides what was selected before. */
+  const selectBox = useCallback((books: BookWithThumbnail[], keep: ReadonlyMap<string, BookWithThumbnail>) => {
+    const next = new Map([...keep, ...filesOf(books)]);
+    const current = selectedRef.current;
+    if (next.size === current.size && [...next.keys()].every((hash) => current.has(hash))) return;
+    if (books.length > 0) anchorRef.current = books[0]!.fileHash;
+    setFocus(null);
+    change(next);
+  }, [change]);
+
+  const selectAll = useCallback((books: BookWithThumbnail[]) => change(filesOf(books)), [change]);
+
+  const invertSelection = useCallback((books: BookWithThumbnail[]) => {
+    const current = selectedRef.current;
+    change(new Map([...filesOf(books)].filter(([hash]) => !current.has(hash))));
+  }, [change]);
+
+  /** New copies of files that are selected: they changed, or have another hash since `preferred`. */
+  const renew = useCallback((book: BookWithThumbnail, preferred?: string) => {
+    const files = getBookFiles(book);
+    const current = selectedRef.current;
+    const one = current.size === 1 && files.length > 1
+      ? files.find((file) => file.fileHash === preferred) ?? files.find((file) => current.has(file.fileHash))
+      : undefined;
+    change(one ? new Map([[one.fileHash, one]]) : filesOf([book]));
+    setFocus((frame) => (frame ? { ...frame, hash: book.fileHash } : frame));
+    anchorRef.current = book.fileHash;
+  }, [change]);
+
+  const updateFiles = useCallback((files: BookWithThumbnail[]) => {
+    const next = new Map(selectedRef.current);
+    for (const file of files) if (next.has(file.fileHash)) next.set(file.fileHash, file);
+    change(next);
+  }, [change]);
+
+  /** Empties the selection only (folder or section change). */
+  const resetSelection = useCallback(() => {
+    setFocus(null);
+    anchorRef.current = null;
+    change(NO_FILES);
+  }, [change]);
 
   /** Empties the selection and drops any drag in progress. */
   const clearSelection = useCallback(() => {
-    setSelectedFileMap(new Map());
+    change(NO_FILES);
     onClear?.();
-  }, [onClear]);
+  }, [change, onClear]);
 
-  const getSelectedFile = useCallback((fileHash: string) => selectedFileMap.get(fileHash), [selectedFileMap]);
+  const getSelectedFile = useCallback((fileHash: string) => selected.get(fileHash), [selected]);
 
   return {
-    selectedHashes,
-    selectedFiles,
-    getSelectedFile,
-    toggleSelection,
-    toggleFileSelection,
-    addToSelection,
-    filesForMenu,
-    selectAll,
-    resetSelection,
-    clearSelection,
+    selected, selectedHashes, selectedFiles, getSelectedFile, focus,
+    select, focusBook, selectFile, selectForMenu, selectBox, selectAll, invertSelection, renew, updateFiles, resetSelection, clearSelection,
   };
 }
+export type LibrarySelection = ReturnType<typeof useLibrarySelection>;

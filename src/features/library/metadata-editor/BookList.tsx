@@ -1,4 +1,5 @@
-import { BookOpen, Check, Library, LoaderCircle, X } from "lucide-react";
+import { defaultCoverSrc } from "../cover/defaultCoverSrc";
+import { Check, Library, LoaderCircle, X } from "lucide-react";
 import { Tip } from "../../../components/ui/Tip";
 import { useTranslation } from "../../../i18n";
 import { missingFields } from "./model";
@@ -30,7 +31,7 @@ export default function BookList() {
           <div key={book.fileHash} className={`group relative mb-0.5 rounded-sm ${chosen ? "bg-primary-muted" : "hover:bg-surface-muted"}`}>
             <button type="button" aria-pressed={chosen} onClick={() => editor.select(book.fileHash)} className="flex w-full cursor-pointer gap-3 p-2 text-left">
               <span className="flex h-[84px] w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface-muted">
-                {cover ? <img src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <BookOpen size={18} className="text-foreground-subtle" aria-hidden />}
+                <img src={cover ?? defaultCoverSrc({ title: form.title, author: form.author })} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="line-clamp-2 break-words pr-3 text-sm font-medium leading-snug text-foreground">{form.title}</span>

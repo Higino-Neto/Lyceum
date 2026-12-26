@@ -322,7 +322,8 @@
     "vsOriginal": "{{delta}} em relação ao original ({{size}})",
     "measuring": "Medindo o livro… {{done}}/{{total}}",
     "sizeSampled": "Tamanho estimado a partir de {{count}} páginas de amostra",
-    "settings": "Configurações da conversão"
+    "settings": "Configurações da conversão",
+    "firstPages": "Primeiras páginas. Lendo o resto do livro…"
   },
   "tools": {
     "common": {
@@ -531,7 +532,37 @@
     "azw3MissingDatp": "Registro DATP ausente; alguns geradores AZW3 reais também omitem esse registro.",
     "azw3MissingTbs": "Fluxo KF8 sem TBS nos registros de texto; Kindles reais podem calcular poucas locations ou progresso incorreto.",
     "azw3UnconvertedLinks": "{{a}} link(s) interno(s) XHTML permaneceram sem conversão para kindle:pos:fid.",
-    "unknownError": "erro desconhecido"
+    "unknownError": "erro desconhecido",
+    "readingBook": "Lendo o livro",
+    "converting": "Convertendo o livro",
+    "writing": "Gravando o arquivo",
+    "converted": "Livro convertido",
+    "buildingChapters": "Montando os capítulos",
+    "extractingRar": "Extraindo o arquivo RAR",
+    "optimizingImages": "Otimizando imagens ({{a}}/{{b}})",
+    "readingPages": "Lendo páginas ({{a}}/{{b}})",
+    "wordStyles": "Lendo os estilos do Word",
+    "pageLayout": "Preparando o layout da página",
+    "pagesAnalyzed": "{{a}} páginas analisadas",
+    "checkingEpub": "Conferindo o EPUB",
+    "checkingPdf": "Conferindo o PDF",
+    "paginating": "Montando as páginas",
+    "pdfReady": "PDF pronto",
+    "paginated": "Páginas montadas com os estilos, fontes, imagens e fundos do livro.",
+    "canceled": "Conversão cancelada",
+    "notInLibrary": "Este livro não está mais na biblioteca",
+    "sameFormat": "O livro já está nesse formato",
+    "sourceMissing": "O arquivo original não foi encontrado no disco",
+    "sourceUnreachable": "Não foi possível abrir o arquivo original",
+    "sourceUnsupported": "Este formato não pode ser convertido",
+    "failed": "Não foi possível converter o livro",
+    "alreadyRunning": "Esta conversão já está em andamento",
+    "previewFailed": "Não foi possível gerar a prévia",
+    "noText": "Este livro não tem conteúdo que possa ir para {{a}}",
+    "invalidOutput": "O arquivo {{a}} saiu com defeito: {{b}}",
+    "invalidSource": "Este arquivo {{a}} está danificado: {{b}}",
+    "drm": "Este livro é protegido por DRM",
+    "classicUsed": "O novo conversor parou ({{a}}): o clássico foi usado."
   },
   "welcome": {
     "title": "Converta livros entre formatos",

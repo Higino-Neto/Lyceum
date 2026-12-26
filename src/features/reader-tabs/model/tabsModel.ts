@@ -82,7 +82,7 @@ export function createTab(
   const tab = withLocation(base, location, options.buffer);
   // Restored book tabs reopen their file lazily, when they first become visible.
   if (options.restored && location.kind === "book" && location.fileType !== "lyceum" && !options.buffer) {
-    return { ...tab, isResolved: false, isLoading: location.fileType === "pdf" };
+    return { ...tab, isResolved: false };
   }
   if (location.kind === "book" && location.fileType === "epub" && !options.buffer) {
     return { ...tab, isResolved: false, isLoading: true };

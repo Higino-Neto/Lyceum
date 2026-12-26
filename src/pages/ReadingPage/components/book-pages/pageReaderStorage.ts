@@ -16,6 +16,8 @@ export interface BookPlace {
   place: string | null;
   /** Zoom of the sheet; absent until the book was opened once. */
   scale?: number;
+  /** The zoom follows the size of the window. */
+  fit?: "width" | "page";
 }
 
 function read(key: string): unknown {
@@ -121,6 +123,7 @@ export function loadBookPlace(fileHash: string): BookPlace {
   const stored = read(BOOK_PREFIX + fileHash) as Partial<BookPlace> | null;
   return {
     place: typeof stored?.place === "string" ? stored.place : null,
+    ...(stored?.fit === "width" || stored?.fit === "page" ? { fit: stored.fit } : {}),
     ...(typeof stored?.scale === "number" && stored.scale > 0 ? { scale: stored.scale } : {}),
   };
 }
@@ -142,4 +145,16 @@ export function loadFoundPassages(fileHash: string): FoundPassages {
 
 export function saveFoundPassages(fileHash: string, found: FoundPassages): void {
   write(PASSAGES_PREFIX + fileHash, found);
+}
+
+const BORDERLESS_PREFIX = "lyceum:reader-borderless:";
+
+/** Whether the pages of a book go to the edges of the window; null until chosen. */
+export function loadBorderless(fileHash: string): boolean | null {
+  const stored = read(BORDERLESS_PREFIX + fileHash);
+  return typeof stored === "boolean" ? stored : null;
+}
+
+export function saveBorderless(fileHash: string, borderless: boolean): void {
+  write(BORDERLESS_PREFIX + fileHash, borderless);
 }

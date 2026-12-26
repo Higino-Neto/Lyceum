@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { BookMarked, GitMerge, Search, Upload, X } from "lucide-react";
+import { GitMerge, Search, Upload, X } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 import { getTitleWithoutExtension } from "../../utils";
+import { defaultCoverSrc } from "../../../../features/library/cover/defaultCoverSrc";
 import ReadingSummary from "./ReadingSummary";
 import type { LoggedBookActions, LoggedEntry } from "./useLoggedBookActions";
 
@@ -35,9 +36,7 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         <div className="grid grid-cols-[minmax(118px,160px)_minmax(0,1fr)] gap-4">
           <button type="button" onClick={() => input.current?.click()} title={t("library:detail.editCover")} aria-label={t("library:detail.editCover")} className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-md bg-surface-muted shadow-lg hover:ring-1 hover:ring-inset hover:ring-border-strong">
-            {book.thumbnail_url
-              ? <img src={book.thumbnail_url} alt="" className="h-full w-full object-contain" />
-              : <span className="grid h-full place-items-center text-foreground-subtle"><BookMarked size={32} /></span>}
+            <img src={book.thumbnail_url ?? defaultCoverSrc(book)} alt="" className="h-full w-full object-contain" />
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-backdrop text-xs font-medium text-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <Upload size={24} />
               {t("library:detail.editCover")}

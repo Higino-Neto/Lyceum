@@ -322,7 +322,8 @@
     "vsOriginal": "{{delta}} vs. original ({{size}})",
     "measuring": "Measuring the book… {{done}}/{{total}}",
     "sizeSampled": "Size estimated from {{count}} sample pages",
-    "settings": "Conversion settings"
+    "settings": "Conversion settings",
+    "firstPages": "First pages. Reading the rest of the book…"
   },
   "tools": {
     "common": {
@@ -531,7 +532,37 @@
     "azw3MissingDatp": "DATP record missing; some real AZW3 generators also omit it.",
     "azw3MissingTbs": "KF8 flow without TBS in the text records; real Kindles may compute few locations or wrong progress.",
     "azw3UnconvertedLinks": "{{a}} internal XHTML link(s) were not converted to kindle:pos:fid.",
-    "unknownError": "unknown error"
+    "unknownError": "unknown error",
+    "readingBook": "Reading the book",
+    "converting": "Converting the book",
+    "writing": "Writing the file",
+    "converted": "Book converted",
+    "buildingChapters": "Building the chapters",
+    "extractingRar": "Unpacking the RAR file",
+    "optimizingImages": "Optimizing images ({{a}}/{{b}})",
+    "readingPages": "Reading pages ({{a}}/{{b}})",
+    "wordStyles": "Reading the Word styles",
+    "pageLayout": "Preparing the page layout",
+    "pagesAnalyzed": "{{a}} pages analyzed",
+    "checkingEpub": "Checking the EPUB",
+    "checkingPdf": "Checking the PDF",
+    "paginating": "Laying out the pages",
+    "pdfReady": "PDF ready",
+    "paginated": "Pages laid out with the styles, fonts, images and backgrounds of the book.",
+    "canceled": "Conversion canceled",
+    "notInLibrary": "This book is no longer in the library",
+    "sameFormat": "The book is already in this format",
+    "sourceMissing": "The original file was not found on the disk",
+    "sourceUnreachable": "The original file could not be opened",
+    "sourceUnsupported": "This format cannot be converted",
+    "failed": "The book could not be converted",
+    "alreadyRunning": "This conversion is already running",
+    "previewFailed": "The preview could not be made",
+    "noText": "This book has no text that can go to {{a}}",
+    "invalidOutput": "The {{a}} file came out broken: {{b}}",
+    "invalidSource": "This {{a}} file is damaged: {{b}}",
+    "drm": "This book is protected by DRM",
+    "classicUsed": "The new converter stopped ({{a}}): the classic one was used."
   },
   "welcome": {
     "title": "Convert books between formats",

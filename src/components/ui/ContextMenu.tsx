@@ -93,7 +93,7 @@ function MenuList({ entries, label, title, focusFirst, onClose, onBack, place }:
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`fixed z-[200] outline-none ${PANEL}`}
+        className={`fixed z-[200] outline-none [--focus-ring:transparent] ${PANEL}`}
         style={{ ...position, maxHeight: `calc(100vh - ${MARGIN * 2}px)` }}
       >
         {title && <div role="presentation" className="truncate px-3 pb-1.5 pt-1 text-[11px] text-foreground-subtle">{title}</div>}

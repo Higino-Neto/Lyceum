@@ -9,12 +9,17 @@ import { deleteReadingEntry } from "../../../../api/database";
 import toast from "react-hot-toast";
 import ConfirmDialog from "../../../../components/ConfirmDialog";
 import EditReadingDialog from "../../../../components/EditReadingDialog";
+import { ListChecks, NotebookPen } from "lucide-react";
+import EmptyPrompt from "../../../../components/ui/EmptyPrompt";
+import useGetReadings from "../../../../hooks/useGetReadings";
+import { goToRegisterReading } from "../../registerFocus";
 import { useTranslation } from "../../../../i18n";
 
 
 export default function ReadingTable() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { data: readings } = useGetReadings();
   const [currentPage, setCurrentPage] = useState(1);
   const [storedPageSize, setPageSize] = useLocalStorage<number>("reading-table-page-size", 10);
   const ITEMS_PER_PAGE = (PAGE_SIZE_OPTIONS as readonly number[]).includes(storedPageSize) ? storedPageSize : 10;
@@ -84,6 +89,17 @@ export default function ReadingTable() {
       setConfirmBulk(false);
     },
   });
+
+  if (readings && readings.length === 0) {
+    return (
+      <EmptyPrompt
+        icon={<ListChecks size={18} />}
+        title={t("dashboard:empty.tableTitle")}
+        description={t("dashboard:empty.tableText")}
+        action={{ label: t("dashboard:empty.chartsAction"), icon: <NotebookPen size={14} />, onClick: goToRegisterReading }}
+      />
+    );
+  }
 
   return (
     <>

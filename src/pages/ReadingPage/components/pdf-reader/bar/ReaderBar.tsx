@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Download, Highlighter, Info, List, Minus,
+  Download, Highlighter, Info, List, Loader2, Minus,
   NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Printer, Search,
 } from "lucide-react";
 import { Riffle } from "../../../../../components/icons/appIcons";
@@ -55,7 +55,8 @@ interface ReaderBarProps {
   find: FindControl;
   highlighter: HighlighterControl;
   notes: { open: boolean; onToggle: () => void };
-  appearance: { open: boolean; onToggle: () => void };
+  /** `busy`: the pages are being set in the new look. */
+  appearance: { open: boolean; busy?: boolean; onToggle: () => void };
   /** The bar leaves the page alone until the pointer reaches the top. */
   autoHide: { active: boolean; onToggle: () => void };
   /** Absent when the pages do not come from a PDF of the reader's. */
@@ -167,10 +168,10 @@ export function ReaderBar({
       { id: "zoom-out", label: t("pdf:bar.zoomOut"), icon: <Minus size={16} />, onClick: () => onAction("zoom-out"), pinnedByDefault: false },
     ] : []),
     ...(editing ? [{ id: "edit", label: t("pdf:bar.edit"), icon: <PencilLine size={16} />, active: editing.active, onClick: () => editing.onChange(!editing.active), pinnedByDefault: false }] : []),
-    { id: "save", label: `${t("pdf:save.title")} (Ctrl+S)`, icon: <Download size={16} />, onClick: onSave, pinnedByDefault: false },
+    { id: "save", label: `${t("pdf:save.title")} (Ctrl+S)`, icon: <Download size={16} />, onClick: onSave, pinnedByDefault: true },
     { id: "print", label: `${t("pdf:print.title")} (Ctrl+P)`, icon: <Printer size={16} />, onClick: onPrint, pinnedByDefault: false },
-    { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: false },
-    { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, active: sheet.open, onClick: sheet.onToggle, pinnedByDefault: false },
+    { id: "auto-hide", label: autoHide.active ? t("pdf:bar.keepBar") : t("pdf:bar.hideBar"), icon: autoHide.active ? <PanelTopOpen size={16} /> : <PanelTopClose size={16} />, active: autoHide.active, onClick: autoHide.onToggle, pinnedByDefault: true },
+    { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, active: sheet.open, onClick: sheet.onToggle, pinnedByDefault: true },
   ];
 
   return (
@@ -228,7 +229,9 @@ export function ReaderBar({
               aria-expanded={appearance.open}
               className={`mx-1 flex h-8 flex-shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-semibold transition-colors ${appearance.open ? "bg-primary text-primary-foreground" : "bg-surface-muted text-foreground hover:bg-border-strong"}`}
             >
-              <span aria-hidden="true" className="font-serif text-[18px] leading-none">Aa</span>
+              {appearance.busy
+                ? <Loader2 size={16} className="w-[21px] animate-spin" aria-hidden="true" />
+                : <span aria-hidden="true" className="font-serif text-[18px] leading-none">Aa</span>}
               {!compact && t("pdf:look.title")}
             </button>
           <ToolbarOverflow actions={actions} pins={pins} onPin={pin} />

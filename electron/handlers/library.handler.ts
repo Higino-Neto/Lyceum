@@ -4,6 +4,7 @@ import { suggestSourceFolders } from "../services/source-folder-suggestions";
 import {
   listDocuments,
   getDocumentFolderCounts,
+  getLibraryOverview,
   getDocumentsBySyncStatus,
   getDocumentByHash,
   getCategories,
@@ -32,6 +33,7 @@ import {
   refreshLibraryPathWatcher,
   setFolderChangeEmitter,
   stopLibraryPathWatcher,
+  resolveManagedFolderPath,
   scheduleLibraryPathWatcher,
 } from "../services/library-service";
 import {
@@ -149,8 +151,13 @@ export function registerLibraryHandlers() {
     return getDocumentFolderCounts();
   });
 
-  ipcMain.handle("library:open-folder", async () => {
-    const libraryPath = LIBRARY_PATH();
+  ipcMain.handle("library:overview", (_, folderPath: unknown, includeSubfolders: unknown) =>
+    getLibraryOverview(typeof folderPath === "string" && folderPath ? folderPath : null, includeSubfolders === true));
+
+  ipcMain.handle("library:open-folder", async (_, folderPath: unknown) => {
+    const wanted = typeof folderPath === "string" && folderPath ? folderPath : null;
+    const watched = wanted && getWatchFolders().find((folder) => folder.path === wanted);
+    const libraryPath = watched ? watched.path : resolveManagedFolderPath(wanted).targetDir;
     // Ensure directory exists
     try {
       const fs = await import("node:fs");

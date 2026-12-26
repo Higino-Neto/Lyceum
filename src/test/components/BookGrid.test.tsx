@@ -99,23 +99,19 @@ describe("BookGrid unified folders", () => {
     expect(onRenameFolder).toHaveBeenCalledWith(folders[0]);
   });
 
-  it("shows one chip per format and toggles a single file of a merged book", () => {
+  it("shows one chip per format and selects a single file of a merged book", () => {
     const epub = createBook({ id: 21, fileHash: "dune-epub", fileType: "epub", bookId: "dune" });
     const pdf = createBook({ id: 22, fileHash: "dune-pdf", fileType: "pdf", bookId: "dune" });
-    const onToggleFile = vi.fn();
-    const onToggleSelection = vi.fn();
-
-    const onClick = vi.fn();
+    const onSelectFile = vi.fn();
+    const onSelect = vi.fn();
+    const dune = createBook({ ...epub, title: "Dune", mergedBooks: [epub, pdf] });
     render(
       <BookCard
-        book={createBook({ ...epub, title: "Dune", mergedBooks: [epub, pdf] })}
+        book={dune}
         onOpen={vi.fn()}
-        onClick={onClick}
-        showSyncActions={false}
-        selectionMode
+        onSelect={onSelect}
         selectedFilesKey="dune-pdf"
-        onToggleFile={onToggleFile}
-        onToggleSelection={onToggleSelection}
+        onSelectFile={onSelectFile}
       />,
     );
 
@@ -124,8 +120,7 @@ describe("BookGrid unified folders", () => {
     expect(screen.getByRole("button", { name: "EPUB" })).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(pdfChip);
-    expect(onToggleFile).toHaveBeenCalledWith(pdf);
-    expect(onToggleSelection).not.toHaveBeenCalled();
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onSelectFile).toHaveBeenCalledWith(dune, pdf, expect.objectContaining({ ctrlKey: false }));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { BookFormat, LyceumConversionOptions, LyceumPackage, LyceumTextualContent } from "../../src/lib/lyceum";
+import { usesNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 import type { OutputPreviewSegmentKind } from "./output-preview-types";
 
 /**
@@ -22,6 +23,8 @@ export interface OutputPreviewExportInput {
   cacheRoot: string;
   /** Fresh folder that receives the exported slice. */
   outputDir: string;
+  /** Read the whole book, however long it takes. */
+  whole?: boolean;
   /** PDF sources rasterize image assets through this callback (same as a real conversion). */
   renderImageAsset?: unknown;
 }
@@ -37,7 +40,12 @@ export interface OutputPreviewExportResult {
   /** Chapter document inside an exported EPUB, used to pick what to render. */
   chapterHref?: string;
   fixedLayout: boolean;
+  /** Made from the first pages of a long PDF. */
+  partial?: boolean;
 }
+
+/** Pages of a PDF read for the first preview: about a second of work, however long the book. */
+const FIRST_PAGES = 12;
 
 const PREVIEW_MARKER = ".lyceum-preview-ready";
 
@@ -45,7 +53,7 @@ function importKey(input: OutputPreviewExportInput, stats: fs.Stats) {
   const options = input.conversionOptions || {};
   // Only the PDF importer reads conversion options (reflow vs. fixed layout and spacing).
   const importOptions = input.sourceFormat === "pdf"
-    ? [options.epubLayout, options.epubLineHeight, options.epubParagraphSpacingEm]
+    ? [options.epubLayout, options.epubLineHeight, options.epubParagraphSpacingEm, usesNextEngine("pdf", input.targetFormat, options)]
     : [];
   return crypto
     .createHash("sha1")
@@ -54,30 +62,92 @@ function importKey(input: OutputPreviewExportInput, stats: fs.Stats) {
     .slice(0, 24);
 }
 
-async function loadPackage(input: OutputPreviewExportInput): Promise<LyceumPackage> {
+/** The first pages of a PDF as a file of its own; null when it is short, or cannot be cut. */
+async function firstPages(sourcePath: string, output: string): Promise<string | null> {
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const source = await PDFDocument.load(await fs.promises.readFile(sourcePath), { updateMetadata: false });
+    if (source.getPageCount() <= FIRST_PAGES * 2) return null;
+    const cut = await PDFDocument.create();
+    for (const page of await cut.copyPages(source, Array.from({ length: FIRST_PAGES }, (_, index) => index))) cut.addPage(page);
+    await fs.promises.writeFile(output, await cut.save());
+    return output;
+  } catch {
+    return null;
+  }
+}
+
+/** The converter chosen for the book, or the pipeline when it has none for it. */
+async function importSource(input: OutputPreviewExportInput, sourcePath: string, packageRoot: string): Promise<LyceumPackage> {
   const lyceum = await import("../../src/lib/lyceum");
-  const stats = await fs.promises.stat(input.sourcePath);
-  const packageRoot = path.join(input.cacheRoot, importKey(input, stats));
-  if (fs.existsSync(path.join(packageRoot, PREVIEW_MARKER))) {
+  let source = { path: sourcePath, format: input.sourceFormat };
+  if (input.sourceFormat === "pdf" && usesNextEngine("pdf", input.targetFormat, input.conversionOptions)) {
     try {
-      return lyceum.readLyceumPackage(packageRoot);
-    } catch {
-      // Corrupt cache: fall through and import again.
+      const epub = path.join(packageRoot, "from-pdf.epub");
+      await lyceum.convertWithNextEngine({
+        sourcePath, sourceFormat: "pdf", targetFormat: "epub", packageRoot, outputPath: epub,
+        metadata: { title: path.basename(input.sourcePath, path.extname(input.sourcePath)) },
+        conversionOptions: { ...input.conversionOptions, generateCover: false },
+      });
+      source = { path: epub, format: "epub" };
+    } catch (error) {
+      console.warn("[output-preview] the new converter could not read this PDF:", error);
     }
   }
-  await fs.promises.rm(packageRoot, { recursive: true, force: true });
-  await fs.promises.mkdir(packageRoot, { recursive: true });
-  const importer = lyceum.createDefaultConversionRegistry().getImporter(input.sourceFormat);
+  const importer = lyceum.createDefaultConversionRegistry().getImporter(source.format);
   if (!importer) throw new Error(`Formato de origem sem suporte: ${input.sourceFormat.toUpperCase()}`);
   const imported = await importer.import({
-    sourcePath: input.sourcePath,
-    sourceFormat: input.sourceFormat,
+    sourcePath: source.path,
+    sourceFormat: source.format,
     packageRoot,
     conversionOptions: input.conversionOptions,
     renderImageAsset: input.renderImageAsset,
   });
-  await fs.promises.writeFile(path.join(packageRoot, PREVIEW_MARKER), new Date().toISOString());
   return imported.package;
+}
+
+async function loadPackage(input: OutputPreviewExportInput): Promise<{ pkg: LyceumPackage; partial: boolean }> {
+  const lyceum = await import("../../src/lib/lyceum");
+  const stats = await fs.promises.stat(input.sourcePath);
+  const packageRoot = path.join(input.cacheRoot, importKey(input, stats));
+  const cached = (root: string) => {
+    if (!fs.existsSync(path.join(root, PREVIEW_MARKER))) return null;
+    try {
+      return lyceum.readLyceumPackage(root);
+    } catch {
+      return null; // Corrupt cache: import again.
+    }
+  };
+  const read = async (root: string, sourcePath: string) => {
+    await fs.promises.rm(root, { recursive: true, force: true });
+    await fs.promises.mkdir(root, { recursive: true });
+    const pkg = await importSource(input, sourcePath, root);
+    await fs.promises.writeFile(path.join(root, PREVIEW_MARKER), new Date().toISOString());
+    return pkg;
+  };
+
+  const whole = cached(packageRoot);
+  if (whole) return { pkg: whole, partial: false };
+  if (input.sourceFormat === "pdf" && !input.whole) {
+    const headRoot = `${packageRoot}-first`;
+    const head = cached(headRoot);
+    if (head) return { pkg: head, partial: true };
+    // Keeps the name of the book, which a PDF without a title shows as its own.
+    const cutRoot = `${headRoot}-source`;
+    const cut = path.join(cutRoot, path.basename(input.sourcePath));
+    await fs.promises.mkdir(cutRoot, { recursive: true });
+    if (await firstPages(input.sourcePath, cut)) {
+      try {
+        const pkg = await read(headRoot, cut);
+        if (readingOrder(pkg.textual ?? { chapters: [], spine: [], toc: [], fulltext: "" }).length > 0) return { pkg, partial: true };
+      } catch (error) {
+        console.warn("[output-preview] the first pages were not enough:", error);
+      } finally {
+        await fs.promises.rm(cutRoot, { recursive: true, force: true });
+      }
+    }
+  }
+  return { pkg: await read(packageRoot, input.sourcePath), partial: false };
 }
 
 function readingOrder(textual: LyceumTextualContent) {
@@ -146,7 +216,7 @@ function sliceComic(pkg: LyceumPackage, segmentIndex: number) {
 export async function exportOutputPreview(input: OutputPreviewExportInput): Promise<OutputPreviewExportResult> {
   const lyceum = await import("../../src/lib/lyceum");
   const { optimizePackageImages, resolveImageSettings } = await import("../../src/lib/lyceum/images/imageOptimizer");
-  const pkg = await loadPackage(input);
+  const { pkg, partial } = await loadPackage(input);
   const comic = Boolean(pkg.comic?.pageCount);
   const slice = comic ? sliceComic(pkg, input.segmentIndex) : sliceTextual(pkg, input.segmentIndex);
 
@@ -191,5 +261,6 @@ export async function exportOutputPreview(input: OutputPreviewExportInput): Prom
     segmentTitle: slice.title,
     chapterHref: "chapterHref" in slice ? String(slice.chapterHref) : undefined,
     fixedLayout,
+    partial,
   };
 }

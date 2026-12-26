@@ -39,14 +39,18 @@
       "addAnother": "Añadir otra lectura"
     },
     "toasts": {
-      "formIncomplete": "Completa al menos una lectura",
       "registered_one": "¡{{count}} lectura registrada correctamente!",
       "registered_other": "¡{{count}} lecturas registradas correctamente!",
       "registerFailed": "No se pudieron registrar las lecturas: {{reason}}"
     },
     "submit_one": "Registrar {{count}} lectura",
     "submit_other": "Registrar {{count}} lecturas",
-    "totalHint": "Páginas que tiene el libro en total"
+    "totalHint": "Páginas que tiene el libro en total",
+    "missing": {
+      "work": "¿Qué libro leíste?",
+      "pages": "¿Cuántas páginas leíste?",
+      "category": "Elige una categoría para el libro"
+    }
   },
   "empty": {
     "openFile": "Abre un PDF o EPUB para empezar a leer."

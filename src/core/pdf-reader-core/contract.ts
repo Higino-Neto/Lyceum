@@ -463,6 +463,17 @@ export function isPdfPaper(value: unknown): value is PdfPaper {
   return isRecord(value) && typeof value.dark === "boolean" &&
     (value.color === null || (typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color)));
 }
+/** Pages with nothing around them, to the edges of the window. */
+export const CMD_SET_BORDERLESS = "lyceum-pdfjs:cmd-set-borderless";
+export interface PdfBorderless {
+  borderless: boolean;
+  /** Also fits the page to the window. */
+  fit?: "width" | "page";
+}
+export function isPdfBorderless(value: unknown): value is PdfBorderless {
+  return isRecord(value) && typeof value.borderless === "boolean" &&
+    (value.fit === undefined || value.fit === "width" || value.fit === "page");
+}
 export const CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
 /** The pointer is over the pages, now and then while it moves: the host does not hear it there. */
 export const EVT_POINTER_INSIDE = "lyceum-pdfjs:pointer-inside";

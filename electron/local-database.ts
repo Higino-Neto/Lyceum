@@ -343,6 +343,10 @@ export function getDocumentFolderCounts(): Record<string, number> {
   return documentQueries.folderCounts();
 }
 
+export function getLibraryOverview(folderPath: string | null, includeSubfolders: boolean) {
+  return documentQueries.overview(folderPath, includeSubfolders);
+}
+
 export function listDocuments(query: LibraryListQuery = {}): LibraryListResult {
   return documentQueries.list(query);
 }

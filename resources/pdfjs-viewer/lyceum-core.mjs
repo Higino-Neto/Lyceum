@@ -160,6 +160,10 @@ var CMD_SET_PAPER = "lyceum-pdfjs:cmd-set-paper";
 function isPdfPaper(value) {
   return isRecord(value) && typeof value.dark === "boolean" && (value.color === null || typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color));
 }
+var CMD_SET_BORDERLESS = "lyceum-pdfjs:cmd-set-borderless";
+function isPdfBorderless(value) {
+  return isRecord(value) && typeof value.borderless === "boolean" && (value.fit === void 0 || value.fit === "width" || value.fit === "page");
+}
 var CMD_SET_HIGHLIGHTER = "lyceum-pdfjs:cmd-set-highlighter";
 var EVT_POINTER_INSIDE = "lyceum-pdfjs:pointer-inside";
 var EVT_BAR_STATE = "lyceum-pdfjs:bar-state";
@@ -740,6 +744,7 @@ export {
   CMD_RESTORE,
   CMD_SET_ACTIVE_NOTE,
   CMD_SET_BOOK_LANDMARKS,
+  CMD_SET_BORDERLESS,
   CMD_SET_HIGHLIGHTER,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_LOOK_STATE,
@@ -806,6 +811,7 @@ export {
   isPageListPayload,
   isPagePicksCommand,
   isPagePreview,
+  isPdfBorderless,
   isPdfFrameRect,
   isPdfNoteActivateEvent,
   isPdfNoteSelectionEvent,

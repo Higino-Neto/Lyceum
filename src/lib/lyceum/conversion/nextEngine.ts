@@ -1,8 +1,8 @@
 /**
  * The new converter (lyceum-convert, Rust compiled to WebAssembly) as a second
- * engine, chosen with `conversionOptions.engine = "next"`. It reads and writes
- * fewer formats than the main pipeline and has fewer options, so a conversion
- * it cannot do as asked stays with the main one, with a warning that says why.
+ * engine, the one the app uses (`conversionOptions.engine = "next"`) unless the
+ * classic one is chosen in the settings. A conversion it cannot do as asked
+ * goes to the classic one.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -149,13 +149,13 @@ export function nextEngineInputExtensions(): string[] {
     .map((extension) => extension.slice(1));
 }
 
-/** Warning for a conversion that asked for the new engine and did not get it. */
+/** Warning for a conversion with choices only the new engine has, done by the other. */
 export function nextEngineFallbackWarning(source: BookFormat, target: BookFormat, options?: LyceumConversionOptions): string | null {
-  if ((options?.engine !== "next" && !asksForNextEngine(target, options)) || usesNextEngine(source, target, options)) return null;
+  if (!asksForNextEngine(target, options) || usesNextEngine(source, target, options)) return null;
   const reason = nextEngineLimit(source, target, options);
   return reason
-    ? `The new converter does not cover ${reason}: the current one was used.`
-    : "The new converter is not part of this build: the current one was used.";
+    ? `The new converter does not cover ${reason}: the classic one was used.`
+    : "The new converter is not part of this build: the classic one was used.";
 }
 
 /**

@@ -1,3 +1,4 @@
+import { defaultCoverSrc } from "../features/library/cover/defaultCoverSrc";
 import { exportMobileBook } from "./bookExport";
 import { sendBooksToDevices } from "../features/device-sync/syncController";
 import { loadMobileBookBytes } from "./bookFileStorage";
@@ -106,13 +107,7 @@ function getFolderTrail(folderId: string | undefined, folders: MobileLibraryFold
 }
 
 function BookCover({ book }: { book: MobileBook }) {
-  return book.thumbnailUrl ? (
-    <img className="h-full w-full object-cover" src={book.thumbnailUrl} alt="" />
-  ) : (
-    <div className="grid h-full w-full place-items-center bg-primary-muted text-xs font-bold uppercase text-primary">
-      {book.fileType}
-    </div>
-  );
+  return <img className="h-full w-full object-cover" src={book.thumbnailUrl || defaultCoverSrc(book)} alt="" />;
 }
 
 function FolderTreeNode({

@@ -1,5 +1,5 @@
 import { ArrowDownUp, ChevronDown, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import LibraryFilters, { type LibraryFiltersProps } from "../../../features/library/catalog/LibraryFilters";
 import { SORT_LABELS, SORT_MENU, type SortOption } from "../../../features/library/model/filterOptions";
 import type { LibraryFileTypeFilter } from "../../../types/LibraryTypes";
@@ -29,10 +29,12 @@ export function SearchInput({
   value,
   onChange,
   placeholder,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useTranslation();
 
@@ -44,8 +46,11 @@ export function SearchInput({
         strokeWidth={STROKE_WIDTH}
       />
       <input
+        ref={inputRef}
         type="text"
+        onKeyDown={(event) => { if (event.key === "Escape" && value) { event.stopPropagation(); onChange(""); } }}
         placeholder={placeholder ?? t("library:filters.searchPlaceholder")}
+        aria-label={placeholder ?? t("library:filters.searchPlaceholder")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-input-placeholder transition-colors focus-visible:border-primary"

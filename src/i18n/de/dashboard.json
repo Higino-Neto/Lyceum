@@ -68,7 +68,7 @@
     "filterByCategory": "Nach Kategorie filtern",
     "allCategories": "Alle",
     "addFriendsTitle": "Füge Freunde hinzu, um dich mit ihnen zu messen",
-    "addFriendsDescription": "Die Rangliste zeigt jetzt nur noch dich und deine Freunde.",
+    "addFriendsDescription": "Sieh, wer diese Woche, diesen Monat und insgesamt am meisten gelesen hat.",
     "addFriend": "Freund hinzufügen",
     "you": "Du",
     "viewProfile": "Profil ansehen",
@@ -109,7 +109,6 @@
     "searchPlaceholder": "Buch in der Bibliothek suchen...",
     "loadingBooks": "Bücher werden geladen...",
     "noRegisteredBooks": "Keine Bücher in der Bibliothek gefunden",
-    "empty": "Keine Bücher im Schnelllesen",
     "actions": "Aktionen",
     "actionsFor": "Aktionen für {{book}}",
     "removeFromList": "Aus der Liste entfernen",
@@ -148,5 +147,21 @@
     "streak_other": "{{count}} Tage in Folge",
     "recent": "Zuletzt:",
     "fillRow": "Eine Zeile mit {{book}} ausfüllen"
+  },
+  "empty": {
+    "streakTitle": "Lies jeden Tag ein wenig",
+    "streakText": "Jeder Lesetag füllt einen Kreis und verlängert deine Serie. Fang mit einem kleinen Ziel an.",
+    "streakAction": "Tagesziel festlegen",
+    "heatmapTitle": "Dein Lesejahr auf einen Blick",
+    "heatmapText": "Jeder Tag wird ein Quadrat: Je mehr Seiten du liest, desto kräftiger die Farbe.",
+    "heatmapAction": "Buch auswählen",
+    "chartsTitle": "Sieh, wie viel du liest",
+    "chartsText": "Erfasse eine Lesesitzung und sieh hier deine Seiten nach Tag, Woche und Kategorie.",
+    "chartsAction": "Lesesitzung erfassen",
+    "quickTitle": "In Sekunden erfasst",
+    "quickText": "Die Bücher, die du gerade liest, bleiben hier. Dann nur noch die Seiten des Tages eingeben.",
+    "quickAction": "Buch hinzufügen",
+    "tableTitle": "Dein Leseverlauf",
+    "tableText": "Alles, was du erfasst, erscheint hier: zum Prüfen, Korrigieren oder Löschen."
   }
 }

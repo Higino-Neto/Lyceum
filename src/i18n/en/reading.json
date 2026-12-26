@@ -39,14 +39,18 @@
       "addAnother": "Add another reading"
     },
     "toasts": {
-      "formIncomplete": "Fill in at least one complete reading",
       "registered_one": "{{count}} reading recorded successfully!",
       "registered_other": "{{count}} readings recorded successfully!",
       "registerFailed": "Failed to record readings: {{reason}}"
     },
     "submit_one": "Record {{count}} reading",
     "submit_other": "Record {{count}} readings",
-    "totalHint": "Pages the whole book has"
+    "totalHint": "Pages the whole book has",
+    "missing": {
+      "work": "Which book did you read?",
+      "pages": "How many pages did you read?",
+      "category": "Choose a category for the book"
+    }
   },
   "empty": {
     "openFile": "Open a PDF or EPUB to start reading."

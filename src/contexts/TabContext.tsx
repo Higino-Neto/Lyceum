@@ -65,6 +65,17 @@ const MAX_CACHED_BUFFER_BYTES = 128 * 1024 * 1024;
 const ECONOMY_CACHED_BUFFERS = 2;
 const ECONOMY_CACHED_BUFFER_BYTES = 32 * 1024 * 1024;
 
+/** Formats that need a copy made first take a while; past this something is stuck. */
+const OPEN_LIMIT_MS = 3 * 60_000;
+
+/** A file that never answers (a disk that went away) ends as an error, not as a wait. */
+function withinTime<T>(work: Promise<T>, limit: number, message: () => string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message())), limit);
+    work.then(resolve, reject).finally(() => window.clearTimeout(timer));
+  });
+}
+
 class BookBufferCache {
   private entries = new Map<string, ArrayBuffer>();
   private totalBytes = 0;
@@ -244,7 +255,8 @@ export function TabProvider({
   const { t } = useTranslation();
   const [state, setState] = useState<TabsState>(() => createInitialState(scope, initialTab));
   const stateRef = useRef(state);
-  const pendingLoadsRef = useRef<Set<string>>(new Set());
+  /** Book each tab is opening: one that moved to another book opens that one too. */
+  const pendingLoadsRef = useRef<Map<string, string>>(new Map());
 
   // Every transition goes through here so the ref is current synchronously
   // (callers may chain several actions in one event handler) and buffers of
@@ -553,10 +565,14 @@ export function TabProvider({
     const update = (patch: (candidate: DocumentTab) => DocumentTab) =>
       commit((current) => replaceTab(current, tab.id, (candidate) => (candidate.fileHash === fileHash ? patch(candidate) : candidate)));
 
+    const finish = () => {
+      if (pendingLoadsRef.current.get(tab.id) === fileHash) pendingLoadsRef.current.delete(tab.id);
+    };
+
     const cachedBuffer = bookBufferCache.get(fileHash);
     if (cachedBuffer) {
       update((candidate) => ({ ...candidate, buffer: cachedBuffer, isLoading: false, isResolved: true, loadError: undefined }));
-      pendingLoadsRef.current.delete(tab.id);
+      finish();
       return;
     }
 
@@ -565,7 +581,7 @@ export function TabProvider({
     try {
       // PDFs and EPUBs are streamed from disk by their readers: only the
       // file's identity and location are needed, never its bytes.
-      const reopened = await window.api.openDocumentByHash(fileHash, tab.filePath, true);
+      const reopened = await withinTime(window.api.openDocumentByHash(fileHash, tab.filePath, true), OPEN_LIMIT_MS, () => t("tabs:errors.loadFailed"));
       if (!reopened || "error" in reopened || !reopened.fileHash) {
         throw new Error(t("tabs:errors.reopenFailed"));
       }
@@ -595,7 +611,7 @@ export function TabProvider({
 
       update((candidate) => ({ ...candidate, isLoading: false, loadError: message }));
     } finally {
-      pendingLoadsRef.current.delete(tab.id);
+      finish();
     }
   }, [commit, t]);
 
@@ -605,8 +621,8 @@ export function TabProvider({
     for (const tabId of visibleTabIds) {
       const tab = tabs.find((candidate) => candidate.id === tabId);
       if (!tab || tab.kind !== "book" || tab.buffer || tab.isResolved || tab.loadError) continue;
-      if (pendingLoadsRef.current.has(tab.id)) continue;
-      pendingLoadsRef.current.add(tab.id);
+      if (pendingLoadsRef.current.get(tab.id) === tab.fileHash) continue;
+      pendingLoadsRef.current.set(tab.id, tab.fileHash);
       void hydrateTab(tab);
     }
   }, [hydrateTab, hydrationPaused, tabs, visibleTabIds]);

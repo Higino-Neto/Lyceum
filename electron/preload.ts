@@ -1,6 +1,7 @@
 import electron from "electron";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
+import type { LibraryOverview } from "../src/core/library/overview";
 import type { FacetCounts, UntidyPage } from "../src/core/library/catalog";
 import type { MetadataChange, MetadataSaveResult } from "./services/metadata-service";
 import type { MetadataPreferences, MetadataPreferencesInput } from "./services/metadata-settings";
@@ -182,6 +183,10 @@ const api = {
 
   getFolderBookCounts: () =>
     ipcRenderer.invoke("library:get-folder-book-counts"),
+
+  /** Totals of a folder, or of the whole library when it is null. */
+  getLibraryOverview: (folderPath: string | null, includeSubfolders: boolean) =>
+    invoke<LibraryOverview>("library:overview", folderPath, includeSubfolders),
 
   getUsbDevices: () => ipcRenderer.invoke("usb:get-devices"),
 
@@ -679,8 +684,9 @@ const api = {
   getDocumentByTitle: (title: string) =>
     ipcRenderer.invoke("book:get-by-title", title),
 
-  openLibraryFolder: () =>
-    ipcRenderer.invoke("library:open-folder"),
+  /** The folder of the library, or one inside it or linked to it. */
+  openLibraryFolder: (folderPath?: string | null) =>
+    ipcRenderer.invoke("library:open-folder", folderPath ?? null),
 
   showBookInFolder: (filePath: string) =>
     ipcRenderer.invoke("book:show-in-folder", filePath),

@@ -1,4 +1,4 @@
-import { InfoHint } from "../../../../components/ui/Tip";
+import EmptyPrompt from "../../../../components/ui/EmptyPrompt";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useRanking from "../../../../hooks/useRanking";
@@ -129,27 +129,14 @@ export default function RankingTable() {
             <tr>
               <td
                 colSpan={5}
-                className="px-4 py-8 text-center text-sm text-foreground-subtle"
+                className="p-0"
               >
-                <div className="flex flex-col items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface">
-                    <UserPlus size={18} className="text-foreground-subtle" />
-                  </div>
-                  <div>
-                    <p className="flex items-center gap-1 font-medium text-foreground">
-                      {t("dashboard:ranking.addFriendsTitle")}
-                      <InfoHint text={t("dashboard:ranking.addFriendsDescription")} />
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openFriendsSettings()}
-                    className="inline-flex h-8 items-center gap-2 rounded bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary-hover"
-                  >
-                    <UserPlus size={14} />
-                    {t("dashboard:ranking.addFriend")}
-                  </button>
-                </div>
+                <EmptyPrompt
+                  icon={<UserPlus size={18} />}
+                  title={t("dashboard:ranking.addFriendsTitle")}
+                  description={t("dashboard:ranking.addFriendsDescription")}
+                  action={{ label: t("dashboard:ranking.addFriend"), icon: <UserPlus size={14} />, onClick: () => openFriendsSettings() }}
+                />
               </td>
             </tr>
           ) : (

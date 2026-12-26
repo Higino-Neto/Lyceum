@@ -77,7 +77,9 @@ export function installPagesFeature({ bus, facade, app }) {
 
   bus.onCommand(CMD_SHOW_SPOT, async data => {
     if (!isPdfSpot(data.spot)) return;
-    if (Number.isFinite(data.scale) && data.scale > 0) {
+    if (data.fit === "width" || data.fit === "page") {
+      viewer.currentScaleValue = data.fit === "page" ? "page-fit" : "page-width";
+    } else if (Number.isFinite(data.scale) && data.scale > 0) {
       viewer.currentScaleValue = String(data.scale);
     } else {
       viewer.currentScaleValue = "page-width";

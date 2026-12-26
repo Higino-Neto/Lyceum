@@ -337,14 +337,6 @@
     "description": "Activez ou désactivez chaque fonctionnalité expérimentale de la barre latérale.",
     "toggleLabel": "Activer ou désactiver {{feature}}",
     "features": {
-      "conversion": {
-        "label": "Conversion",
-        "hint": "Conversion entre formats de document."
-      },
-      "nextConverter": {
-        "label": "Nouveau convertisseur (en test)",
-        "hint": "Second moteur de conversion, d'EPUB et PDF vers EPUB, PDF et AZW3. Le reste garde le moteur actuel."
-      },
       "loggedBooks": {
         "label": "Livres enregistrés",
         "hint": "Un endroit dans la bibliothèque pour chaque livre enregistré, même sans fichier."
@@ -356,6 +348,10 @@
       "kindleEmail": {
         "label": "Envoyer au Kindle par e-mail",
         "hint": "Envoie des livres par votre e-mail, sans câble USB."
+      },
+      "pdfBuilder": {
+        "label": "Créateur de PDF",
+        "hint": "Composez un PDF avec des pages de plusieurs fichiers."
       }
     }
   },
@@ -413,5 +409,11 @@
       "description": "Sans clé personnelle, Google refuse souvent les recherches. Elle est gratuite dans Google Cloud Console et reste chiffrée sur cet ordinateur."
     },
     "failed": "Impossible d’enregistrer"
+  },
+  "converter": {
+    "title": "Convertisseur",
+    "next": "Nouveau",
+    "classic": "Classique",
+    "hint": "Le classique reste en secours. Il prend aussi le relais quand le nouveau ne peut pas faire une conversion."
   }
 }

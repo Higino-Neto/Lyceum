@@ -226,7 +226,17 @@
       "cutBooks": "Cortar los libros seleccionados",
       "pasteBooks": "Moverlos a esta carpeta",
       "undo": "Deshacer",
-      "selectAllPages": "Seleccionar todas las páginas"
+      "selectAllPages": "Seleccionar todas las páginas",
+      "selectAll": "Seleccionar todos los libros",
+      "editBooks": "Editar metadatos",
+      "details": "Mostrar u ocultar los detalles",
+      "search": "Buscar en la biblioteca",
+      "folderUp": "Ir a la carpeta superior",
+      "folderHistory": "Atrás y adelante en las carpetas",
+      "newFolder": "Nueva carpeta",
+      "density": "Cambiar el tamaño de las portadas",
+      "typeAhead": "Ir al libro que empieza por las letras",
+      "focusOnly": "Moverse sin cambiar la selección"
     },
     "keys": {
       "click": "clic",

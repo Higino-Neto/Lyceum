@@ -226,7 +226,17 @@
       "cutBooks": "Ausgewählte Bücher ausschneiden",
       "pasteBooks": "In diesen Ordner verschieben",
       "undo": "Rückgängig",
-      "selectAllPages": "Alle Seiten auswählen"
+      "selectAllPages": "Alle Seiten auswählen",
+      "selectAll": "Alle Bücher auswählen",
+      "editBooks": "Metadaten bearbeiten",
+      "details": "Details ein- oder ausblenden",
+      "search": "Bibliothek durchsuchen",
+      "folderUp": "Zum übergeordneten Ordner",
+      "folderHistory": "Zurück und vorwärts durch Ordner",
+      "newFolder": "Neuer Ordner",
+      "density": "Größe der Cover ändern",
+      "typeAhead": "Zum Buch mit diesen Anfangsbuchstaben",
+      "focusOnly": "Bewegen, ohne die Auswahl zu ändern"
     },
     "keys": {
       "click": "Klick",

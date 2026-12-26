@@ -31,7 +31,6 @@ export default function OverviewTab() {
   const hasBooksInProgress = (librarySummary?.continueReading.length ?? 0) > 0;
 
   const panelTransition = reduceMotion ? { duration: 0 } : springFast;
-  const hoverMotion = reduceMotion ? undefined : { y: -2 };
 
   return (
     <motion.div
@@ -67,7 +66,6 @@ export default function OverviewTab() {
               className="min-w-0 rounded-sm border border-border bg-surface md:col-span-2"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
-              whileHover={hoverMotion}
             >
               <Suspense fallback={<div className="min-h-[18rem]" />}>
                 <ReadingCharts />
@@ -77,7 +75,6 @@ export default function OverviewTab() {
               className="min-w-0 overflow-y-auto rounded-sm border border-border bg-surface"
               variants={reduceMotion ? undefined : softFadeUp}
               transition={panelTransition}
-              whileHover={hoverMotion}
             >
               <RankingTable />
             </motion.div>
@@ -87,7 +84,6 @@ export default function OverviewTab() {
           className="h-full min-w-0 overflow-x-auto rounded-sm border border-border bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
-          whileHover={hoverMotion}
         >
           <ReadingHeatMap />
         </motion.div>
@@ -95,7 +91,6 @@ export default function OverviewTab() {
           className="h-full min-w-0 rounded-sm bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
-          whileHover={hoverMotion}
         >
           <WeeklyStreak />
         </motion.div>
@@ -103,7 +98,6 @@ export default function OverviewTab() {
           className="h-full min-w-0 rounded-sm bg-surface"
           variants={reduceMotion ? undefined : softFadeUp}
           transition={panelTransition}
-          whileHover={hoverMotion}
         >
           <ReadingStatsCard />
         </motion.div>
@@ -131,7 +125,6 @@ export default function OverviewTab() {
       >
         <motion.div
           className="min-w-0 rounded-sm border border-border bg-surface p-4"
-          whileHover={hoverMotion}
         >
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-3">

@@ -2,8 +2,8 @@ import { translate, type TranslationKey } from "../../i18n";
 import { translateKindleStageMessage } from "../kindle/kindleSendMessages";
 
 /**
- * The conversion pipeline (worker/main process) reports warnings as
- * Portuguese text. They are translated in the renderer by pattern so the
+ * The conversion pipeline (worker/main process) reports steps, warnings and
+ * errors as fixed text, some of it in Portuguese. They are translated in the renderer by pattern so the
  * pipeline stays language-agnostic and existing reports keep working.
  * Captured groups become `{{a}}`, `{{b}}`… in the translation.
  */
@@ -49,6 +49,38 @@ const PATTERNS: Array<[RegExp, TranslationKey]> = [
   [/^Registro DATP ausente; .+$/, "conversion:pipeline.azw3MissingDatp"],
   [/^Fluxo KF8 sem TBS nos registros de texto; .+$/, "conversion:pipeline.azw3MissingTbs"],
   [/^(\d+) link\(s\) interno\(s\) XHTML permaneceram sem conversao para kindle:pos:fid\.$/, "conversion:pipeline.azw3UnconvertedLinks"],
+  // Steps
+  [/^Lendo (?:livro(?: Kindle)?|FictionBook)$/, "conversion:pipeline.readingBook"],
+  [/^Convertendo (?:livro|o documento)$/, "conversion:pipeline.converting"],
+  [/^Gravando (?:arquivo|PDF|CBZ)$/, "conversion:pipeline.writing"],
+  [/^(?:Livro|Documento) convertido$|^Livro Kindle importado$/, "conversion:pipeline.converted"],
+  [/^Montando capitulos$/, "conversion:pipeline.buildingChapters"],
+  [/^Extraindo arquivo RAR$/, "conversion:pipeline.extractingRar"],
+  [/^Otimizando imagens \((\d+)\/(\d+)\)$/, "conversion:pipeline.optimizingImages"],
+  [/^Lendo paginas \((\d+)\/(\d+)\)$/, "conversion:pipeline.readingPages"],
+  [/^Lendo estilos do Word$/, "conversion:pipeline.wordStyles"],
+  [/^Preparando layout de pagina$/, "conversion:pipeline.pageLayout"],
+  [/^(\d+) paginas analisadas$/, "conversion:pipeline.pagesAnalyzed"],
+  [/^Validando pacote EPUB$/, "conversion:pipeline.checkingEpub"],
+  [/^Validando PDF gerado$/, "conversion:pipeline.checkingPdf"],
+  [/^Paginando (?:HTML no Chromium|o documento)$/, "conversion:pipeline.paginating"],
+  [/^PDF pronto$/, "conversion:pipeline.pdfReady"],
+  [/^PDF paginado pelo Chromium .+$/, "conversion:pipeline.paginated"],
+  // Errors
+  [/^Convers[aã]o cancelada$/, "conversion:pipeline.canceled"],
+  [/^(?:Livro|PDF|EPUB) n[aã]o encontrado na biblioteca$/, "conversion:pipeline.notInLibrary"],
+  [/^O formato de origem e destino sao iguais$/, "conversion:pipeline.sameFormat"],
+  [/^Arquivo (?:de origem|PDF|EPUB) n[aã]o encontrado no disco$/, "conversion:pipeline.sourceMissing"],
+  [/^Nao foi possivel acessar o arquivo de origem$/, "conversion:pipeline.sourceUnreachable"],
+  [/^Formato de origem (?:nao suportado|sem suporte.*)$|^Importador nao registrado .+$|^Exporter nao registrado .+$|^A convers[aã]o est[aá] dispon[ií]vel apenas para .+$/, "conversion:pipeline.sourceUnsupported"],
+  [/^Erro ao converter .+$/, "conversion:pipeline.failed"],
+  [/^Esta conversao ja esta em andamento$/, "conversion:pipeline.alreadyRunning"],
+  [/^Erro ao gerar a pre-visualizacao$|^Nao foi possivel renderizar a pagina do PDF\.$|^Tempo esgotado ao paginar .+$|^Pre-visualizacao indisponivel .+$|^O (?:livro|arquivo) nao possui (?:capitulos|paginas).*$/, "conversion:pipeline.previewFailed"],
+  [/^O pacote \.lyceum nao possui .+ para (\w+)\.$|^Nao e possivel exportar para (\w+)\.$/, "conversion:pipeline.noText"],
+  [/^Livro protegido por DRM\.$|^KFX-ZIP \(com DRM\) nao suportado\.$/, "conversion:pipeline.drm"],
+  [/^(\w+) (?:invalido gerado pelo Lyceum|gerado e invalido|gerado invalido):\s*([\s\S]+)$/, "conversion:pipeline.invalidOutput"],
+  [/^(\w+) invalido(?: ou corrompido)?:\s*([\s\S]+)$/, "conversion:pipeline.invalidSource"],
+  [/^The new converter stopped \(([\s\S]+)\): the classic one was used\.$/, "conversion:pipeline.classicUsed"],
 ];
 
 const GENERIC_ERRORS: Record<string, TranslationKey> = {
@@ -60,7 +92,7 @@ function translateOne(message: string): string {
     const match = message.match(pattern);
     if (!match) continue;
     const values: Record<string, string> = {};
-    match.slice(1).forEach((value, index) => {
+    match.slice(1).filter((value) => value !== undefined).forEach((value, index) => {
       const translated = GENERIC_ERRORS[value] ? translate(GENERIC_ERRORS[value]) : value;
       values[String.fromCharCode(97 + index)] = translated;
     });

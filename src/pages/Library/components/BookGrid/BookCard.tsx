@@ -1,7 +1,5 @@
-import { AlertTriangle, Check, Copy, FileText, Minus, Move, MoreVertical, Star, Trash2 } from "lucide-react";
-import { memo, useState, type DragEvent, type MouseEvent } from "react";
-import { getSelectionModifiers, type SelectionModifiers } from "./selectionModifiers";
-import { BookWithThumbnail } from "../../../../types/LibraryTypes";
+import { AlertTriangle, Star } from "lucide-react";
+import { memo } from "react";
 import {
   formatPageCount,
   getBookFolderLabel,
@@ -9,137 +7,35 @@ import {
 } from "../../utils";
 import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
-import { getFileSelectionState } from "./bookFiles";
-import { areBooksEqual } from "./bookListLayout";
+import SelectionCheck from "./SelectionCheck";
+import { areItemsEqual, useBookItem, type BookItemProps } from "./useBookItem";
 import { useLazyThumbnail } from "./useLazyThumbnail";
-import { setBookDragImage } from "../../utils/bookDragPreview";
 import { useTranslation } from "../../../../i18n";
 import { READING_STATUS_LABEL_KEYS } from "../../../../lib/readingStatus";
 import { getDisplayRating, getDisplayReadingStatus, getReadingStatusIcon } from "./bookStatus";
 
-interface BookCardProps {
-  book: BookWithThumbnail;
-  onOpen: (book: BookWithThumbnail) => void;
-  onSync?: (book: BookWithThumbnail, action: "move" | "copy") => void;
-  onDelete?: (book: BookWithThumbnail) => void;
-  showSyncActions: boolean;
-  onClick?: (book: BookWithThumbnail) => void;
-  isSelected?: boolean;
-  onDragStart?: (fileHash: string) => void;
-  onDragMove?: (event: DragEvent<HTMLDivElement>) => void;
-  onDragEnd?: () => void;
-  selectionMode?: boolean;
-  /** Comma-joined hashes of this book's selected files (see getSelectedFilesKey). */
-  selectedFilesKey?: string;
-  selectedCount?: number;
-  onToggleSelection?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  onContextSelect?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  onToggleFile?: (file: BookWithThumbnail) => void;
-  canDropOnBook?: (book: BookWithThumbnail) => boolean;
-  onDropOnBook?: (book: BookWithThumbnail, event: DragEvent<HTMLDivElement>) => void;
-}
-
-function BookCard({
-  book,
-  onOpen,
-  onSync,
-  onDelete,
-  showSyncActions,
-  onClick,
-  isSelected = false,
-  onDragStart,
-  onDragMove,
-  onDragEnd,
-  selectionMode = false,
-  selectedFilesKey = "",
-  selectedCount = 0,
-  onToggleSelection,
-  onContextSelect,
-  onToggleFile,
-  canDropOnBook,
-  onDropOnBook,
-}: BookCardProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
+function BookCard(item: BookItemProps) {
+  const { book, framed, selectedFilesKey = "", onSelectFile } = item;
   const { t } = useTranslation();
-  const selectionState = getFileSelectionState(book, selectedFilesKey);
-  const isChecked = selectionState === "all";
-  const isPartial = selectionState === "partial";
+  const cover = useLazyThumbnail(book);
+  const { picked, partial, dimmed, toggle, handlers } = useBookItem(item);
 
   const effectiveStatus = getDisplayReadingStatus(book);
   const bookScore = getDisplayRating(book);
   const statusIcon = getReadingStatusIcon(effectiveStatus);
   const showScore = effectiveStatus === "read" && bookScore > 0;
 
-  const handleClick = (event: MouseEvent) => {
-    const modifiers = getSelectionModifiers(event);
-    if (selectionMode || ((modifiers.shiftKey || modifiers.ctrlKey) && onToggleSelection)) {
-      onToggleSelection?.(book, modifiers);
-      return;
-    }
-
-    if (onClick) {
-      onClick(book);
-    } else {
-      onOpen(book);
-    }
-  };
-
   return (
     <div
-      className={`group relative flex cursor-pointer flex-col gap-3 rounded-sm p-2 transition-colors ${
-          isChecked || isPartial ? "bg-primary-muted/60" : isSelected ? "bg-surface-muted ring-2 ring-inset ring-primary" : "bg-surface hover:bg-surface-muted/60"
-        }`}
-      onClick={handleClick}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onContextSelect?.(book, getSelectionModifiers(e));
-      }}
-      draggable={!selectionMode || isChecked || isPartial}
-      onDragStartCapture={(e) => {
-        if (selectionMode && !isChecked && !isPartial) {
-          e.preventDefault();
-          return;
-        }
-        e.dataTransfer.effectAllowed = "copyMove";
-        e.dataTransfer.setData("application/x-lyceum-book", book.fileHash);
-        setBookDragImage(e.dataTransfer, Math.max(1, selectedCount));
-        onDragStart?.(book.fileHash);
-      }}
-      onDrag={onDragMove}
-      onDragEndCapture={() => onDragEnd?.()}
-      onDragOver={(event) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(event) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onDropOnBook?.(book, event);
-      }}
+      {...handlers}
+      className={`group relative flex cursor-pointer flex-col gap-3 rounded-sm p-2 transition-colors duration-100 ${dimmed} ${
+        picked ? "bg-primary-muted" : "bg-surface hover:bg-surface-muted/60"
+      } ${framed ? "ring-1 ring-inset ring-primary" : ""}`}
     >
-      {(selectionMode || isChecked || isPartial) && (
-        <div
-          className={`lyceum-selection-mark absolute left-2 top-2 z-30 flex h-6 w-6 items-center justify-center rounded-sm border ${
-            isChecked || isPartial
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border-strong bg-background/80 text-transparent"
-          }`}
-        >
-          {isPartial ? <Minus size={15} /> : <Check size={15} />}
-        </div>
-      )}
+      <SelectionCheck picked={picked} partial={partial} onToggle={toggle} className="absolute right-3 top-3 z-30" />
 
-      <div ref={thumbnailRef} className="relative aspect-[2/3] overflow-hidden rounded-sm border border-border bg-surface">
-        {thumbnail ? (
-          <CoverImage src={thumbnail} alt={book.title} />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <FileText size={28} className="text-foreground-subtle" />
-          </div>
-        )}
+      <div className="relative aspect-[2/3] overflow-hidden rounded-sm border border-border bg-surface">
+        <CoverImage src={cover} alt={book.title} />
 
         {book.processingStatus === "processing" && (
           <div className="absolute inset-0 bg-backdrop flex items-center justify-center">
@@ -162,63 +58,6 @@ function BookCard({
             <AlertTriangle size={15} className="text-warning drop-shadow-sm" />
           </div>
         )}
-        
-        {showSyncActions && onSync && (
-          <div className="absolute top-2 right-2 z-20 hidden group-hover:block">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                setMenuOpen(!menuOpen);
-              }}
-              className="p-1 cursor-pointer bg-surface-muted rounded hover:bg-border-strong"
-            >
-              <MoreVertical size={14} />
-            </button>
-            {menuOpen && (
-              <div
-                className="absolute right-0 mt-1 w-36 bg-surface-muted border border-border-strong rounded-sm shadow-lg z-30"
-                onMouseLeave={() => setMenuOpen(false)}
-              >
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    onSync(book, "move");
-                    setMenuOpen(false);
-                  }}
-                  className="flex cursor-pointer items-center gap-2 w-full px-3 py-2 text-xs hover:bg-border-strong rounded-t-sm"
-                >
-                  <Move size={12} /> {t("library:list.moveToLibrary")}
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    onSync(book, "copy");
-                    setMenuOpen(false);
-                  }}
-                  className="flex items-center cursor-pointer gap-2 w-full px-3 py-2 text-xs hover:bg-border-strong"
-                >
-                  <Copy size={12} /> {t("library:list.copyToLibrary")}
-                </button>
-                {onDelete && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      e.preventDefault();
-                      onDelete(book);
-                      setMenuOpen(false);
-                    }}
-                    className="flex items-center cursor-pointer gap-2 w-full px-3 py-2 text-xs hover:bg-destructive-muted text-destructive rounded-b-sm border-t border-border-strong"
-                  >
-                    <Trash2 size={12} /> {t("library:list.remove")}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       <div className="flex h-[72px] flex-col">
@@ -234,7 +73,7 @@ function BookCard({
           <FormatChips
             book={book}
             selectedFilesKey={selectedFilesKey}
-            onToggleFile={onToggleFile}
+            onSelectFile={onSelectFile}
             className="shrink-0 justify-end"
           />
         </div>
@@ -243,14 +82,4 @@ function BookCard({
   );
 }
 
-export default memo(BookCard, (previous, next) => (
-  areBooksEqual(previous.book, next.book) &&
-  previous.showSyncActions === next.showSyncActions &&
-  previous.isSelected === next.isSelected &&
-  previous.selectionMode === next.selectionMode &&
-  previous.selectedFilesKey === next.selectedFilesKey &&
-  previous.onToggleFile === next.onToggleFile &&
-  previous.selectedCount === next.selectedCount &&
-  previous.canDropOnBook === next.canDropOnBook &&
-  previous.onDropOnBook === next.onDropOnBook
-));
+export default memo(BookCard, (previous, next) => areItemsEqual(previous, next));

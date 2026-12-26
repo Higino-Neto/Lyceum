@@ -200,39 +200,12 @@ describe("FolderExplorer", () => {
     expect(onFolderSelect).toHaveBeenCalledWith("Computer Science");
   });
 
-  it("offers create and import actions for the current folder", () => {
-    const onCreateFolder = vi.fn();
-    const onImportBook = vi.fn();
-    render(
-      <FolderPathBar
-        folders={folders}
-        selectedFolder="Computer Science"
-        onFolderSelect={vi.fn()}
-        onCreateFolder={onCreateFolder}
-        onImportBook={onImportBook}
-      />,
-    );
+  it("goes back and forward only where there is a place to go", () => {
+    const onBack = vi.fn();
+    render(<FolderPathBar folders={folders} selectedFolder="Computer Science" onFolderSelect={vi.fn()} onBack={onBack} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Nova pasta/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Adicionar livro/i }));
-
-    expect(onCreateFolder).toHaveBeenCalledWith("Computer Science");
-    expect(onImportBook).toHaveBeenCalledWith("Computer Science");
-  });
-
-  it("hides create and import actions for the current read-only folder", () => {
-    render(
-      <FolderPathBar
-        folders={folders}
-        selectedFolder="Computer Science"
-        onFolderSelect={vi.fn()}
-        onCreateFolder={vi.fn()}
-        onImportBook={vi.fn()}
-        readOnlyCurrentFolder
-      />,
-    );
-
-    expect(screen.queryByRole("button", { name: /Nova pasta/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Adicionar livro/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(onBack).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Avançar" })).toBeDisabled();
   });
 });

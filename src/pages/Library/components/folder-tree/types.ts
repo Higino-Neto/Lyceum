@@ -2,7 +2,6 @@ import type {
   FolderChangedPayload,
   FolderInfo,
   LibraryRootInfo,
-  ReadingStatus,
   WatchFolderInfo,
 } from "../../../../types/LibraryTypes";
 import type { DocumentRecord } from "../../../../types/ReadingTypes";
@@ -22,8 +21,10 @@ export interface FolderTreeProps {
   draggingBookHash?: string | null;
   draggingBookHashes?: string[];
   onImportBook?: (targetFolder: string | null) => Promise<void>;
-  visibleStatuses?: ReadingStatus[];
-  onToggleStatus?: (status: ReadingStatus) => void;
+  /** Books on connected readers and drives. */
+  usbCount?: number;
+  usbSelected?: boolean;
+  onUsbSelect?: () => void;
   /** Google Drive row under "Source folders" (desktop only). */
   driveSelected?: boolean;
   onDriveSelect?: () => void;
@@ -58,15 +59,9 @@ export type FolderTreeListItem =
       labelKey: TranslationKey;
       onAdd?: () => void;
     }
-  | {
-      kind: "filter";
-      id: string;
-      status: ReadingStatus;
-      visible: boolean;
-      onToggle: () => void;
-    }
   | { kind: "watch"; folder: WatchFolderInfo; count: number | string }
   | { kind: "drive" }
+  | { kind: "usb" }
   | { kind: "external" };
 
 export interface FolderTreeData {

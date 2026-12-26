@@ -45,17 +45,7 @@ export function loadLyceumConversionModule(): Promise<LyceumConversionModule> {
 }
 
 export function createUniqueConvertedEpubPath(pdfPath: string): string {
-  const directory = path.dirname(pdfPath);
-  const baseName = path.basename(pdfPath, path.extname(pdfPath));
-  let candidate = path.join(directory, `${baseName}-convertido.epub`);
-  let index = 2;
-
-  while (fs.existsSync(candidate)) {
-    candidate = path.join(directory, `${baseName}-convertido-${index}.epub`);
-    index += 1;
-  }
-
-  return candidate;
+  return createUniqueConvertedPath(pdfPath, "epub");
 }
 
 /** Turns a user-typed file name into a safe base name (no folders, no target extension). */
@@ -82,23 +72,12 @@ function outputFileTypeFor(targetFormat: BookFormat): Exclude<BookFormat, "kepub
 function createUniqueConvertedPath(sourcePath: string, format: BookFormat, outputDirectory?: string, outputFileName?: string): string {
   const targetFormat = outputExtension(format);
   const directory = outputDirectory ? path.resolve(outputDirectory) : path.dirname(sourcePath);
-  const customName = sanitizeOutputBaseName(outputFileName, targetFormat);
-  if (customName) {
-    let candidate = path.join(directory, `${customName}.${targetFormat}`);
-    for (let index = 2; fs.existsSync(candidate); index += 1) {
-      candidate = path.join(directory, `${customName} (${index}).${targetFormat}`);
-    }
-    return candidate;
+  // The name of the source, or the one typed: the extension already tells them apart.
+  const baseName = sanitizeOutputBaseName(outputFileName, targetFormat) ?? path.basename(sourcePath, path.extname(sourcePath));
+  let candidate = path.join(directory, `${baseName}.${targetFormat}`);
+  for (let index = 2; fs.existsSync(candidate); index += 1) {
+    candidate = path.join(directory, `${baseName} (${index}).${targetFormat}`);
   }
-  const baseName = path.basename(sourcePath, path.extname(sourcePath));
-  let candidate = path.join(directory, `${baseName}-convertido.${targetFormat}`);
-  let index = 2;
-
-  while (fs.existsSync(candidate)) {
-    candidate = path.join(directory, `${baseName}-convertido-${index}.${targetFormat}`);
-    index += 1;
-  }
-
   return candidate;
 }
 
@@ -107,17 +86,7 @@ export function getLyceumPackageRoot(fileHash: string) {
 }
 
 export function createUniqueConvertedPdfPath(epubPath: string): string {
-  const directory = path.dirname(epubPath);
-  const baseName = path.basename(epubPath, path.extname(epubPath));
-  let candidate = path.join(directory, `${baseName}-convertido.pdf`);
-  let index = 2;
-
-  while (fs.existsSync(candidate)) {
-    candidate = path.join(directory, `${baseName}-convertido-${index}.pdf`);
-    index += 1;
-  }
-
-  return candidate;
+  return createUniqueConvertedPath(epubPath, "pdf");
 }
 
 const pdfRenderer = new ElectronPdfRenderer();
@@ -539,6 +508,7 @@ export async function runOutputPreview(sourcePath: string, sourceFormat: BookFor
       segmentIndex: Math.max(0, Math.floor(Number(request?.segmentIndex) || 0)),
       page: Math.max(1, Math.floor(Number(request?.page) || 1)),
       measureOnly: request?.measureOnly === true,
+      whole: request?.whole === true,
     };
     return { success: true, preview: await getOutputPreviewService().render(sourcePath, sourceFormat, safeRequest) };
   } catch (error) {

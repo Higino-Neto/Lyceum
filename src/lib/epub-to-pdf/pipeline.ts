@@ -586,7 +586,7 @@ export async function convertEpubToPdf(
     unsupportedCharacterCount: 0,
   };
   const pdf = await PDFDocument.create();
-  pdf.setTitle(options.title || parsed.metadata.title || "Livro convertido");
+  pdf.setTitle(options.title || parsed.metadata.title || "Untitled");
   if (options.author || parsed.metadata.author) {
     pdf.setAuthor(options.author || parsed.metadata.author || "");
   }

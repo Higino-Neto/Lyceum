@@ -322,7 +322,8 @@
     "vsOriginal": "{{delta}} par rapport à l’original ({{size}})",
     "measuring": "Mesure du livre… {{done}}/{{total}}",
     "sizeSampled": "Taille estimée à partir de {{count}} pages d’échantillon",
-    "settings": "Paramètres de conversion"
+    "settings": "Paramètres de conversion",
+    "firstPages": "Premières pages. Lecture du reste du livre…"
   },
   "tools": {
     "common": {
@@ -531,7 +532,37 @@
     "azw3MissingDatp": "Enregistrement DATP absent ; certains vrais générateurs AZW3 l’omettent aussi.",
     "azw3MissingTbs": "Flux KF8 sans TBS dans les enregistrements de texte ; les vrais Kindle peuvent calculer peu d’emplacements ou une progression erronée.",
     "azw3UnconvertedLinks": "{{a}} lien(s) XHTML internes n’ont pas été convertis en kindle:pos:fid.",
-    "unknownError": "erreur inconnue"
+    "unknownError": "erreur inconnue",
+    "readingBook": "Lecture du livre",
+    "converting": "Conversion du livre",
+    "writing": "Écriture du fichier",
+    "converted": "Livre converti",
+    "buildingChapters": "Assemblage des chapitres",
+    "extractingRar": "Extraction de l'archive RAR",
+    "optimizingImages": "Optimisation des images ({{a}}/{{b}})",
+    "readingPages": "Lecture des pages ({{a}}/{{b}})",
+    "wordStyles": "Lecture des styles Word",
+    "pageLayout": "Préparation de la mise en page",
+    "pagesAnalyzed": "{{a}} pages analysées",
+    "checkingEpub": "Vérification de l'EPUB",
+    "checkingPdf": "Vérification du PDF",
+    "paginating": "Mise en page",
+    "pdfReady": "PDF prêt",
+    "paginated": "Pages composées avec les styles, polices, images et fonds du livre.",
+    "canceled": "Conversion annulée",
+    "notInLibrary": "Ce livre n'est plus dans la bibliothèque",
+    "sameFormat": "Le livre est déjà dans ce format",
+    "sourceMissing": "Le fichier d'origine est introuvable sur le disque",
+    "sourceUnreachable": "Impossible d'ouvrir le fichier d'origine",
+    "sourceUnsupported": "Ce format ne peut pas être converti",
+    "failed": "Le livre n'a pas pu être converti",
+    "alreadyRunning": "Cette conversion est déjà en cours",
+    "previewFailed": "L'aperçu n'a pas pu être généré",
+    "noText": "Ce livre n'a pas de contenu convertible en {{a}}",
+    "invalidOutput": "Le fichier {{a}} produit est défectueux : {{b}}",
+    "invalidSource": "Ce fichier {{a}} est endommagé : {{b}}",
+    "drm": "Ce livre est protégé par DRM",
+    "classicUsed": "Le nouveau convertisseur s'est arrêté ({{a}}) : le classique a été utilisé."
   },
   "welcome": {
     "title": "Convertissez vos livres d'un format à l'autre",

@@ -6,10 +6,12 @@ import {
   Check,
   Loader2,
   MoreVertical,
+  NotebookPen,
   Plus,
   Send,
   Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { motion, useReducedMotion } from "motion/react";
@@ -21,6 +23,8 @@ import type TableReading from "../../../types/TableReading";
 import getReadings from "../../../utils/getReadings";
 import { useTranslation } from "../../../i18n";
 import { useThumbnails } from "../hooks/useDashboardData";
+import EmptyPrompt from "../../../components/ui/EmptyPrompt";
+import { goToRegisterReading } from "../registerFocus";
 import BookProgress from "./BookProgress";
 import { BookCover } from "./ContinueReading";
 import { getFrequentRecentBooks, normalizeTitle, toLocalIsoDate, type FrequentReadingBook } from "./frequentBooks";
@@ -478,9 +482,17 @@ export default function ReadingStatsCard() {
       <div className="flex h-full flex-col gap-3 rounded-sm border border-border bg-surface p-4">
         {renderHeader()}
         {renderAddPanel()}
-        <div className="flex flex-1 items-center justify-center py-8 text-center text-sm text-foreground-subtle">
-          {t("dashboard:quickReading.empty")}
-        </div>
+        {!addPanelOpen && (
+          <EmptyPrompt
+            className="flex-1"
+            icon={<Zap size={18} />}
+            title={t("dashboard:empty.quickTitle")}
+            description={t("dashboard:empty.quickText")}
+            action={availableBooksToAdd.length > 0
+              ? { label: t("dashboard:empty.quickAction"), icon: <Plus size={14} />, onClick: () => setAddPanelOpen(true) }
+              : { label: t("dashboard:empty.chartsAction"), icon: <NotebookPen size={14} />, onClick: goToRegisterReading }}
+          />
+        )}
       </div>
     );
   }

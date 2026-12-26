@@ -170,6 +170,7 @@ export default function useBooks(options: UseBooksOptions) {
       queryClient.invalidateQueries({ queryKey: ["book-counts"] }),
       queryClient.invalidateQueries({ queryKey: ["library-categories"] }),
       queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+      queryClient.invalidateQueries({ queryKey: ["library-overview"] }),
     ]);
   }, [apiAvailable, queryClient, booksQueryKey]);
 

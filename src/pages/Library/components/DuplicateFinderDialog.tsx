@@ -1,5 +1,5 @@
 import { InfoHint } from "../../../components/ui/Tip";
-import { BookMarked, Check, Copy, EyeOff, FileText, GitMerge, RefreshCw, Trash2, X } from "lucide-react";
+import { BookMarked, Check, Copy, EyeOff, GitMerge, RefreshCw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../components/ui/AnimatedModal";
@@ -387,7 +387,7 @@ function DuplicateBookRow({
   onToggle: () => void;
 }) {
   const { t } = useTranslation();
-  const { thumbnail } = useLazyThumbnail(book as BookWithThumbnail);
+  const cover = useLazyThumbnail(book as BookWithThumbnail);
 
   return (
     <li>
@@ -401,13 +401,7 @@ function DuplicateBookRow({
           aria-label={t("library:duplicates.selectBook", { title: book.title })}
         />
         <div className="h-12 w-9 shrink-0 overflow-hidden rounded-sm bg-surface-muted shadow-sm">
-          {thumbnail ? (
-            <img src={thumbnail} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <FileText size={16} className="text-foreground-subtle" />
-            </div>
-          )}
+          <img src={cover} alt="" className="h-full w-full object-cover" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">

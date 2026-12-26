@@ -42,6 +42,34 @@ function createBook(overrides: Partial<BookWithThumbnail> = {}): BookWithThumbna
 }
 
 describe("BookDetailPanel", () => {
+  const props = { onClose: vi.fn(), onOpenReader: vi.fn() };
+
+  it("writes the status and the stars of a merged book to all its files", async () => {
+    window.api.updateReadingStatus = vi.fn().mockResolvedValue({ success: true });
+    window.api.updateRating = vi.fn().mockResolvedValue({ success: true });
+    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    render(<BookDetailPanel {...props} book={{ ...files[0]!, mergedBooks: files }} onRefresh={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Lendo" }));
+    await waitFor(() => expect(window.api.updateReadingStatus).toHaveBeenCalledTimes(2));
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Nota" }), { key: "ArrowRight" });
+    await waitFor(() => expect(window.api.updateRating).toHaveBeenCalledWith("hash-pdf", 1));
+  });
+
+  it("shows the synopsis as text, and filters by a tag", () => {
+    const onFilterFacet = vi.fn();
+    render(<BookDetailPanel {...props} onRefresh={vi.fn()} onFilterFacet={onFilterFacet} book={createBook({ description: "<p>Um <b>deserto</b>.</p>", subject: "Romance, Areia" })} />);
+    expect(screen.getByText("Um deserto.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Areia" }));
+    expect(onFilterFacet).toHaveBeenCalledWith("tag", "Areia");
+  });
+
+  it("follows the file selected in the library", () => {
+    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    render(<BookDetailPanel {...props} fileHash="hash-pdf" onRefresh={vi.fn()} book={{ ...files[0]!, mergedBooks: files }} />);
+    expect(screen.getByRole("tab", { name: /PDF/ })).toHaveAttribute("aria-selected", "true");
+  });
+
   beforeEach(() => {
     Object.defineProperty(window, "api", {
       value: {
@@ -94,7 +122,8 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Converter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Converter" }));
 
     expect(onConvert).toHaveBeenCalledWith(book);
     expect(screen.queryByRole("dialog", { name: "Converter" })).not.toBeInTheDocument();
@@ -129,7 +158,8 @@ describe("BookDetailPanel", () => {
     );
 
     fireEvent.click(screen.getByRole("tab", { name: /PDF: Preview Book\.pdf/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Converter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Converter" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Editar capa" })[0]!);
     fireEvent.click(screen.getByRole("menuitem", { name: "Usar a capa do arquivo" }));
 
@@ -165,7 +195,8 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Desagrupar todos os formatos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Desagrupar todos os formatos" }));
     expect(screen.getByText(/continuarão na biblioteca como livros independentes/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Desmesclar" }));
 
@@ -207,7 +238,8 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Separar EPUB deste livro" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Separar EPUB deste livro" }));
     await waitFor(() => expect(onRemoveVariant).toHaveBeenCalledWith(first));
     expect(onDelete).toHaveBeenCalledWith("hash-epub");
   });
@@ -228,7 +260,8 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover EPUB" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remover EPUB" }));
     expect(screen.getByText(/também excluir arquivo do disco/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
 

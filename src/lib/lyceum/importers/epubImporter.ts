@@ -89,6 +89,11 @@ class EpubArchive {
     }
   }
 
+  has(entryPath: string): boolean {
+    const normalized = normalizeZipPath(entryPath);
+    return this.names.has(normalized) || this.byLowerName.has(normalized.toLowerCase());
+  }
+
   async read(entryPath: string): Promise<Uint8Array | null> {
     const normalized = normalizeZipPath(entryPath);
     const name = this.names.has(normalized) ? normalized : this.byLowerName.get(normalized.toLowerCase());
@@ -373,6 +378,7 @@ export async function parseEpubBufferToTextual(epubBuffer: Buffer | Uint8Array |
     opf: parsedOpf,
     opfPath: parsedContainer.opfPath,
     readText: (zipPath) => getEntryText(zip, zipPath),
+    hasEntry: (zipPath) => zip.has(zipPath),
   });
   warnings.push(...graph.warnings);
   const encryptionXml = await getEntryText(zip, "META-INF/encryption.xml");

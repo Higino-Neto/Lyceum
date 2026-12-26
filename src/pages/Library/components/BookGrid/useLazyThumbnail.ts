@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { BookWithThumbnail } from "../../../../types/LibraryTypes";
+import { useEffect, useState } from "react";
+import { defaultCoverSrc } from "../../../../features/library/cover/defaultCoverSrc";
+import type { BookWithThumbnail } from "../../../../types/LibraryTypes";
 
-function getThumbnailSrc(book: BookWithThumbnail): string | undefined {
+const NOTHING_YET = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+function ownCover(book: BookWithThumbnail): string | undefined {
   if (book.thumbnail) return book.thumbnail;
   if (book.thumbnailPath) {
     const baseName = book.thumbnailPath.split(/[/\\]/).pop() || "";
@@ -11,22 +14,22 @@ function getThumbnailSrc(book: BookWithThumbnail): string | undefined {
   return undefined;
 }
 
-export function useLazyThumbnail(book: BookWithThumbnail) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [src, setSrc] = useState<string | undefined>(() => getThumbnailSrc(book));
+/** Address of the cover of a book: its own, or the one Lyceum draws for it. */
+export function useLazyThumbnail(book: BookWithThumbnail): string {
+  const own = ownCover(book);
+  const path = own ? null : book.thumbnailPath;
+  const [read, setRead] = useState<{ path: string; image: string | null } | null>(null);
 
   useEffect(() => {
-    const immediate = getThumbnailSrc(book);
-    setSrc(immediate);
-    if (immediate || !book.thumbnailPath || !window.api?.getThumbnail) return;
+    if (!path || !window.api?.getThumbnail) return;
     let canceled = false;
-    void window.api.getThumbnail(book.thumbnailPath).then((value) => {
-      if (!canceled) setSrc(value || undefined);
+    void window.api.getThumbnail(path).then((image) => {
+      if (!canceled) setRead({ path, image: image || null });
     });
-    return () => {
-      canceled = true;
-    };
-  }, [book]);
+    return () => { canceled = true; };
+  }, [path]);
 
-  return { thumbnail: src, thumbnailRef: containerRef };
+  if (own) return own;
+  if (path && read?.path !== path) return NOTHING_YET;
+  return (path && read?.image) || defaultCoverSrc(book);
 }

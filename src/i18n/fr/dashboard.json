@@ -68,7 +68,7 @@
     "filterByCategory": "Filtrer par catégorie",
     "allCategories": "Toutes",
     "addFriendsTitle": "Ajoutez des amis pour vous mesurer à eux",
-    "addFriendsDescription": "Le classement n’affiche désormais que vous et vos amis.",
+    "addFriendsDescription": "Voyez qui a le plus lu cette semaine, ce mois-ci et au total.",
     "addFriend": "Ajouter un ami",
     "you": "Vous",
     "viewProfile": "Voir le profil",
@@ -109,7 +109,6 @@
     "searchPlaceholder": "Rechercher un livre de la bibliothèque...",
     "loadingBooks": "Chargement des livres...",
     "noRegisteredBooks": "Aucun livre trouvé dans la bibliothèque",
-    "empty": "Aucun livre en lecture rapide",
     "actions": "Actions",
     "actionsFor": "Actions pour {{book}}",
     "removeFromList": "Retirer de la liste",
@@ -148,5 +147,21 @@
     "streak_other": "Série de {{count}} jours",
     "recent": "Récentes :",
     "fillRow": "Remplir une ligne avec {{book}}"
+  },
+  "empty": {
+    "streakTitle": "Lisez un peu chaque jour",
+    "streakText": "Chaque jour de lecture remplit un cercle et allonge votre série. Commencez par un petit objectif.",
+    "streakAction": "Fixer un objectif",
+    "heatmapTitle": "Votre année de lecture en un coup d’œil",
+    "heatmapText": "Chaque jour devient un carré : plus vous lisez de pages, plus la couleur est vive.",
+    "heatmapAction": "Choisir un livre",
+    "chartsTitle": "Suivez vos lectures",
+    "chartsText": "Enregistrez une lecture pour voir ici vos pages par jour, semaine et catégorie.",
+    "chartsAction": "Enregistrer une lecture",
+    "quickTitle": "Enregistrez en quelques secondes",
+    "quickText": "Les livres en cours restent ici. Il suffit ensuite de saisir les pages du jour.",
+    "quickAction": "Ajouter un livre",
+    "tableTitle": "Votre historique de lecture",
+    "tableText": "Tout ce que vous enregistrez apparaît ici, à vérifier, corriger ou supprimer."
   }
 }

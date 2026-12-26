@@ -178,7 +178,9 @@
       "multiple_other": "{{count}} tipos"
     },
     "sortTitle": "Ordenar",
-    "formatTitle": "Formato"
+    "formatTitle": "Formato",
+    "only": "Solo este",
+    "onlyLabel": "Mostrar solo {{name}}"
   },
   "categories": {
     "manage": "Gestionar categorías",
@@ -1053,5 +1055,26 @@
     "remove": "Quitar…",
     "books_one": "{{count}} libro",
     "books_other": "{{count}} libros"
+  },
+  "details": {
+    "show": "Mostrar detalles",
+    "totalSize": "Tamaño total",
+    "files": "Archivos",
+    "folders": "Carpetas",
+    "averageRating": "Nota media",
+    "latest": "Últimos añadidos",
+    "lastAdded": "Última adición",
+    "continueAt": "Continuar en la p. {{page}}",
+    "showMore": "Mostrar más",
+    "showLess": "Mostrar menos",
+    "addTags": "Añadir etiquetas",
+    "findMetadata": "Buscar autor, sinopsis y portada",
+    "sendToKindle": "Enviar al Kindle",
+    "paste": "Pegar aquí",
+    "invert": "Invertir selección",
+    "selectNone": "Quitar selección",
+    "back": "Atrás",
+    "forward": "Adelante",
+    "properties": "Propiedades"
   }
 }

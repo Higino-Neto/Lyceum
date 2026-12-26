@@ -3,6 +3,7 @@ import { InfoHint } from "../../../components/ui/Tip";
 import { ChevronLeft, ChevronRight, Eye, HardDrive, Layers, LoaderCircle, Maximize2, RefreshCw, SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import type { ConversionOptions, ConversionOutputFormat } from "../../../contexts/ConversionQueueContext";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
+import { translateConversionMessage } from "../../../features/conversion/conversionMessages";
 import { useTranslation } from "../../../i18n/useTranslation";
 import { formatNumber, getActiveLocale } from "../../../i18n";
 import { isPathBasedBook } from "../../../utils/localBooks";
@@ -58,6 +59,10 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
   const [error, setError] = useState<string | null>(null);
   const [enlarged, setEnlarged] = useState(false);
   const [pageInput, setPageInput] = useState("");
+  /** Shown from the first pages while the whole book is read. */
+  const [readingWhole, setReadingWhole] = useState(false);
+  const wholeRef = useRef(false);
+  const wholeRequestRef = useRef(0);
   const requestIdRef = useRef(0);
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -69,9 +74,9 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
   const segmentBytesRef = useRef(segmentBytes);
   segmentBytesRef.current = segmentBytes;
 
-  const request = useCallback(async (segment: number, page: number, measureOnly = false) => {
+  const request = useCallback(async (segment: number, page: number, measureOnly = false, whole = false) => {
     // Outputs only the new converter writes look like their nearest kin.
-    const payload = { targetFormat: previewTargetFor(targetFormat), conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly };
+    const payload = { targetFormat: previewTargetFor(targetFormat), conversionOptions: optionsRef.current, segmentIndex: segment - 1, page, measureOnly, whole: whole || wholeRef.current };
     return isPathBasedBook(book)
       ? window.api.previewConversionOutputFile(book.filePath, payload)
       : window.api.previewConversionOutput(book.fileHash, payload);
@@ -97,6 +102,27 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
     }
   }, []);
 
+  const positionRef = useRef(position);
+  positionRef.current = position;
+  /** The rest of a long PDF, while its first pages are already on screen. */
+  const readWhole = useCallback(async (requestedWith: string) => {
+    if (wholeRequestRef.current > 0) return;
+    const mine = (wholeRequestRef.current = Date.now());
+    setReadingWhole(true);
+    const { segment, page } = positionRef.current;
+    const response = await request(segment, page, false, true).catch(() => null);
+    if (wholeRequestRef.current !== mine) return;
+    wholeRequestRef.current = 0;
+    setReadingWhole(false);
+    if (!response?.success || !response.preview || requestedWith !== optionsKeyRef.current) return;
+    wholeRef.current = true;
+    requestIdRef.current += 1;
+    setLoading(false);
+    setPreview(response.preview);
+    setPosition({ segment: response.preview.segmentIndex + 1, page: response.preview.page });
+    rememberCount(response.preview, requestedWith);
+  }, [rememberCount, request]);
+
   const generate = useCallback(async (target: Position) => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
@@ -106,12 +132,16 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
       const response = await request(target.segment, target.page);
       if (requestId !== requestIdRef.current) return; // a newer request superseded this one
       if (!response?.success || !response.preview) {
-        setError(response?.error || t("conversion:preview.error"));
+        setError(response?.error ? translateConversionMessage(response.error) : t("conversion:preview.error"));
         return;
       }
       const data = response.preview;
       setPreview(data);
-      rememberCount(data, requestedWith);
+      if (data.partial) void readWhole(requestedWith);
+      else {
+        wholeRef.current = true;
+        rememberCount(data, requestedWith);
+      }
       const actual = { segment: data.segmentIndex + 1, page: data.page };
       if (actual.segment !== target.segment || actual.page !== target.page) setPosition(actual);
     } catch (caught) {
@@ -119,11 +149,14 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [rememberCount, request, t]);
+  }, [readWhole, rememberCount, request, t]);
 
   // Reset when switching books or output format.
   useEffect(() => {
     requestIdRef.current += 1;
+    wholeRequestRef.current = 0;
+    wholeRef.current = false;
+    setReadingWhole(false);
     setPreview(null);
     setPosition({ segment: 1, page: 1 });
     setPageCounts(new Map());
@@ -135,6 +168,9 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
 
   // Layout options change page counts and sizes: forget what was measured.
   useEffect(() => {
+    wholeRef.current = false;
+    wholeRequestRef.current = 0;
+    setReadingWhole(false);
     setPageCounts(new Map());
     setSegmentBytes(new Map());
   }, [optionsKey]);
@@ -150,7 +186,7 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
 
   const segmentCount = preview?.segmentCount ?? 0;
   const segmentKind = preview?.segmentKind ?? "chapter";
-  const hasPreview = preview !== null;
+  const hasPreview = preview !== null && !preview.partial;
 
   // Measure every chapter in the background so the final page count (and the
   // output size) are known without the user walking through the book.
@@ -326,7 +362,13 @@ export function ConversionPreview({ book, targetFormat, options, settings }: {
           </dd>
         )}
       </div>
-      {(measuring || (!totals.exact && segmentCount > 0)) && (
+      {readingWhole && (
+        <p className="col-span-2 flex items-center gap-1.5 text-[10px] text-foreground-subtle" aria-live="polite">
+          <LoaderCircle size={11} className="animate-spin text-primary" />
+          {t("conversion:preview.firstPages")}
+        </p>
+      )}
+      {!readingWhole && (measuring || (!totals.exact && segmentCount > 0)) && (
         <p className="col-span-2 flex items-center gap-1.5 text-[10px] text-foreground-subtle" aria-live="polite">
           {measuring && <LoaderCircle size={11} className="animate-spin text-primary" />}
           {measuring

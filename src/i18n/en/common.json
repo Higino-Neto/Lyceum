@@ -226,7 +226,17 @@
       "cutBooks": "Cut the selected books",
       "pasteBooks": "Move them to this folder",
       "undo": "Undo",
-      "selectAllPages": "Select every page"
+      "selectAllPages": "Select every page",
+      "selectAll": "Select every book",
+      "editBooks": "Edit metadata",
+      "details": "Show or hide details",
+      "search": "Search the library",
+      "folderUp": "Go to the folder above",
+      "folderHistory": "Back and forward through folders",
+      "newFolder": "New folder",
+      "density": "Change the size of covers",
+      "typeAhead": "Go to the book that starts with the letters",
+      "focusOnly": "Move without changing the selection"
     },
     "keys": {
       "click": "click",

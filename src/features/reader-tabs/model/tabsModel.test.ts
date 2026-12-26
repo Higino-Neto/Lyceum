@@ -243,3 +243,13 @@ describe("swapping split sides", () => {
     expect(followWebNavigation(next, "a", "https://evil.example/")).toBe(next);
   });
 });
+
+describe("tabs from the last session", () => {
+  it("do not look busy before someone opens them", () => {
+    const first = createTab(book("a"));
+    const second = createTab(book("b"));
+    const state = insertTab(insertTab(EMPTY_TABS_STATE, first), second);
+    const restored = parseStoredTabs(serializeTabs(state));
+    expect(restored.tabs.map((tab) => tab.isLoading)).toEqual([false, false]);
+  });
+});

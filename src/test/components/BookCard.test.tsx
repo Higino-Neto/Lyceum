@@ -50,7 +50,6 @@ describe("BookCard", () => {
       <BookCard
         book={createBook({ thumbnail: "data:image/webp;base64,inline" })}
         onOpen={vi.fn()}
-        showSyncActions={false}
       />,
     );
 
@@ -64,7 +63,6 @@ describe("BookCard", () => {
       <BookCard
         book={createBook({ thumbnailPath })}
         onOpen={vi.fn()}
-        showSyncActions={false}
       />,
     );
 
@@ -72,17 +70,17 @@ describe("BookCard", () => {
     expect(img).toHaveAttribute("src", `thumb://${VALID_HASH}`);
   });
 
-  it("shows fallback icon when no thumbnail is available", () => {
+  it("draws a cover with the title for a book that has none", () => {
     render(
       <BookCard
-        book={createBook({ thumbnail: undefined, thumbnailPath: "thumb.webp" })}
+        book={createBook({ thumbnail: undefined, thumbnailPath: null })}
         onOpen={vi.fn()}
-        showSyncActions={false}
       />,
     );
 
-    expect(screen.queryByAltText("Cached Book.epub")).not.toBeInTheDocument();
-    expect(document.querySelector(".lucide-file-text")).toBeTruthy();
+    const address = screen.getByAltText("Cached Book.epub").getAttribute("src")!;
+    expect(address).toMatch(/^data:image\/svg\+xml/);
+    expect(decodeURIComponent(address)).toContain("<path");
   });
 
   it("starts native file drag without exposing the hash as plain text", () => {
@@ -93,7 +91,6 @@ describe("BookCard", () => {
         book={createBook()}
         onOpen={vi.fn()}
         onDragStart={onDragStart}
-        showSyncActions={false}
       />,
     );
 

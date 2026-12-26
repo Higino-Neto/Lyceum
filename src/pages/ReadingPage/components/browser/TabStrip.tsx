@@ -150,17 +150,20 @@ function SortableTab({ tab, pair, isActive, isVisible, showSeparator, onActivate
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tab.id });
   const title = tabTitle(tab, t("tabs:newTab"), t("notes:notebook.title"));
+  // Moving a tab puts its element back in the page, which would play it again.
+  const [growing, setGrowing] = useState(true);
   const side = pair ? (pair.leftId === tab.id ? "left" : "right") : null;
 
   return (
     <div
       ref={setNodeRef}
       data-tab-id={tab.id}
+      onAnimationEnd={(event) => event.target === event.currentTarget && setGrowing(false)}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={[
         // Same basis for every tab so they shrink evenly; the active tab keeps
         // room for its close button, like in browsers.
-        "lx-tab @container relative h-9 w-[240px] shrink grow-0 basis-[240px]",
+        `${growing ? "lx-tab " : ""}@container relative h-9 w-[240px] shrink grow-0 basis-[240px]`,
         isActive ? "min-w-[92px]" : "min-w-[48px]",
         isDragging ? "opacity-40" : "",
       ].join(" ")}

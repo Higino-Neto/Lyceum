@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
   type DragEvent as ReactDragEvent,
   type ReactNode,
 } from "react";
@@ -25,6 +24,7 @@ import {
 import {
   folderPathsEqual,
   getFolderBookCount,
+  getTitleWithoutExtension,
 } from "../../utils";
 import FolderCard from "../FolderCard";
 import FolderContextMenu from "../FolderContextMenu";
@@ -36,8 +36,12 @@ import BookListItem from "./BookListItem";
 import { listRowHeight } from "./bookListLayout";
 import BookListHeader from "./BookListHeader";
 import FolderListItem from "./FolderListItem";
-import { getSelectedFilesKey } from "./bookFiles";
+import { getBookFiles, getSelectedFilesKey } from "./bookFiles";
+import { booksInBox, indexAfterKey } from "./gridGeometry";
+import { useSelectionBox, type Box } from "./useSelectionBox";
 import { useStableScroll } from "./useStableScroll";
+import { isEditableTarget, isInsideOverlay } from "../../../../utils/fileClipboardShortcuts";
+import { normalizeText } from "../../../../features/library/model/search";
 import { markPerf } from "../../../../lib/perfMarks";
 import { thumbnailCache } from "./thumbnailCache";
 import { useTranslation } from "../../../../i18n";
@@ -62,21 +66,27 @@ interface BookGridProps {
   sort?: LibrarySortOption;
   onSortChange?: (sort: LibrarySortOption) => void;
   onOpen: (filePath: string, fileHash?: string) => void;
-  onSync?: (fileHash: string, action: "move" | "copy") => void;
-  onDelete?: (fileHash: string) => void;
-  showSyncActions?: boolean;
-  onBookClick?: (book: BookWithThumbnail) => void;
-  selectedBookId?: number;
+  selectedHashes?: Set<string>;
+  /** Files waiting to be pasted elsewhere. */
+  cutHashes?: Set<string>;
+  /** The book the keyboard is on; its frame is not always drawn. */
+  focus?: { hash: string; framed: boolean } | null;
+  onSelect?: (book: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => void;
+  /** Moves the frame and leaves the selection as it is. */
+  onFocusBook?: (book: BookWithThumbnail) => void;
+  /** Selects a single file of a merged book. */
+  onSelectFile?: (book: BookWithThumbnail, file: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => void;
+  /** Books inside the box being drawn; `add` keeps what was selected before. */
+  onSelectBox?: (books: BookWithThumbnail[], started: boolean, add: boolean) => void;
+  onClearSelection?: () => void;
+  onContextSelect?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
+  /** Right button on an empty spot. */
+  onEmptyContext?: (x: number, y: number) => void;
+  /** Ctrl and the wheel. */
+  onDensityStep?: (step: 1 | -1) => void;
   onDragStart?: (fileHash: string) => void;
   onDragMove?: (event: ReactDragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
-  selectionMode?: boolean;
-  selectedHashes?: Set<string>;
-  selectedCount?: number;
-  onToggleSelection?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  onContextSelect?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
-  /** Toggles a single file of a merged book in the selection. */
-  onToggleFile?: (file: BookWithThumbnail) => void;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -117,6 +127,9 @@ interface FolderContextMenuState {
 
 const WIDTH_THRESHOLD = 5;
 const EMPTY_FOLDERS: FolderInfo[] = [];
+const NO_HASHES = new Set<string>();
+/** Letters typed within this time are one word to look for. */
+const TYPING_MS = 900;
 
 function isAbsoluteFolderPath(folderPath: string) {
   return /^[a-zA-Z]:[\\/]/.test(folderPath) || folderPath.startsWith("/") || folderPath.startsWith("\\\\");
@@ -124,9 +137,8 @@ function isAbsoluteFolderPath(folderPath: string) {
 
 /** Below this width the table collapses to the title column only. */
 const COMPACT_LIST_WIDTH = 560;
-/** Room for the columns menu; the buttons of a row need more. */
+/** Room for the columns menu. */
 const MENU_COLUMN_WIDTH = 40;
-const ACTIONS_COLUMN_WIDTH = 112;
 
 function useElementWidth<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -159,6 +171,8 @@ function useElementWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
+const LIST_CLASS = "relative min-h-0 flex-1 outline-none [--focus-ring:transparent]";
+
 export default function BookGrid({
   books,
   viewMode,
@@ -166,20 +180,20 @@ export default function BookGrid({
   sort,
   onSortChange,
   onOpen,
-  onSync,
-  onDelete,
-  showSyncActions,
-  onBookClick,
-  selectedBookId,
+  selectedHashes = NO_HASHES,
+  cutHashes = NO_HASHES,
+  focus = null,
+  onSelect,
+  onFocusBook,
+  onSelectFile,
+  onSelectBox,
+  onClearSelection,
+  onContextSelect,
+  onEmptyContext,
+  onDensityStep,
   onDragStart,
   onDragMove,
   onDragEnd,
-  selectionMode = false,
-  selectedHashes = new Set(),
-  selectedCount = 0,
-  onToggleSelection,
-  onContextSelect,
-  onToggleFile,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -222,7 +236,6 @@ export default function BookGrid({
   const staticContentRef = useRef<HTMLDivElement | null>(null);
   const [scrollRef, scrollWidth] = useElementWidth<HTMLDivElement>();
   const density = (viewMode === "tiles" ? TILE_DENSITY : GRID_DENSITY)[gridDensity];
-  const actionsWidth = showSyncActions ? ACTIONS_COLUMN_WIDTH : MENU_COLUMN_WIDTH;
   const listColumnsState = useMemo(
     () => normalizeListColumnsState(storedListColumns),
     [storedListColumns],
@@ -231,7 +244,7 @@ export default function BookGrid({
   const compactList = scrollWidth > 0 && scrollWidth < COMPACT_LIST_WIDTH;
   const { listGridTemplate, listMinWidth } = useMemo(() => {
     if (compactList) {
-      return { listGridTemplate: `minmax(0, 1fr) ${actionsWidth}px`, listMinWidth: 0 };
+      return { listGridTemplate: `minmax(0, 1fr) ${MENU_COLUMN_WIDTH}px`, listMinWidth: 0 };
     }
     const widthOf = (id: ListColumnId) => (
       resizePreview?.id === id
@@ -248,12 +261,12 @@ export default function BookGrid({
       // Spare room goes to the columns of text, so none is left at the end.
       column.align === "end" ? `${widthOf(column.id)}px` : `minmax(${leastOf(column)}px, ${widthOf(column.id)}fr)`
     ));
-    const total = listColumns.reduce((sum, column) => sum + leastOf(column), 0) + actionsWidth;
+    const total = listColumns.reduce((sum, column) => sum + leastOf(column), 0) + MENU_COLUMN_WIDTH;
     return {
-      listGridTemplate: `${tracks.join(" ")} ${actionsWidth}px`,
+      listGridTemplate: `${tracks.join(" ")} ${MENU_COLUMN_WIDTH}px`,
       listMinWidth: total,
     };
-  }, [actionsWidth, compactList, listColumns, listColumnsState, resizePreview]);
+  }, [compactList, listColumns, listColumnsState, resizePreview]);
   const handleResizePreview = useCallback((id: ListColumnId, width: number | null) => {
     setResizePreview(width === null ? null : { id, width });
   }, []);
@@ -362,11 +375,9 @@ export default function BookGrid({
   useLayoutEffect(() => {
     virtualizer.measure();
   }, [rowHeight, gridColumns, viewMode, virtualizer, virtualizerOffset]);
-  useStableScroll({
-    scrollRef,
-    layout: { columns: viewMode === "list" ? 1 : gridColumns, rowHeight, offset: virtualizerOffset },
-    keepIndex: selectedBookId === undefined ? -1 : books.findIndex((book) => book.id === selectedBookId),
-  });
+  const columns = viewMode === "list" ? 1 : gridColumns;
+  const focusIndex = focus ? books.findIndex((book) => book.fileHash === focus.hash) : -1;
+  useStableScroll({ scrollRef, layout: { columns, rowHeight, offset: virtualizerOffset }, keepIndex: focusIndex });
 
   useEffect(() => {
     thumbnailCache.prefetch(virtualThumbnailPaths);
@@ -385,25 +396,119 @@ export default function BookGrid({
     onOpen(book.filePath, book.fileHash);
   }, [onOpen]);
 
-  const handleSyncBook = useCallback((book: BookWithThumbnail, action: "move" | "copy") => {
-    onSync?.(book.fileHash, action);
-  }, [onSync]);
+  // ── Box ──────────────────────────────────────────────────────────────────
+  const boxAdds = useRef(false);
+  const takeBox = (box: Box) => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const touched = booksInBox(box, {
+      count: books.length, columns, rowHeight, gap: viewMode === "list" ? 0 : density.gap,
+      offset: virtualizerOffset, width: element.clientWidth, inset: viewMode === "list" ? 0 : 4,
+    });
+    onSelectBox?.(touched.map((index) => books[index]!), false, boxAdds.current);
+  };
+  const selectionBox = useSelectionBox({
+    scrollRef,
+    enabled: Boolean(onSelectBox),
+    onStart: (add) => {
+      boxAdds.current = add;
+      onSelectBox?.([], true, add);
+    },
+    onChange: takeBox,
+    onEmptyClick: () => onClearSelection?.(),
+  });
 
-  const handleDeleteBook = useCallback((book: BookWithThumbnail) => {
-    onDelete?.(book.fileHash);
-  }, [onDelete]);
+  // ── Keyboard ─────────────────────────────────────────────────────────────
+  const typed = useRef({ text: "", at: 0 });
+  const onKey = (event: KeyboardEvent) => {
+    if (!onSelect || books.length === 0 || event.defaultPrevented || event.altKey || isEditableTarget(event.target) || isInsideOverlay(event.target)) return;
+    const target = event.target as Element;
+    // Keys pressed in the toolbar or in the panels are not for the books.
+    if (target !== document.body && !scrollRef.current?.contains(target)) return;
+    const command = event.ctrlKey || event.metaKey;
+    const current = focusIndex;
+    const go = (index: number, modifiers: Partial<SelectionModifiers>, focusOnly = false) => {
+      event.preventDefault();
+      const book = books[index]!;
+      if (focusOnly) onFocusBook?.(book);
+      else onSelect(book, modifiers);
+      virtualizer.scrollToIndex(Math.floor(index / columns), { align: "auto" });
+    };
+    const rowsInSight = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight));
+    const next = indexAfterKey(event.key, current, { count: books.length, columns, rowsInSight });
+    if (next !== null) {
+      // With Ctrl only the frame moves, and Ctrl+Space selects where it stops.
+      go(next, { shiftKey: event.shiftKey, ctrlKey: command && event.shiftKey }, command && !event.shiftKey);
+      return;
+    }
+    const now = Date.now();
+    const typing = now - typed.current.at < TYPING_MS && typed.current.text !== "";
+    if (target.closest("button, a") && (event.key === "Enter" || event.key === " ")) return;
+    if (event.key === "Enter" && !command && !event.shiftKey && current >= 0) {
+      event.preventDefault();
+      handleOpenBook(books[current]!);
+    } else if (event.key === " " && !typing) {
+      if (current >= 0) go(current, { ctrlKey: command, shiftKey: event.shiftKey });
+    } else if (!command && event.key.length === 1 && /[\p{L}\p{N} ]/u.test(event.key)) {
+      const letter = normalizeText(event.key);
+      // The same letter again goes to the next book that starts with it.
+      const same = typing && typed.current.text === letter;
+      const text = typing && !same ? typed.current.text + letter : letter;
+      typed.current = { text, at: now };
+      const start = text.length > 1 ? Math.max(0, current) : current + 1;
+      const found = [...books.keys()].map((index) => (start + index) % books.length)
+        .find((index) => normalizeText(getTitleWithoutExtension(books[index]!.title, books[index]!.fileType)).startsWith(text));
+      if (found !== undefined) go(found, {});
+    }
+  };
+  const onKeyRef = useRef(onKey);
+  onKeyRef.current = onKey;
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKeyRef.current(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
 
-  const handleClickBook = useCallback((book: BookWithThumbnail) => {
-    onBookClick?.(book);
-  }, [onBookClick]);
+  // React listens to the wheel passively, and this one must not scroll.
+  const onDensityStepRef = useRef(onDensityStep);
+  onDensityStepRef.current = onDensityStep;
+  const listening = hasBooks || hasFolders;
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    let last = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || !onDensityStepRef.current) return;
+      event.preventDefault();
+      if (event.timeStamp - last < 180 || event.deltaY === 0) return;
+      last = event.timeStamp;
+      onDensityStepRef.current(event.deltaY < 0 ? 1 : -1);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [listening, scrollRef, viewMode]);
 
-  const handleToggleSelection = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
-    onToggleSelection?.(book, modifiers);
-  }, [onToggleSelection]);
+  const listProps = {
+    ref: scrollRef,
+    "data-grid-scroll": true,
+    tabIndex: 0,
+    role: viewMode === "list" ? "grid" : "listbox",
+    "aria-multiselectable": true,
+    "aria-label": t("library:page.title"),
+    onPointerDown: selectionBox.onPointerDown,
+    onContextMenu: (event: ReactMouseEvent) => {
+      if (!onEmptyContext || (event.target as Element).closest("[data-book], button, a, input")) return;
+      event.preventDefault();
+      onEmptyContext(event.clientX, event.clientY);
+    },
+  };
 
-  const handleContextSelect = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
-    onContextSelect?.(book, modifiers);
-  }, [onContextSelect]);
+  const selectedHashesRef = useRef(selectedHashes);
+  selectedHashesRef.current = selectedHashes;
+  const dragCount = useCallback((book: BookWithThumbnail) => {
+    const files = getBookFiles(book);
+    return files.some((file) => selectedHashesRef.current.has(file.fileHash)) ? selectedHashesRef.current.size : files.length;
+  }, []);
 
   const measureStaticContent = useCallback(() => {
     const nextOffset = staticContentRef.current?.offsetHeight ?? 0;
@@ -673,32 +778,25 @@ export default function BookGrid({
     const shared = {
       book,
       onOpen: handleOpenBook,
-      onClick: onBookClick ? handleClickBook : undefined,
-      isSelected: selectedBookId === book.id,
+      onSelect,
+      onSelectFile,
+      onContextSelect,
+      framed: Boolean(focus?.framed) && focus?.hash === book.fileHash,
+      cut: cutHashes.size > 0 && getBookFiles(book).some((file) => cutHashes.has(file.fileHash)),
+      selectedFilesKey: getSelectedFilesKey(book, selectedHashes),
+      dragCount,
       onDragStart,
       onDragMove,
       onDragEnd,
-      selectionMode,
-      selectedFilesKey: getSelectedFilesKey(book, selectedHashes),
-      selectedCount,
-      onToggleSelection: onToggleSelection ? handleToggleSelection : undefined,
-      onContextSelect: onContextSelect ? handleContextSelect : undefined,
-      onToggleFile,
       canDropOnBook,
       onDropOnBook: openDropMenu,
     };
     if (viewMode === "tiles") return <BookTile key={book.id} {...shared} />;
-    const actions = {
-      onSync: onSync ? handleSyncBook : undefined,
-      onDelete: onDelete ? handleDeleteBook : undefined,
-      showSyncActions: showSyncActions ?? false,
-    };
-    if (viewMode === "grid") return <BookCard key={book.id} {...shared} {...actions} />;
+    if (viewMode === "grid") return <BookCard key={book.id} {...shared} />;
     return (
       <BookListItem
         key={book.id}
         {...shared}
-        {...actions}
         columns={listColumns}
         gridTemplateColumns={listGridTemplate}
         compact={compactList}
@@ -718,12 +816,7 @@ export default function BookGrid({
   if (!hasBooks && !hasFolders) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div
-          ref={scrollRef}
-          data-grid-scroll
-          className="min-h-0 flex-1 overflow-y-auto"
-          style={{ scrollbarGutter: "stable" }}
-        >
+        <div {...listProps} className={`${LIST_CLASS} overflow-y-auto`} style={{ scrollbarGutter: "stable" }}>
           <div ref={staticContentRef}>{topContent}</div>
           {emptyContent ?? (
             <div className={`flex flex-col items-center justify-center gap-3 ${bottomContent ? "py-8" : "min-h-72 py-20"}`}>
@@ -732,6 +825,7 @@ export default function BookGrid({
             </div>
           )}
           {bottomContent}
+          {selectionBox.element}
           {folderContextMenu}
           {dropActionMenu}
         </div>
@@ -742,7 +836,7 @@ export default function BookGrid({
   if (viewMode !== "list") {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div ref={scrollRef} data-grid-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
+        <div {...listProps} className={`${LIST_CLASS} overflow-y-auto`} style={{ scrollbarGutter: "stable" }}>
           <div ref={staticContentRef}>
             {topContent}
             {renderGridFolders()}
@@ -772,6 +866,7 @@ export default function BookGrid({
           </div>
           {loadingIndicator}
           {bottomContent}
+          {selectionBox.element}
           {folderContextMenu}
           {dropActionMenu}
         </div>
@@ -779,40 +874,9 @@ export default function BookGrid({
     );
   }
 
-  // Arrow keys move through the list, Enter opens the highlighted book.
-  const handleListKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) return;
-    if (books.length === 0) return;
-    const currentIndex = books.findIndex((book) => book.id === selectedBookId);
-    if (event.key === "Enter" && currentIndex >= 0) {
-      event.preventDefault();
-      handleOpenBook(books[currentIndex]);
-      return;
-    }
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (!step || !onBookClick) return;
-    event.preventDefault();
-    const nextIndex = Math.min(books.length - 1, Math.max(0, currentIndex < 0 ? 0 : currentIndex + step));
-    const nextBook = books[nextIndex];
-    if (event.shiftKey && onToggleSelection) {
-      onToggleSelection(nextBook, { shiftKey: true, ctrlKey: false });
-    } else {
-      onBookClick(nextBook);
-    }
-    virtualizer.scrollToIndex(nextIndex, { align: "auto" });
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        ref={scrollRef}
-        data-grid-scroll
-        tabIndex={-1}
-        onKeyDown={handleListKeyDown}
-        className="min-h-0 flex-1 overflow-auto outline-none"
-        style={{ scrollbarGutter: "stable" }}
-      >
+      <div {...listProps} className={`${LIST_CLASS} overflow-auto`} style={{ scrollbarGutter: "stable" }}>
         <div className="min-w-0" style={listMinWidth ? { minWidth: listMinWidth } : undefined}>
           <div ref={staticContentRef}>
             {topContent}
@@ -849,7 +913,8 @@ export default function BookGrid({
         </div>
         {loadingIndicator}
         {bottomContent}
-        {folderContextMenu}
+        {selectionBox.element}
+          {folderContextMenu}
         {dropActionMenu}
       </div>
     </div>

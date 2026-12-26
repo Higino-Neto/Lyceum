@@ -337,14 +337,6 @@
     "description": "Enable or disable each experimental feature in the sidebar.",
     "toggleLabel": "Toggle {{feature}}",
     "features": {
-      "conversion": {
-        "label": "Conversion",
-        "hint": "Conversion between document formats."
-      },
-      "nextConverter": {
-        "label": "New converter (in test)",
-        "hint": "Second conversion engine, for EPUB and PDF to EPUB, PDF and AZW3. Anything else keeps using the current one."
-      },
       "loggedBooks": {
         "label": "Logged books",
         "hint": "A place in the library for every book you logged, including those that are not files."
@@ -356,6 +348,10 @@
       "kindleEmail": {
         "label": "Send to Kindle by e-mail",
         "hint": "Sends books through your e-mail, without a USB cable."
+      },
+      "pdfBuilder": {
+        "label": "PDF Builder",
+        "hint": "Build a PDF from pages of several files."
       }
     }
   },
@@ -413,5 +409,11 @@
       "description": "Without a key of your own, Google often refuses searches. It is free in the Google Cloud Console and is kept encrypted on this computer."
     },
     "failed": "Could not save"
+  },
+  "converter": {
+    "title": "Converter",
+    "next": "New",
+    "classic": "Classic",
+    "hint": "The classic one stays as a fallback. It also takes over when the new one cannot do a conversion."
   }
 }

@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, LogIn, Mail } from "lucide-react";
+import { ArrowRight, BookOpen, LogIn, Mail } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   AuthField,
@@ -10,6 +10,7 @@ import {
 } from "../components/auth/AuthShell";
 import { PasswordField } from "../components/auth/PasswordField";
 import { signIn } from "../utils/auth";
+import { InfoHint } from "../components/ui/Tip";
 import { useTranslation } from "../i18n";
 
 interface LocationState {
@@ -94,6 +95,14 @@ export default function SignIn() {
           {loading ? t("auth:signIn.submitting") : t("auth:signIn.submit")}
           <ArrowRight size={17} />
         </button>
+
+        <div className="flex items-center justify-center gap-1">
+          <Link to="/library" className="inline-flex items-center gap-2 rounded-sm px-2 py-1 text-sm font-medium text-foreground-muted transition hover:text-foreground">
+            <BookOpen size={15} />
+            {t("auth:signIn.withoutAccount")}
+          </Link>
+          <InfoHint text={t("auth:signIn.withoutAccountHint")} />
+        </div>
       </form>
     </AuthShell>
   );

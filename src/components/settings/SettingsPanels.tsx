@@ -1,4 +1,5 @@
 import MetadataSettings from "./MetadataSettings";
+import { useEngineFormats } from "../../features/conversion/converterEngine";
 import { useAvailableBetaFeatures, useHasPageReader } from "../../features/feature-flags/betaFeatures";
 import { PERFORMANCE_MODES } from "../../lib/performanceProfile";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -722,8 +723,10 @@ export function GeneralSettingsPanel() {
     setAutoHideEnabled,
     setAutoHideOverlay,
     setBookReader,
+    setConverter,
   } = useAppSettings();
   const hasPageReader = useHasPageReader() === true;
+  const hasNextConverter = useEngineFormats() !== null;
   const { t } = useTranslation();
 
   return (
@@ -801,6 +804,28 @@ export function GeneralSettingsPanel() {
                 }`}
               >
                 {t(`settings:bookReader.${reader}`)}
+              </button>
+            ))}
+          </div>
+        </SettingsSection>
+      )}
+      {hasNextConverter && (
+        <SettingsSection title={t("settings:converter.title")} description={t("settings:converter.hint")}>
+          <div role="radiogroup" aria-label={t("settings:converter.title")} className="inline-flex flex-wrap rounded border border-border-strong bg-surface p-0.5">
+            {(["next", "classic"] as const).map((converter) => (
+              <button
+                key={converter}
+                type="button"
+                role="radio"
+                aria-checked={settings.converter === converter}
+                onClick={() => setConverter(converter)}
+                className={`h-7 whitespace-nowrap rounded-sm px-3 text-sm transition-colors ${
+                  settings.converter === converter
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                }`}
+              >
+                {t(`settings:converter.${converter}`)}
               </button>
             ))}
           </div>
@@ -1717,12 +1742,11 @@ function PluginToggleRow({
   );
 }
 
-const BETA_FEATURES = ["nextConverter", "loggedBooks", "googleDrive", "kindleEmail"] as const;
+const BETA_FEATURES = ["pdfBuilder", "loggedBooks", "googleDrive", "kindleEmail"] as const;
 
 export function PluginsSettingsPanel() {
   const {
     settings,
-    setBetaConversionEnabled,
     setBetaFeature,
   } = useAppSettings();
   const available = useAvailableBetaFeatures();
@@ -1730,10 +1754,10 @@ export function PluginsSettingsPanel() {
   const { pathname } = useLocation();
   const { t } = useTranslation();
 
-  const toggleConversion = () => {
-    const next = !settings.betaConversionEnabled;
-    setBetaConversionEnabled(next);
-    if (!next && pathname === "/pdf-builder") navigate("/");
+  const toggle = (feature: (typeof BETA_FEATURES)[number]) => {
+    const next = !settings.betaFeatures[feature];
+    setBetaFeature(feature, next);
+    if (feature === "pdfBuilder" && !next && pathname === "/pdf-builder") navigate("/");
   };
 
   return (
@@ -1743,19 +1767,13 @@ export function PluginsSettingsPanel() {
         description={t("settings:plugins.betaFeaturesDescription")}
       >
         <ul className="space-y-2">
-          <PluginToggleRow
-            label={t("settings:beta.features.conversion.label")}
-            hint={t("settings:beta.features.conversion.hint")}
-            enabled={settings.betaConversionEnabled}
-            onToggle={toggleConversion}
-          />
           {BETA_FEATURES.filter((feature) => available[feature]).map((feature) => (
             <PluginToggleRow
               key={feature}
               label={t(`settings:beta.features.${feature}.label`)}
               hint={t(`settings:beta.features.${feature}.hint`)}
               enabled={settings.betaFeatures[feature]}
-              onToggle={() => setBetaFeature(feature, !settings.betaFeatures[feature])}
+              onToggle={() => toggle(feature)}
             />
           ))}
         </ul>

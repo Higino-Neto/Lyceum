@@ -10,6 +10,7 @@ import { formatNumber, useLanguage, useTranslation } from "../../../../i18n";
 import { currentStreak, dailyTotals, toIsoDate } from "../../../../features/stats/readingAnalytics";
 import { getFrequentRecentBooks } from "../frequentBooks";
 import { useCategories, useReadingGoals, useReadingRecords, useStreakFreeze } from "../../hooks/useDashboardData";
+import { REGISTER_FORM_ID } from "../../registerFocus";
 import ProgressBar from "../stats/ProgressBar";
 import BookSearch, { type Book, type LocalBook } from "./BookSearch";
 
@@ -129,7 +130,12 @@ export default function RegisterReadingForm() {
     event.preventDefault();
     const validEntries = entries.filter((entry) => entry.bookTitle.trim() !== "" && entry.numPages !== "" && entry.category_id !== "");
     if (validEntries.length === 0) {
-      toast.error(t("reading:add.toasts.formIncomplete"));
+      const started = entries.find((entry) => entry.bookTitle.trim() || entry.numPages) ?? entries[0];
+      const missing = !started.bookTitle.trim() ? "work" : !started.numPages ? "pages" : "category";
+      toast(t(`reading:add.missing.${missing}`), { id: "register-missing", icon: <NotebookPen size={18} className="text-primary" /> });
+      document
+        .querySelector<HTMLElement>(`[data-reading-row="${started.id}"] [data-field="${missing}"] :is(input, button)`)
+        ?.focus();
       return;
     }
 
@@ -139,6 +145,7 @@ export default function RegisterReadingForm() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["readings"] }),
         queryClient.invalidateQueries({ queryKey: ["ranking"] }),
+        queryClient.invalidateQueries({ queryKey: ["heatmap"] }),
         queryClient.invalidateQueries({ queryKey: ["readingStats"] }),
         queryClient.invalidateQueries({ queryKey: ["selectedUsersReadings"] }),
         queryClient.invalidateQueries({ queryKey: ["books"] }),
@@ -164,7 +171,7 @@ export default function RegisterReadingForm() {
   const filledCount = entries.filter((entry) => entry.bookTitle.trim() && entry.numPages).length;
 
   return (
-    <section className="rounded-sm border border-border bg-surface p-4">
+    <section id={REGISTER_FORM_ID} className="rounded-sm border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex items-center gap-2 text-foreground-subtle">
           <NotebookPen size={16} strokeWidth={1.5} />
@@ -206,16 +213,17 @@ export default function RegisterReadingForm() {
           {entries.map((entry) => (
             <div
               key={entry.id}
+              data-reading-row={entry.id}
               className="grid grid-cols-2 items-center gap-2 rounded-md px-1 py-1 sm:grid-cols-5 lg:grid-cols-12 lg:gap-3"
             >
-              <div className="col-span-2 sm:col-span-5 lg:col-span-4">
+              <div data-field="work" className="col-span-2 sm:col-span-5 lg:col-span-4">
                 <BookSearch
                   value={entry.bookTitle}
                   onChange={(value) => updateEntry(entry.id, { bookTitle: value })}
                   onBookSelect={(book, categoryId) => handleBookSelect(entry.id, book, categoryId)}
                 />
               </div>
-              <div className="lg:col-span-1">
+              <div data-field="pages" className="lg:col-span-1">
                 <input
                   type="number"
                   value={entry.numPages}
@@ -250,7 +258,7 @@ export default function RegisterReadingForm() {
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="lg:col-span-2">
+              <div data-field="category" className="lg:col-span-2">
                 <CategorySelect
                   value={entry.category_id || ""}
                   onChange={(value) => updateEntry(entry.id, { category_id: value })}

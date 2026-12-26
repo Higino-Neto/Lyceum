@@ -5,6 +5,7 @@ import {
   EVT_COPY_COLLECTED,
   isCollectedCopy,
   type CollectedCopy,
+  CMD_SET_BORDERLESS,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,
@@ -79,6 +80,7 @@ import {
 export {
   CMD_COLLECT_COPY,
   EVT_COPY_COLLECTED,
+  CMD_SET_BORDERLESS,
   CMD_SET_PAPER,
   CMD_VIEWER_ACTION,
   CMD_FIND,

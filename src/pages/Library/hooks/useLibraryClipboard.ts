@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
 import { shouldHandleFileClipboardShortcut } from "../../../utils/fileClipboardShortcuts";
@@ -40,6 +40,31 @@ export function useLibraryClipboard({
     });
   }, [t]);
 
+  const cutHashes = useMemo(() => new Set(cutBookHashes), [cutBookHashes]);
+  const cancelCut = useCallback(() => setCutBookHashes([]), []);
+
+  /** Moves what was cut, or copies what was copied, into the open folder. */
+  const paste = useCallback(() => {
+    if (cutBookHashes.length > 0) {
+      void moveBooksRef.current(cutBookHashes, selectedFolder).then((success) => {
+        if (success) {
+          setCutBookHashes([]);
+          clearSelection();
+        }
+      });
+      return;
+    }
+    if (copiedBookHashes.length === 0) return;
+    void window.api.copyBooks(copiedBookHashes, selectedFolder).then(async (result) => {
+      if (result.copied > 0) {
+        toast.success(t("library:toasts.booksCopied", { count: result.copied }));
+        await refreshLibraryState();
+      }
+      if (result.failed > 0) toast.error(result.error || t("library:toasts.someBooksNotCopied"));
+    });
+  }, [clearSelection, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedFolder, t]);
+  const canPaste = cutBookHashes.length + copiedBookHashes.length > 0;
+
   useEffect(() => {
     const handleClipboardShortcuts = (event: KeyboardEvent) => {
       if (!shouldHandleFileClipboardShortcut(event)) return;
@@ -54,30 +79,14 @@ export function useLibraryClipboard({
         setCutBookHashes(concreteHashes);
         setCopiedBookHashes([]);
         toast.success(t("library:toasts.itemsReadyToMove", { count: concreteHashes.length }));
-      } else if (key === "v" && cutBookHashes.length > 0) {
+      } else if (key === "v" && canPaste) {
         event.preventDefault();
-        void moveBooksRef.current(cutBookHashes, selectedFolder).then((success) => {
-          if (success) {
-            setCutBookHashes([]);
-            clearSelection();
-          }
-        });
-      } else if (key === "v" && copiedBookHashes.length > 0) {
-        event.preventDefault();
-        void window.api.copyBooks(copiedBookHashes, selectedFolder).then(async (result) => {
-          if (result.copied > 0) {
-            toast.success(t("library:toasts.booksCopied", { count: result.copied }));
-            await refreshLibraryState();
-          }
-          if (result.failed > 0) {
-            toast.error(result.error || t("library:toasts.someBooksNotCopied"));
-          }
-        });
+        paste();
       }
     };
     window.addEventListener("keydown", handleClipboardShortcuts);
     return () => window.removeEventListener("keydown", handleClipboardShortcuts);
-  }, [clearSelection, copyFiles, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedHashes, selectedFolder, t]);
+  }, [canPaste, copyFiles, paste, selectedHashes, t]);
 
-  return copyFiles;
+  return { copyFiles, cutHashes, cancelCut, paste, canPaste };
 }

@@ -120,7 +120,9 @@
     "space": "Space",
     "page": "Page",
     "back": "Back to the usual: {{name}}",
-    "resize": "Resize panel"
+    "resize": "Resize panel",
+    "borderless": "No borders",
+    "changing": "Applying the new appearance"
   },
   "bar": {
     "label": "Reader bar",

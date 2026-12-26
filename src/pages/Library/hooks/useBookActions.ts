@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
 import { useLibraryContext } from "../../../contexts/LibraryContext";
@@ -11,8 +11,13 @@ interface BookActionsOptions {
   refreshLibraryState: () => Promise<void>;
   /** The book open in the detail panel. */
   selectedBook: BookWithThumbnail | null;
-  setSelectedBook: (book: BookWithThumbnail | null) => void;
+  /** `preferred` is the file that changed. */
+  setSelectedBook: (book: BookWithThumbnail | null, preferred?: string) => void;
+  /** Reads again the many selected files that are not on screen. */
+  refreshSelection: () => Promise<void>;
 }
+
+const identity = (book: BookWithThumbnail | null) => (book ? book.bookId || String(book.id) : null);
 
 /** Re-reads a merged book's files and picks the card to show for them. */
 async function loadMergedBook(bookId: string, preferredFileHash?: string, excludeFileHash?: string) {
@@ -29,30 +34,36 @@ async function loadMergedBook(bookId: string, preferredFileHash?: string, exclud
  * detail panel in step with them. Every action works on concrete files, so a
  * merged book is handled as the list of its files.
  */
-export function useBookActions({ findFile, refreshLibraryState, selectedBook, setSelectedBook }: BookActionsOptions) {
+export function useBookActions({ findFile, refreshLibraryState, selectedBook, setSelectedBook, refreshSelection }: BookActionsOptions) {
   const { t } = useTranslation();
   const { moveBook: moveBookInLibrary } = useLibraryContext();
   const [busy, setBusy] = useState(false);
+  const selectedBookRef = useRef(selectedBook);
+  selectedBookRef.current = selectedBook;
 
   /** Reloads the detail panel's book after it changed (or closes the panel). */
   const refreshSelectedBook = useCallback(async (preferredFileHash?: string) => {
     await refreshLibraryState();
-    if (!selectedBook) return;
+    if (!selectedBook) {
+      await refreshSelection();
+      return;
+    }
+    // Reading takes a while, and another book may have been selected since.
+    const show = (book: BookWithThumbnail | null) => {
+      if (identity(selectedBookRef.current) === identity(selectedBook)) setSelectedBook(book, preferredFileHash);
+    };
 
     if (selectedBook.bookId) {
-      setSelectedBook(await loadMergedBook(selectedBook.bookId, preferredFileHash));
+      show(await loadMergedBook(selectedBook.bookId, preferredFileHash));
       return;
     }
     const updatedBook = await window.api.getBookById(selectedBook.id);
     if (!updatedBook) {
-      setSelectedBook(null);
+      show(null);
       return;
     }
-    const thumbnail = updatedBook.thumbnailPath
-      ? await window.api.getThumbnail(updatedBook.thumbnailPath)
-      : null;
-    setSelectedBook({ ...updatedBook, thumbnail: thumbnail || undefined });
-  }, [refreshLibraryState, selectedBook, setSelectedBook]);
+    show(updatedBook as BookWithThumbnail);
+  }, [refreshLibraryState, refreshSelection, selectedBook, setSelectedBook]);
 
   /** The detail panel deleted one file: keep showing the rest of a merged book. */
   const handleBookDeleted = useCallback(async (deletedFileHash: string) => {
@@ -62,17 +73,6 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     setSelectedBook(remaining);
     await refreshLibraryState();
   }, [refreshLibraryState, selectedBook, setSelectedBook]);
-
-  /** Removes an unsynced (watched-folder) entry; the file stays on disk. */
-  const deleteBook = useCallback(async (fileHash: string): Promise<boolean> => {
-    const result = await window.api.deleteBook(fileHash, false);
-    if (result.success) {
-      await refreshLibraryState();
-      return true;
-    }
-    toast.error(result.error || t("library:toasts.deleteBookFailed"));
-    return false;
-  }, [refreshLibraryState, t]);
 
   const removeVariant = useCallback(async (variant: BookWithThumbnail): Promise<boolean> => {
     const result = await window.api.removeBookFromGroup(variant.fileHash);
@@ -239,7 +239,6 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     busy,
     refreshSelectedBook,
     handleBookDeleted,
-    deleteBook,
     removeVariant,
     moveBook,
     moveBooks,

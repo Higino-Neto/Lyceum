@@ -14,7 +14,7 @@ export interface NavigationRoute {
 }
 
 export interface NavigationFeatureSettings {
-  betaConversionEnabled: boolean;
+  betaFeatures: { pdfBuilder: boolean };
 }
 
 export const NAVIGATION_ROUTES: NavigationRoute[] = [
@@ -39,8 +39,7 @@ export function getEnabledNavigationRoutes(
   settings: NavigationFeatureSettings,
 ): NavigationRoute[] {
   return NAVIGATION_ROUTES.filter((route) => {
-    // The PDF Builder belongs to the same beta as the conversion tools.
-    if (route.id === "conversion" || route.id === "pdfBuilder") return settings.betaConversionEnabled;
+    if (route.id === "pdfBuilder") return settings.betaFeatures.pdfBuilder;
     return true;
   });
 }

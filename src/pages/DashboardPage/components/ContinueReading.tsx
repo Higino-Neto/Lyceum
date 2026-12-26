@@ -1,3 +1,4 @@
+import { defaultCoverSrc } from "../../../features/library/cover/defaultCoverSrc";
 import { BookOpenText } from "lucide-react";
 import { formatNumber, useLanguage, useTranslation } from "../../../i18n";
 import type { LibraryBookRef } from "../../../types/StatsTypes";
@@ -5,14 +6,11 @@ import { useLibrarySummary, useThumbnails } from "../hooks/useDashboardData";
 import { useOpenBook } from "../hooks/useOpenBook";
 import ProgressBar from "./stats/ProgressBar";
 
-export function BookCover({ src, title, className = "h-14 w-10" }: { src?: string | null; title: string; className?: string }) {
-  return src ? (
-    <img src={src} alt="" className={`${className} shrink-0 border border-border object-cover`} />
-  ) : (
-    <div className={`${className} flex shrink-0 items-center justify-center border border-border bg-surface-muted text-[10px] font-semibold uppercase text-foreground-subtle`}>
-      {title.slice(0, 2)}
-    </div>
-  );
+/** `src` undefined is a cover still on its way; null is a book with none. */
+export function BookCover({ src, title, author, className = "h-14 w-10" }: { src?: string | null; title: string; author?: string | null; className?: string }) {
+  return src === undefined
+    ? <div className={`${className} shrink-0 border border-border bg-surface-muted`} />
+    : <img src={src || defaultCoverSrc({ title, author })} alt="" className={`${className} shrink-0 border border-border object-cover`} />;
 }
 
 function relativeDays(value: string | null, locale: string): string {

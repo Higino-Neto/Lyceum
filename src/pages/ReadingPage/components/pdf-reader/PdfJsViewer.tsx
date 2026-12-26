@@ -21,6 +21,7 @@ import {
   CMD_RESTORE,
   CMD_SET_HIGHLIGHTS,
   CMD_SET_STRINGS,
+  CMD_SET_BORDERLESS,
   CMD_SET_THEME,
   EVT_DOCUMENT_FAILED,
   EVT_DOCUMENT_READY,
@@ -73,7 +74,9 @@ import LookPanel, { type TextLook } from "../book-pages/LookPanel";
 import { isLightPaper, paperColors } from "../../../../core/page-reader/look";
 import { usePdfPaper } from "../book-pages/usePdfPaper";
 import type { BookPagesMode } from "../book-pages/useBookPages";
+import { loadBorderless, saveBorderless } from "../book-pages/pageReaderStorage";
 import { usePassages } from "../book-pages/usePassages";
+import { useLater } from "../../../../hooks/useLater";
 import { LiveLookupCard, type LiveSelection } from "../browser/live/LiveLookupCard";
 import { markPerf } from "../../../../lib/perfMarks";
 
@@ -103,6 +106,8 @@ const SAVE_NOW_INTERVAL_MS = 15000;
 /** For the marks of a long book, or a big PDF with drawings. */
 const COPY_LIMIT_MS = 120_000;
 const PREVIEW_LIMIT_MS = 15_000;
+/** Most books take less than this to change their look. */
+const BUSY_DELAY_MS = 250;
 /** Apart from those of the page field. */
 const PRINT_PREVIEW_IDS = 1_000_000;
 
@@ -244,6 +249,17 @@ export default function PdfJsViewer({
   const paper = text ? text.look.paper : pdfPaper.paper;
   const bookPaper = useMemo<BookPaper>(() => ({ paper, inFile: !text && pdfPaper.keepsPrinted, tint: readerBar.bar?.tint ?? null }), [paper, pdfPaper.keepsPrinted, readerBar.bar?.tint, text]);
   const inkTheme = isLightPaper(paperColors(paper).paper) ? "light" : "dark";
+
+  const [chosenBorderless, setChosenBorderless] = useState(() => loadBorderless(fileHash));
+  // In a comic the page is the picture: nothing around it, unless asked for.
+  const borderless = chosenBorderless ?? text?.pictures ?? false;
+  const syncBorderless = useCallback(() => postToViewer(CMD_SET_BORDERLESS, { borderless }), [borderless, postToViewer]);
+  const changeBorderless = useCallback((active: boolean) => {
+    saveBorderless(fileHash, active);
+    setChosenBorderless(active);
+    postToViewer(CMD_SET_BORDERLESS, { borderless: active, ...(active ? { fit: text?.pictures ? "page" : "width" } : {}) });
+  }, [fileHash, postToViewer, text?.pictures]);
+  const changing = useLater(text?.changing ?? false, BUSY_DELAY_MS);
 
   useEffect(() => registerReaderBar(fileHash), [fileHash]);
   const barView = useBarVisibility(chromeless, readerBar.find.open || readerBar.editing.active, fileHash);
@@ -601,6 +617,7 @@ export default function PdfJsViewer({
       } else if (data.type === "lyceum-pdfjs:ready") {
         syncViewerTheme();
         syncPaper();
+        syncBorderless();
         syncBookEdgeStrings();
         syncPickState();
         syncNotes();
@@ -627,7 +644,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
+  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncBorderless, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -770,7 +787,7 @@ export default function PdfJsViewer({
           find={readerBar.find}
           highlighter={readerBar.highlighter}
           notes={{ open: notebookVisible, onToggle: toggleNotebook }}
-          appearance={{ open: panel === "look", onToggle: () => setPanel((current) => (current === "look" ? null : "look")) }}
+          appearance={{ open: panel === "look", busy: changing, onToggle: () => setPanel((current) => (current === "look" ? null : "look")) }}
           editing={settable ? undefined : readerBar.editing}
         />
         {readerBar.editing.active && !settable && (
@@ -793,7 +810,12 @@ export default function PdfJsViewer({
         </div>
       )}
 
-      <div className="relative min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1" aria-busy={changing}>
+        {changing && (
+          <div role="progressbar" aria-label={t("pdf:look.changing")} className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-primary-muted">
+            <div className="lyceum-busy-bar h-full w-1/3 bg-primary" />
+          </div>
+        )}
         {loadError && (
           <div className="absolute inset-x-4 top-4 z-10 rounded-sm border border-destructive/70 bg-destructive px-3 py-2 text-sm text-destructive-foreground shadow-lg">
             {loadError}
@@ -824,7 +846,7 @@ export default function PdfJsViewer({
         />
       </div>
       {panel === "look" && !chromeless && (
-        <LookPanel text={text} pdf={text ? undefined : pdfPaper} bar={readerBar.bar} onAction={readerBar.act} onClose={closePanel} />
+        <LookPanel text={text} pdf={text ? undefined : pdfPaper} bar={readerBar.bar} borderless={{ active: borderless, onChange: changeBorderless }} onAction={readerBar.act} onClose={closePanel} />
       )}
       {panel === "book" && !chromeless && (
         <OpenBookEditor

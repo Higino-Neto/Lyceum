@@ -80,7 +80,7 @@ function textLookCss(options: OutputPreviewRequest["conversionOptions"] = {}) {
 function sliceKey(sourcePath: string, stats: fs.Stats, sourceFormat: BookFormat, request: OutputPreviewRequest) {
   return crypto
     .createHash("sha1")
-    .update(JSON.stringify([path.resolve(sourcePath), stats.size, stats.mtimeMs, sourceFormat, request.targetFormat, request.segmentIndex, request.conversionOptions || {}]))
+    .update(JSON.stringify([path.resolve(sourcePath), stats.size, stats.mtimeMs, sourceFormat, request.targetFormat, request.segmentIndex, request.whole === true, request.conversionOptions || {}]))
     .digest("hex");
 }
 
@@ -148,6 +148,7 @@ export class OutputPreviewService {
       segmentIndex: slice.result.segmentIndex,
       segmentCount: slice.result.segmentCount,
       segmentTitle: slice.result.segmentTitle,
+      partial: slice.result.partial,
       approximate: request.targetFormat === "azw3" || request.targetFormat === "kfx",
       outputBytes,
     };
@@ -191,6 +192,7 @@ export class OutputPreviewService {
         targetFormat: request.targetFormat as BookFormat,
         conversionOptions: request.conversionOptions,
         segmentIndex: request.segmentIndex,
+        whole: request.whole,
         cacheRoot: this.cacheRoot,
         outputDir: path.join(dir, "export"),
       });

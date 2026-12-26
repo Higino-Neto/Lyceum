@@ -107,45 +107,27 @@ function statusLabel(item: ConversionQueueItem): TranslationKey {
 }
 
 function Cover({ book }: { book: BookWithThumbnail }) {
-  const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
-  if (thumbnail) {
-    return (
-      <div ref={thumbnailRef} className="h-20 w-14 flex-shrink-0 overflow-hidden rounded-sm">
-        <img src={thumbnail} alt={book.title} className="h-full w-full object-cover" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-20 w-14 flex-shrink-0 items-center justify-center rounded-sm border border-border bg-background text-foreground-subtle">
-      <FileText size={18} />
+    <div className="h-20 w-14 flex-shrink-0 overflow-hidden rounded-sm">
+      <img src={useLazyThumbnail(book)} alt={book.title} className="h-full w-full object-cover" />
     </div>
   );
 }
 
 function MiniCover({ book }: { book: BookWithThumbnail }) {
-  const { thumbnail, thumbnailRef } = useLazyThumbnail(book);
-  if (thumbnail) {
-    return (
-      <div ref={thumbnailRef} className="h-10 w-7 flex-shrink-0 overflow-hidden rounded-sm">
-        <img src={thumbnail} alt={book.title} className="h-full w-full object-cover" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex h-10 w-7 flex-shrink-0 items-center justify-center rounded-sm bg-surface-muted text-foreground-subtle">
-      <FileText size={13} />
+    <div className="h-10 w-7 flex-shrink-0 overflow-hidden rounded-sm">
+      <img src={useLazyThumbnail(book)} alt={book.title} className="h-full w-full object-cover" />
     </div>
   );
 }
 
 const IMAGE_AWARE_TARGETS = new Set<ConversionOutputFormat>(["epub", "pdf", "azw3", "kfx"]);
 
-/** Mirrors the main process default: "<original name>-convertido". */
+/** Mirrors the main process default: the name of the original. */
 function defaultOutputBaseName(book: BookWithThumbnail) {
   const fileName = (book.filePath || book.fileName || book.title || "").split(/[\\/]/).pop() || "";
-  return `${fileName.replace(/\.[^.]+$/, "") || book.title}-convertido`;
+  return fileName.replace(/\.[^.]+$/, "") || book.title;
 }
 
 function sourceFormatOf(book: BookWithThumbnail) {

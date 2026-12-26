@@ -133,7 +133,7 @@ export default function CommandPalette({
       { id: "action:theme-light", group: "actions", title: t("common:palette.themeLight"), keywords: "theme light tema claro", Icon: Sun, run: () => setTheme("light") },
       { id: "action:theme-dark", group: "actions", title: t("common:palette.themeDark"), keywords: "theme dark tema escuro", Icon: Moon, run: () => setTheme("dark") },
     ];
-    if (onOpenConversion && settings.betaConversionEnabled) {
+    if (onOpenConversion) {
       actions.push({ id: "action:convert", group: "actions", title: t("common:palette.convert"), Icon: Zap, run: onOpenConversion });
     }
     return [...pages, ...settingsItems, ...actions];

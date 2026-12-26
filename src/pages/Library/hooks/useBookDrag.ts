@@ -10,13 +10,15 @@ interface BookDragOptions {
   folderDragDrop: ReturnType<typeof useFolderDragDrop>;
   displayBooksRef: MutableRefObject<BookWithThumbnail[]>;
   selectedHashes: Set<string>;
+  /** A book dragged without being selected becomes the selection. */
+  onSelect: (book: BookWithThumbnail) => void;
 }
 
 /**
  * Dragging book cards: onto folders and books inside the app, and out of the
  * window as real files (handed to the OS once the pointer leaves the window).
  */
-export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes }: BookDragOptions) {
+export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes, onSelect }: BookDragOptions) {
   const { t } = useTranslation();
   const externalBookDragRef = useRef<{
     hashes: string[];
@@ -35,13 +37,15 @@ export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes }:
       toast.error(t("library:toasts.noFileToDrag"));
       return;
     }
+    // After the browser took its picture of the card.
+    if (displayBook && !dragsSelection) window.setTimeout(() => onSelect(displayBook), 0);
     folderDragDrop.startBookDrag(concreteHashes);
     externalBookDragRef.current = {
       hashes: concreteHashes,
       preview: createBookDragPreview(concreteHashes.length),
       nativeStarted: false,
     };
-  }, [displayBooksRef, folderDragDrop, selectedHashes, t]);
+  }, [displayBooksRef, folderDragDrop, onSelect, selectedHashes, t]);
 
   const handleBookDragMove = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
     const session = externalBookDragRef.current;

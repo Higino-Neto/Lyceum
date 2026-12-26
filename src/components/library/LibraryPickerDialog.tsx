@@ -58,6 +58,8 @@ interface LibraryPickerDialogProps {
  * Reusable "Add from library" dialog: search, file type, reading status and
  * folder filters over the whole library, with single or multiple selection.
  */
+const ignoreDoubleClick = () => {};
+
 export function LibraryPickerDialog({
   open,
   books,
@@ -111,7 +113,7 @@ export function LibraryPickerDialog({
     ));
   };
 
-  const handleBook = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
+  const handleBook = useCallback((book: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => {
     if (!multiple) {
       onSelect?.(book);
       return;
@@ -291,14 +293,10 @@ export function LibraryPickerDialog({
                   <BookCard
                     key={book.fileHash}
                     book={book}
-                    onOpen={(item) => handleBook(item)}
-                    onClick={(item) => handleBook(item)}
-                    onToggleSelection={(item, modifiers) => handleBook(item, modifiers)}
-                    onContextSelect={multiple ? (item, modifiers) => handleBook(item, modifiers) : undefined}
-                    selectionMode={multiple}
+                    onOpen={ignoreDoubleClick}
+                    onSelect={handleBook}
+                    onContextSelect={multiple ? handleBook : undefined}
                     selectedFilesKey={selected.has(book.fileHash) ? book.fileHash : ""}
-                    selectedCount={selected.size}
-                    showSyncActions={false}
                   />
                 ))}
               </div>

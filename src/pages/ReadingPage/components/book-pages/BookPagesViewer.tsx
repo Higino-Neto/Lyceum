@@ -57,7 +57,7 @@ function UsualReader({ tab, chromeless, onPages }: Pick<BookPagesViewerProps, "t
 }
 
 function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps & { onUsualReader: () => void }) {
-  const { mode, look, changeLook, resetLook, pictures, sendLookState } = useBookPages(tab.fileHash, tab.filePath, onUsualReader);
+  const { changing, mode, look, changeLook, resetLook, pictures, sendLookState } = useBookPages(tab.fileHash, tab.filePath, onUsualReader);
 
   useEffect(() => {
     sendLookState();
@@ -72,8 +72,8 @@ function Pages({ tab, chromeless, session, onUsualReader }: BookPagesViewerProps
   }, [mode, sendLookState]);
 
   const text = useMemo<TextLook>(
-    () => ({ look, pictures, onChange: changeLook, onReset: resetLook, onUsualReader }),
-    [changeLook, look, onUsualReader, pictures, resetLook],
+    () => ({ look, pictures, changing, onChange: changeLook, onReset: resetLook, onUsualReader }),
+    [changeLook, changing, look, onUsualReader, pictures, resetLook],
   );
 
   if (!pages) return <Waiting />;

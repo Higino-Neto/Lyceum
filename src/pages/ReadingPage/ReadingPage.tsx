@@ -31,7 +31,7 @@ import { OPEN_WEB_TAB_EVENT, type OpenWebTabDetail } from "../../features/reader
 import type { FileType } from "../../types/DocumentTab";
 import { springFast } from "../../utils/motionPresets";
 import { useNotebookControls } from "../../features/notes/useNotebookControls";
-import { setReaderChromeOverlay } from "../../features/reader-tabs/readerChrome";
+import { setReaderChromeOverlay, setReaderChromePeek, useAppBarOverlay } from "../../features/reader-tabs/readerChrome";
 import { releaseLaunchBuffer, withLaunchBuffer } from "../../features/reader-tabs/readerLaunch";
 import { useTranslation } from "react-i18next";
 
@@ -304,9 +304,15 @@ export function ReadingWorkspace({
   const chromeVisible = !focusMode || peek;
   // Over the pages it would also cover the bar of the reader, which moves down.
   const chromeRef = useRef<HTMLElement | null>(null);
+  const appBar = useAppBarOverlay();
   useLayoutEffect(() => {
-    setReaderChromeOverlay(focusMode && peek ? chromeRef.current?.offsetHeight ?? 0 : 0);
+    setReaderChromeOverlay(focusMode && peek ? (chromeRef.current?.offsetHeight ?? 0) + appBar : 0);
     return () => setReaderChromeOverlay(0);
+  }, [appBar, focusMode, peek]);
+  // The app's own bar, hidden too, comes and goes with these.
+  useLayoutEffect(() => {
+    setReaderChromePeek(focusMode && peek);
+    return () => setReaderChromePeek(false);
   }, [focusMode, peek]);
 
   return (
@@ -343,6 +349,7 @@ export function ReadingWorkspace({
                 ref={chromeRef}
                 data-reader-chrome
                 className={focusMode ? "absolute inset-x-0 top-0 z-50 bg-background" : "relative flex-shrink-0"}
+                style={focusMode ? { top: appBar } : undefined}
                 initial={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : false}
                 animate={{ y: 0, opacity: 1 }}
                 exit={focusMode && !reduceMotion ? { y: -96, opacity: 0 } : { opacity: 1 }}

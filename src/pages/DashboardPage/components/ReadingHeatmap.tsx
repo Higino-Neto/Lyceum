@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import HeatMap from "@uiw/react-heat-map";
 import getReadings from "../../../utils/getReadings";
 import { HeatmapSkeleton } from "../../../components/skeletons";
-import { CalendarDays } from "lucide-react";
+import EmptyPrompt from "../../../components/ui/EmptyPrompt";
+import { useNavigate } from "react-router-dom";
+import { BookOpen, CalendarDays } from "lucide-react";
 import {
   getShortMonthNames,
   getWeekdayInitials,
@@ -49,6 +51,7 @@ async function fetchHeatmapData(): Promise<HeatmapData[]> {
 export function ReadingHeatMap() {
   const { t } = useTranslation();
   const { language } = useLanguage();
+  const navigate = useNavigate();
   const { data: value, isLoading, isError, error } = useQuery<HeatmapData[]>({
     queryKey: ["heatmap"],
     queryFn: fetchHeatmapData,
@@ -130,6 +133,18 @@ export function ReadingHeatMap() {
           {t("dashboard:heatmap.error", { message: error?.message ?? "" })}
         </div>
       </div>
+    );
+  }
+
+  if (!value || value.length === 0) {
+    return (
+      <EmptyPrompt
+        className="h-full"
+        icon={<CalendarDays size={18} />}
+        title={t("dashboard:empty.heatmapTitle")}
+        description={t("dashboard:empty.heatmapText")}
+        action={{ label: t("dashboard:empty.heatmapAction"), icon: <BookOpen size={14} />, onClick: () => navigate("/library") }}
+      />
     );
   }
 

@@ -39,14 +39,18 @@
       "addAnother": "Weitere Lesesitzung hinzufügen"
     },
     "toasts": {
-      "formIncomplete": "Fülle mindestens eine Lesesitzung vollständig aus",
       "registered_one": "{{count}} Lesesitzung erfolgreich erfasst!",
       "registered_other": "{{count}} Lesesitzungen erfolgreich erfasst!",
       "registerFailed": "Lesesitzungen konnten nicht erfasst werden: {{reason}}"
     },
     "submit_one": "{{count}} Lesesitzung erfassen",
     "submit_other": "{{count}} Lesesitzungen erfassen",
-    "totalHint": "Seiten des ganzen Buchs"
+    "totalHint": "Seiten des ganzen Buchs",
+    "missing": {
+      "work": "Welches Buch hast du gelesen?",
+      "pages": "Wie viele Seiten hast du gelesen?",
+      "category": "Wähle eine Kategorie für das Buch"
+    }
   },
   "empty": {
     "openFile": "Öffne ein PDF oder EPUB, um mit dem Lesen zu beginnen."

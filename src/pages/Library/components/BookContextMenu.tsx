@@ -1,5 +1,5 @@
 import {
-  BookOpen, CheckSquare, CircleDot, ClipboardCopy, FolderInput, FolderOpen, GitMerge, Image, Languages, NotebookPen,
+  BookOpen, CircleDot, ClipboardCopy, Copy, FolderInput, FolderOpen, GitMerge, Image, Languages, NotebookPen,
   PanelRight, Pencil, RefreshCw, Send, Shuffle, Smartphone, SquareArrowOutUpRight, Star, Tablet, Trash2, Unlink,
 } from "lucide-react";
 import { isLearningSourceFormat } from "../../../core/language-learning/learningFormats";
@@ -19,16 +19,15 @@ export interface BookMenuTarget {
   book: BookWithThumbnail;
   /** Every file the menu acts on. */
   files: BookWithThumbnail[];
-  /** The files are the selection, and not only the book under the pointer. */
-  selection: boolean;
 }
 
 export interface BookMenuActions {
   open: (file: BookWithThumbnail) => void;
   openNotes: (file: BookWithThumbnail) => void;
   openLearning: (file: BookWithThumbnail) => void;
-  showDetails: (book: BookWithThumbnail) => void;
-  select: (book: BookWithThumbnail) => void;
+  showDetails: () => void;
+  /** Brings files of watched folders into the library. */
+  addToLibrary: (files: BookWithThumbnail[], action: "move" | "copy") => void;
   setStatus: (files: BookWithThumbnail[], status: ReadingStatus) => void;
   setRating: (files: BookWithThumbnail[], rating: number) => void;
   editMetadata: (files: BookWithThumbnail[]) => void;
@@ -75,7 +74,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
   const rating = same(files.map((file) => Math.round((file.rating || 0) / 2)));
   const merged = files.some((file) => file.bookId);
   const formats = one ? getBookFiles(book).filter((file) => readable.includes(file)) : [];
-  const key = (keys: string) => (target.selection ? keys : undefined);
+  const outside = readOnly ? [] : files.filter((file) => file.isSynced !== 1);
 
   const entries: (ContextMenuEntry | false)[] = [
     one && { id: "open", label: t("library:menu.open"), icon: <BookOpen size={SIZE} />, disabled: !first, onSelect: () => actions.open(first!) },
@@ -90,8 +89,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         ...(learning ? [{ id: "learning", label: t("library:menu.learning"), icon: <Languages size={SIZE} />, onSelect: () => actions.openLearning(learning) }] : []),
       ],
     },
-    one && { id: "details", label: t("library:detail.title"), icon: <PanelRight size={SIZE} />, onSelect: () => actions.showDetails(book) },
-    !target.selection && { id: "select", label: t("library:menu.select"), icon: <CheckSquare size={SIZE} />, onSelect: () => actions.select(book) },
+    { id: "details", label: t("library:details.show"), icon: <PanelRight size={SIZE} />, keys: "Alt+P", onSelect: actions.showDetails },
     "separator",
     !readOnly && {
       id: "status", label: t("library:list.columns.status"), icon: <CircleDot size={SIZE} />, disabled: busy,
@@ -105,7 +103,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         checked: rating === stars, onSelect: () => actions.setRating(files, stars * 2),
       })),
     },
-    !readOnly && { id: "metadata", label: t("library:metadata.title"), icon: <Pencil size={SIZE} />, keys: key("F2"), disabled: busy, onSelect: () => actions.editMetadata(files) },
+    !readOnly && { id: "metadata", label: t("library:metadata.title"), icon: <Pencil size={SIZE} />, keys: "F2", disabled: busy, onSelect: () => actions.editMetadata(files) },
     files.length === 1 && !readOnly
       ? { id: "cover", label: t("library:detail.cover"), icon: <Image size={SIZE} />, items: actions.coverActions(main).map(({ id, title, icon, onClick }) => ({ id, label: title, icon, onSelect: onClick })) }
       : { id: "covers", label: t("library:menu.restoreCovers"), icon: <RefreshCw size={SIZE} />, disabled: busy, onSelect: () => actions.restoreCovers(files) },
@@ -128,12 +126,14 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         ...folders.map((folder) => ({ id: `folder:${folder}`, label: folder.replace(/[\\/]+/g, " / "), onSelect: () => actions.move(files, folder) })),
       ],
     },
+    outside.length > 0 && { id: "to-library", label: t("library:list.moveToLibrary"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "move") },
+    outside.length > 0 && { id: "copy-to-library", label: t("library:list.copyToLibrary"), icon: <Copy size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "copy") },
     one && { id: "folder", label: t("library:menu.showInFolder"), icon: <FolderOpen size={SIZE} />, onSelect: () => actions.showInFolder(main) },
-    !readOnly && { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: key("Ctrl+C"), onSelect: () => actions.copyFiles(files) },
+    !readOnly && { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: "Ctrl+C", onSelect: () => actions.copyFiles(files) },
     !readOnly && !one && { id: "merge", label: t("library:page.merge"), icon: <GitMerge size={SIZE} />, disabled: busy, onSelect: () => actions.merge(files) },
     !readOnly && merged && { id: "separate", label: t("library:menu.separate"), icon: <Unlink size={SIZE} />, disabled: busy, onSelect: () => actions.separate(files) },
     "separator",
-    { id: "remove", label: t("library:menu.remove"), icon: <Trash2 size={SIZE} />, keys: key("Del"), danger: true, disabled: busy, onSelect: () => actions.remove(files) },
+    { id: "remove", label: t("library:menu.remove"), icon: <Trash2 size={SIZE} />, keys: "Del", danger: true, disabled: busy, onSelect: () => actions.remove(files) },
   ];
   const shown = entries.filter((entry): entry is ContextMenuEntry => entry !== false)
     .filter((entry, index, list) => entry !== "separator" || (index > 0 && list[index - 1] !== "separator"));
