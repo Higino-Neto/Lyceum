@@ -13,7 +13,7 @@ export const COVER_WIDTH = 1600;
 export const COVER_HEIGHT = 2560;
 
 export const renderCoverSvg = (title: string, author?: string) =>
-  renderBookCover(title, author, { width: COVER_WIDTH, height: COVER_HEIGHT });
+  renderBookCover(title, author, { width: COVER_WIDTH, height: COVER_HEIGHT }, 240);
 
 export async function renderDefaultCover(title: string, author?: string): Promise<Uint8Array> {
   const sharp = require("sharp") as typeof sharpType;

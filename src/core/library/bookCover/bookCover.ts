@@ -23,6 +23,15 @@ const CENTER = 135;
 const TITLE = { width: 184, top: 30, height: 232, largest: 58, smallest: 17 };
 const AUTHOR = { width: 184, baseline: 292, largest: 15, smallest: 10.5 };
 const FALLBACK_FONT = "Noto Serif, Noto Serif CJK JP, Noto Sans CJK JP, Georgia, Hiragino Mincho ProN, Yu Mincho, serif";
+/** The threads of one direction: two short strokes in every square of 4. */
+function threads(direction: 0 | 1, stroke: "h2" | "v2", side: number) {
+  let d = "";
+  for (let y = 0; y < side; y += 4) {
+    for (let x = 0; x < side; x += 4) d += direction === 0 ? `M${x} ${y + 1}${stroke}M${x + 2} ${y + 3}${stroke}` : `M${x + 1} ${y + 2}${stroke}M${x + 3} ${y}${stroke}`;
+  }
+  return d;
+}
+
 const LOGO = '<rect x="30" y="25" width="13" height="65" rx="2"/><rect x="30" y="77" width="60" height="13" rx="2"/><rect x="77" y="25" width="13" height="39" rx="2"/><path d="M89 45 60 25h23v20z"/>';
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -105,8 +114,12 @@ function toneOf(title: string) {
   return TONES[(hash >>> 0) % TONES.length]!;
 }
 
-/** The cover as an SVG image. */
-export function renderBookCover(title: string, author?: string | null, size: { width: number; height: number } = COVER_VIEW): string {
+/**
+ * The cover as an SVG image. `weave` is the side of the piece of cloth that
+ * repeats, a multiple of 4: small ones keep the SVG short, and large ones are
+ * drawn many times faster when it becomes a picture of the size of a page.
+ */
+export function renderBookCover(title: string, author?: string | null, size: { width: number; height: number } = COVER_VIEW, weave = 4): string {
   const name = title.trim() || "Lyceum";
   const [cloth, ink, mark] = toneOf(name);
   const { size: letters, lines } = fitTitle(name);
@@ -116,7 +129,7 @@ export function renderBookCover(title: string, author?: string | null, size: { w
   const authorSize = Math.max(AUTHOR.smallest, Math.min(AUTHOR.largest, AUTHOR.width / Math.max(0.1, widthOf(writer))));
   const authorLine = writer ? drawLine(shorten(writer, AUTHOR.width / authorSize), authorSize, AUTHOR.baseline, ink) : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 240 360" preserveAspectRatio="xMidYMid slice"><defs>`
-    + `<pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h2M2 3h2" stroke="${ink}" stroke-opacity=".09"/><path d="M1 2v2M3 0v2" stroke="#000" stroke-opacity=".13"/></pattern>`
+    + `<pattern id="weave" width="${weave}" height="${weave}" patternUnits="userSpaceOnUse"><path d="${threads(0, "h2", weave)}" stroke="${ink}" stroke-opacity=".09"/><path d="${threads(1, "v2", weave)}" stroke="#000" stroke-opacity=".13"/></pattern>`
     + '<linearGradient id="spine" x2="1"><stop offset="0" stop-opacity=".28"/><stop offset=".07" stop-color="#fff" stop-opacity=".1"/><stop offset=".1" stop-opacity=".3"/><stop offset=".13" stop-opacity="0"/></linearGradient></defs>'
     + `<rect width="240" height="360" fill="${cloth}"/><rect width="240" height="360" fill="url(#weave)"/><rect width="240" height="360" fill="url(#spine)"/>`
     + `${titleLines}${authorLine}<g fill="${mark}" transform="translate(125 312) scale(.34) translate(-30 -25)">${LOGO}</g></svg>`;
