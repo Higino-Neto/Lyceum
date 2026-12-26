@@ -1,7 +1,7 @@
 {
   "name": "lyceum",
   "private": true,
-  "version": "1.34.0",
+  "version": "1.34.1",
   "author": {
     "name": "Higino-Neto",
     "email": "higino.dev@gmail.com"
@@ -174,9 +174,7 @@
     "@electron/universal": {
       "minimatch": "^11.0.27"
     },
-    "node-gyp": {
-      "tar": "^8.2.1"
-    },
+    "node-gyp": "^13.2.0",
     "@capacitor/cli": {
       "semver": "^7.8.6",
       "tar": "^8.2.1"

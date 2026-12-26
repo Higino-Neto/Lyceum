@@ -50,7 +50,7 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: "1.34.0",
+    version: "1.34.1",
     date: "2026-12-26",
     title: {
       en: "Your e-reader is one drag away",
