@@ -135,7 +135,7 @@ export interface WorkerTaskPayloads {
     includeThumbnail?: boolean;
     force?: boolean;
   };
-  "generate-thumbnail": { filePath: string; fileHash: string; thumbnailsDir: string; fileType: BookFileType; force?: boolean };
+  "generate-thumbnail": { filePath: string; fileHash: string; thumbnailsDir: string; fileType: BookFileType; force?: boolean; firstPage?: boolean };
   "convert-via-lyceum": ConvertViaLyceumWorkerInput;
   "convert-pdf-to-epub": {
     sourcePath: string;

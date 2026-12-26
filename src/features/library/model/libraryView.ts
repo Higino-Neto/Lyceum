@@ -68,6 +68,11 @@ function getBookSortDate(book: BookWithThumbnail): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
+/** How much of the book was read, from 0 to 1. */
+function readingProgress(book: BookWithThumbnail): number {
+  return book.numPages > 0 ? Math.min(1, book.currentPage / book.numPages) : 0;
+}
+
 export function sortBooksForLibraryView(
   books: BookWithThumbnail[],
   sortOption: LibrarySortOption,
@@ -98,6 +103,8 @@ export function sortBooksForLibraryView(
       case "series_desc": result = compareSeries(left.book, right.book, -1) || titleCompare; break;
       case "rating_desc": result = (right.book.rating || 0) - (left.book.rating || 0) || titleCompare; break;
       case "rating_asc": result = (left.book.rating || 0) - (right.book.rating || 0) || titleCompare; break;
+      case "progress_desc": result = readingProgress(right.book) - readingProgress(left.book) || titleCompare; break;
+      case "progress_asc": result = readingProgress(left.book) - readingProgress(right.book) || titleCompare; break;
       case "type_asc": result = compareOptionalText(left.book.fileType, right.book.fileType, 1) || titleCompare; break;
       case "type_desc": result = compareOptionalText(left.book.fileType, right.book.fileType, -1) || titleCompare; break;
       case "added_desc": result = getBookAddedDate(right.book) - getBookAddedDate(left.book) || right.book.id - left.book.id; break;
@@ -232,5 +239,7 @@ export function buildDisplayBooks(input: DisplayBooksInput): {
     cache.set(groupKey, { representative, signature, value });
     return value;
   });
-  return { books, cache };
+  // A merged book goes by the values it shows, and not by those of the file that came first.
+  const byShownValue = !keepRelevanceOrder && books.some((book) => book.mergedBooks) && /^(?:size|pages|progress|type|title)/.test(input.sort);
+  return { books: byShownValue ? sortBooksForLibraryView(books, input.sort) : books, cache };
 }

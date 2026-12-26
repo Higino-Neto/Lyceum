@@ -413,6 +413,7 @@ export async function generateThumbnailInWorker(filePath: string, fileHash: stri
       thumbnailsDir: options.thumbnailsDir,
       fileType,
       force: options.force,
+      firstPage: options.firstPage,
     })).thumbnailPath || null;
   } catch (error) {
     console.warn("[processingClient] thumbnail worker failed; using main-thread fallback:", error);

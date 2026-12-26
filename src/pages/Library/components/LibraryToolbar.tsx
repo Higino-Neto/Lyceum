@@ -37,6 +37,8 @@ interface LibraryToolbarProps {
   onFindFolders?: () => void;
   regeneratingThumbnails: boolean;
   onRegenerateThumbnails: () => void;
+  /** Shown beside the sections while books are selected. */
+  selection?: ReactNode;
 }
 
 const DENSITIES: [GridDensity, string][] = [
@@ -122,6 +124,7 @@ export default function LibraryToolbar({
   onFindFolders,
   regeneratingThumbnails,
   onRegenerateThumbnails,
+  selection,
 }: LibraryToolbarProps) {
   const { t } = useTranslation();
   const usb = activeSection === "usb";
@@ -149,6 +152,7 @@ export default function LibraryToolbar({
           unsyncedCount={counts.unsynced}
           usbCount={counts.usb}
         />
+        {selection}
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">

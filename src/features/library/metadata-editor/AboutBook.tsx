@@ -10,6 +10,7 @@ import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import { NOTE_SWATCHES } from "../../notes/noteColors";
 import { useSourceNotes } from "../../notes/useNotes";
 import { useLoggedBooks } from "../../reading-log/useLoggedBooks";
+import { RareFields } from "./fields";
 import { useEditorContext } from "./useEditor";
 
 const RECENT_DAYS = 14;
@@ -28,7 +29,12 @@ export interface ReadingPlace {
 
 function Fold({ title, count, open = false, children }: { title: string; count?: number; open?: boolean; children: ReactNode }) {
   return (
-    <details open={open} className="group border-t border-border">
+    <details
+      open={open}
+      // The last one opens below the edge: bring what it holds into view.
+      onToggle={(event) => { if (event.currentTarget.open && !open) event.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}
+      className="group border-t border-border"
+    >
       <summary className="flex h-10 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-foreground-muted hover:text-foreground">
         <ChevronRight size={13} className="transition-transform group-open:rotate-90" aria-hidden />
         {title}
@@ -244,6 +250,7 @@ export default function AboutBook({ book, place }: { book: BookWithThumbnail; pl
         <Fold title={t("pdf:sheet.marks")} count={notes.length} open={Boolean(place)}><Marks notes={notes} pageOfNote={pageOfNote} onOpenNote={place?.onOpenNote} /></Fold>
       )}
       {book.filePath && <Fold title={t("library:detail.file")} open><FileFacts book={book} /></Fold>}
+      <Fold title={t("library:metadata.more")}><RareFields /></Fold>
     </div>
   );
 }

@@ -88,7 +88,7 @@ function BookCard({
   return (
     <div
       className={`group relative flex cursor-pointer flex-col gap-3 rounded-sm p-2 transition-colors ${
-          isChecked || isPartial ? "bg-primary-muted/60" : isSelected ? "bg-surface-muted" : "bg-surface hover:bg-surface-muted/60"
+          isChecked || isPartial ? "bg-primary-muted/60" : isSelected ? "bg-surface-muted ring-2 ring-inset ring-primary" : "bg-surface hover:bg-surface-muted/60"
         }`}
       onClick={handleClick}
       onContextMenu={(e) => {

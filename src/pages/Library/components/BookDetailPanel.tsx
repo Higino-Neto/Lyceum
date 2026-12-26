@@ -16,10 +16,6 @@ import {
   Save,
   XCircle,
   Image,
-  Crop,
-  FileImage,
-  ImageUp,
-  Search,
   FileType,
   Sparkles,
   PanelRightOpen,
@@ -59,11 +55,10 @@ const parseRatingInput = (value: string): number | null => {
   return Number.isFinite(parsed) ? clampRating(parsed) : null;
 };
 import toast from "react-hot-toast";
-import type { CoverCrop, CoverMode } from "../../../core/library/coverCrop";
-import SetThumbnailDialog from "../../../components/SetThumbnailDialog";
+import { useCoverEditing } from "../../../features/library/cover/useCoverEditing";
 import MetadataEditor from "../../../features/library/metadata-editor/MetadataEditor";
 import AnimatedModal from "../../../components/ui/AnimatedModal";
-import MoreMenu, { type MoreMenuAction } from "../../../components/ui/MoreMenu";
+import MoreMenu from "../../../components/ui/MoreMenu";
 import Select from "../../../components/ui/Select";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
 import { getEffectiveReadingStatus, getGroupRating, getGroupReadingStatus, isMergedGroup, LIBRARY_STATUS_SELECT_OPTIONS } from "../../../lib/readingStatus";
@@ -188,13 +183,17 @@ export default function BookDetailPanel({
   const [showMetadataEditor, setShowMetadataEditor] = useState(false);
   const [searchCovers, setSearchCovers] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [thumbnailDialog, setThumbnailDialog] = useState<{
-    open: boolean;
-    imagePath: string;
-    /** The image is the cover the file already has. */
-    own: boolean;
-  }>({ open: false, imagePath: "", own: false });
   const [thumbnailKey, setThumbnailKey] = useState(0);
+  const cover = useCoverEditing({
+    onSearchWeb: () => { setSearchCovers(true); setShowMetadataEditor(true); },
+    onChanged: async (fileHash, thumbnailPath) => {
+      if (thumbnailPath) setThumbnail(await window.api.getThumbnail(thumbnailPath) || undefined);
+      setThumbnailKey((key) => key + 1);
+      setSelectedVariantHash(fileHash);
+      await onRefresh(fileHash);
+    },
+  });
+  const coverActions = cover.actionsFor(selectedVariant);
   const [status, setStatus] = useState<ReadingStatus>(groupStatus);
   // Score input is string-backed so an unscored book shows an empty field
   // instead of a stray "0".
@@ -431,21 +430,6 @@ export default function BookDetailPanel({
     setShowDissolveDialog(false);
   };
 
-  const handleRegenerateThumbnail = async () => {
-    const result = await window.api.regenerateThumbnail(selectedVariant.fileHash);
-    if (result.success) {
-      toast.success(t("library:detail.toasts.thumbnailRegenerated"));
-      if (result.thumbnailPath) {
-        const refreshedThumbnail = await window.api.getThumbnail(result.thumbnailPath);
-        setThumbnail(refreshedThumbnail || undefined);
-      }
-      setThumbnailKey(prev => prev + 1);
-      await onRefresh(selectedVariant.fileHash);
-    } else {
-      toast.error(t("library:detail.toasts.thumbnailRegenerateFailed"));
-    }
-  };
-
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -474,51 +458,7 @@ export default function BookDetailPanel({
       return;
     }
 
-    setThumbnailDialog({ open: true, imagePath: window.api.getPathForFile(file), own: false });
-  };
-
-  const chooseCoverImage = async () => {
-    const imagePath = await window.api.openImageDialog();
-    if (imagePath) setThumbnailDialog({ open: true, imagePath, own: false });
-  };
-  const adjustCover = async () => {
-    const imagePath = await window.api.getOwnCover(selectedVariant.fileHash).catch(() => null) ?? selectedVariant.thumbnailPath;
-    if (imagePath) setThumbnailDialog({ open: true, imagePath, own: true });
-    else toast.error(t("library:metadata.noOwnCover"));
-  };
-  const coverActions: MoreMenuAction[] = [
-    { id: "adjust", title: t("library:metadata.adjustCover"), icon: <Crop size={14} />, onClick: () => void adjustCover() },
-    { id: "computer", title: t("library:detail.coverFromComputer"), icon: <ImageUp size={14} />, onClick: () => void chooseCoverImage() },
-    { id: "web", title: t("library:detail.coverFromWeb"), icon: <Search size={14} />, onClick: () => { setSearchCovers(true); setShowMetadataEditor(true); } },
-    { id: "own", title: t("library:metadata.ownCover"), icon: <FileImage size={14} />, onClick: () => void handleRegenerateThumbnail() },
-  ];
-
-  const handleSetThumbnail = async (mode: CoverMode, crop: CoverCrop) => {
-    const result = await window.api.setThumbnail(
-      selectedVariant.fileHash,
-      thumbnailDialog.imagePath,
-      mode,
-      crop,
-    );
-
-    if (result.success) {
-      toast.success(
-        mode === "prepend"
-          ? t("library:detail.toasts.pageAdded")
-          : t("library:detail.toasts.thumbnailReplaced"),
-      );
-      setThumbnailDialog({ open: false, imagePath: "", own: false });
-      if (result.thumbnailPath) {
-        const refreshedThumbnail = await window.api.getThumbnail(result.thumbnailPath);
-        setThumbnail(refreshedThumbnail || undefined);
-      }
-      setThumbnailKey(prev => prev + 1);
-      const nextHash = result.fileHash || selectedVariant.fileHash;
-      setSelectedVariantHash(nextHash);
-      await onRefresh(nextHash);
-    } else {
-      toast.error(result.error || t("library:detail.toasts.setThumbnailFailed"));
-    }
+    cover.startWith(selectedVariant, window.api.getPathForFile(file));
   };
 
   const handleShowInFolder = () => {
@@ -1133,15 +1073,7 @@ export default function BookDetailPanel({
         </AnimatedModal>
         </div>
 
-        <SetThumbnailDialog
-          isOpen={thumbnailDialog.open}
-          imagePath={thumbnailDialog.imagePath}
-          fileHash={selectedVariant.fileHash}
-          own={thumbnailDialog.own}
-          canPrepend={selectedVariant.fileType === "pdf"}
-          onSetThumbnail={handleSetThumbnail}
-          onClose={() => setThumbnailDialog({ open: false, imagePath: "", own: false })}
-        />
+        {cover.dialog}
         <MetadataEditor
           open={showMetadataEditor}
           books={[{ ...selectedVariant, thumbnail, rating: groupRating }]}

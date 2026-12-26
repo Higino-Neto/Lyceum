@@ -25,7 +25,7 @@ export type ListColumnId =
   | "published"
   | "isbn";
 
-type SortBase = "title" | "author" | "series" | "type" | "pages" | "size" | "rating" | "added" | "recent";
+type SortBase = "title" | "author" | "series" | "type" | "pages" | "size" | "rating" | "progress" | "added" | "recent";
 
 export interface ListColumnDefinition {
   id: ListColumnId;
@@ -48,7 +48,7 @@ export const LIST_COLUMNS: ListColumnDefinition[] = [
   { id: "series", labelKey: "library:list.columns.series", defaultWidth: 180, minWidth: 110, sort: "series", defaultHidden: true },
   { id: "format", labelKey: "library:list.columns.type", defaultWidth: 96, minWidth: 70, sort: "type" },
   { id: "pages", labelKey: "library:list.columns.pages", defaultWidth: 104, minWidth: 80, sort: "pages", firstDirection: "desc", align: "end" },
-  { id: "progress", labelKey: "library:list.columns.progress", defaultWidth: 130, minWidth: 96 },
+  { id: "progress", labelKey: "library:list.columns.progress", defaultWidth: 130, minWidth: 96, sort: "progress", firstDirection: "desc" },
   { id: "status", labelKey: "library:list.columns.status", defaultWidth: 140, minWidth: 100, defaultHidden: true },
   { id: "rating", labelKey: "library:list.columns.rating", defaultWidth: 96, minWidth: 76, sort: "rating", firstDirection: "desc", align: "end", defaultHidden: true },
   { id: "size", labelKey: "library:list.columns.size", defaultWidth: 96, minWidth: 76, sort: "size", firstDirection: "desc", align: "end" },

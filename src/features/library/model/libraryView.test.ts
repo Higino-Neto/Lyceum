@@ -64,6 +64,20 @@ describe("library view model", () => {
     expect(books.map(({ id }) => id)).toEqual([2, 1]);
   });
 
+  it("puts a merged book where the size and the progress it shows belong", () => {
+    const books = [
+      book({ id: 1, fileHash: "pdf", title: "Junto", bookId: "g", fileType: "pdf", fileSize: 9000, currentPage: 1 }),
+      book({ id: 2, fileHash: "epub", title: "Junto", bookId: "g", fileType: "epub", fileSize: 10, currentPage: 1 }),
+      book({ id: 3, fileHash: "c", title: "Meio", fileSize: 500, currentPage: 50 }),
+    ];
+    const shown = (sort: "size_desc" | "size_asc" | "progress_desc") => buildDisplayBooks({ section: "synced", books, search: "", fileTypes: [], sort, previousCache: new Map() }).books;
+    for (const [sort, sign] of [["size_desc", -1], ["size_asc", 1]] as const) {
+      const sizes = shown(sort).map((item) => item.fileSize);
+      expect(sizes).toEqual([...sizes].sort((a, b) => sign * (a - b)));
+    }
+    expect(shown("progress_desc")[0]!.title).toBe("Meio");
+  });
+
   it("searches and filters across every variant of a merged book", () => {
     const merged = book({
       title: "Edição principal",

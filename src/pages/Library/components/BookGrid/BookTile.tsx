@@ -76,7 +76,7 @@ function BookTile({
         picked
           ? "border-primary bg-primary-muted"
           : isSelected
-            ? "border-border-strong bg-surface-muted"
+            ? "border-primary bg-surface-muted"
             : "border-border bg-surface hover:border-border-strong hover:bg-surface-muted"
       }`}
       draggable={Boolean(onDragStart) && (!selectionMode || picked)}

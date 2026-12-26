@@ -151,7 +151,7 @@ function EditorBody({ books, searchNow, place, onSaved, titleId, onDirty, saving
 
       <div className="flex min-h-0 flex-1" inert={saving}>
         {editor.books.length > 1 && <div className="grid w-52 shrink-0 grid-cols-1 lg:w-[250px]"><BookList /></div>}
-        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4"><Fields />{one && <AboutBook book={one} place={place} />}</section>
+        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4 [overflow-anchor:none]"><Fields />{one && <AboutBook book={one} place={place} />}</section>
         {one && <div className="grid w-48 shrink-0 grid-cols-1 lg:w-[230px]"><CoverPanel key={one.fileHash} book={one} /></div>}
       </div>
 

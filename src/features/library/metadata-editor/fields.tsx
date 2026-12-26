@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ChevronRight, Star, Undo2, X } from "lucide-react";
+import { Star, Undo2, X } from "lucide-react";
 import { Tip } from "../../../components/ui/Tip";
 import { joinPeople, joinTags, splitPeople, splitTags } from "../../../core/library/valueLists";
 import { useTranslation } from "../../../i18n";
@@ -224,9 +224,7 @@ function Rating({ span }: { span: string }) {
 
 /** All the fields. For many books, only what they can have in common. */
 export default function Fields() {
-  const { t } = useTranslation();
   const all = !useEditorContext().one;
-  const [more, setMore] = useState(false);
   return (
     <div className="grid grid-cols-6 content-start gap-3">
       {!all && <Field field="title" span="col-span-6" />}
@@ -244,19 +242,19 @@ export default function Fields() {
         <>
           <Field field="isbn" span="col-span-2" />
           <Field field="description" span="col-span-6" limit={1} />
-          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="col-span-6 flex h-7 cursor-pointer items-center gap-1 text-left text-xs text-foreground-muted hover:text-foreground">
-            <ChevronRight size={13} className={`transition-transform ${more ? "rotate-90" : ""}`} />
-            {t("library:metadata.more")}
-          </button>
-          {more && (
-            <>
-              <Field field="translator" span="col-span-2" />
-              <Field field="titleSort" span="col-span-2" />
-              <Field field="authorSort" span="col-span-2" />
-            </>
-          )}
         </>
       )}
+    </div>
+  );
+}
+
+/** What few books need: who translated it, and how it is put in order. */
+export function RareFields() {
+  return (
+    <div className="grid grid-cols-6 gap-3">
+      <Field field="translator" span="col-span-2" />
+      <Field field="titleSort" span="col-span-2" />
+      <Field field="authorSort" span="col-span-2" />
     </div>
   );
 }

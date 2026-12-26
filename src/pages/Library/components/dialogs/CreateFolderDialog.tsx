@@ -9,9 +9,11 @@ interface CreateFolderDialogProps {
   /** Parent folder of the new one (null = library root); undefined = closed. */
   parentPath: string | null | undefined;
   onClose: () => void;
+  /** Path of the new folder in the library. */
+  onCreated?: (path: string) => void;
 }
 
-export default function CreateFolderDialog({ parentPath, onClose }: CreateFolderDialogProps) {
+export default function CreateFolderDialog({ parentPath, onClose, onCreated }: CreateFolderDialogProps) {
   const { t } = useTranslation();
   const { createFolder } = useLibraryContext();
   const open = parentPath !== undefined;
@@ -30,6 +32,7 @@ export default function CreateFolderDialog({ parentPath, onClose }: CreateFolder
     const result = await createFolder(parentPath ?? null, name);
     if (result.success) {
       toast.success(t("library:toasts.folderCreated"));
+      onCreated?.(parentPath ? `${parentPath}/${name}` : name);
       onClose();
     } else {
       toast.error(result.error || t("library:toasts.createFolderFailed"));

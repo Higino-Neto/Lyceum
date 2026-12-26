@@ -13,6 +13,7 @@ import { fuzzyRank } from "../../src/core/shared/fuzzySearch";
 const TITLE_ORDER = "LOWER(COALESCE(NULLIF(d.title, ''), d.fileName, d.filePath))";
 const AUTHOR_ORDER = "LOWER(COALESCE(NULLIF(d.authorSort, ''), NULLIF(d.author, '')))";
 const ADDED_ORDER = "datetime(COALESCE(d.importedAt, d.createdAt))";
+const PROGRESS_ORDER = "CASE WHEN COALESCE(d.numPages, 0) > 0 THEN MIN(1.0, COALESCE(d.currentPage, 0) * 1.0 / d.numPages) ELSE 0 END";
 // Books without the field always sort last, whatever the direction.
 const missing = (expression: string) => `CASE WHEN ${expression} IS NULL OR ${expression} = '' THEN 1 ELSE 0 END`;
 
@@ -39,6 +40,8 @@ const ORDER_BY: Record<LibrarySortOption, string> = {
   series_desc: `${missing("d.series")}, LOWER(d.series) DESC, CAST(d.seriesIndex AS REAL) DESC, ${TITLE_ORDER} ASC, d.id DESC`,
   rating_desc: `COALESCE(d.rating, 0) DESC, ${TITLE_ORDER} ASC, d.id ASC`,
   rating_asc: `COALESCE(d.rating, 0) ASC, ${TITLE_ORDER} ASC, d.id ASC`,
+  progress_desc: `${PROGRESS_ORDER} DESC, ${TITLE_ORDER} ASC, d.id ASC`,
+  progress_asc: `${PROGRESS_ORDER} ASC, ${TITLE_ORDER} ASC, d.id ASC`,
   type_asc: `LOWER(COALESCE(d.fileType, '')) ASC, ${TITLE_ORDER} ASC, d.id ASC`,
   type_desc: `LOWER(COALESCE(d.fileType, '')) DESC, ${TITLE_ORDER} ASC, d.id DESC`,
   added_desc: `${ADDED_ORDER} DESC, d.id DESC`,

@@ -54,7 +54,7 @@ describe("list columns", () => {
     expect(nextSortForColumn(pages, "title_asc")).toBe("pages_desc");
     expect(nextSortForColumn(pages, "pages_desc")).toBe("pages_asc");
     expect(nextSortForColumn(author, "title_asc")).toBe("author_asc");
-    expect(nextSortForColumn(getListColumn("progress"), "title_asc")).toBeNull();
+    expect(nextSortForColumn(getListColumn("progress"), "title_asc")).toBe("progress_desc");
     expect(activeSortDirection(getListColumn("lastOpened"), "recent")).toBe("desc");
   });
 });

@@ -74,7 +74,7 @@
     "subfolder_other": "{{count}} subcarpetas"
   },
   "sections": {
-    "sourceFolders": "En el ordenador",
+    "sourceFolders": "Carpetas vinculadas",
     "watchFolders": "Vigiladas, fuera de la biblioteca",
     "readingStatus": "Estado de lectura",
     "addTo": "Añadir {{label}}",
@@ -166,7 +166,9 @@
       "type_asc": "Formato A-Z",
       "type_desc": "Formato Z-A",
       "added_desc": "Añadidos recientemente",
-      "added_asc": "Añadidos primero"
+      "added_asc": "Añadidos primero",
+      "progress_desc": "Más avanzados",
+      "progress_asc": "Menos avanzados"
     },
     "fileTypes": {
       "all": "Todos",
@@ -685,9 +687,7 @@
     "densitySize": "Tamaño {{label}}",
     "regenerateAllThumbnails": "Regenerar todas las miniaturas",
     "selectAll": "Todos",
-    "convert": "Convertir",
     "merge": "Agrupar formatos",
-    "thumbnails": "Miniaturas",
     "exitSelection": "Salir de la selección",
     "closeDetails": "Cerrar detalles",
     "resizeDetails": "Cambiar el tamaño de los detalles",
@@ -699,7 +699,6 @@
     "creating": "Creando...",
     "selectedItems_one": "{{count}} elemento seleccionado",
     "selectedItems_other": "{{count}} elementos seleccionados",
-    "setStatus": "Definir estado",
     "bulkStatusUpdated": "Estado de lectura actualizado para los libros seleccionados",
     "deleteFolder": "Eliminar carpeta",
     "renameFolder": "Renombrar carpeta",
@@ -720,10 +719,7 @@
     "move": "Mover",
     "copy": "Copiar",
     "selectedFiles_one": "{{count}} archivo seleccionado",
-    "selectedFiles_other": "{{count}} archivos seleccionados",
-    "separate": "Separar",
-    "separateHint": "Separa los archivos seleccionados de su libro. Los archivos se quedan donde están.",
-    "metadata": "Metadatos"
+    "selectedFiles_other": "{{count}} archivos seleccionados"
   },
   "toasts": {
     "openFileFailed": "Error al abrir el archivo",
@@ -1034,5 +1030,28 @@
     "name": "Nombre",
     "failed": "No se pudo completar",
     "actions": "Acciones de {{name}}"
+  },
+  "menu": {
+    "label": "Acciones del libro",
+    "open": "Abrir",
+    "openAs": "Abrir como",
+    "withNotes": "Con sus notas",
+    "learning": "Aprender el idioma",
+    "select": "Seleccionar",
+    "noRating": "Sin nota",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrellas",
+    "restoreCovers": "Usar la portada de los archivos",
+    "convert": "Convertir…",
+    "sendTo": "Enviar a",
+    "moveTo": "Mover a",
+    "newFolder": "Nueva carpeta…",
+    "showInFolder": "Mostrar en la carpeta",
+    "copyFiles_one": "Copiar el archivo",
+    "copyFiles_other": "Copiar los archivos",
+    "separate": "Separar formatos",
+    "remove": "Quitar…",
+    "books_one": "{{count}} libro",
+    "books_other": "{{count}} libros"
   }
 }

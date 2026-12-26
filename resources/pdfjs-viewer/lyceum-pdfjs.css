@@ -375,6 +375,8 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 /* While the card is out, the edge takes the card's surface: one shape, the card grows out of it. */
 #lyceumBookEdge.isPeeking { background: var(--lyceum-overlay, #18181b); box-shadow: inset 0 0 0 1px var(--lyceum-border-strong, #3f3f46); border-radius: 0 4px 4px 0; }
 #lyceumBookEdge:focus-visible { outline: 1.5px solid var(--lyceum-focus-ring, #4ade80); outline-offset: 2px; }
+/* The room at the ends (END_PX) is the first and the last page, so the pages near them are easy to hit. */
+.bookEdgeBody { position: absolute; inset: 16px 0; pointer-events: none; }
 .bookEdgeTrack { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .bookEdgeRead { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 22%, transparent); }
 .bookEdgeSection { position: absolute; left: 0; right: 0; height: 1px; background: color-mix(in srgb, var(--lyceum-foreground-subtle, #82828c) 45%, transparent); }

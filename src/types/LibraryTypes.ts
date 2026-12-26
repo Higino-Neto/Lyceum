@@ -141,6 +141,8 @@ export type LibrarySortOption =
   | "series_desc"
   | "rating_desc"
   | "rating_asc"
+  | "progress_desc"
+  | "progress_asc"
   | "type_asc"
   | "type_desc"
   | "added_desc"

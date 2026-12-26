@@ -25,7 +25,9 @@ import { useLoggedBookActions } from "./components/logged-books/useLoggedBookAct
 import SourceFolderSuggestionsDialog from "./components/folder-tree/SourceFolderSuggestionsDialog";
 import DuplicateFinderDialog from "./components/DuplicateFinderDialog";
 import LibraryToolbar from "./components/LibraryToolbar";
-import SelectionToolbar from "./components/SelectionToolbar";
+import SelectionBadge from "./components/SelectionBadge";
+import BookContextMenu, { type BookMenuActions, type BookMenuTarget } from "./components/BookContextMenu";
+import type { SelectionModifiers } from "./components/BookGrid/selectionModifiers";
 import OutsideFiltersSection from "./components/OutsideFiltersSection";
 import RecentBooksSection from "./components/RecentBooksSection";
 import LibrarySidebar from "./components/LibrarySidebar";
@@ -61,9 +63,11 @@ import { useFolderDragDrop } from "../../hooks/useFolderDragDrop";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useBetaFeature } from "../../features/feature-flags/betaFeatures";
 import { sendDesktopBooksToDevices } from "../../features/device-sync/useDesktopDeviceSync";
+import { useCoverEditing } from "../../features/library/cover/useCoverEditing";
 import { buildLibraryQuery } from "../../features/library/application/libraryQuery";
 import { buildDisplayBooks, type MergedBookCacheEntry } from "../../features/library/model/libraryView";
 import { useFileDrop } from "./hooks/useFileDrop";
+import { useSelectionShortcuts } from "./hooks/useSelectionShortcuts";
 import type { ReadingLaunchState } from "../ReadingPage/ReadingPage";
 
 const normalizeRootPath = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/g, "").toLowerCase();
@@ -94,7 +98,7 @@ function LibraryContent() {
   const deferredSearch = useDeferredValue(search);
   const [folderGridCollapsed, setFolderGridCollapsed] = useLocalStorage("library_folderGridCollapsed", false);
   const [sort, setSort] = useLocalStorage<SortOption>("library_sort", "recent_desc");
-  const [fileTypeFilter, setFileTypeFilter] = useState<FileTypeFilter[]>([]);
+  const [fileTypeFilter, setFileTypeFilter] = useLocalStorage<FileTypeFilter[]>("library_fileTypes", []);
   // Eye filters: which statuses are visible in the grid. By default only
   // files marked "not a book" are hidden.
   const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>(
@@ -104,7 +108,7 @@ function LibraryContent() {
   const [activeSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "synced");
   const usbSection = activeSection === "usb";
   const catalog = useCatalog(electronApiAvailable, showMetadataChanged);
-  const [facets, setFacets] = useState<BookFacets>({});
+  const [facets, setFacets] = useLocalStorage<BookFacets>("library_facets", {});
   const [nameRequest, setNameRequest] = useState<NameRequest | null>(null);
   const driveEnabled = useBetaFeature("googleDrive");
   const loggedEnabled = useBetaFeature("loggedBooks");
@@ -167,12 +171,15 @@ function LibraryContent() {
   const [selectedBook, setSelectedBook] = useState<BookWithThumbnail | null>(null);
   const [readingPreviewOpen, setReadingPreviewOpen] = useState(false);
   const [readingPreviewTab, setReadingPreviewTab] = useState<ReadingLaunchState | null>(null);
-  const [kindlePanelOpen, setKindlePanelOpen] = useState(false);
+  /** Files the Kindle panel is open for. */
+  const [kindleFiles, setKindleFiles] = useState<BookWithThumbnail[]>([]);
+  const kindlePanelOpen = kindleFiles.length > 0;
   const folderDragDrop = useFolderDragDrop();
   const { clearDrag } = folderDragDrop;
 
   const selection = useLibrarySelection({ displayBooksRef, selectedBook, onClear: clearDrag });
   const { selectedHashes, selectedFiles, getSelectedFile, resetSelection, clearSelection } = selection;
+  const [bookMenu, setBookMenu] = useState<BookMenuTarget | null>(null);
   const bookDrag = useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes });
 
   const closeReadingPreview = useCallback(() => {
@@ -181,9 +188,13 @@ function LibraryContent() {
   }, []);
 
   // ── Dialogs ──────────────────────────────────────────────────────────────
-  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [deletingFiles, setDeletingFiles] = useState<BookWithThumbnail[]>([]);
   const [editingBooks, setEditingBooks] = useState<BookWithThumbnail[]>([]);
-  const [confirmMergeBooks, setConfirmMergeBooks] = useState(false);
+  /** The editor opens already looking for covers. */
+  const [searchCovers, setSearchCovers] = useState(false);
+  const [mergingFiles, setMergingFiles] = useState<BookWithThumbnail[]>([]);
+  /** Files waiting for the folder being created. */
+  const filesForNewFolderRef = useRef<BookWithThumbnail[]>([]);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [findingFolders, setFindingFolders] = useState(false);
   const [syncRequest, setSyncRequest] = useState<SyncRequest | null>(null);
@@ -208,7 +219,7 @@ function LibraryContent() {
     onBookRelocated: refreshBooks,
   });
 
-  useLibraryClipboard({ selectedHashes, selectedFolder, moveBooks, clearSelection, refreshLibraryState });
+  const copyFiles = useLibraryClipboard({ selectedHashes, selectedFolder, moveBooks, clearSelection, refreshLibraryState });
 
   const sourceRootPaths = useMemo(
     () => libraryRoots.filter((root) => root.type === "source").map((root) => normalizeRootPath(root.path)),
@@ -237,7 +248,8 @@ function LibraryContent() {
     setSelectedBook(null);
     resetSelection();
     clearDrag();
-    setKindlePanelOpen(false);
+    setKindleFiles([]);
+    setBookMenu(null);
   }, [clearDrag, resetSelection]);
 
   const handleFolderSelect = useCallback((folderPath: string | null) => {
@@ -354,11 +366,11 @@ function LibraryContent() {
   };
 
   const [sendingToDevices, setSendingToDevices] = useState(false);
-  const sendSelectionToDevices = async () => {
-    if (selectedFiles.length === 0 || sendingToDevices) return;
+  const sendToDevices = async (files: BookWithThumbnail[]) => {
+    if (sendingToDevices) return;
     setSendingToDevices(true);
     try {
-      await sendDesktopBooksToDevices(selectedFiles.map((file) => ({
+      await sendDesktopBooksToDevices(files.map((file) => ({
         fileHash: file.fileHash,
         fileName: file.filePath.split(/[\\/]/).pop() || file.title,
       })));
@@ -367,16 +379,11 @@ function LibraryContent() {
     }
   };
 
-  const openKindlePanel = () => {
-    if (selectedFiles.length === 0) return;
+  const openKindlePanel = (files: BookWithThumbnail[]) => {
     setSelectedBook(null);
     setReadingPreviewOpen(false);
-    setKindlePanelOpen(true);
+    setKindleFiles(files);
   };
-
-  useEffect(() => {
-    if (kindlePanelOpen && selectedFiles.length === 0) setKindlePanelOpen(false);
-  }, [kindlePanelOpen, selectedFiles.length]);
 
   const [regeneratingAllThumbnails, setRegeneratingAllThumbnails] = useState(false);
   const regenerateAllThumbnails = async () => {
@@ -401,27 +408,72 @@ function LibraryContent() {
     void window.api.openLibraryFolder().catch(() => undefined);
   };
 
-  const selectedFileHashes = () => Array.from(selectedHashes);
+  const hashesOf = (files: BookWithThumbnail[]) => files.map((file) => file.fileHash);
 
   const runMergeBooks = async () => {
-    if (selectedFiles.length < 2) return;
-    if (await actions.mergeFiles(selectedFileHashes())) {
+    if (await actions.mergeFiles(hashesOf(mergingFiles))) {
       clearSelection();
       setSelectedBook(null);
-      setConfirmMergeBooks(false);
+      setMergingFiles([]);
     }
   };
 
-  const runSeparateSelected = async () => {
-    await actions.separateFiles(selectedFiles);
+  const runBulkDelete = async (deleteFiles: boolean) => {
+    await actions.removeFiles(hashesOf(deletingFiles), deleteFiles);
+    setDeletingFiles([]);
     clearSelection();
   };
 
-  const runBulkDelete = async (deleteFiles: boolean) => {
-    await actions.removeFiles(selectedFileHashes(), deleteFiles);
-    setConfirmBulkDelete(false);
-    clearSelection();
+  const cover = useCoverEditing({
+    onSearchWeb: (file) => { setSearchCovers(true); setEditingBooks([file]); },
+    // The book in the panel is read again only when it is the one that changed.
+    onChanged: (fileHash) => (selectedBook ? actions.refreshSelectedBook(fileHash) : refreshLibraryState()),
+  });
+
+  const menuActions: BookMenuActions = {
+    open: (file) => void openInReader(file.filePath, file.fileHash),
+    openNotes: (file) => void openBook(file, { openNotebook: true }),
+    openLearning: openForLearning,
+    showDetails: setSelectedBook,
+    select: selection.addToSelection,
+    setStatus: (files, status) => void actions.setStatusForFiles(hashesOf(files), status),
+    setRating: (files, rating) => void actions.setRatingForFiles(hashesOf(files), rating),
+    editMetadata: setEditingBooks,
+    coverActions: cover.actionsFor,
+    restoreCovers: (files) => void actions.regenerateThumbnails(hashesOf(files)),
+    convert: openConversion,
+    sendToKindle: openKindlePanel,
+    sendToDevices: (files) => void sendToDevices(files),
+    move: (files, folder) => void moveBooks(hashesOf(files), folder).then((moved) => { if (moved) clearSelection(); }),
+    moveToNewFolder: (files) => {
+      filesForNewFolderRef.current = files;
+      setCreateFolderParent(null);
+    },
+    copyFiles: (files) => copyFiles(hashesOf(files)),
+    showInFolder: (file) => void window.api.showBookInFolder(file.filePath),
+    merge: setMergingFiles,
+    separate: (files) => void actions.separateFiles(files).then(clearSelection),
+    remove: setDeletingFiles,
   };
+
+  // The right button opens the menu; with Ctrl or Shift held it selects, like the left one.
+  const openBookMenu = (book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
+    if (!modifiers) return;
+    if (modifiers.ctrlKey || modifiers.shiftKey) selection.toggleSelection(book, modifiers);
+    else setBookMenu({ x: modifiers.x ?? 0, y: modifiers.y ?? 0, book, ...selection.filesForMenu(book) });
+  };
+  const openBookMenuRef = useRef(openBookMenu);
+  openBookMenuRef.current = openBookMenu;
+  // Cards keep the handler of their first render.
+  const handleBookMenu = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => openBookMenuRef.current(book, modifiers), []);
+
+  useSelectionShortcuts({
+    active: selectedFiles.length > 0,
+    onSelectAll: () => { if (!driveOpen && !loggedOpen) selection.selectAll(displayBooks); },
+    onClear: clearSelection,
+    onEdit: usbSection ? undefined : () => setEditingBooks(selectedFiles),
+    onRemove: () => setDeletingFiles(selectedFiles),
+  });
 
   if (!electronApiAvailable) {
     return (
@@ -528,6 +580,14 @@ function LibraryContent() {
             onFindFolders={typeof window.api?.suggestSourceFolders === "function" ? () => setFindingFolders(true) : undefined}
             regeneratingThumbnails={regeneratingAllThumbnails}
             onRegenerateThumbnails={regenerateAllThumbnails}
+            selection={selectedFiles.length > 0 && (
+              <SelectionBadge
+                count={selectedFiles.length}
+                onSelectAll={() => selection.selectAll(displayBooks)}
+                onOpenMenu={(x, y) => setBookMenu({ x, y, book: selectedFiles[0]!, files: selectedFiles, selection: true })}
+                onClear={clearSelection}
+              />
+            )}
           />
 
           <main
@@ -571,27 +631,6 @@ function LibraryContent() {
                   <FilterChips value={usbSection ? {} : facets} onChange={setFacets} fileType={fileTypeFilter} onFileTypeChange={setFileTypeFilter} />
                 </div>
 
-                {selectedHashes.size > 0 && (
-                  <SelectionToolbar
-                    count={selectedHashes.size}
-                    readOnly={usbSection}
-                    busy={actions.busy}
-                    canSeparate={selectedFiles.some((file) => file.bookId)}
-                    sendingToDevices={sendingToDevices}
-                    onSetStatus={(status) => void actions.setStatusForFiles(selectedFileHashes(), status)}
-                    onSelectAll={() => selection.selectAll(displayBooks)}
-                    onEditMetadata={() => setEditingBooks(selectedFiles)}
-                    onConvert={() => openConversion(selectedFiles)}
-                    onSendToKindle={openKindlePanel}
-                    onSendToDevices={() => void sendSelectionToDevices()}
-                    onMerge={() => setConfirmMergeBooks(true)}
-                    onSeparate={() => void runSeparateSelected()}
-                    onRegenerateThumbnails={() => void actions.regenerateThumbnails(selectedFileHashes())}
-                    onRemove={() => setConfirmBulkDelete(true)}
-                    onClear={clearSelection}
-                  />
-                )}
-
                 {loading ? (
                   <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-foreground-subtle" role="status">
                     <RefreshCw size={16} className="animate-spin" aria-hidden />
@@ -617,7 +656,7 @@ function LibraryContent() {
                     selectedHashes={selectedHashes}
                     selectedCount={selectedHashes.size}
                     onToggleSelection={selection.toggleSelection}
-                    onContextSelect={selection.handleContextSelect}
+                    onContextSelect={handleBookMenu}
                     onToggleFile={selection.toggleFileSelection}
                     hasMore={hasMore}
                     loadingMore={loadingMore}
@@ -704,14 +743,15 @@ function LibraryContent() {
         </AnimatePresence>
 
         {kindlePanelOpen && (
-          <KindleSendPanel books={selectedFiles} onClose={() => setKindlePanelOpen(false)} onSent={refreshLibraryState} />
+          <KindleSendPanel books={kindleFiles} onClose={() => setKindleFiles([])} onSent={refreshLibraryState} />
         )}
       </div>
 
       <MetadataEditor
         open={editingBooks.length > 0}
         books={editingBooks}
-        onClose={() => setEditingBooks([])}
+        searchNow={searchCovers}
+        onClose={() => { setEditingBooks([]); setSearchCovers(false); }}
         onSaved={(hashes) => {
           clearSelection();
           if (selectedBook) void actions.refreshSelectedBook(hashes.get(selectedBook.fileHash) ?? selectedBook.fileHash);
@@ -719,7 +759,15 @@ function LibraryContent() {
         }}
       />
       <NameDialog request={nameRequest} onClose={() => setNameRequest(null)} />
-      <CreateFolderDialog parentPath={createFolderParent} onClose={() => setCreateFolderParent(undefined)} />
+      <CreateFolderDialog
+        parentPath={createFolderParent}
+        onClose={() => { setCreateFolderParent(undefined); filesForNewFolderRef.current = []; }}
+        onCreated={(path) => { if (filesForNewFolderRef.current.length > 0) menuActions.move(filesForNewFolderRef.current, path); }}
+      />
+      {cover.dialog}
+      {bookMenu && (
+        <BookContextMenu target={bookMenu} folders={libraryFolders} readOnly={usbSection} busy={actions.busy || sendingToDevices} actions={menuActions} onClose={() => setBookMenu(null)} />
+      )}
       <FolderActionDialog action={folderAction} onClose={() => setFolderAction(null)} onDeleted={handleFolderDeleted} />
       <ImportBookDialog
         isOpen={importTarget !== undefined}
@@ -735,18 +783,18 @@ function LibraryContent() {
         onLibraryChanged={refreshLibraryState}
       />
       <BulkDeleteDialog
-        open={confirmBulkDelete}
-        count={selectedFiles.length}
+        open={deletingFiles.length > 0}
+        count={deletingFiles.length}
         busy={actions.busy}
         onConfirm={(deleteFiles) => void runBulkDelete(deleteFiles)}
-        onCancel={() => setConfirmBulkDelete(false)}
+        onCancel={() => setDeletingFiles([])}
       />
       <MergeBooksDialog
-        open={confirmMergeBooks}
-        count={selectedFiles.length}
+        open={mergingFiles.length > 0}
+        count={mergingFiles.length}
         busy={actions.busy}
         onConfirm={() => void runMergeBooks()}
-        onCancel={() => setConfirmMergeBooks(false)}
+        onCancel={() => setMergingFiles([])}
       />
       <SyncToLibraryDialog
         request={syncRequest}

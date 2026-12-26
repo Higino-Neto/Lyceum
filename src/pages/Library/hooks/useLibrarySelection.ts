@@ -25,6 +25,8 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
   const selectionAnchorRef = useRef<string | null>(null);
   const selectedHashesRef = useRef(selectedHashes);
   selectedHashesRef.current = selectedHashes;
+  const selectedFilesRef = useRef(selectedFileMap);
+  selectedFilesRef.current = selectedFileMap;
   // Cards keep the handlers of their first render, so these read the present from refs.
   const openBookRef = useRef(selectedBook);
   openBookRef.current = selectedBook;
@@ -89,22 +91,21 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
     });
   }, []);
 
-  const handleContextSelect = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
-    if (modifiers?.shiftKey) {
-      selectRangeTo(book);
-      return;
-    }
-    if (modifiers?.ctrlKey) {
-      toggleSelection(book, modifiers);
-      return;
-    }
+  /** Adds a book, and starts the next Shift+click from it. */
+  const addToSelection = useCallback((book: BookWithThumbnail) => {
     selectionAnchorRef.current = book.fileHash;
     setSelectedFileMap((previous) => {
       const next = new Map(previous);
       for (const file of getBookFiles(book)) next.set(file.fileHash, file);
       return next;
     });
-  }, [selectRangeTo, toggleSelection]);
+  }, []);
+
+  /** What a menu opened on `book` acts on: the whole selection when the book is part of it, or else that book alone. */
+  const filesForMenu = useCallback((book: BookWithThumbnail) => {
+    const selected = getBookFiles(book).some((file) => selectedFilesRef.current.has(file.fileHash));
+    return { selection: selected, files: selected ? [...selectedFilesRef.current.values()] : getBookFiles(book) };
+  }, []);
 
   const selectAll = useCallback((books: BookWithThumbnail[]) => {
     setSelectedFileMap(new Map(books.flatMap(getBookFiles).map((file) => [file.fileHash, file])));
@@ -127,7 +128,8 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
     getSelectedFile,
     toggleSelection,
     toggleFileSelection,
-    handleContextSelect,
+    addToSelection,
+    filesForMenu,
     selectAll,
     resetSelection,
     clearSelection,

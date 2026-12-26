@@ -189,6 +189,19 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     }
   }, [refreshSelectedBook, runForEach, t]);
 
+  /** One rating, from 0 to 10, for every file. */
+  const setRatingForFiles = useCallback(async (fileHashes: string[], rating: number) => {
+    try {
+      await runForEach(fileHashes, async (fileHash) => {
+        await window.api.updateRating(fileHash, rating);
+        return true;
+      });
+      await refreshSelectedBook();
+    } catch {
+      toast.error(t("library:detail.updateRatingFailed"));
+    }
+  }, [refreshSelectedBook, runForEach, t]);
+
   /** Detaches files from their merged books; files stay where they are. */
   const separateFiles = useCallback(async (files: BookWithThumbnail[]) => {
     const grouped = files.filter((file) => file.bookId).map((file) => file.fileHash);
@@ -233,6 +246,7 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     mergeFiles,
     unmergeBook,
     setStatusForFiles,
+    setRatingForFiles,
     separateFiles,
     regenerateThumbnails,
     removeFiles,

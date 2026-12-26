@@ -264,7 +264,7 @@ function BookListItem({
         isChecked || isPartial
           ? "bg-primary-muted"
           : isSelected
-            ? "bg-surface-muted"
+            ? "bg-surface-muted ring-1 ring-inset ring-primary"
             : "hover:bg-surface-muted/60"
       }`}
       style={{ gridTemplateColumns, height: listRowHeight(density, compact) }}

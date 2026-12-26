@@ -74,7 +74,7 @@
     "subfolder_other": "{{count}} Unterordner"
   },
   "sections": {
-    "sourceFolders": "Auf dem Computer",
+    "sourceFolders": "Verknüpfte Ordner",
     "watchFolders": "Beobachtet, nicht in der Bibliothek",
     "readingStatus": "Lesestatus",
     "addTo": "{{label}} hinzufügen",
@@ -166,7 +166,9 @@
       "type_asc": "Format A-Z",
       "type_desc": "Format Z-A",
       "added_desc": "Zuletzt hinzugefügt",
-      "added_asc": "Zuerst hinzugefügt"
+      "added_asc": "Zuerst hinzugefügt",
+      "progress_desc": "Am weitesten gelesen",
+      "progress_asc": "Am wenigsten gelesen"
     },
     "fileTypes": {
       "all": "Alle",
@@ -685,9 +687,7 @@
     "densitySize": "Größe {{label}}",
     "regenerateAllThumbnails": "Alle Miniaturen neu erzeugen",
     "selectAll": "Alle",
-    "convert": "Konvertieren",
     "merge": "Formate gruppieren",
-    "thumbnails": "Miniaturen",
     "exitSelection": "Auswahl beenden",
     "closeDetails": "Details schließen",
     "resizeDetails": "Größe der Details ändern",
@@ -699,7 +699,6 @@
     "creating": "Wird erstellt...",
     "selectedItems_one": "{{count}} Element ausgewählt",
     "selectedItems_other": "{{count}} Elemente ausgewählt",
-    "setStatus": "Status festlegen",
     "bulkStatusUpdated": "Lesestatus für die ausgewählten Bücher aktualisiert",
     "deleteFolder": "Ordner löschen",
     "renameFolder": "Ordner umbenennen",
@@ -720,10 +719,7 @@
     "move": "Verschieben",
     "copy": "Kopieren",
     "selectedFiles_one": "{{count}} Datei ausgewählt",
-    "selectedFiles_other": "{{count}} Dateien ausgewählt",
-    "separate": "Trennen",
-    "separateHint": "Löst die ausgewählten Dateien von ihrem Buch. Die Dateien bleiben, wo sie sind.",
-    "metadata": "Metadaten"
+    "selectedFiles_other": "{{count}} Dateien ausgewählt"
   },
   "toasts": {
     "openFileFailed": "Fehler beim Öffnen der Datei",
@@ -1034,5 +1030,28 @@
     "name": "Name",
     "failed": "Konnte nicht abgeschlossen werden",
     "actions": "Aktionen für {{name}}"
+  },
+  "menu": {
+    "label": "Buchaktionen",
+    "open": "Öffnen",
+    "openAs": "Öffnen als",
+    "withNotes": "Mit Notizen",
+    "learning": "Sprache lernen",
+    "select": "Auswählen",
+    "noRating": "Keine Bewertung",
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne",
+    "restoreCovers": "Cover aus den Dateien verwenden",
+    "convert": "Konvertieren…",
+    "sendTo": "Senden an",
+    "moveTo": "Verschieben nach",
+    "newFolder": "Neuer Ordner…",
+    "showInFolder": "Im Ordner anzeigen",
+    "copyFiles_one": "Datei kopieren",
+    "copyFiles_other": "Dateien kopieren",
+    "separate": "Formate trennen",
+    "remove": "Entfernen…",
+    "books_one": "{{count}} Buch",
+    "books_other": "{{count}} Bücher"
   }
 }

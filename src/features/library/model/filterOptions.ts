@@ -18,6 +18,8 @@ export const SORT_LABELS: Record<SortOption, TranslationKey> = {
   series_desc: "library:filters.sort.series_desc",
   rating_desc: "library:filters.sort.rating_desc",
   rating_asc: "library:filters.sort.rating_asc",
+  progress_desc: "library:filters.sort.progress_desc",
+  progress_asc: "library:filters.sort.progress_asc",
   type_asc: "library:filters.sort.type_asc",
   type_desc: "library:filters.sort.type_desc",
   added_desc: "library:filters.sort.added_desc",

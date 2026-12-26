@@ -335,7 +335,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     try {
       const fileType = importableType(doc.filePath) ?? (doc.fileType as BookFileType);
       const thumbnailPath = await generateThumbnail(doc.filePath, fileHash, {
-        thumbnailsDir: THUMBNAILS_DIR(), force: true, fileType, logPrefix: "[BooksHandler]",
+        thumbnailsDir: THUMBNAILS_DIR(), force: true, firstPage: true, fileType, logPrefix: "[BooksHandler]",
       });
       if (thumbnailPath) {
         updateThumbnailPath(fileHash, thumbnailPath);

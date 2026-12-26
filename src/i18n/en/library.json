@@ -74,7 +74,7 @@
     "subfolder_other": "{{count}} subfolders"
   },
   "sections": {
-    "sourceFolders": "On this computer",
+    "sourceFolders": "Linked folders",
     "watchFolders": "Watched, not in the library",
     "readingStatus": "Reading status",
     "addTo": "Add {{label}}",
@@ -166,7 +166,9 @@
       "type_asc": "Format A-Z",
       "type_desc": "Format Z-A",
       "added_desc": "Recently added",
-      "added_asc": "First added"
+      "added_asc": "First added",
+      "progress_desc": "Most read",
+      "progress_asc": "Least read"
     },
     "fileTypes": {
       "all": "All",
@@ -685,9 +687,7 @@
     "densitySize": "Size {{label}}",
     "regenerateAllThumbnails": "Regenerate all thumbnails",
     "selectAll": "All",
-    "convert": "Convert",
     "merge": "Group formats",
-    "thumbnails": "Thumbnails",
     "exitSelection": "Exit selection",
     "closeDetails": "Close details",
     "resizeDetails": "Resize details",
@@ -699,7 +699,6 @@
     "creating": "Creating...",
     "selectedItems_one": "{{count}} item selected",
     "selectedItems_other": "{{count}} items selected",
-    "setStatus": "Set status",
     "bulkStatusUpdated": "Reading status updated for the selected books",
     "deleteFolder": "Delete folder",
     "renameFolder": "Rename folder",
@@ -720,10 +719,7 @@
     "move": "Move",
     "copy": "Copy",
     "selectedFiles_one": "{{count}} file selected",
-    "selectedFiles_other": "{{count}} files selected",
-    "separate": "Separate",
-    "separateHint": "Detach the selected files from their book. Files stay where they are.",
-    "metadata": "Metadata"
+    "selectedFiles_other": "{{count}} files selected"
   },
   "toasts": {
     "openFileFailed": "Error opening the file",
@@ -1034,5 +1030,28 @@
     "name": "Name",
     "failed": "Could not finish",
     "actions": "Actions for {{name}}"
+  },
+  "menu": {
+    "label": "Book actions",
+    "open": "Open",
+    "openAs": "Open as",
+    "withNotes": "With its notes",
+    "learning": "Learn the language",
+    "select": "Select",
+    "noRating": "No rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "restoreCovers": "Use the covers in the files",
+    "convert": "Convert…",
+    "sendTo": "Send to",
+    "moveTo": "Move to",
+    "newFolder": "New folder…",
+    "showInFolder": "Show in folder",
+    "copyFiles_one": "Copy the file",
+    "copyFiles_other": "Copy the files",
+    "separate": "Separate formats",
+    "remove": "Remove…",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books"
   }
 }

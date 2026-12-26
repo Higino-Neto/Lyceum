@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
 import { shouldHandleFileClipboardShortcut } from "../../../utils/fileClipboardShortcuts";
@@ -30,6 +30,16 @@ export function useLibraryClipboard({
   const moveBooksRef = useRef(moveBooks);
   moveBooksRef.current = moveBooks;
 
+  /** Puts the files in the clipboard of the system, and remembers them for a paste here. */
+  const copyFiles = useCallback((fileHashes: string[]) => {
+    setCopiedBookHashes(fileHashes);
+    setCutBookHashes([]);
+    void window.api.copyBookFiles?.(fileHashes).then((result) => {
+      if (result?.success) toast.success(t("library:toasts.filesCopied", { count: result.count }));
+      else if (result?.error) toast.error(result.error);
+    });
+  }, [t]);
+
   useEffect(() => {
     const handleClipboardShortcuts = (event: KeyboardEvent) => {
       if (!shouldHandleFileClipboardShortcut(event)) return;
@@ -38,12 +48,7 @@ export function useLibraryClipboard({
 
       if (key === "c" && concreteHashes.length > 0) {
         event.preventDefault();
-        setCopiedBookHashes(concreteHashes);
-        setCutBookHashes([]);
-        void window.api.copyBookFiles?.(concreteHashes).then((result) => {
-          if (result?.success) toast.success(t("library:toasts.filesCopied", { count: result.count }));
-          else if (result?.error) toast.error(result.error);
-        });
+        copyFiles(concreteHashes);
       } else if (key === "x" && concreteHashes.length > 0) {
         event.preventDefault();
         setCutBookHashes(concreteHashes);
@@ -72,5 +77,7 @@ export function useLibraryClipboard({
     };
     window.addEventListener("keydown", handleClipboardShortcuts);
     return () => window.removeEventListener("keydown", handleClipboardShortcuts);
-  }, [clearSelection, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedHashes, selectedFolder, t]);
+  }, [clearSelection, copyFiles, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedHashes, selectedFolder, t]);
+
+  return copyFiles;
 }

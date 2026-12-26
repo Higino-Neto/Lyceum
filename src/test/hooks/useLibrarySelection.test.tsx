@@ -64,6 +64,16 @@ describe("useLibrarySelection", () => {
     expect(result.current.getSelectedFile("m2")?.fileHash).toBe("m2");
   });
 
+  it("a menu acts on the selection only when it was opened on a selected book", () => {
+    const { result } = setup(books);
+    expect(result.current.filesForMenu(merged)).toEqual({ selection: false, files: merged.mergedBooks });
+    act(() => result.current.addToSelection(merged));
+    act(() => result.current.addToSelection(books[0]!));
+    expect(result.current.filesForMenu(merged)).toMatchObject({ selection: true, files: { length: 3 } });
+    const other = books.find((book) => book !== merged && book !== books[0])!;
+    expect(result.current.filesForMenu(other)).toEqual({ selection: false, files: [other] });
+  });
+
   it("clearSelection also drops a drag in progress; resetSelection does not", () => {
     const { result, onClear } = setup(books);
     act(() => result.current.selectAll(books));

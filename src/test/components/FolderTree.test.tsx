@@ -70,7 +70,7 @@ describe("FolderTree", () => {
     fireEvent.click(screen.getByTitle("Criar nova pasta"));
 
     const input = screen.getByPlaceholderText("Nome da pasta");
-    const sourceHeading = screen.getByText("No computador");
+    const sourceHeading = screen.getByText("Pastas vinculadas");
 
     expect(screen.getByText("Library Folder")).toBeInTheDocument();
     expect(input.compareDocumentPosition(sourceHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

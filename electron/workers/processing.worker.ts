@@ -336,7 +336,7 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
       const input = payload as WorkerTaskPayloads["generate-thumbnail"];
       const { generateThumbnail } = await import("../services/document-processing");
       const thumbnailPath = await generateThumbnail(input.filePath, input.fileHash, {
-        thumbnailsDir: input.thumbnailsDir, fileType: input.fileType, force: input.force, logPrefix: "[Worker]",
+        thumbnailsDir: input.thumbnailsDir, fileType: input.fileType, force: input.force, firstPage: input.firstPage, logPrefix: "[Worker]",
       });
       return { thumbnailPath: thumbnailPath || undefined } as WorkerTaskResults[K];
     }

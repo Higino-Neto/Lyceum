@@ -43,6 +43,8 @@ export async function extractBookMetadata(
 export interface GenerateThumbnailOptions {
   thumbnailsDir: string;
   force?: boolean;
+  /** A book without a cover shows its first page. */
+  firstPage?: boolean;
   fileType?: BookFileType;
   logPrefix?: string;
   onWarning?: (message: string) => void;
@@ -267,6 +269,19 @@ export async function getBookPageCount(
   return printed ?? (fileType === "epub" ? getEpubChapterCount(filePath, logPrefix) : undefined);
 }
 
+/** The picture the book carries as its cover, if it has one. */
+async function generateCarriedThumbnail(filePath: string, fileType: BookFileType, outputPath: string, logPrefix: string): Promise<string | null> {
+  if (!(COVER_READABLE_FORMATS as readonly string[]).includes(fileType)) return null;
+  try {
+    const { readBookCover } = await import("../../src/lib/lyceum/metadata/fileMetadata");
+    const cover = await readBookCover(filePath, fileType);
+    return cover ? await writeImageThumbnail(cover.data, outputPath) : null;
+  } catch (error) {
+    console.warn(`${logPrefix} No cover inside ${path.basename(filePath)}:`, error);
+    return null;
+  }
+}
+
 /** The picture the book carries as its cover, or else its first page. */
 async function generateCoverThumbnail(
   filePath: string,
@@ -274,15 +289,8 @@ async function generateCoverThumbnail(
   outputPath: string,
   logPrefix: string,
 ): Promise<string | null> {
-  if ((COVER_READABLE_FORMATS as readonly string[]).includes(fileType)) {
-    try {
-      const { readBookCover } = await import("../../src/lib/lyceum/metadata/fileMetadata");
-      const cover = await readBookCover(filePath, fileType);
-      if (cover) return await writeImageThumbnail(cover.data, outputPath);
-    } catch (error) {
-      console.warn(`${logPrefix} No cover inside ${path.basename(filePath)}:`, error);
-    }
-  }
+  const carried = await generateCarriedThumbnail(filePath, fileType, outputPath, logPrefix);
+  if (carried) return carried;
   return withPages(filePath, async (pdf) => {
     const page = await renderPdfPageToPng(pdf, 1, { scale: 1.5, maxDimension: THUMB_WIDTH * 4 });
     return writeImageThumbnail(Buffer.from(page.data), outputPath);
@@ -345,7 +353,9 @@ export async function generateThumbnail(
     }
 
     if (fileType === "epub") {
-      return await generateEpubThumbnail(filePath, fileHash, thumbnailsDir, logPrefix);
+      // The quick look misses covers the book declares in a less usual way.
+      return await generateEpubThumbnail(filePath, fileHash, thumbnailsDir, logPrefix)
+        ?? await (options.firstPage ? generateCoverThumbnail : generateCarriedThumbnail)(filePath, fileType, path.join(thumbnailsDir, `${fileHash}-thumb.webp`), logPrefix);
     }
 
     if (fileType === "cbz") {
@@ -536,7 +546,7 @@ async function generateEpubThumbnail(
           return (
             (metaCoverId && id === metaCoverId) ||
             properties.split(/\s+/).includes("cover-image") ||
-            /cover|front/i.test(href)
+            (/cover|front/i.test(href) && THUMBNAIL_EXTENSIONS.includes(path.extname(href).toLowerCase()))
           );
         });
 

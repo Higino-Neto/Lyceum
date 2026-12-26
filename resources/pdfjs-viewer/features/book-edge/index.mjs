@@ -84,7 +84,7 @@ const MAX_PAGE_PX = 30;
 /** How close (px) the pointer must be to a note to snap to it. */
 const SNAP_PX = 6;
 /** The first and the last page get this much of the edge, however long the book. */
-const END_PX = 14;
+const END_PX = 16;
 const PEEK_WIDTH = 150;
 const BACK_LIMIT = 20;
 const BACK_REST_MS = 4000;
@@ -104,7 +104,10 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
   const minimap = document.createElement("span");
   minimap.className = "bookEdgeMinimap";
   minimap.innerHTML = '<span class="bookEdgeMinimapWindow"></span>';
-  edge.append(track, minimap);
+  const body = document.createElement("span");
+  body.className = "bookEdgeBody";
+  body.append(track, minimap);
+  edge.append(body);
   document.body.append(edge);
 
   // --- Peek (hover card), pointer bubble and the way back ---------------------
@@ -214,16 +217,19 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
   let animation = 0;
   const span = () => view.to - view.from;
   const zoomed = () => total > 0 && span() < total - 0.01;
-  const edgeHeight = () => edge.getBoundingClientRect().height || 1;
+  /** Where the pages are: the edge without the room at its ends, which stands for the first and the last page. */
+  const pagesBox = () => {
+    const box = edge.getBoundingClientRect();
+    return { top: box.top + END_PX, bottom: box.bottom - END_PX, height: Math.max(1, box.height - END_PX * 2) };
+  };
+  const edgeHeight = () => pagesBox().height;
   const minSpan = () => Math.min(total, Math.max(4, edgeHeight() / MAX_PAGE_PX));
   /** Fraction (0..1) of the strip for a continuous page position. */
   const fractionOf = position => (position - view.from) / Math.max(1e-6, span());
   const pageAtFraction = fraction => clamp(Math.floor(view.from + Math.max(0, Math.min(0.9999, fraction)) * span()) + 1);
   /** The page under the pointer; the ends of the strip are the ends of what it shows. */
   const pageAtPointer = y => {
-    const box = edge.getBoundingClientRect();
-    if (y - box.top <= END_PX) return pageAtFraction(0);
-    if (box.bottom - y <= END_PX) return pageAtFraction(1);
+    const box = pagesBox();
     return pageAtFraction((y - box.top) / box.height);
   };
   const markPosition = mark => mark.page - 1 + (Number.isFinite(mark.offset) ? Math.max(0, Math.min(1, mark.offset)) : 0.5);
@@ -347,8 +353,8 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
   let peekState = { page: 0, section: null, snapped: null, rendered: 0 };
 
   function nearestLandmark(y) {
-    const box = edge.getBoundingClientRect();
-    if (y - box.top <= END_PX / 2 || box.bottom - y <= END_PX / 2) return null;
+    const box = pagesBox();
+    if (y < box.top || y > box.bottom) return null;
     let best = null, distance = SNAP_PX + 1;
     for (const mark of sortedLandmarks()) {
       const position = markPosition(mark);
@@ -362,7 +368,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
 
   function updatePeek(y, fromPointer = true) {
     if (!total || dialog.open) return;
-    const box = edge.getBoundingClientRect();
+    const box = pagesBox();
     const fraction = (y - box.top) / box.height;
     const snapped = nearestLandmark(y);
     const target = snapped ? snapped.page : pageAtPointer(y);
@@ -374,7 +380,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     if (!scrub) {
       scrub = document.createElement("span");
       scrub.className = "bookEdgeScrub";
-      edge.append(scrub);
+      body.append(scrub);
     }
     const start = section ? Math.max(0, fractionOf(section.page - 1)) : 0;
     const end = Math.max(start, Math.min(1, fraction));
@@ -487,7 +493,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
     event.preventDefault();
     event.stopPropagation();
     if (!total) return;
-    const box = edge.getBoundingClientRect();
+    const box = pagesBox();
     const y = pointer?.y ?? event.clientY;
     const fraction = Math.max(0, Math.min(1, (y - box.top) / box.height));
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
@@ -535,7 +541,7 @@ export function installBookEdgeFeature({ facade, app, bus, flashNote = null }) {
   function positionBack() {
     const last = backStack.at(-1);
     if (!last || backTab.hidden) return;
-    const box = edge.getBoundingClientRect();
+    const box = pagesBox();
     // Next to where it points on the edge (clamped when that part is outside the zoom).
     const fraction = Math.max(0, Math.min(1, fractionOf(last - 0.5)));
     const y = box.top + fraction * box.height;

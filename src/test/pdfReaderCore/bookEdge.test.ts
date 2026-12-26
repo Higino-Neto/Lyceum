@@ -34,6 +34,22 @@ describe("Riffle exploration", () => {
     await settle();
     return { handle, navigate, app };
   }
+  it("the room at the ends is the first and the last page, and the pages beside them can be hit", async () => {
+    const { navigate } = await setup();
+    const edge = document.getElementById("lyceumBookEdge")!;
+    edge.getBoundingClientRect = () => ({ top: 0, bottom: 432, height: 432, left: 0, right: 28, width: 28, x: 0, y: 0, toJSON: () => null });
+    const pageAt = async (clientY: number) => {
+      edge.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientY }));
+      await settle();
+      return navigate.mock.calls.at(-1)![1].page;
+    };
+    expect(await pageAt(2)).toBe(1);
+    expect(await pageAt(15)).toBe(1);
+    expect(await pageAt(21)).toBe(2);
+    expect(await pageAt(25)).toBe(3);
+    expect(await pageAt(411)).toBe(99);
+    expect(await pageAt(430)).toBe(100);
+  });
   it("preserves the origin through previews, keyboard navigation and cancellation", async () => {
     const { handle, navigate } = await setup();
     handle.open(70);
@@ -66,7 +82,7 @@ describe("Riffle exploration", () => {
   it("goes to the clicked part of the edge and leaves a way back", async () => {
     const { navigate } = await setup();
     const edge = document.getElementById("lyceumBookEdge")!;
-    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: -16, bottom: 1016, height: 1032, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
     edge.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientY: 795 }));
     await settle();
     expect(navigate).toHaveBeenCalledWith(expect.anything(), { page: 80 });
@@ -81,7 +97,7 @@ describe("Riffle exploration", () => {
   it("opens the riffle at the pointed page on right click, without moving the reader", async () => {
     const { navigate } = await setup();
     const edge = document.getElementById("lyceumBookEdge")!;
-    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: -16, bottom: 1016, height: 1032, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
     edge.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientY: 795 }));
     await settle();
     expect((document.getElementById("lyceumRiffle") as HTMLDialogElement).open).toBe(true);
@@ -91,7 +107,7 @@ describe("Riffle exploration", () => {
   it("magnifies the edge around the pointer with the wheel", async () => {
     await setup();
     const edge = document.getElementById("lyceumBookEdge")!;
-    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: 0, bottom: 1000, height: 1000, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(edge, "getBoundingClientRect").mockReturnValue({ top: -16, bottom: 1016, height: 1032, left: 0, right: 12, width: 12, x: 0, y: 0, toJSON: () => ({}) });
     vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     edge.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -300, clientY: 500 }));
     expect(edge.classList.contains("isZoomed")).toBe(true);
