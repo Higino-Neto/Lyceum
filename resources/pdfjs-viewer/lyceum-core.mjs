@@ -50,12 +50,12 @@ function isBookLandmark(value) {
 }
 var CMD_EDIT = "lyceum-pdfjs:cmd-edit";
 var EVT_EDIT_STATE = "lyceum-pdfjs:edit-state";
-var EDIT_TOOLS = ["text", "draw", "image"];
+var EDIT_TOOLS = ["select", "text", "draw"];
 function isEditCommand(value) {
   return isRecord(value) && (value.tool === void 0 || value.tool === null || EDIT_TOOLS.includes(value.tool)) && (value.color === void 0 || typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color)) && (value.textSize === void 0 || isFiniteNumber(value.textSize, { min: 1 })) && (value.thickness === void 0 || isFiniteNumber(value.thickness, { min: 1 })) && (value.run === void 0 || value.run === "undo" || value.run === "redo" || value.run === "delete") && (value.image === void 0 || typeof value.image === "string" && value.image.startsWith("data:image/"));
 }
 function isEditState(value) {
-  return isRecord(value) && (value.tool === null || EDIT_TOOLS.includes(value.tool)) && ["canUndo", "canRedo", "selected"].every((key) => typeof value[key] === "boolean");
+  return isRecord(value) && (value.tool === null || EDIT_TOOLS.includes(value.tool)) && ["canUndo", "canRedo", "selected"].every((key) => typeof value[key] === "boolean") && (value.kind === null || value.kind === "text" || value.kind === "draw" || value.kind === "image") && (value.color === null || typeof value.color === "string") && (value.size === null || isFiniteNumber(value.size, { min: 0 }));
 }
 var CMD_SET_THEME = "lyceum-pdfjs:cmd-set-theme";
 var THEME_COLOR_NAME = /^[a-z][a-z0-9-]*$/;

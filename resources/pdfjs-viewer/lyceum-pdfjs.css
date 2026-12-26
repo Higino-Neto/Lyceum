@@ -571,3 +571,44 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
   mix-blend-mode: color-dodge;
 }
 :root[data-lyceum-bleach="dark"] .canvasWrapper canvas { filter: invert(1); }
+
+/* Objects put on the pages: features/host-bar/objects.mjs. */
+.annotationEditorLayer { --outline-color: var(--lyceum-primary); --hover-outline-color: var(--lyceum-primary-border); }
+.annotationEditorLayer.stampEditing { cursor: default; }
+.annotationEditorLayer .lyceumTextCorners { z-index: 2; }
+.annotationEditorLayer .selectedEditor > .resizers > .resizer { --resizer-size: 9px; border-radius: 2px; }
+.annotationEditorLayer .freeTextEditor:not(.selectedEditor) > .lyceumTextCorners { display: none; }
+.annotationEditorLayer .freeTextEditor > .lyceumTextCorners > :is(.topLeft, .bottomRight) { cursor: nwse-resize; }
+.annotationEditorLayer .freeTextEditor > .lyceumTextCorners > :is(.topRight, .bottomLeft) { cursor: nesw-resize; }
+.lyceumSelectBox {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px solid var(--lyceum-primary);
+  border-radius: 2px;
+  background: var(--lyceum-primary-muted);
+  pointer-events: none;
+}
+
+/* "Drawing removed": a notice of the app, at the foot like the others. */
+#editorUndoBar#editorUndoBar {
+  --message-bar-bg-color: var(--lyceum-surface);
+  --message-bar-fg-color: var(--lyceum-foreground);
+  --message-bar-border-color: var(--lyceum-border-strong);
+  --undo-button-bg-color: transparent;
+  --undo-button-bg-color-hover: var(--lyceum-surface-muted);
+  --undo-button-bg-color-active: var(--lyceum-surface-muted);
+  --undo-button-fg-color: var(--lyceum-primary);
+  --message-bar-close-button-color: var(--lyceum-foreground-muted);
+  --message-bar-close-button-hover-bg-color: var(--lyceum-surface-muted);
+  --focus-ring-color: var(--lyceum-focus-ring);
+  top: auto;
+  bottom: 24px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--lyceum-shadow);
+  font: 500 13px/1.4 Inter, ui-sans-serif, system-ui, sans-serif;
+}
+#editorUndoBar#editorUndoBar::before { display: none; }
+#editorUndoBar#editorUndoBar > div::before { display: none; }
+#editorUndoBar #editorUndoBarUndoButton#editorUndoBarUndoButton { height: 28px; padding: 0 10px; border-radius: 6px; font: inherit; font-weight: 600; }

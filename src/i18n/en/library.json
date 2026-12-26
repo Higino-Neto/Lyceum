@@ -174,7 +174,9 @@
       "selectAll": "Select all",
       "multiple_one": "{{count}} type",
       "multiple_other": "{{count}} types"
-    }
+    },
+    "sortTitle": "Sort",
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Manage categories",
@@ -283,7 +285,7 @@
     "noResults": "No results found",
     "searchFailed": "Could not search",
     "fill": "Fill empty",
-    "fillHint": "Completes only what is missing, with data from one edition",
+    "fillHint": "Completes only what is missing, with what the catalogs say about this book",
     "original": "Original",
     "more": "Translator and sorting",
     "all": "All",
@@ -339,7 +341,16 @@
       "savedLibraryOnly": "Saved in the library only — the file was not changed: {{reason}}",
       "unknownReason": "unknown reason",
       "savedPending": "Saved. The file will be updated once the book is closed."
-    }
+    },
+    "nothingToFill": "Nothing was found for the empty fields",
+    "adjustCover": "Adjust the framing",
+    "noOwnCover": "This file has no cover",
+    "nameAsTitle": "Use the title as the file name",
+    "keepName": "Keep the file name",
+    "reading": "Reading",
+    "format": "Format",
+    "modified": "Modified",
+    "opened": "Last opened"
   },
   "detail": {
     "title": "Book details",
@@ -348,9 +359,7 @@
     "corrupted": "Corrupted file",
     "corruptedHint": "The file is not a valid PDF or is damaged",
     "corruptedOrUnsupported": "Corrupted or unsupported file",
-    "setCover": "Set cover",
     "dropToSetCover": "Drop to set cover",
-    "selectOrDropImage": "Click to select or drag an image",
     "editTitle": "Edit title",
     "editAuthor": "Edit author",
     "authorPlaceholder": "Author name",
@@ -368,7 +377,6 @@
     "extractVocabulary": "Extract vocabulary",
     "updateVocabulary": "Update vocabulary",
     "cover": "Cover",
-    "regenerateThumbnail": "Regenerate thumbnail",
     "openFolder": "Open folder",
     "folder": "Folder",
     "uniqueWords": "Unique words",
@@ -408,7 +416,10 @@
     "removeVariant": "Remove {{format}}",
     "addedOn": "Added on",
     "location": "Location",
-    "titleLabel": "Title"
+    "titleLabel": "Title",
+    "editCover": "Edit cover",
+    "coverFromComputer": "Choose from the computer",
+    "coverFromWeb": "Search the web"
   },
   "kindle": {
     "title": "Send to Kindle",

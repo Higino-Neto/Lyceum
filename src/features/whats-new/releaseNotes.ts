@@ -45,6 +45,79 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-25",
+    title: {
+      en: "Fewer rough edges",
+      "pt-BR": "Menos arestas",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "Edit cover: adjust the framing, choose an image from the computer, search the web or go back to the cover in the file.",
+          "pt-BR": "Editar capa: ajuste o enquadramento, escolha uma imagem do computador, busque na web ou volte à capa do arquivo.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "The PDF editor has a selection tool, and text can be resized by its edges.",
+          "pt-BR": "O editor de PDF tem uma ferramenta de seleção, e o texto pode ser redimensionado pelas bordas.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "The metadata editor also shows your reading, highlights, notes and file details, and opens from About the book in the reader.",
+          "pt-BR": "O editor de metadados também mostra sua leitura, destaques, notas e dados do arquivo, e abre pelo Sobre o livro no leitor.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Metadata suggestions appear as each catalog answers, and the file takes the name of the title unless you choose otherwise.",
+          "pt-BR": "As sugestões de metadados aparecem conforme cada catálogo responde, e o arquivo recebe o nome do título, a menos que você escolha outro.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Sorting and file types are now inside Filters. Continue reading is off by default, and the unified view is marked as deprecated.",
+          "pt-BR": "Ordenação e tipos de arquivo agora ficam dentro de Filtros. Continuar lendo vem desligado por padrão, e a visão unificada foi marcada como obsoleta.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The library table and the format labels fit at every size, including books with many formats.",
+          "pt-BR": "A tabela da biblioteca e as etiquetas de formato cabem em todos os tamanhos, inclusive em livros com muitos formatos.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Opening a book's details keeps it on the screen, Shift + click starts from the right book, and a book can no longer be grouped with itself.",
+          "pt-BR": "Abrir os detalhes de um livro o mantém na tela, Shift + clique começa do livro certo e um livro não pode mais ser agrupado com ele mesmo.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "AZW3 books show an estimated page count instead of 1.",
+          "pt-BR": "Livros AZW3 mostram uma estimativa de páginas em vez de 1.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Save and Print open without a flicker and have a close button.",
+          "pt-BR": "Salvar e Imprimir abrem sem piscar e têm um botão de fechar.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-25",
     title: {

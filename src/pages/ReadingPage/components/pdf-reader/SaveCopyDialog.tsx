@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Folder, FolderSearch, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../../components/ui/AnimatedModal";
-import { DialogActions } from "../../../../components/ui/Dialog";
+import { DialogActions, DialogClose } from "../../../../components/ui/Dialog";
 import { Segments } from "../../../../components/ui/Segments";
 import Select from "../../../../components/ui/Select";
 import { paperColors } from "../../../../core/page-reader/look";
@@ -249,7 +249,10 @@ export default function SaveCopyDialog({
         </div>
 
         <div className="flex w-full flex-shrink-0 flex-col md:w-[360px]">
-          <h2 id={titleId} className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("pdf:save.title")}</h2>
+          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold text-foreground">{t("pdf:save.title")}</h2>
+            <DialogClose onClose={onClose} disabled={saving} />
+          </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
             <Row label={t("pdf:save.name")} off={replace}>
               <span className="flex h-9 items-center rounded-md border border-border bg-background focus-within:border-border-strong">

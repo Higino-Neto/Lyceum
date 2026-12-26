@@ -1,6 +1,6 @@
-import { COVER_FRAME, isCoverCrop, type CoverCrop } from "../../src/core/library/coverCrop";
+import { COVER_FRAME, isCoverCrop, type CoverCrop, type CoverMode } from "../../src/core/library/coverCrop";
 import { showInFolder } from "../services/show-in-folder";
-import { ipcMain, clipboard, ClipboardItem, nativeImage } from "electron";
+import { app, ipcMain, clipboard, ClipboardItem, nativeImage } from "electron";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
   getDocumentByHash,
@@ -39,6 +39,7 @@ import {
   extractVocabularyInWorker,
   findIsbnInWorker,
   prepareCoverImageInWorker,
+  writeOwnCoverInWorker,
 } from "../workers/processingClient";
 import { searchBookMetadataSources, type MetadataSearchField, type MetadataSearchScope } from "../../src/api/bookMetadataSearch";
 import fs from "node:fs";
@@ -89,7 +90,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   }
 
-  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: "replace" | "prepend", crop?: CoverCrop) {
+  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) {
     const doc = getDocumentByHash(fileHash);
     if (!doc || !doc.filePath) return { success: false, error: "Livro nao encontrado" };
     if (!fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo nao encontrado" };
@@ -468,7 +469,42 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: "replace" | "prepend", crop: unknown) => {
+  // Covers being chosen: they go away with the app.
+  let coversFolder: string | null = null;
+  const chosenCover = async (name: string) => {
+    if (!coversFolder || !fs.existsSync(coversFolder)) {
+      const folder = coversFolder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-covers-"));
+      app.once("will-quit", () => fs.rmSync(folder, { recursive: true, force: true }));
+    }
+    return path.join(coversFolder, `${name}.jpg`);
+  };
+
+  /** The cover the file has, at its full size, without changing the one of the library. */
+  ipcMain.handle("book:own-cover", async (_, fileHash: string): Promise<string | null> => {
+    const doc = getDocumentByHash(fileHash);
+    if (!doc?.filePath || !fs.existsSync(doc.filePath)) return null;
+    const output = await chosenCover(doc.fileHash);
+    const type = importableType(doc.filePath) ?? doc.fileType ?? "pdf";
+    return await writeOwnCoverInWorker(doc.filePath, type, output).catch(() => false) ? output : null;
+  });
+
+  /** A cover of the web as a file, to be adjusted before it is used. */
+  ipcMain.handle("book:web-cover", async (_, imageUrl: string): Promise<string | null> => {
+    let workspace: string | undefined;
+    try {
+      const downloaded = await downloadCoverImage(imageUrl);
+      workspace = downloaded.workspace;
+      const output = await chosenCover(randomUUID());
+      await fs.promises.copyFile(downloaded.coverPath, output);
+      return output;
+    } catch {
+      return null;
+    } finally {
+      if (workspace) await fs.promises.rm(workspace, { recursive: true, force: true }).catch(() => undefined);
+    }
+  });
+
+  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: CoverMode, crop: unknown) => {
     try {
       return await applyBookThumbnail(fileHash, imagePath, mode, isCoverCrop(crop) ? crop : undefined);
     } catch (error: unknown) {
@@ -476,7 +512,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("book:set-thumbnail-from-url", async (_, fileHash: string, imageUrl: string, mode: "replace" | "prepend") => {
+  ipcMain.handle("book:set-thumbnail-from-url", async (_, fileHash: string, imageUrl: string, mode: CoverMode) => {
     let workspace: string | undefined;
     try {
       const downloaded = await downloadCoverImage(imageUrl);

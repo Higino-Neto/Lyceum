@@ -66,7 +66,8 @@ export interface AppSettings {
   backupDocuments: boolean;
   backupCategories: boolean;
   legacyFolderGridEnabled: boolean;
-  continueReadingEnabled: boolean;
+  /** Under a new name since it is off unless asked for: the old one was saved as on for everybody. */
+  showContinueReading: boolean;
 }
 
 interface AppSettingsContextValue {
@@ -98,7 +99,7 @@ interface AppSettingsContextValue {
   setWeeklyBackupEnabled: (value: boolean) => void;
   setBackupSelection: (key: "backupDocuments" | "backupCategories", value: boolean) => void;
   setLegacyFolderGridEnabled: (value: boolean) => void;
-  setContinueReadingEnabled: (value: boolean) => void;
+  setShowContinueReading: (value: boolean) => void;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -123,7 +124,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupCategories: true,
   // Deprecated folder grid + "New folder / Add book" bar; slated for removal, off by default.
   legacyFolderGridEnabled: false,
-  continueReadingEnabled: true,
+  showContinueReading: false,
 };
 
 const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
@@ -190,7 +191,7 @@ function loadSettings(): AppSettings {
       backupDocuments: parsed.backupDocuments ?? DEFAULT_SETTINGS.backupDocuments,
       backupCategories: parsed.backupCategories ?? DEFAULT_SETTINGS.backupCategories,
       legacyFolderGridEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).legacyFolderGridEnabled ?? DEFAULT_SETTINGS.legacyFolderGridEnabled,
-      continueReadingEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).continueReadingEnabled ?? DEFAULT_SETTINGS.continueReadingEnabled,
+      showContinueReading: (parsed as Partial<typeof DEFAULT_SETTINGS>).showContinueReading ?? DEFAULT_SETTINGS.showContinueReading,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -358,8 +359,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         setSettings((current) => ({ ...current, [key]: value })),
       setLegacyFolderGridEnabled: (value) =>
         setSettings((current) => ({ ...current, legacyFolderGridEnabled: value })),
-      setContinueReadingEnabled: (value) =>
-        setSettings((current) => ({ ...current, continueReadingEnabled: value })),
+      setShowContinueReading: (value) =>
+        setSettings((current) => ({ ...current, showContinueReading: value })),
     }),
     [economyMode, effectiveReducedEffects, effectiveSelectionAnimation, effectiveTheme, hardware, settings],
   );

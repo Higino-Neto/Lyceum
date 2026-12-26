@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FilePlus2, Image, ImageUp, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { COVER_FRAME, cropFor, type CoverCrop } from "../core/library/coverCrop";
+import { COVER_FRAME, cropFor, type CoverCrop, type CoverMode } from "../core/library/coverCrop";
 import Dialog from "./ui/Dialog";
 import { Tip } from "./ui/Tip";
 
@@ -11,7 +11,9 @@ interface SetThumbnailDialogProps {
   fileHash: string;
   /** Only a PDF has a first page to keep. */
   canPrepend: boolean;
-  onSetThumbnail: (mode: "replace" | "prepend", crop: CoverCrop) => void;
+  /** The image is the cover the file already has: only how the library shows it can change. */
+  own?: boolean;
+  onSetThumbnail: (mode: CoverMode, crop: CoverCrop) => void;
   onClose: () => void;
 }
 
@@ -19,7 +21,7 @@ const FRAME_HEIGHT = 340;
 const MAX_ZOOM = 4;
 
 /** Fits an image in the page: it always fills it, and can be dragged and magnified. */
-export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPrepend, onSetThumbnail, onClose }: SetThumbnailDialogProps) {
+export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPrepend, own = false, onSetThumbnail, onClose }: SetThumbnailDialogProps) {
   const { t } = useTranslation();
   const [source, setSource] = useState<string | null>(null);
   const [imageRatio, setImageRatio] = useState<number | null>(null);
@@ -74,7 +76,7 @@ export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPre
           <button type="button" onClick={onClose} className={`${actionClass} mr-auto text-foreground-muted hover:bg-surface-muted hover:text-foreground`}>
             {t("dialogs:setThumbnail.actions.cancel")}
           </button>
-          {canPrepend && (
+          {canPrepend && !own && (
             <Tip content={t("dialogs:setThumbnail.modes.prependHint")}>
               <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail("prepend", crop)} className={`${actionClass} bg-surface-muted text-foreground hover:bg-border-strong`}>
                 <FilePlus2 size={15} aria-hidden />
@@ -82,10 +84,10 @@ export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPre
               </button>
             </Tip>
           )}
-          <Tip content={canPrepend ? t("dialogs:setThumbnail.modes.replaceHint") : undefined}>
-            <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail("replace", crop)} className={`${actionClass} bg-primary text-primary-foreground hover:bg-primary-hover`}>
+          <Tip content={canPrepend && !own ? t("dialogs:setThumbnail.modes.replaceHint") : undefined}>
+            <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail(own && canPrepend ? "library" : "replace", crop)} className={`${actionClass} bg-primary text-primary-foreground hover:bg-primary-hover`}>
               <ImageUp size={15} aria-hidden />
-              {t("dialogs:setThumbnail.modes.replace")}
+              {t(own ? "dialogs:setThumbnail.actions.apply" : "dialogs:setThumbnail.modes.replace")}
             </button>
           </Tip>
         </>

@@ -8,7 +8,7 @@ import { setBookDragImage } from "../../utils/bookDragPreview";
 import { getFileSelectionState } from "./bookFiles";
 import { areBooksEqual } from "./bookListLayout";
 import { getDisplayReadingStatus, getReadingStatusIcon } from "./bookStatus";
-import CoverImage from "./CoverImage";
+import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
 import { getSelectionModifiers, type SelectionModifiers } from "./selectionModifiers";
 import { useLazyThumbnail } from "./useLazyThumbnail";
@@ -115,7 +115,7 @@ function BookTile({
         <p className="mt-0.5 truncate text-[11px] text-foreground-subtle">{book.author || getBookFolderLabel(book.filePath)}</p>
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-foreground-muted">
           {icon && <icon.Icon size={12} className={`shrink-0 ${icon.color}`} aria-label={t(READING_STATUS_LABEL_KEYS[status])} />}
-          <FormatChips book={book} selectedFilesKey={selectedFilesKey} onToggleFile={onToggleFile} className="min-w-0" compact />
+          <FormatChips book={book} selectedFilesKey={selectedFilesKey} onToggleFile={onToggleFile} className="min-w-0" room={14} />
         </div>
       </div>
     </div>

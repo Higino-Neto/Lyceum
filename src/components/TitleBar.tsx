@@ -72,6 +72,7 @@ export default function TitleBar({
     <>
       <div
         className={titleBarClasses}
+        data-window-bar
         style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
         onMouseEnter={onShowPanels}
         onMouseLeave={onHidePanels}

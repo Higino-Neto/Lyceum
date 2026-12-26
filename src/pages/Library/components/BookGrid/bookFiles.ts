@@ -21,3 +21,13 @@ export function getFileSelectionState(book: BookWithThumbnail, selectedFilesKey:
   const selectedCount = selectedFilesKey.split(",").length;
   return selectedCount >= getBookFiles(book).length ? "all" : "partial";
 }
+
+/** How many labels fit in a room given in letters: always one, and all or enough to leave a "+N" beside them. */
+export function fittingLabels(labels: readonly string[], room: number): number {
+  const total = labels.reduce((sum, label) => sum + label.length, 0);
+  if (total <= room) return labels.length;
+  let used = 2;
+  let count = 0;
+  while (count < labels.length - 1 && used + labels[count]!.length <= room) used += labels[count++]!.length;
+  return Math.max(1, count);
+}

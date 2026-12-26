@@ -43,6 +43,14 @@ describe("useLibrarySelection", () => {
     expect([...result.current.selectedHashes].sort()).toEqual(["a", "c", "m1", "m2"]);
   });
 
+  it("Shift+click does not start from a book that is no longer selected", () => {
+    const { result } = setup(books);
+    act(() => result.current.toggleSelection(books[0]!));
+    act(() => result.current.toggleSelection(books[0]!));
+    act(() => result.current.toggleSelection(books[2]!, { shiftKey: true, ctrlKey: false }));
+    expect([...result.current.selectedHashes]).toEqual(["c"]);
+  });
+
   it("Ctrl+click starts from the book open in the detail panel", () => {
     const { result } = setup(books, books[3]!);
     act(() => result.current.toggleSelection(books[0]!, { shiftKey: false, ctrlKey: true }));

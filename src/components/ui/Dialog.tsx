@@ -33,7 +33,6 @@ export default function Dialog({
   children,
   widthClassName = "max-w-md",
 }: DialogProps) {
-  const { t } = useTranslation();
   const titleId = useId();
   const content = (
     <>
@@ -43,11 +42,7 @@ export default function Dialog({
           {title}
         </h2>
         {/* Dialogs with a footer already close from its buttons. */}
-        {onClose && !footer && (
-          <button type="button" data-dialog-close onClick={onClose} title={t("common:actions.close")} aria-label={t("common:actions.close")} className="-my-1 ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground">
-            <X size={16} />
-          </button>
-        )}
+        {onClose && !footer && <DialogClose onClose={onClose} />}
       </div>
       {children && <div className="space-y-3 p-4">{children}</div>}
       {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border p-4">{footer}</div>}
@@ -73,6 +68,16 @@ export default function Dialog({
         </form>
       ) : content}
     </AnimatedModal>
+  );
+}
+
+/** The X at the end of the header of a dialog. */
+export function DialogClose({ onClose, disabled }: { onClose: () => void; disabled?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" data-dialog-close disabled={disabled} onClick={onClose} title={t("common:actions.close")} aria-label={t("common:actions.close")} className="-my-1 ml-auto flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50">
+      <X size={16} />
+    </button>
   );
 }
 

@@ -574,7 +574,8 @@ export function readMobiBookText(input: Buffer | Uint8Array | ArrayBuffer): Mobi
   let base = 0;
   let header = parseHeader(0);
   const boundary = header.exth.get(121);
-  if (boundary && boundary.length >= 4) {
+  // Books this app used to write carry the mark without having the older half.
+  if (boundary && boundary.length >= 4 && header.mobiVersion < 8) {
     const kf8Index = boundary.readUInt32BE(0);
     if (kf8Index !== NULL_INDEX && kf8Index > 0 && kf8Index < recordCount) {
       base = kf8Index;

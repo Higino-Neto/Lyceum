@@ -6,6 +6,9 @@ export interface CoverCrop {
   height: number;
 }
 
+/** Of a PDF: in the place of its first page, before it, or only in the library. The other books carry it inside. */
+export type CoverMode = "replace" | "prepend" | "library";
+
 /** Width over height of a cover when the book has no page to take it from. */
 export const COVER_FRAME = 2 / 3;
 

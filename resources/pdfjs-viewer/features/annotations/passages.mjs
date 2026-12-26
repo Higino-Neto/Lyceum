@@ -133,7 +133,8 @@ export async function layPage(pdfDocument, number, scale = 1.5) {
   const page = await pdfDocument.getPage(number);
   const viewport = page.getViewport({ scale });
   const pageElement = document.createElement("div");
-  pageElement.style.cssText = `position:absolute;left:0;top:0;width:${viewport.width}px;height:${viewport.height}px;visibility:hidden;pointer-events:none;contain:strict;--scale-factor:${scale}`;
+  // Fixed: a page taller than the window would give the viewer a scrollbar, and shake it.
+  pageElement.style.cssText = `position:fixed;left:0;top:0;width:${viewport.width}px;height:${viewport.height}px;visibility:hidden;pointer-events:none;contain:strict;--scale-factor:${scale}`;
   const layer = document.createElement("div");
   layer.className = "textLayer";
   pageElement.append(layer);

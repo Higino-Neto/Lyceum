@@ -120,7 +120,7 @@ type ConversionProgress = (progress: number, message: string) => void;
 
 async function convertViaLyceum(payload: WorkerTaskPayloads["convert-via-lyceum"], onProgress?: ConversionProgress): Promise<FileConversionWorkerResult> {
   const { convertViaLyceum: convert, flattenConversionStats, usesNextEngine } = await import("../../src/lib/lyceum");
-  const { generateThumbnail, getEpubChapterCount, getPdfPageCount } = await import("../services/document-processing");
+  const { generateThumbnail, getBookPageCount } = await import("../services/document-processing");
   const ownImages = usesNextEngine(payload.sourceFormat, payload.targetFormat, payload.conversionOptions);
   const stagedPdfPath = payload.sourceFormat === "pdf" && payload.pdfImageTempDir && !ownImages
     ? path.join(payload.pdfImageTempDir, "source.pdf")
@@ -156,11 +156,8 @@ async function convertViaLyceum(payload: WorkerTaskPayloads["convert-via-lyceum"
             logPrefix: "[Worker]",
           })
         : Promise.resolve(null),
-      payload.targetFormat === "pdf"
-        ? getPdfPageCount(payload.outputPath, "[Worker]")
-        : payload.targetFormat === "epub"
-          ? getEpubChapterCount(payload.outputPath, "[Worker]")
-          : Promise.resolve(Number(converted.exportReport.stats.pageCount || converted.exportReport.stats.chapterCount || 1)),
+      getBookPageCount(payload.outputPath, thumbnailType ?? undefined, "[Worker]").then((pages) => pages
+        ?? Number(converted.exportReport.stats.pageCount || converted.exportReport.stats.chapterCount || 1)),
     ]);
     return {
       outputPath: payload.outputPath,
@@ -181,7 +178,7 @@ async function convertViaLyceum(payload: WorkerTaskPayloads["convert-via-lyceum"
 
 async function convertPdfToEpub(payload: WorkerTaskPayloads["convert-pdf-to-epub"], onProgress?: ConversionProgress): Promise<FileConversionWorkerResult> {
   const { convertPdfToEpub: convert } = await import("../../src/lib/pdf-to-epub");
-  const { generateThumbnail, getEpubChapterCount } = await import("../services/document-processing");
+  const { generateThumbnail, getBookPageCount } = await import("../services/document-processing");
   const stagedPdfPath = path.join(payload.pdfImageTempDir, "source.pdf");
   try {
     await fs.promises.rm(payload.pdfImageTempDir, { recursive: true, force: true });
@@ -197,7 +194,7 @@ async function convertPdfToEpub(payload: WorkerTaskPayloads["convert-pdf-to-epub
     const hashed = await hashPath(payload.outputPath);
     const [thumbnailPath, numPages] = await Promise.all([
       generateThumbnail(payload.outputPath, hashed.fileHash, { thumbnailsDir: payload.thumbnailsDir, fileType: "epub", logPrefix: "[Worker]" }),
-      getEpubChapterCount(payload.outputPath, "[Worker]"),
+      getBookPageCount(payload.outputPath, "epub", "[Worker]"),
     ]);
     return { outputPath: payload.outputPath, ...hashed, thumbnailPath: thumbnailPath || undefined, numPages, report: converted.report };
   } finally {
@@ -255,7 +252,7 @@ async function applyPdfCover(payload: WorkerTaskPayloads["apply-book-cover"]): P
 
 async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): Promise<MetadataMutationWorkerResult> {
   const fileType = (payload.fileType || path.extname(payload.filePath).slice(1)).toLowerCase();
-  if (fileType === "pdf") return applyPdfCover(payload);
+  if (fileType === "pdf" && payload.mode !== "library") return applyPdfCover(payload);
   const { readBookMetadataFromFile, setBookCoverInFile, writeThumbnailFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
   let { imagePath } = payload;
   let folder: string | undefined;
@@ -263,6 +260,13 @@ async function applyBookCover(payload: WorkerTaskPayloads["apply-book-cover"]): 
     folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-cover-"));
     imagePath = path.join(folder, "cover.jpg");
     await fs.promises.writeFile(imagePath, await cutCover(payload.imagePath, payload.crop, COVER_FRAME));
+  }
+  if (payload.mode === "library") {
+    const { fileHash } = await hashPath(payload.filePath);
+    const thumbnailPath = path.join(payload.thumbnailsDir, `${fileHash}-thumb.webp`);
+    await writeThumbnailFile(imagePath, thumbnailPath);
+    if (folder) await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+    return { fileResult: { success: false, warnings: [] }, thumbnailPath };
   }
   // What the library does not know stays as the file has it.
   const given = Object.fromEntries(Object.entries(payload.metadata).filter(([, value]) => value !== undefined));
@@ -321,6 +325,11 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
       const input = payload as WorkerTaskPayloads["find-isbn"];
       const { findIsbnInBook } = await import("../services/isbn-finder");
       return { isbn: await findIsbnInBook(input.filePath, input.fileType) } as WorkerTaskResults[K];
+    }
+    case "own-cover": {
+      const input = payload as WorkerTaskPayloads["own-cover"];
+      const { writeOwnCover } = await import("../services/document-processing");
+      return { written: await writeOwnCover(input.filePath, input.fileType, input.outputPath) } as WorkerTaskResults[K];
     }
     case "inspect-book": return await inspectBook(payload as WorkerTaskPayloads["inspect-book"]) as WorkerTaskResults[K];
     case "generate-thumbnail": {

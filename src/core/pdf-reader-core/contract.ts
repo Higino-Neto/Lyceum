@@ -124,7 +124,7 @@ export function isBookLandmark(value: unknown): value is BookLandmark {
 // Editing a PDF: the host draws the tools, the viewer draws on the pages.
 export const CMD_EDIT = "lyceum-pdfjs:cmd-edit";
 export const EVT_EDIT_STATE = "lyceum-pdfjs:edit-state";
-export const EDIT_TOOLS = ["text", "draw", "image"] as const;
+export const EDIT_TOOLS = ["select", "text", "draw"] as const;
 export type EditTool = (typeof EDIT_TOOLS)[number];
 /** Each field is one thing to do; the others are left as they are. */
 export interface EditCommand {
@@ -147,10 +147,21 @@ export function isEditCommand(value: unknown): value is EditCommand {
     (value.run === undefined || value.run === "undo" || value.run === "redo" || value.run === "delete") &&
     (value.image === undefined || (typeof value.image === "string" && value.image.startsWith("data:image/")));
 }
-export interface EditState { tool: EditTool | null; canUndo: boolean; canRedo: boolean; selected: boolean }
+export interface EditState {
+  tool: EditTool | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  selected: boolean;
+  /** What is selected, with its colour and the size of its text or line. */
+  kind: "text" | "draw" | "image" | null;
+  color: string | null;
+  size: number | null;
+}
 export function isEditState(value: unknown): value is EditState {
   return isRecord(value) && (value.tool === null || EDIT_TOOLS.includes(value.tool as EditTool)) &&
-    ["canUndo", "canRedo", "selected"].every((key) => typeof value[key] === "boolean");
+    ["canUndo", "canRedo", "selected"].every((key) => typeof value[key] === "boolean") &&
+    (value.kind === null || value.kind === "text" || value.kind === "draw" || value.kind === "image") &&
+    (value.color === null || typeof value.color === "string") && (value.size === null || isFiniteNumber(value.size, { min: 0 }));
 }
 
 // Additive theme command for the isolated viewer document. The host sends the

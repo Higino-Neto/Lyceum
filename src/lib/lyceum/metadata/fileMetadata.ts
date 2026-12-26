@@ -482,7 +482,7 @@ export async function writeThumbnailFile(imagePath: string, outputPath: string) 
     .toFile(outputPath);
 }
 
-export async function writeCoverImageFile(imagePath: string, outputPath: string) {
+export async function writeCoverImageFile(imagePath: string | Buffer, outputPath: string) {
   const sharp = require("sharp");
   await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
   await sharp(imagePath)

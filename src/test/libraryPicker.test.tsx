@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render as renderPlain, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { LibraryPickerDialog } from "../components/library/LibraryPickerDialog";
 import { buildPickerFolders, matchesPickerFolder } from "../components/library/libraryPickerFilters";
 import type { BookWithThumbnail } from "../types/LibraryTypes";
+import type { ReactElement } from "react";
+
+const render = (screenPart: ReactElement) => renderPlain(<QueryClientProvider client={new QueryClient()}>{screenPart}</QueryClientProvider>);
 
 const book = (id: number, title: string, filePath: string, readingStatus: BookWithThumbnail["readingStatus"] = "unknown") => ({
   id,

@@ -7,7 +7,7 @@ import {
   getBookFolderLabel,
   getTitleWithoutExtension,
 } from "../../utils";
-import CoverImage from "./CoverImage";
+import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
 import { getFileSelectionState } from "./bookFiles";
 import { areBooksEqual } from "./bookListLayout";
@@ -87,9 +87,9 @@ function BookCard({
 
   return (
     <div
-      className={`lyceum-interactive-card bg-surface group relative flex flex-col rounded-sm p-2 gap-3 cursor-pointer transition-shadow ${
-          isSelected && !(isChecked || isPartial) ? "bg-surface-muted" : ""
-        } ${isChecked || isPartial ? "bg-primary-muted/60" : ""}`}
+      className={`group relative flex cursor-pointer flex-col gap-3 rounded-sm p-2 transition-colors ${
+          isChecked || isPartial ? "bg-primary-muted/60" : isSelected ? "bg-surface-muted" : "bg-surface hover:bg-surface-muted/60"
+        }`}
       onClick={handleClick}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -235,8 +235,7 @@ function BookCard({
             book={book}
             selectedFilesKey={selectedFilesKey}
             onToggleFile={onToggleFile}
-            className="min-w-0 max-w-full justify-end"
-            compact
+            className="shrink-0 justify-end"
           />
         </div>
       </div>

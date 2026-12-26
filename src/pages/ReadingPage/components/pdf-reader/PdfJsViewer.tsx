@@ -58,7 +58,7 @@ import { loadLearningSettings } from "../../../../features/language-learning/set
 import { isGoogleTranslationAvailable } from "../../../../features/language-learning/useGoogleTranslation";
 import { TranslatePopover } from "../../../../features/language-learning/ui/TranslatePopover";
 import type { ViewportRect } from "../../../../features/notes/ui/floatingPosition";
-import BookSheet from "./BookSheet";
+import OpenBookEditor from "./OpenBookEditor";
 import { pointerOverPages } from "../../../../features/reader-tabs/usePeek";
 import { loadMarksLayer } from "../../../../features/reader-tabs/bookIdentity";
 import SaveCopyDialog from "./SaveCopyDialog";
@@ -827,16 +827,15 @@ export default function PdfJsViewer({
         <LookPanel text={text} pdf={text ? undefined : pdfPaper} bar={readerBar.bar} onAction={readerBar.act} onClose={closePanel} />
       )}
       {panel === "book" && !chromeless && (
-        <BookSheet
+        <OpenBookEditor
           fileHash={fileHash}
-          fileName={fileName}
-          filePath={filePath}
-          page={pages ? pages.printedPage(currentPage) : currentPage}
-          totalPages={pages?.printedTotal ?? readerBar.bar?.total ?? 0}
-          chapter={chapterForPage(currentPage)}
-          notes={readerNotes.notes}
-          pageOfNote={pageOfNote}
-          onOpenNote={openNote}
+          place={{
+            page: pages ? pages.printedPage(currentPage) : currentPage,
+            total: pages?.printedTotal ?? readerBar.bar?.total ?? 0,
+            chapter: chapterForPage(currentPage),
+            pageOfNote,
+            onOpenNote: (note, page) => { closePanel(); openNote(note, page); },
+          }}
           onClose={closePanel}
         />
       )}

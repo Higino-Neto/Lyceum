@@ -37,6 +37,7 @@ import { listRowHeight } from "./bookListLayout";
 import BookListHeader from "./BookListHeader";
 import FolderListItem from "./FolderListItem";
 import { getSelectedFilesKey } from "./bookFiles";
+import { useStableScroll } from "./useStableScroll";
 import { markPerf } from "../../../../lib/perfMarks";
 import { thumbnailCache } from "./thumbnailCache";
 import { useTranslation } from "../../../../i18n";
@@ -280,10 +281,12 @@ export default function BookGrid({
     };
   }, [scrollWidth, density, viewMode, books.length]);
 
+  const rowHeight = viewMode !== "list" ? gridRowHeight : listRowHeight(gridDensity, compactList);
+  const rowsHeight = rowCount * rowHeight;
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => viewMode !== "list" ? gridRowHeight : listRowHeight(gridDensity, compactList),
+    estimateSize: () => rowHeight,
     overscan: 3,
     scrollMargin: virtualizerOffset,
   });
@@ -356,9 +359,14 @@ export default function BookGrid({
     }
   }, [lastVirtualIndex, rowCount, hasMore, loadingMore]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     virtualizer.measure();
-  }, [gridColumns, gridDensity, gridRowHeight, compactList, viewMode, virtualizer, virtualizerOffset]);
+  }, [rowHeight, gridColumns, viewMode, virtualizer, virtualizerOffset]);
+  useStableScroll({
+    scrollRef,
+    layout: { columns: viewMode === "list" ? 1 : gridColumns, rowHeight, offset: virtualizerOffset },
+    keepIndex: selectedBookId === undefined ? -1 : books.findIndex((book) => book.id === selectedBookId),
+  });
 
   useEffect(() => {
     thumbnailCache.prefetch(virtualThumbnailPaths);
@@ -490,7 +498,8 @@ export default function BookGrid({
         ? book.mergedBooks.map((variant) => variant.fileHash)
         : [book.fileHash],
     );
-    return draggingBookHashes.some((fileHash) => !targetHashes.has(fileHash));
+    // Not onto itself, alone or among the others being dragged.
+    return !draggingBookHashes.some((fileHash) => targetHashes.has(fileHash));
   }, [draggingBookHashes, onDropBooksOnBook]);
 
   const openDropMenu = useCallback((
@@ -498,21 +507,11 @@ export default function BookGrid({
     event: ReactDragEvent<HTMLDivElement>,
   ) => {
     if (!canDropOnBook(book)) return;
-    const targetHashes = new Set(
-      book.mergedBooks?.length
-        ? book.mergedBooks.map((variant) => variant.fileHash)
-        : [book.fileHash],
-    );
-    const sourceFileHashes = draggingBookHashes.filter(
-      (fileHash) => !targetHashes.has(fileHash),
-    );
-    if (sourceFileHashes.length === 0) return;
-
     setDropMenu({
       x: event.clientX,
       y: event.clientY,
       targetBook: book,
-      sourceFileHashes,
+      sourceFileHashes: draggingBookHashes,
     });
   }, [canDropOnBook, draggingBookHashes]);
 
@@ -749,7 +748,7 @@ export default function BookGrid({
             {renderGridFolders()}
             {folderBookSeparator}
           </div>
-          <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+          <div className="relative" style={{ height: rowsHeight }}>
             {virtualRows.map((virtualRow) => {
               const rowBooks = books.slice(
                 virtualRow.index * gridColumns,
@@ -831,7 +830,7 @@ export default function BookGrid({
             {folderBookSeparator}
           </div>
 
-          <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+          <div className="relative" style={{ height: rowsHeight }}>
             {virtualRows.map((virtualRow) => {
               const book = books[virtualRow.index];
               if (!book) return null;

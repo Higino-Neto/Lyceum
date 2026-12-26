@@ -11,7 +11,7 @@ const STROKE_WIDTH = 1.5;
 
 export default function StatCard({ icon: Icon, value, extraInfo }: Props) {
   return (
-    <div className="lyceum-interactive-card bg-surface border border-border rounded-sm p-4 hover:border-border-strong transition group">
+    <div className="bg-surface border border-border rounded-sm p-4 hover:border-border-strong transition group">
       <div className="flex items-center gap-3">
         {Icon && (
           <Icon 

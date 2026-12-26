@@ -174,7 +174,9 @@
       "selectAll": "Seleccionar todo",
       "multiple_one": "{{count}} tipo",
       "multiple_other": "{{count}} tipos"
-    }
+    },
+    "sortTitle": "Ordenar",
+    "formatTitle": "Formato"
   },
   "categories": {
     "manage": "Gestionar categorías",
@@ -283,7 +285,7 @@
     "noResults": "No se encontraron resultados",
     "searchFailed": "No se pudo buscar",
     "fill": "Rellenar vacíos",
-    "fillHint": "Completa solo lo que falta, con datos de una misma edición",
+    "fillHint": "Completa solo lo que falta, con lo que dicen los catálogos sobre este libro",
     "original": "Original",
     "more": "Traductor y ordenación",
     "all": "Todos",
@@ -339,7 +341,16 @@
       "savedLibraryOnly": "Guardado solo en la biblioteca; el archivo no se modificó: {{reason}}",
       "unknownReason": "motivo desconocido",
       "savedPending": "Guardado. El archivo se actualizará al cerrar el libro."
-    }
+    },
+    "nothingToFill": "No se encontró nada para los campos vacíos",
+    "adjustCover": "Ajustar el encuadre",
+    "noOwnCover": "Este archivo no tiene portada",
+    "nameAsTitle": "Usar el título como nombre del archivo",
+    "keepName": "Mantener el nombre del archivo",
+    "reading": "Lectura",
+    "format": "Formato",
+    "modified": "Modificado",
+    "opened": "Última apertura"
   },
   "detail": {
     "title": "Detalles del libro",
@@ -348,9 +359,7 @@
     "corrupted": "Archivo dañado",
     "corruptedHint": "El archivo no es un PDF válido o está dañado",
     "corruptedOrUnsupported": "Archivo dañado o no compatible",
-    "setCover": "Definir portada",
     "dropToSetCover": "Suelta para definir la portada",
-    "selectOrDropImage": "Haz clic para seleccionar o arrastra una imagen",
     "editTitle": "Editar título",
     "editAuthor": "Editar autor",
     "authorPlaceholder": "Nombre del autor",
@@ -368,7 +377,6 @@
     "extractVocabulary": "Extraer vocabulario",
     "updateVocabulary": "Actualizar vocabulario",
     "cover": "Portada",
-    "regenerateThumbnail": "Regenerar miniatura",
     "openFolder": "Abrir carpeta",
     "folder": "Carpeta",
     "uniqueWords": "Palabras únicas",
@@ -408,7 +416,10 @@
     "removeVariant": "Quitar {{format}}",
     "addedOn": "Añadido el",
     "location": "Ubicación",
-    "titleLabel": "Título"
+    "titleLabel": "Título",
+    "editCover": "Editar portada",
+    "coverFromComputer": "Elegir del ordenador",
+    "coverFromWeb": "Buscar en la web"
   },
   "kindle": {
     "title": "Enviar a Kindle",

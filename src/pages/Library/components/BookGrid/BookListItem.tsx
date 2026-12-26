@@ -10,6 +10,7 @@ import {
   getFileTypeLabel,
   getTitleWithoutExtension,
 } from "../../utils";
+import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
 import { getBookFiles, getFileSelectionState } from "./bookFiles";
 import { useLazyThumbnail } from "./useLazyThumbnail";
@@ -123,7 +124,7 @@ function BookListItem({
   };
 
   const formatBadge = (
-    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onToggleFile={onToggleFile} />
+    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onToggleFile={onToggleFile} room={compact ? 14 : 6} className={compact ? "shrink-0" : ""} />
   );
 
   const hasAuthorColumn = columns.some((column) => column.id === "author");
@@ -152,14 +153,14 @@ function BookListItem({
       </div>
       <div ref={thumbnailRef} className={`${THUMB_CLASS[density]} flex-shrink-0 overflow-hidden rounded-sm bg-surface-muted`}>
         {thumbnail ? (
-          <img src={thumbnail} alt={book.title} className="h-full w-full object-cover" />
+          <CoverImage src={thumbnail} alt="" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <FileText size={16} className="text-foreground-subtle" />
           </div>
         )}
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p
           className={`min-w-0 truncate font-medium text-foreground ${density === "compact" ? "text-[13px]" : "text-sm"}`}
           title={getTitleWithoutExtension(book.title, book.fileType)}
@@ -170,7 +171,7 @@ function BookListItem({
           <p className="mt-0.5 min-w-0 truncate text-xs text-foreground-subtle">{subtitle}</p>
         )}
         {compact && (
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] text-foreground-subtle">
+          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-foreground-subtle">
             {formatBadge}
             <span className="min-w-0 truncate">{book.author || getBookFolderLabel(book.filePath)}</span>
           </div>
@@ -193,7 +194,7 @@ function BookListItem({
         );
       case "format":
         return getBookFiles(book).length > 1
-          ? <div className="px-3 py-2 text-xs">{formatBadge}</div>
+          ? <div className="min-w-0 px-2">{formatBadge}</div>
           : <MutedText>{getFileTypeLabel(book.fileType, book.filePath).toUpperCase()}</MutedText>;
       case "pages":
         return (
@@ -259,7 +260,7 @@ function BookListItem({
       }}
       role="row"
       aria-selected={isSelected || isChecked}
-      className={`group grid cursor-pointer items-center rounded-md transition-colors duration-100 ${
+      className={`group grid cursor-pointer items-center overflow-hidden rounded-md transition-colors duration-100 ${
         isChecked || isPartial
           ? "bg-primary-muted"
           : isSelected

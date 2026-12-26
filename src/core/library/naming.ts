@@ -1,5 +1,14 @@
 /** Names of people and books: how they are shown, sorted and told apart. Pure. */
 
+const NOT_IN_FILE_NAMES = /[\\/:*?"<>|]/g;
+/** Room is left for the extension and a "(2)" under the 255 bytes a system takes. */
+const LONGEST_FILE_NAME = 180;
+
+/** A title as the name of a file, without its extension. Empty when nothing of it can be used. */
+export function fileNameFor(title: string): string {
+  return [...title.replace(NOT_IN_FILE_NAMES, " ").replace(/\s+/g, " ").replace(/^\.+/, "").trim()].slice(0, LONGEST_FILE_NAME).join("").trim();
+}
+
 const NAME_SUFFIX = /^(?:jr|jr\.|sr|sr\.|ii|iii|iv|filho|neto|júnior|junior|sobrinho)$/i;
 
 /** Catalogs write "Assis, Machado de, 1839-1908."; readers expect "Machado de Assis". */

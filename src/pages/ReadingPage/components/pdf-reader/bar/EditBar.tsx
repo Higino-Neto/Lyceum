@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Download, ImagePlus, PenLine, Redo2, Trash2, Type, Undo2 } from "lucide-react";
+import { Check, Download, ImagePlus, MousePointer2, PenLine, Redo2, Trash2, Type, Undo2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../../../i18n";
 import { ColorPicker } from "../../../../../components/ui/ColorPicker";
@@ -26,10 +26,14 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
   const [color, setColor] = useState(COLORS[0]!);
   const [textSize, setTextSize] = useState(14);
   const [thickness, setThickness] = useState(2);
-  const { tool } = state;
+  const { tool, kind } = state;
+  // The tool in the hand, or else what is selected on the page.
+  const active = tool === "text" || tool === "draw" ? tool : kind === "text" || kind === "draw" ? kind : null;
+  const shown = kind === active && state.color ? state.color : color;
+  const sizeOf = (own: number) => (kind === active && state.size !== null ? Math.round(state.size) : own);
   useEffect(() => {
     // PDF.js would start from the ink of the interface: white, on white paper.
-    if (tool) send({ color, textSize, thickness });
+    if (tool === "text" || tool === "draw") send({ color, textSize, thickness });
     // Changes made later are sent as they are made.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool, send]);
@@ -45,7 +49,7 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
     setColor(next);
     send({ color: next });
   };
-  const toolButton = (id: EditTool, icon: ReactNode, onClick = () => send({ tool: tool === id ? null : id })) => (
+  const toolButton = (id: EditTool | "image", icon: ReactNode, onClick = () => send({ tool: id === "image" || tool === id ? "select" : id })) => (
     <button
       type="button"
       aria-pressed={tool === id}
@@ -57,46 +61,47 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
       <span className="@max-[720px]:hidden">{t(`pdf:edit.${id}`)}</span>
     </button>
   );
-  const own = !COLORS.includes(color);
-  const size = tool === "draw"
-    ? { value: thickness, min: 1, max: 20, change: (value: number) => { setThickness(value); send({ thickness: value }); } }
-    : { value: textSize, min: 6, max: 72, change: (value: number) => { setTextSize(value); send({ textSize: value }); } };
+  const own = !COLORS.includes(shown);
+  const size = active === "draw"
+    ? { value: sizeOf(thickness), min: 1, max: 20, change: (value: number) => { setThickness(value); send({ thickness: value }); } }
+    : { value: sizeOf(textSize), min: 6, max: 200, change: (value: number) => { setTextSize(value); send({ textSize: value }); } };
 
   return (
     <div role="toolbar" aria-label={t("pdf:bar.edit")} className="@container relative border-b border-border bg-surface">
       <div className="flex h-11 items-center gap-0.5 overflow-x-auto px-2">
+        {toolButton("select", <MousePointer2 size={16} />)}
         {toolButton("text", <Type size={16} />)}
         {toolButton("draw", <PenLine size={16} />)}
         {toolButton("image", <ImagePlus size={16} />, () => void pickImage())}
-        {(tool === "text" || tool === "draw") && (
+        {active && (
           <>
             <Divider />
             <span role="radiogroup" aria-label={t("pdf:edit.color")} className="flex flex-shrink-0 items-center">
               {COLORS.map((item) => (
-                <button key={item} type="button" role="radio" aria-checked={color === item} aria-label={item} onClick={() => paint(item)} className="grid h-8 w-6 place-items-center">
-                  <span className={`h-4 w-4 rounded-full border border-border-strong ${color === item ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: item }} />
+                <button key={item} type="button" role="radio" aria-checked={shown === item} aria-label={item} onClick={() => paint(item)} className="grid h-8 w-6 place-items-center">
+                  <span className={`h-4 w-4 rounded-full border border-border-strong ${shown === item ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: item }} />
                 </button>
               ))}
-              <ColorPicker label={t("pdf:look.papers.own")} value={color} onChange={paint}>
+              <ColorPicker label={t("pdf:look.papers.own")} value={shown} onChange={paint}>
                 {(trigger) => (
                   <button type="button" {...trigger} aria-label={t("pdf:look.papers.own")} title={t("pdf:look.papers.own")} className="grid h-8 w-6 place-items-center">
-                <span className={`h-4 w-4 rounded-full border border-border-strong ${own ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: own ? color : "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }} />
+                <span className={`h-4 w-4 rounded-full border border-border-strong ${own ? "ring-2 ring-foreground ring-offset-1 ring-offset-surface" : ""}`} style={{ background: own ? shown : "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }} />
                   </button>
                 )}
               </ColorPicker>
             </span>
             <Divider />
-            <span title={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} className="flex flex-shrink-0 items-center gap-1.5">
+            <span title={t(active === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} className="flex flex-shrink-0 items-center gap-1.5">
               <input
                 type="range"
-                aria-label={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")}
+                aria-label={t(active === "draw" ? "pdf:edit.thickness" : "pdf:look.size")}
                 min={size.min}
                 max={size.max}
                 value={size.value}
                 onChange={(event) => size.change(Number(event.target.value))}
                 className="h-1 w-24 cursor-pointer accent-primary"
               />
-              <NumberField bare label={t(tool === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} min={size.min} max={size.max} value={size.value} onChange={size.change} />
+              <NumberField bare label={t(active === "draw" ? "pdf:edit.thickness" : "pdf:look.size")} min={size.min} max={size.max} value={size.value} onChange={size.change} />
             </span>
           </>
         )}

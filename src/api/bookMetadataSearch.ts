@@ -436,6 +436,10 @@ export async function searchBookMetadata(
   }
 }
 
+/** The catalogs worth asking about any book. */
+export const catalogsFor = (field: MetadataSearchField): MetadataSearchSource[] =>
+  METADATA_SOURCES.filter((item) => !SPECIAL_SOURCES.has(item) && (item !== "brasil" || field === "isbn"));
+
 export async function searchBookMetadataSources(
   source: MetadataSearchScope,
   query: string,
@@ -443,9 +447,7 @@ export async function searchBookMetadataSources(
   limit = 12,
   options: MetadataSearchOptions = {},
 ): Promise<BookMetadataSearchResponse> {
-  const sources: MetadataSearchSource[] = source === "all"
-    ? METADATA_SOURCES.filter((item) => !SPECIAL_SOURCES.has(item) && (item !== "brasil" || field === "isbn"))
-    : [source];
+  const sources: MetadataSearchSource[] = source === "all" ? catalogsFor(field) : [source];
   const settled = await Promise.allSettled(
     sources.map(async (item) => ({
       source: item,

@@ -194,7 +194,7 @@ export default function FolderCard({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={[
-          "lyceum-interactive-card group relative flex h-16 w-full cursor-pointer items-center gap-3 rounded-sm border px-2.5 text-left transition-colors duration-150",
+          "group relative flex h-16 w-full cursor-pointer items-center gap-3 rounded-sm border px-2.5 text-left transition-colors duration-150",
           isDropTarget
             ? "border-primary bg-primary-muted"
             : isSelected
@@ -277,7 +277,7 @@ export default function FolderCard({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={[
-        "lyceum-interactive-card group relative flex h-full min-h-[196px] cursor-pointer flex-col rounded-sm border bg-background/60 p-2.5 text-left transition-all duration-200",
+        "group relative flex h-full min-h-[196px] cursor-pointer flex-col rounded-sm border bg-background/60 p-2.5 text-left transition-all duration-200",
         fluid ? "w-full" : "w-55",
         "hover:border-primary/60 hover:bg-overlay",
         "",

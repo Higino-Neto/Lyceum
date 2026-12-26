@@ -23,12 +23,21 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
   const selectedFiles = useMemo(() => Array.from(selectedFileMap.values()), [selectedFileMap]);
   // Anchor for Shift+click range selection (the last book clicked/toggled).
   const selectionAnchorRef = useRef<string | null>(null);
+  const selectedHashesRef = useRef(selectedHashes);
+  selectedHashesRef.current = selectedHashes;
+  // Cards keep the handlers of their first render, so these read the present from refs.
+  const openBookRef = useRef(selectedBook);
+  openBookRef.current = selectedBook;
 
   /** Adds every book between the anchor and `book` (in display order). */
   const selectRangeTo = useCallback((book: BookWithThumbnail) => {
     const ordered = displayBooksRef.current;
-    const anchorHash = selectionAnchorRef.current;
-    const anchorIndex = anchorHash ? ordered.findIndex((candidate) => candidate.fileHash === anchorHash) : -1;
+    const picked = ordered.find((candidate) => candidate.fileHash === selectionAnchorRef.current);
+    // A book that is no longer selected starts nothing; the one open in the panel does.
+    const anchor = picked && getBookFiles(picked).some((file) => selectedHashesRef.current.has(file.fileHash)) ? picked
+      : selectedHashesRef.current.size === 0 ? openBookRef.current : null;
+    const anchorIndex = anchor ? ordered.findIndex((candidate) => candidate.fileHash === anchor.fileHash) : -1;
+    if (anchorIndex < 0) selectionAnchorRef.current = book.fileHash;
     const targetIndex = ordered.findIndex((candidate) => candidate.fileHash === book.fileHash);
     const range = anchorIndex < 0 || targetIndex < 0
       ? [book]
@@ -48,18 +57,18 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
    */
   const toggleSelection = useCallback((book: BookWithThumbnail, modifiers?: SelectionModifiers) => {
     if (modifiers?.shiftKey) {
-      if (!selectionAnchorRef.current && selectedBook) selectionAnchorRef.current = selectedBook.fileHash;
       selectRangeTo(book);
       return;
     }
     selectionAnchorRef.current = book.fileHash;
     const files = getBookFiles(book);
+    const openBook = openBookRef.current;
     setSelectedFileMap((previous) => {
       const next = new Map(previous);
       // Ctrl+click on the first book while another one is open in the detail
       // panel starts the selection with both of them.
-      if (modifiers?.ctrlKey && next.size === 0 && selectedBook && selectedBook.fileHash !== book.fileHash) {
-        for (const file of getBookFiles(selectedBook)) next.set(file.fileHash, file);
+      if (modifiers?.ctrlKey && next.size === 0 && openBook && openBook.fileHash !== book.fileHash) {
+        for (const file of getBookFiles(openBook)) next.set(file.fileHash, file);
       }
       const allSelected = files.every((file) => next.has(file.fileHash));
       for (const file of files) {
@@ -68,7 +77,7 @@ export function useLibrarySelection({ displayBooksRef, selectedBook, onClear }: 
       }
       return next;
     });
-  }, [selectRangeTo, selectedBook]);
+  }, [selectRangeTo]);
 
   /** Format chip click: selects or clears exactly one file of a merged book. */
   const toggleFileSelection = useCallback((file: BookWithThumbnail) => {

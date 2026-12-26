@@ -20,6 +20,7 @@ function ReaderWindowBar() {
   return (
     <div
       className="flex h-8 flex-shrink-0 select-none items-center justify-between bg-background"
+      data-window-bar
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
     >
       <div className="flex min-w-0 items-center gap-2 px-3 text-xs text-foreground-muted">

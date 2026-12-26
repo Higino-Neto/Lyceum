@@ -174,7 +174,9 @@
       "selectAll": "Selecionar todos",
       "multiple_one": "{{count}} tipo",
       "multiple_other": "{{count}} tipos"
-    }
+    },
+    "sortTitle": "Ordenar",
+    "formatTitle": "Formato"
   },
   "categories": {
     "manage": "Gerenciar categorias",
@@ -283,7 +285,7 @@
     "noResults": "Nenhum resultado encontrado",
     "searchFailed": "Não foi possível pesquisar",
     "fill": "Preencher vazios",
-    "fillHint": "Completa só o que falta, com dados da mesma edição",
+    "fillHint": "Completa só o que falta, com o que os catálogos dizem deste livro",
     "original": "Original",
     "more": "Tradutor e ordenação",
     "all": "Todos",
@@ -339,7 +341,16 @@
       "savedLibraryOnly": "Salvo apenas na biblioteca — o arquivo não foi alterado: {{reason}}",
       "unknownReason": "motivo desconhecido",
       "savedPending": "Salvo. O arquivo será atualizado quando o livro for fechado."
-    }
+    },
+    "nothingToFill": "Não encontrei nada para os campos vazios",
+    "adjustCover": "Ajustar o enquadramento",
+    "noOwnCover": "Este arquivo não tem uma capa",
+    "nameAsTitle": "Usar o título como nome do arquivo",
+    "keepName": "Manter o nome do arquivo",
+    "reading": "Leitura",
+    "format": "Formato",
+    "modified": "Modificado em",
+    "opened": "Última abertura"
   },
   "detail": {
     "title": "Detalhes do livro",
@@ -348,9 +359,7 @@
     "corrupted": "Arquivo corrompido",
     "corruptedHint": "O arquivo não é um PDF válido ou está danificado",
     "corruptedOrUnsupported": "Arquivo corrompido ou não suportado",
-    "setCover": "Definir capa",
     "dropToSetCover": "Solte para definir capa",
-    "selectOrDropImage": "Clique para selecionar ou arraste uma imagem",
     "editTitle": "Editar título",
     "editAuthor": "Editar autor",
     "authorPlaceholder": "Nome do autor",
@@ -368,7 +377,6 @@
     "extractVocabulary": "Extrair vocabulário",
     "updateVocabulary": "Atualizar vocabulário",
     "cover": "Capa",
-    "regenerateThumbnail": "Regenerar thumbnail",
     "openFolder": "Abrir pasta",
     "folder": "Pasta",
     "uniqueWords": "Palavras únicas",
@@ -408,7 +416,10 @@
     "removeVariant": "Remover {{format}}",
     "addedOn": "Adicionado em",
     "location": "Localização",
-    "titleLabel": "Título"
+    "titleLabel": "Título",
+    "editCover": "Editar capa",
+    "coverFromComputer": "Escolher do computador",
+    "coverFromWeb": "Buscar na web"
   },
   "kindle": {
     "title": "Enviar para Kindle",

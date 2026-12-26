@@ -174,7 +174,9 @@
       "selectAll": "Tout sélectionner",
       "multiple_one": "{{count}} type",
       "multiple_other": "{{count}} types"
-    }
+    },
+    "sortTitle": "Trier",
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Gérer les catégories",
@@ -283,7 +285,7 @@
     "noResults": "Aucun résultat trouvé",
     "searchFailed": "La recherche a échoué",
     "fill": "Remplir les vides",
-    "fillHint": "Complète seulement ce qui manque, avec les données d’une même édition",
+    "fillHint": "Complète seulement ce qui manque, avec ce que les catalogues disent de ce livre",
     "original": "Original",
     "more": "Traducteur et tri",
     "all": "Tous",
@@ -339,7 +341,16 @@
       "savedLibraryOnly": "Enregistré dans la bibliothèque uniquement ; le fichier n’a pas été modifié : {{reason}}",
       "unknownReason": "raison inconnue",
       "savedPending": "Enregistré. Le fichier sera mis à jour à la fermeture du livre."
-    }
+    },
+    "nothingToFill": "Rien trouvé pour les champs vides",
+    "adjustCover": "Ajuster le cadrage",
+    "noOwnCover": "Ce fichier n’a pas de couverture",
+    "nameAsTitle": "Utiliser le titre comme nom du fichier",
+    "keepName": "Garder le nom du fichier",
+    "reading": "Lecture",
+    "format": "Format",
+    "modified": "Modifié le",
+    "opened": "Dernière ouverture"
   },
   "detail": {
     "title": "Détails du livre",
@@ -348,9 +359,7 @@
     "corrupted": "Fichier endommagé",
     "corruptedHint": "Le fichier n’est pas un PDF valide ou est endommagé",
     "corruptedOrUnsupported": "Fichier endommagé ou non pris en charge",
-    "setCover": "Définir la couverture",
     "dropToSetCover": "Déposez pour définir la couverture",
-    "selectOrDropImage": "Cliquez pour sélectionner ou faites glisser une image",
     "editTitle": "Modifier le titre",
     "editAuthor": "Modifier l’auteur",
     "authorPlaceholder": "Nom de l’auteur",
@@ -368,7 +377,6 @@
     "extractVocabulary": "Extraire le vocabulaire",
     "updateVocabulary": "Mettre à jour le vocabulaire",
     "cover": "Couverture",
-    "regenerateThumbnail": "Régénérer la miniature",
     "openFolder": "Ouvrir le dossier",
     "folder": "Dossier",
     "uniqueWords": "Mots uniques",
@@ -408,7 +416,10 @@
     "removeVariant": "Retirer {{format}}",
     "addedOn": "Ajouté le",
     "location": "Emplacement",
-    "titleLabel": "Titre"
+    "titleLabel": "Titre",
+    "editCover": "Modifier la couverture",
+    "coverFromComputer": "Choisir sur l’ordinateur",
+    "coverFromWeb": "Chercher sur le web"
   },
   "kindle": {
     "title": "Envoyer vers Kindle",

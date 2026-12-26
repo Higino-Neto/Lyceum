@@ -7,6 +7,7 @@ import AnimatedModal from "../../../components/ui/AnimatedModal";
 import { Tip } from "../../../components/ui/Tip";
 import { useTranslation } from "../../../i18n";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
+import AboutBook, { type ReadingPlace } from "./AboutBook";
 import BookList from "./BookList";
 import CoverPanel from "./CoverPanel";
 import Fields from "./fields";
@@ -17,6 +18,10 @@ interface MetadataEditorProps {
   open: boolean;
   /** One book, or many to edit together. Read when the editor opens. */
   books: readonly BookWithThumbnail[];
+  /** Looks for the book as soon as it opens. */
+  searchNow?: boolean;
+  /** Where the reader is, when the book is open in it. */
+  place?: ReadingPlace;
   onClose: () => void;
   /** Where each saved file went: writing in it changes its hash. */
   onSaved: (hashes: ReadonlyMap<string, string>) => void;
@@ -56,7 +61,7 @@ export default function MetadataEditor({ open, ...props }: MetadataEditorProps) 
   );
 }
 
-function EditorBody({ books, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "onClose"> & {
+function EditorBody({ books, searchNow, place, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "onClose"> & {
   titleId: string; onDirty: (dirty: boolean) => void; saving: boolean; setSaving: (saving: boolean) => void; onAskToClose: () => void; onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -66,6 +71,12 @@ function EditorBody({ books, onSaved, titleId, onDirty, saving, setSaving, onAsk
   const untitled = changed.find((book) => !editor.forms[book.fileHash]!.title.trim());
   const dirty = changed.length > 0;
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  const searched = useRef(false);
+  useEffect(() => {
+    if (!searchNow || searched.current) return;
+    searched.current = true;
+    void editor.search();
+  }, [editor, searchNow]);
   // A button that disables itself drops the focus out of the dialog, and Escape with it.
   const header = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -124,8 +135,8 @@ function EditorBody({ books, onSaved, titleId, onDirty, saving, setSaving, onAsk
         <Tip content={t("library:metadata.fillHint")}>
           <button
             type="button"
-            disabled={editor.gaps === 0 || saving}
-            onClick={editor.fill}
+            disabled={!editor.canFill || Boolean(progress) || saving}
+            onClick={() => void editor.fill()}
             className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-border bg-surface px-3 text-sm text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
             <WandSparkles size={15} aria-hidden />
@@ -140,7 +151,7 @@ function EditorBody({ books, onSaved, titleId, onDirty, saving, setSaving, onAsk
 
       <div className="flex min-h-0 flex-1" inert={saving}>
         {editor.books.length > 1 && <div className="grid w-52 shrink-0 grid-cols-1 lg:w-[250px]"><BookList /></div>}
-        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4"><Fields /></section>
+        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4"><Fields />{one && <AboutBook book={one} place={place} />}</section>
         {one && <div className="grid w-48 shrink-0 grid-cols-1 lg:w-[230px]"><CoverPanel key={one.fileHash} book={one} /></div>}
       </div>
 

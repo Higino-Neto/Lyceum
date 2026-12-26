@@ -14,6 +14,7 @@ export type WorkerTaskKind =
   | "find-file-by-hash"
   | "count-pages"
   | "find-isbn"
+  | "own-cover"
   | "inspect-book"
   | "generate-thumbnail"
   | "convert-via-lyceum"
@@ -124,6 +125,7 @@ export interface WorkerTaskPayloads {
   "find-file-by-hash": { fileHash: string; searchPaths: string[] };
   "count-pages": { filePath: string };
   "find-isbn": { filePath: string; fileType: string | null };
+  "own-cover": { filePath: string; fileType: string; outputPath: string };
   "inspect-book": {
     filePath: string;
     fileType: BookFileType;
@@ -156,7 +158,7 @@ export interface WorkerTaskPayloads {
     imagePath: string;
     /** The part of the image to use; without one a PDF takes what fills its page. */
     crop?: CoverCrop;
-    mode: "replace" | "prepend";
+    mode: import("../../src/core/library/coverCrop").CoverMode;
     metadata: EditableBookMetadata;
     thumbnailsDir: string;
     currentFileHash?: string;
@@ -184,6 +186,7 @@ export interface WorkerTaskResults {
   "find-file-by-hash": { filePath?: string };
   "count-pages": { pages: number | null };
   "find-isbn": { isbn: string | null };
+  "own-cover": { written: boolean };
   "inspect-book": InspectBookResult;
   "generate-thumbnail": { thumbnailPath?: string };
   "convert-via-lyceum": FileConversionWorkerResult;

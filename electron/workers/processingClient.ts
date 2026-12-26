@@ -448,6 +448,10 @@ export async function applyBookCoverInWorker(payload: WorkerTaskPayloads["apply-
   return runProcessingTask("apply-book-cover", payload, { timeoutMs: CONVERSION_TIMEOUT_MS });
 }
 
+export async function writeOwnCoverInWorker(filePath: string, fileType: string, outputPath: string) {
+  return (await runProcessingTask("own-cover", { filePath, fileType, outputPath })).written;
+}
+
 export async function prepareCoverImageInWorker(sourcePath: string, outputPath: string) {
   return (await runProcessingTask("prepare-cover-image", { sourcePath, outputPath })).outputPath;
 }

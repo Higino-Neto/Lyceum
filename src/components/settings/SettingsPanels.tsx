@@ -977,7 +977,7 @@ export function LibrarySettingsPanel() {
     settings,
     setShowSubfolderBooks,
     setUnifiedLibraryView,
-    setContinueReadingEnabled,
+    setShowContinueReading,
     setLegacyFolderGridEnabled,
   } = useAppSettings();
   const { t } = useTranslation();
@@ -1011,49 +1011,12 @@ export function LibrarySettingsPanel() {
             />
           </button>
         </div>
-
-        <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-5">
-          <div>
-            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
-              {t("settings:library.unifiedView.title")}
-              <InfoHint text={t("settings:library.unifiedView.description")} />
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={t("settings:library.unifiedView.toggleLabel")}
-            onClick={() => setUnifiedLibraryView(!settings.unifiedLibraryView)}
-            className={`flex h-5 w-9 flex-shrink-0 items-center rounded-full p-0.5 transition-colors ${
-              settings.unifiedLibraryView ? "bg-primary" : "bg-border-strong"
-            }`}
-            aria-pressed={settings.unifiedLibraryView}
-          >
-            <span
-              className={`h-4 w-4 rounded-full bg-primary-foreground transition-transform ${
-                settings.unifiedLibraryView ? "translate-x-4" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
         </div>
       </SettingsSection>
       <SettingsSection
         title={t("settings:metadata.title")}
       >
         <MetadataSettings />
-      </SettingsSection>
-      <SettingsSection
-        title={t("settings:library.sections.title")}
-        description={t("settings:library.sections.description")}
-      >
-        <ul className="space-y-2">
-          <PluginToggleRow
-            label={t("settings:plugins.continueReading.title")}
-            hint={t("settings:plugins.continueReading.description")}
-            enabled={settings.continueReadingEnabled !== false}
-            onToggle={() => setContinueReadingEnabled(settings.continueReadingEnabled === false)}
-          />
-        </ul>
       </SettingsSection>
       <SettingsSection
         title={t("settings:library.deprecated.title")}
@@ -1065,6 +1028,18 @@ export function LibrarySettingsPanel() {
             hint={t("settings:plugins.folderGrid.description")}
             enabled={settings.legacyFolderGridEnabled === true}
             onToggle={() => setLegacyFolderGridEnabled(settings.legacyFolderGridEnabled !== true)}
+          />
+          <PluginToggleRow
+            label={t("settings:library.unifiedView.title")}
+            hint={t("settings:library.unifiedView.description")}
+            enabled={settings.unifiedLibraryView}
+            onToggle={() => setUnifiedLibraryView(!settings.unifiedLibraryView)}
+          />
+          <PluginToggleRow
+            label={t("settings:plugins.continueReading.title")}
+            hint={t("settings:plugins.continueReading.description")}
+            enabled={settings.showContinueReading}
+            onToggle={() => setShowContinueReading(!settings.showContinueReading)}
           />
         </ul>
       </SettingsSection>

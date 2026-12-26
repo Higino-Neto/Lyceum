@@ -2,8 +2,8 @@ import toast from "react-hot-toast";
 import { Undo2 } from "lucide-react";
 import { translate } from "../../../i18n";
 
-/** Says how many books changed, with the way back next to it. */
-export function showMetadataChanged(batchId: string, count: number, warnings: string[]): void {
+/** Says how many books changed, with the way back next to it. `onUndone` hears where each file went. */
+export function showMetadataChanged(batchId: string, count: number, warnings: string[], onUndone?: (hashes: ReadonlyMap<string, string>) => Promise<void>): void {
   if (count === 0) return;
   toast.success((current) => (
     <span className="flex items-center gap-3">
@@ -17,6 +17,10 @@ export function showMetadataChanged(batchId: string, count: number, warnings: st
         onClick={() => {
           toast.dismiss(current.id);
           void window.api.undoMetadata(batchId)
+            .then(async (result) => {
+              await onUndone?.(new Map(result.items.map((item) => [item.from, item.fileHash])));
+              return result;
+            })
             .then((result) => toast.success(translate("library:catalog.undone", { count: result.items.length })))
             .catch(() => toast.error(translate("library:catalog.failed")));
         }}

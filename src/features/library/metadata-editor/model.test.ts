@@ -48,6 +48,15 @@ describe("one book", () => {
     const home = form({ title: "Home" });
     expect(fillGaps(home, "Home", [candidate({ title: "Home", authors: ["A B"] }), candidate({ title: "Home", authors: ["C D"] })], subjects)).toBe(home);
   });
+  it("takes the best result when it is asked to trust it, never another author", () => {
+    const home = form({ title: "Home" });
+    const results = [candidate({ title: "Home Again", authors: ["E F"] }), candidate({ title: "Home", authors: ["A B"], publisher: "One" }), candidate({ title: "Home", authors: ["C D"], publishedDate: "2001" })];
+    expect(fillGaps(home, "Home", results, subjects, true)).toMatchObject({ author: "A B", publisher: "One", publishDate: "" });
+    const signed = form({ title: "Home", author: "X Y" });
+    expect(fillGaps(signed, "Home", results, subjects, true)).toBe(signed);
+    // No edition matches the publisher it has, but the date still helps.
+    expect(fillGaps(form({ title: "Frankenstein", author: "Mary Shelley", publisher: "Other" }), "", [titan, bantam], subjects, true)).toMatchObject({ publisher: "Other", publishDate: "2014", isbn: "" });
+  });
   it("cleans the search text and leaves other books out", () => {
     expect(searchText("frankenstein_shelley (z-lib)_v2")).toBe("frankenstein shelley");
     const other = candidate({ title: "Cooking at home", authors: ["Ann Cook"] });

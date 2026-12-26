@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal } from "lucide-react";
+import { Check, MoreHorizontal } from "lucide-react";
 
 export interface MoreMenuAction {
   id: string;
@@ -8,6 +8,8 @@ export interface MoreMenuAction {
   icon: ReactNode;
   onClick: () => void;
   disabled?: boolean;
+  /** Makes it a choice that is on or off. */
+  checked?: boolean;
 }
 
 interface MoreMenuProps {
@@ -15,21 +17,26 @@ interface MoreMenuProps {
   label: string;
   buttonClassName: string;
   iconSize?: number;
+  /** Shown in the button instead of "⋯". */
+  children?: ReactNode;
 }
 
+const ROW_HEIGHT = 32;
+
 /** "⋯" button with the actions that should not be one click away. */
-export default function MoreMenu({ actions, label, buttonClassName, iconSize = 14 }: MoreMenuProps) {
+export default function MoreMenu({ actions, label, buttonClassName, iconSize = 14, children }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<{ top: number; left?: number; right?: number }>({ top: 0, left: 0 });
+  const [position, setPosition] = useState<CSSProperties>({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const toggle = () => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {
-      const top = rect.bottom + 4;
-      // Near the right edge the menu grows to the left, so it stays on screen.
-      setPosition(rect.left > window.innerWidth / 2 ? { top, right: window.innerWidth - rect.right } : { top, left: rect.left });
+      // Near an edge the menu grows to the other side, so it stays on screen.
+      const vertical = rect.bottom + actions.length * ROW_HEIGHT + 16 > window.innerHeight && rect.top > window.innerHeight / 2
+        ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 };
+      setPosition({ ...vertical, ...(rect.left > window.innerWidth / 2 ? { right: window.innerWidth - rect.right } : { left: rect.left }) });
     }
     setOpen((value) => !value);
   };
@@ -56,8 +63,8 @@ export default function MoreMenu({ actions, label, buttonClassName, iconSize = 1
 
   return (
     <>
-      <button ref={buttonRef} type="button" title={label} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={buttonClassName}>
-        <MoreHorizontal size={iconSize} />
+      <button ref={buttonRef} type="button" title={label} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={(event) => { event.stopPropagation(); toggle(); }} className={buttonClassName}>
+        {children ?? <MoreHorizontal size={iconSize} />}
       </button>
       {open && createPortal(
         <div
@@ -66,12 +73,16 @@ export default function MoreMenu({ actions, label, buttonClassName, iconSize = 1
           aria-label={label}
           className="fixed z-[200] min-w-48 overflow-hidden rounded-sm border border-border bg-overlay py-1 shadow-lg"
           style={position}
+          // Drawn in the body, but React still sends its clicks to the card or row around the button.
+          onClick={(event) => event.stopPropagation()}
+          onDoubleClick={(event) => event.stopPropagation()}
         >
           {actions.map((action) => (
             <button
               key={action.id}
               type="button"
-              role="menuitem"
+              role={action.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={action.checked}
               disabled={action.disabled}
               onClick={() => {
                 setOpen(false);
@@ -80,7 +91,8 @@ export default function MoreMenu({ actions, label, buttonClassName, iconSize = 1
               className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-xs text-foreground hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="text-foreground-subtle">{action.icon}</span>
-              {action.title}
+              <span className="min-w-0 flex-1 truncate">{action.title}</span>
+              {action.checked && <Check size={13} className="shrink-0 text-primary" />}
             </button>
           ))}
         </div>,

@@ -130,7 +130,8 @@ describe("BookDetailPanel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /PDF: Preview Book\.pdf/i }));
     fireEvent.click(screen.getByRole("button", { name: "Converter" }));
-    fireEvent.click(screen.getByRole("button", { name: "Capa" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Editar capa" })[0]!);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Usar a capa do arquivo" }));
 
     expect(onConvert).toHaveBeenCalledWith(pdfVariant);
     await waitFor(() => {

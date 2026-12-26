@@ -211,7 +211,7 @@ function LoggedBookItem({ list, book, cover, format, totals, selected, onClick, 
   }
   return (
     <li>
-      <button type="button" onClick={onClick} onDoubleClick={onOpen} aria-pressed={selected} className={`lyceum-interactive-card flex h-full w-full cursor-pointer flex-col gap-3 rounded-sm bg-surface p-2 text-left transition-shadow ${selected ? "bg-surface-muted" : ""}`}>
+      <button type="button" onClick={onClick} onDoubleClick={onOpen} aria-pressed={selected} className={`flex h-full w-full cursor-pointer flex-col gap-3 rounded-sm p-2 text-left transition-colors ${selected ? "bg-surface-muted" : "bg-surface hover:bg-surface-muted/60"}`}>
         <Cover src={cover} className="aspect-[2/3] w-full" iconSize={28} />
         <span className="flex h-[72px] w-full flex-col">
           <span className="line-clamp-2 text-xs leading-4 text-foreground">{book.title}</span>

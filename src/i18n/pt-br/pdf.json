@@ -149,16 +149,10 @@
     "keepBar": "Manter esta barra visível"
   },
   "sheet": {
-    "title": "Sobre o livro",
     "time": "Tempo de leitura",
     "left": "Tempo restante",
     "recent": "Páginas nos últimos dias",
     "marks": "Marcações",
-    "details": "Detalhes",
-    "series": "Série",
-    "volume": "Volume",
-    "publisher": "Editora",
-    "language": "Idioma",
     "fileName": "Nome do arquivo",
     "size": "Tamanho",
     "pageOf": "{{page}} de {{total}}"
@@ -188,6 +182,7 @@
     "replaced": "Livro salvo"
   },
   "edit": {
+    "select": "Selecionar",
     "text": "Texto",
     "draw": "Desenho",
     "image": "Imagem",

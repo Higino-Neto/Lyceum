@@ -23,7 +23,7 @@ import {
   type ViewerBarState,
 } from "../pdfBridgeProtocol";
 
-const NO_EDIT: EditState = { tool: null, canUndo: false, canRedo: false, selected: false };
+const NO_EDIT: EditState = { tool: null, canUndo: false, canRedo: false, selected: false, kind: null, color: null, size: null };
 
 type Post = (type: string, payload?: Record<string, unknown>) => void;
 
@@ -83,7 +83,7 @@ export function useReaderBar(postToViewer: Post, documentKey: string) {
   const openEdit = useCallback((active: boolean) => {
     setEditing(active);
     if (active) setMarking(false);
-    else sendEdit({ tool: null });
+    sendEdit({ tool: active ? "select" : null });
   }, [sendEdit]);
   const pickColor = useCallback((next: NoteColor) => {
     rememberNoteColor(next);

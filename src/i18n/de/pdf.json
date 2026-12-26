@@ -149,16 +149,10 @@
     "keepBar": "Diese Leiste anzeigen lassen"
   },
   "sheet": {
-    "title": "Über das Buch",
     "time": "Lesezeit",
     "left": "Verbleibend",
     "recent": "Seiten der letzten Tage",
     "marks": "Markierungen",
-    "details": "Details",
-    "series": "Reihe",
-    "volume": "Band",
-    "publisher": "Verlag",
-    "language": "Sprache",
     "fileName": "Dateiname",
     "size": "Größe",
     "pageOf": "{{page}} von {{total}}"
@@ -188,6 +182,7 @@
     "replaced": "Buch gespeichert"
   },
   "edit": {
+    "select": "Auswählen",
     "text": "Text",
     "draw": "Zeichnen",
     "image": "Bild",

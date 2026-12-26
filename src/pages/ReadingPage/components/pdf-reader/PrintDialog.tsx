@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import AnimatedModal from "../../../../components/ui/AnimatedModal";
-import { DialogActions } from "../../../../components/ui/Dialog";
+import { DialogActions, DialogClose } from "../../../../components/ui/Dialog";
 import { NumberField } from "../../../../components/ui/NumberField";
 import { Segments } from "../../../../components/ui/Segments";
 import Select from "../../../../components/ui/Select";
@@ -241,7 +241,10 @@ export default function PrintDialog({
         </div>
 
         <div className="flex w-full flex-shrink-0 flex-col md:w-[340px]">
-          <h2 id={titleId} className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("pdf:print.title")}</h2>
+          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <h2 id={titleId} className="min-w-0 truncate text-sm font-semibold text-foreground">{t("pdf:print.title")}</h2>
+            <DialogClose onClose={onClose} disabled={printing} />
+          </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             <Row label={t("pdf:print.printer")}>
               <Select

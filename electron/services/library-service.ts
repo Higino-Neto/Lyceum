@@ -1,3 +1,4 @@
+import { hasSettablePages } from "../../src/core/page-reader/look";
 import fs from "node:fs";
 import path from "node:path";
 import chokidar, { type FSWatcher } from "chokidar";
@@ -761,15 +762,15 @@ function listCatalogFiles(directory: string): string[] {
 }
 
 /**
- * Once: EPUBs were counted in chapter files. Counts the pages of the printed
- * book instead, and moves the progress along, one book at a time.
+ * Once: EPUBs, and what was converted, were counted in chapter files. Counts the
+ * pages of the printed book instead, and moves the progress along, one book at a time.
  */
-export function queueEpubPageCounts(): void {
+export function queueBookPageCounts(): void {
   if (!findPageEngine()) return;
-  const marker = path.join(app.getPath("userData"), "epub-pages-counted");
+  const marker = path.join(app.getPath("userData"), "book-pages-counted");
   if (fs.existsSync(marker)) return;
-  const epubs = getAllDocuments().filter((doc) => doc.fileType === "epub" && doc.filePath && fs.existsSync(doc.filePath));
-  for (const { fileHash } of epubs) {
+  const books = getAllDocuments().filter((doc) => hasSettablePages(doc.filePath) && doc.filePath && fs.existsSync(doc.filePath));
+  for (const { fileHash } of books) {
     libraryJobQueue.enqueue({
       key: `pages:${fileHash}`,
       run: async () => {

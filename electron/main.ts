@@ -11,7 +11,7 @@ import { initDatabase } from "./local-database";
 import { registerLinuxRecommendedApp } from "./services/linux-file-associations";
 import { checkProcessingWorkers, disposeProcessingWorkers } from "./workers/processingClient";
 import { setFileWatcherRefresh, setWindow as setLibraryWindow } from "./handlers/library.handler";
-import { queueEpubPageCounts, scanLibrary as queueLibraryScan } from "./services/library-service";
+import { queueBookPageCounts, scanLibrary as queueLibraryScan } from "./services/library-service";
 import { checkForAppUpdates, initializeUpdateService, setUpdateWindow } from "./services/update-service";
 import { installContentSecurityPolicy } from "./app/security-policy";
 import { installWebLiveHost } from "./services/web-live-host";
@@ -209,7 +209,7 @@ function startDesktopApp() {
     void registerLinuxRecommendedApp();
     void cleanupStaleOutputPreviews(app.getPath("temp"));
     scheduleThumbnailPrune();
-    setTimeout(queueEpubPageCounts, 60_000).unref?.();
+    setTimeout(queueBookPageCounts, 60_000).unref?.();
     void cleanupStaleKindleTempDirs();
 
     if (isPackagedSmokeTest) {

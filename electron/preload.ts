@@ -5,7 +5,7 @@ import type { FacetCounts, UntidyPage } from "../src/core/library/catalog";
 import type { MetadataChange, MetadataSaveResult } from "./services/metadata-service";
 import type { MetadataPreferences, MetadataPreferencesInput } from "./services/metadata-settings";
 import type { BookMetadataSearchResponse, MetadataSearchField, MetadataSearchScope } from "../src/api/bookMetadataSearch";
-import type { CoverCrop } from "../src/core/library/coverCrop";
+import type { CoverCrop, CoverMode } from "../src/core/library/coverCrop";
 import type {
   BookFormat,
   DocumentRecord,
@@ -640,10 +640,16 @@ const api = {
   /** Width over height of the page a cover goes on. */
   getCoverFrame: (fileHash: string) => invoke<number>("book:cover-frame", fileHash),
 
-  setThumbnail: (fileHash: string, imagePath: string, mode: "replace" | "prepend", crop?: CoverCrop) =>
+  /** The cover the file itself has, as a file at its full size; null when it has none. */
+  getOwnCover: (fileHash: string) => invoke<string | null>("book:own-cover", fileHash),
+
+  /** A cover of the web, as a file. */
+  getWebCover: (imageUrl: string) => invoke<string | null>("book:web-cover", imageUrl),
+
+  setThumbnail: (fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) =>
     ipcRenderer.invoke("pdf:set-thumbnail", fileHash, imagePath, mode, crop),
 
-  setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: "replace" | "prepend") =>
+  setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: CoverMode) =>
     ipcRenderer.invoke("book:set-thumbnail-from-url", fileHash, imageUrl, mode),
 
   /** Null when no folder was chosen. */

@@ -44,7 +44,7 @@ import { useLibraryOverview } from "./hooks/useLibraryOverview";
 import { useBookActions } from "./hooks/useBookActions";
 import useBooks from "./useBooks";
 import type { BookFacets } from "../../core/library/catalog";
-import FacetFilter, { FacetChips } from "../../features/library/catalog/FacetFilter";
+import { FilterChips } from "../../features/library/catalog/LibraryFilters";
 import NameDialog, { type NameRequest } from "../../features/library/catalog/NameDialog";
 import { showMetadataChanged } from "../../features/library/catalog/undoToast";
 import MetadataEditor from "../../features/library/metadata-editor/MetadataEditor";
@@ -470,7 +470,7 @@ function LibraryContent() {
           )}
         </section>
       )}
-      {!usbSection && settings.continueReadingEnabled !== false && (
+      {!usbSection && settings.showContinueReading && (
         <RecentBooksSection books={recentBooks} onOpen={(book) => void openInReader(book.filePath, book.fileHash)} />
       )}
     </>
@@ -566,12 +566,9 @@ function LibraryContent() {
                     onSortChange={setSort}
                     fileType={fileTypeFilter}
                     onFileTypeChange={setFileTypeFilter}
-                  >
-                    {!usbSection && catalog.available && (
-                      <FacetFilter catalog={catalog} value={facets} onChange={setFacets} onAskName={setNameRequest} />
-                    )}
-                  </FilterBar>
-                  {!usbSection && <FacetChips value={facets} onChange={setFacets} />}
+                    facets={!usbSection && catalog.available ? { catalog, value: facets, onChange: setFacets, onAskName: setNameRequest } : undefined}
+                  />
+                  <FilterChips value={usbSection ? {} : facets} onChange={setFacets} fileType={fileTypeFilter} onFileTypeChange={setFileTypeFilter} />
                 </div>
 
                 {selectedHashes.size > 0 && (

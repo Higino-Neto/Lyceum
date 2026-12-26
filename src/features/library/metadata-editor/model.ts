@@ -214,9 +214,25 @@ function authorsOf(candidates: readonly BookMetadataCandidate[]): string {
 
 const sameLanguage = (a: string | undefined, b: string | undefined) => !a || !b || a.slice(0, 2).toLowerCase() === b.slice(0, 2).toLowerCase();
 
-/** Fills what is empty from what is surely this book. Nothing the user has is changed, but a file name in place of a title. */
-export function fillGaps(form: Form, query: string, candidates: readonly BookMetadataCandidate[], subjects: readonly Subject[]): Form {
-  const sure = sureMatches(form, query, candidates).filter((candidate) => sameLanguage(form.language, candidate.language));
+/** The best result and the ones that say the same book, when none is certain. */
+function likelyMatches(form: Form, candidates: readonly BookMetadataCandidate[]): BookMetadataCandidate[] {
+  const authors = splitPeople(form.author);
+  const possible = candidates.filter((candidate) => sameLanguage(form.language, candidate.language)
+    && (!authors.length || !candidate.authors.length || authorLikeness(authors, candidate.authors) > 0));
+  const best = possible.find((candidate) => sameTitle(form.title, candidate)) ?? possible[0];
+  if (!best) return [];
+  return candidates.filter((candidate) => candidate === best || (titleLikeness(best.title, candidate.title) >= SURE_MATCH
+    && authorLikeness(best.authors, candidate.authors) > 0));
+}
+
+/**
+ * Fills what is empty from what is surely this book. Nothing the user has is changed, but a file name in place of a title.
+ * `trusting`: with one book in sight, the best result will do, and gaps that no single edition fills take the first suggestion.
+ */
+export function fillGaps(form: Form, query: string, candidates: readonly BookMetadataCandidate[], subjects: readonly Subject[], trusting = false): Form {
+  const certain = sureMatches(form, query, candidates).filter((candidate) => sameLanguage(form.language, candidate.language));
+  const sure = certain.length || !trusting ? certain
+    : likelyMatches(form, candidates).filter((candidate) => sameLanguage(form.language, candidate.language));
   const [edition] = fullestFirst(sure);
   if (!edition) return form;
   const peers = sure.filter((candidate) => sameLanguage(form.language || edition.language, candidate.language));
@@ -241,5 +257,10 @@ export function fillGaps(form: Form, query: string, candidates: readonly BookMet
   }
   fill("subject", joinTags(tagsOf(peers, true).slice(0, 3)));
   fill("mainSubject", subjectsOf(tagsOf(peers), subjects)[0]?.id);
+  if (trusting) {
+    fill("publisher", found.publisher?.[0]?.value);
+    fill("publishDate", found.publishDate?.[0]?.value);
+    fill("subject", joinTags(tagsOf(peers).slice(0, 3)));
+  }
   return next;
 }

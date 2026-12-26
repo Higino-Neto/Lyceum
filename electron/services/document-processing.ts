@@ -228,14 +228,31 @@ async function withPages<T>(filePath: string, work: (pdf: string, printed: numbe
   }
 }
 
+const KINDLE_FILE = /\.(?:azw3|azw|mobi|prc)$/i;
+
+/** Pages of a Kindle book by the length of its text, when they cannot be set. */
+async function estimateKindlePages(filePath: string): Promise<number | null> {
+  if (!KINDLE_FILE.test(filePath)) return null;
+  try {
+    const [{ readMobiBookText }, { estimateMobiPageOffsets }] = await Promise.all([
+      import("../../src/lib/lyceum/mobi/azw3Pipeline"), import("../../src/lib/lyceum/kindle/mobiPages"),
+    ]);
+    const { text, htmlLength } = readMobiBookText(await fs.promises.readFile(filePath));
+    return estimateMobiPageOffsets(text, htmlLength, { mode: "estimate" }).length || null;
+  } catch {
+    return null; // Protected, or not a book at all.
+  }
+}
+
 /** Pages of the printed book, the same the reader shows; null when it has none to set. */
 export async function countPrintedPages(filePath: string): Promise<number | null> {
   try {
-    return await withPages(filePath, async (_, printed) => printed);
+    const printed = await withPages(filePath, async (_, pages) => pages);
+    if (printed) return printed;
   } catch (error) {
     console.warn(`[DocumentProcessing] Could not count the pages of ${path.basename(filePath)}:`, error);
-    return null;
   }
+  return estimateKindlePages(filePath);
 }
 
 export async function getBookPageCount(
@@ -270,6 +287,22 @@ async function generateCoverThumbnail(
     const page = await renderPdfPageToPng(pdf, 1, { scale: 1.5, maxDimension: THUMB_WIDTH * 4 });
     return writeImageThumbnail(Buffer.from(page.data), outputPath);
   });
+}
+
+/** Large enough to be cut and put back in the book. */
+const COVER_SIDE = 1800;
+
+/** The cover of the file itself as a JPEG, at its own size: what it carries, or its first page. */
+export async function writeOwnCover(filePath: string, fileType: string, outputPath: string): Promise<boolean> {
+  const { readBookCover, writeCoverImageFile } = await import("../../src/lib/lyceum/metadata/fileMetadata");
+  const drawPage = async (pdf: string) => Buffer.from((await renderPdfPageToPng(pdf, 1, { scale: 3, maxDimension: COVER_SIDE })).data);
+  const carried = fileType === "pdf" || !(COVER_READABLE_FORMATS as readonly string[]).includes(fileType)
+    ? null
+    : await readBookCover(filePath, fileType).catch(() => null);
+  const image = carried?.data ?? (fileType === "pdf" ? await drawPage(filePath) : await withPages(filePath, drawPage));
+  if (!image) return false;
+  await writeCoverImageFile(image, outputPath);
+  return true;
 }
 
 /** File names the app itself writes, checked before falling back to a directory scan. */

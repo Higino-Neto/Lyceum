@@ -174,7 +174,9 @@
       "selectAll": "Alle auswählen",
       "multiple_one": "{{count}} Typ",
       "multiple_other": "{{count}} Typen"
-    }
+    },
+    "sortTitle": "Sortieren",
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Kategorien verwalten",
@@ -283,7 +285,7 @@
     "noResults": "Keine Ergebnisse gefunden",
     "searchFailed": "Suche fehlgeschlagen",
     "fill": "Lücken füllen",
-    "fillHint": "Ergänzt nur, was fehlt, mit Daten aus einer Ausgabe",
+    "fillHint": "Ergänzt nur, was fehlt, mit den Angaben der Kataloge zu diesem Buch",
     "original": "Original",
     "more": "Übersetzer und Sortierung",
     "all": "Alle",
@@ -339,7 +341,16 @@
       "savedLibraryOnly": "Nur in der Bibliothek gespeichert – die Datei wurde nicht geändert: {{reason}}",
       "unknownReason": "unbekannter Grund",
       "savedPending": "Gespeichert. Die Datei wird aktualisiert, sobald das Buch geschlossen ist."
-    }
+    },
+    "nothingToFill": "Für die leeren Felder wurde nichts gefunden",
+    "adjustCover": "Ausschnitt anpassen",
+    "noOwnCover": "Diese Datei hat kein Cover",
+    "nameAsTitle": "Titel als Dateinamen verwenden",
+    "keepName": "Dateinamen behalten",
+    "reading": "Lesen",
+    "format": "Format",
+    "modified": "Geändert",
+    "opened": "Zuletzt geöffnet"
   },
   "detail": {
     "title": "Buchdetails",
@@ -348,9 +359,7 @@
     "corrupted": "Beschädigte Datei",
     "corruptedHint": "Die Datei ist kein gültiges PDF oder ist beschädigt",
     "corruptedOrUnsupported": "Beschädigte oder nicht unterstützte Datei",
-    "setCover": "Cover festlegen",
     "dropToSetCover": "Ablegen, um das Cover festzulegen",
-    "selectOrDropImage": "Klicken zum Auswählen oder Bild hierher ziehen",
     "editTitle": "Titel bearbeiten",
     "editAuthor": "Autor bearbeiten",
     "authorPlaceholder": "Name des Autors",
@@ -368,7 +377,6 @@
     "extractVocabulary": "Wortschatz extrahieren",
     "updateVocabulary": "Wortschatz aktualisieren",
     "cover": "Cover",
-    "regenerateThumbnail": "Miniatur neu erzeugen",
     "openFolder": "Ordner öffnen",
     "folder": "Ordner",
     "uniqueWords": "Einzigartige Wörter",
@@ -408,7 +416,10 @@
     "removeVariant": "{{format}} entfernen",
     "addedOn": "Hinzugefügt am",
     "location": "Speicherort",
-    "titleLabel": "Titel"
+    "titleLabel": "Titel",
+    "editCover": "Cover bearbeiten",
+    "coverFromComputer": "Vom Computer wählen",
+    "coverFromWeb": "Im Web suchen"
   },
   "kindle": {
     "title": "An Kindle senden",

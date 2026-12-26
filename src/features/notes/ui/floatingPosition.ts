@@ -34,6 +34,18 @@ export function isInFloatingLayer(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest("[data-radix-popper-content-wrapper], [data-lyceum-floating]"));
 }
 
+const MARGIN = 8;
+const MIN_CARD_HEIGHT = 160;
+
+/**
+ * Where the window's own bar ends. Electron moves the window with what is
+ * pressed there, so nothing of a card may be over it: not even its close button.
+ */
+export function topOfContent(): number {
+  const bar = document.querySelector("[data-window-bar]")?.getBoundingClientRect();
+  return Math.max(0, bar?.bottom ?? 0);
+}
+
 export type AnchoredSide = "below" | "above";
 
 export interface AnchoredPlacement {
@@ -58,16 +70,22 @@ export function placeAnchored(
   side?: AnchoredSide,
   viewport: { width: number; height: number } = { width: window.innerWidth, height: window.innerHeight },
   gap = 10,
+  ceiling = topOfContent(),
 ): AnchoredPlacement {
-  const margin = 8;
+  const margin = MARGIN;
   const left = Math.max(margin, Math.min(viewport.width - size.width - margin, anchor.left + anchor.width / 2 - size.width / 2));
   const roomBelow = viewport.height - (anchor.top + anchor.height + gap) - margin;
-  const roomAbove = anchor.top - gap - margin;
+  const lowest = ceiling + margin;
+  const roomAbove = anchor.top - gap - lowest;
+  // A selection as tall as the window leaves no side free: the card goes over the end of it.
+  if (Math.max(roomBelow, roomAbove) < MIN_CARD_HEIGHT) {
+    return { left, bottom: margin, maxHeight: Math.max(MIN_CARD_HEIGHT, viewport.height - lowest - margin), side: side ?? "below" };
+  }
   const chosen: AnchoredSide = side ?? (size.height <= roomBelow || roomBelow >= roomAbove || roomBelow >= 320 ? "below" : "above");
   if (chosen === "below") {
-    return { left, top: anchor.top + anchor.height + gap, maxHeight: Math.max(160, roomBelow), side: chosen };
+    return { left, top: anchor.top + anchor.height + gap, maxHeight: roomBelow, side: chosen };
   }
-  return { left, bottom: viewport.height - (anchor.top - gap), maxHeight: Math.max(160, roomAbove), side: chosen };
+  return { left, bottom: viewport.height - (anchor.top - gap), maxHeight: roomAbove, side: chosen };
 }
 
 /** Keeps a fixed-position card anchored with `placeAnchored` (side chosen once per anchor). */

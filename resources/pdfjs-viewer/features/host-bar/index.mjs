@@ -18,6 +18,7 @@ import {
   isPdfPaper,
   isViewerActionCommand,
 } from "../../lyceum-core.mjs";
+import { installObjects } from "./objects.mjs";
 import { bleachCanvas, bleachColor, findTint } from "./tint.mjs";
 
 const PREVIEW_WIDTH = 400;
@@ -25,9 +26,10 @@ const PREVIEW_CACHE = 24;
 const POINTER_EVERY_MS = 200;
 const SPREAD_NONE = 0;
 const SPREAD_EVEN = 2; // The cover alone, then pairs, as in a printed book.
-/** AnnotationEditorType of each tool. */
-const EDIT_MODES = { text: 3, image: 13, draw: 15 };
+/** AnnotationEditorType of each tool. In the one of images a click on the page adds nothing, so it is the one to select with. */
+const EDIT_MODES = { text: 3, select: 13, draw: 15 };
 const EDITOR_NONE = 0;
+const KINDS = { freetext: "text", ink: "draw", stamp: "image" };
 /** AnnotationMode: also what was drawn or written and not saved. */
 const WITH_EDITS = 3;
 /** AnnotationEditorParamsType: of the text, then of the pen. */
@@ -243,11 +245,13 @@ export function installHostBarFeature({ bus, facade, app }) {
   app.eventBus.on("annotationeditoruimanager", event => {
     uiManager = event.uiManager;
     if (!uiManager) return;
+    const objects = installObjects(uiManager);
     // PDF.js 4.10 selects and focuses a stroke while its drawing session is still
     // open, which ends the session a second time and removes the stroke.
     const { addLayer } = uiManager;
     uiManager.addLayer = layer => {
       const { createAndAddNewEditor } = layer;
+      objects.prepareLayer(layer, () => uiManager.getMode() === EDIT_MODES.select);
       layer.createAndAddNewEditor = (position, isCentered, data = {}) => {
         // It also takes the end of the stroke for a click, and adds an empty one,
         // with which the document cannot be saved.
@@ -264,7 +268,7 @@ export function installHostBarFeature({ bus, facade, app }) {
       return addLayer.call(uiManager, layer);
     };
   });
-  const edit = { tool: null, canUndo: false, canRedo: false, selected: false };
+  const edit = { tool: null, canUndo: false, canRedo: false, selected: false, kind: null, color: null, size: null };
   const sendEdit = () => bus.emit(EVT_EDIT_STATE, { edit: { ...edit } });
   app.eventBus.on("annotationeditormodechanged", ({ mode }) => {
     edit.tool = Object.keys(EDIT_MODES).find(tool => EDIT_MODES[tool] === mode) ?? null;
@@ -275,6 +279,21 @@ export function installHostBarFeature({ bus, facade, app }) {
     edit.canUndo = Boolean(details.hasSomethingToUndo);
     edit.canRedo = Boolean(details.hasSomethingToRedo);
     edit.selected = Boolean(details.hasSelectedEditor);
+    readSelected();
+    sendEdit();
+  });
+  /** What the first of the selected ones is, for the bar to show its colour and size. */
+  function readSelected() {
+    const editor = edit.selected ? uiManager?.firstSelectedEditor : null;
+    const values = new Map(editor?.propertiesToUpdate ?? []);
+    edit.kind = KINDS[editor?.editorType] ?? null;
+    const color = COLOR_PARAMS.map(type => values.get(type)).find(Boolean);
+    edit.color = /^#[0-9a-f]{6}$/i.test(color ?? "") ? color.toLowerCase() : null;
+    edit.size = values.get(TEXT_SIZE_PARAM) ?? values.get(THICKNESS_PARAM) ?? null;
+  }
+  app.eventBus.on("annotationeditorparamschanged", () => {
+    if (!edit.selected) return;
+    readSelected();
     sendEdit();
   });
   const setMode = mode => app.eventBus.dispatch("switchannotationeditormode", { source: app, mode });
@@ -287,15 +306,15 @@ export function installHostBarFeature({ bus, facade, app }) {
     if (data.thickness) setParam(THICKNESS_PARAM, data.thickness);
     if (data.run) app.eventBus.dispatch("editingaction", { source: app, name: data.run });
     if (data.image) {
-      setMode(EDIT_MODES.image);
+      setMode(EDIT_MODES.select);
       const [, type, encoded] = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(data.image) ?? [];
       if (!encoded) return;
       // The policy of the frame does not let it fetch a data: address.
       const bytes = Uint8Array.from(atob(encoded), letter => letter.charCodeAt(0));
       // The mode changes in its own time; before that this would be a drawing.
-      const ready = () => uiManager?.getMode() === EDIT_MODES.image && uiManager.currentLayer;
+      const ready = () => uiManager?.getMode() === EDIT_MODES.select && uiManager.currentLayer;
       for (let wait = 0; wait < 40 && !ready(); wait += 1) await new Promise(done => setTimeout(done, 50));
-      if (ready()) uiManager.currentLayer.pasteEditor(EDIT_MODES.image, { bitmapFile: new File([bytes], "image", { type }) });
+      if (ready()) uiManager.currentLayer.pasteEditor(EDIT_MODES.select, { bitmapFile: new File([bytes], "image", { type }) });
     }
     sendState(true);
   });

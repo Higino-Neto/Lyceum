@@ -1,3 +1,4 @@
+import { fileNameFor } from "../../src/core/library/naming";
 import fs from "node:fs";
 import path from "node:path";
 import electron from "electron";
@@ -353,13 +354,11 @@ export async function reopenDocument(
   }
 }
 
-const SAFE_NAME = /[\\/:*?"<>|]/g;
-
 /** A new name for the file, which stays in its folder and keeps its extension. */
 export function renameBookFile(fileHash: string, newName: string): { success: true; filePath: string } | { success: false; error: string } {
   const doc = getDocumentByHash(fileHash);
   if (!doc?.filePath || !fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo não encontrado" };
-  const name = newName.replace(SAFE_NAME, " ").replace(/\s+/g, " ").replace(/^\.+/, "").trim();
+  const name = fileNameFor(newName);
   if (!name) return { success: false, error: "Nome de arquivo inválido" };
   const requested = path.join(path.dirname(doc.filePath), `${name}${path.extname(doc.filePath)}`);
   if (path.resolve(requested) === path.resolve(doc.filePath)) return { success: true, filePath: doc.filePath };
@@ -397,10 +396,7 @@ export async function renameBook(
 
     const dir = path.dirname(filePath);
     const ext = path.extname(filePath);
-    const safeTitle = newTitle
-      .replace(/[\\/:*?"<>|]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    const safeTitle = fileNameFor(newTitle);
     if (!safeTitle) return { success: false, error: "Titulo invalido para nome de arquivo" };
     const newFileName = `${safeTitle}${ext}`;
     const requestedPath = path.join(dir, newFileName);
@@ -413,7 +409,7 @@ export async function renameBook(
       updateDocumentPath(fileHash, newFilePath);
     }
 
-    updateTitle(fileHash, safeTitle);
+    updateTitle(fileHash, newTitle.trim());
     updateAuthor(fileHash, newAuthor || null);
 
     return { success: true };
