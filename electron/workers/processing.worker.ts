@@ -1,4 +1,4 @@
-import { COVER_FRAME, cropFor, cropPixels, type CoverCrop } from "../../src/core/library/coverCrop";
+import { COVER_FRAME, cropFor, cropPageBox, cropPixels, type CoverCrop } from "../../src/core/library/coverCrop";
 import { parentPort, threadId } from "node:worker_threads";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -233,10 +233,17 @@ async function applyPdfCover(payload: WorkerTaskPayloads["apply-book-cover"]): P
   ]);
   const pdfDoc = await PDFDocument.load(await fs.promises.readFile(payload.filePath));
   const { width, height } = pdfDoc.getPage(0).getSize();
-  const image = await pdfDoc.embedJpg(await cutCover(payload.imagePath, payload.crop, width / height));
-  if (payload.mode === "replace") pdfDoc.removePage(0);
-  const newPage = pdfDoc.insertPage(0, [width, height]);
-  newPage.drawImage(image, { x: 0, y: 0, width, height });
+  if (payload.mode === "crop") {
+    // The page stays as it is, text and all: only the part that shows changes.
+    const page = pdfDoc.getPage(0);
+    const box = cropPageBox(page.getCropBox(), page.getRotation().angle, payload.crop ?? { x: 0, y: 0, width: 1, height: 1 });
+    page.setCropBox(box.x, box.y, box.width, box.height);
+  } else {
+    const image = await pdfDoc.embedJpg(await cutCover(payload.imagePath, payload.crop, width / height));
+    if (payload.mode === "replace") pdfDoc.removePage(0);
+    const newPage = pdfDoc.insertPage(0, [width, height]);
+    newPage.drawImage(image, { x: 0, y: 0, width, height });
+  }
   const tempPath = `${payload.filePath}.lyceum-tmp`;
   await fs.promises.writeFile(tempPath, Buffer.from(await pdfDoc.save()));
   await fs.promises.rename(tempPath, payload.filePath);

@@ -21,18 +21,15 @@ import {
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { useTranslation, type TranslationKey } from "../../../i18n";
+import { useTranslation } from "../../../i18n";
 import { BookWithThumbnail } from "../../../types/LibraryTypes";
-import Select from "../../../components/ui/Select";
 import { formatFileSize, getFileTypeLabel, getTitleWithoutExtension } from "../utils";
 import { KindleEmailSettingsForm, KindleEmailSummary, type KindleEmailConfig } from "./KindleEmailSettings";
 import { useConversionQueue } from "../../../contexts/ConversionQueueContext";
-import {
-  getKindleBookFormat,
-  loadKindleConversionOptions,
-  saveKindleConversionOptions,
-  toKindleSendPayload,
-} from "../../../features/kindle/kindleConversion";
+import { getKindleBookFormat, toKindleSendPayload } from "../../../features/kindle/kindleConversion";
+import { usbSendOptions } from "../../../features/kindle/deviceSending";
+import { KindleOptions, SelectRow, ToggleRow } from "../../../features/kindle/SendOptions";
+import { useSendSettings } from "../../../features/kindle/useSendSettings";
 import {
   isEmailPlanSendable,
   isUsbPlanSendable,
@@ -44,8 +41,6 @@ import {
   type UsbPlan,
 } from "../../../features/kindle/kindleSendPlan";
 import { describeKindleError, kindleStageLabel } from "../../../features/kindle/kindleSendMessages";
-import { KINDLE_IMAGE_PRESETS, isKindleImagePreset, type KindleImagePresetId } from "../../../lib/lyceum/images/imagePresets";
-import type { ConversionOptions } from "../../../contexts/ConversionQueueContext";
 import { useLazyThumbnail } from "./BookGrid/useLazyThumbnail";
 
 interface KindleSendDevice {
@@ -82,7 +77,6 @@ interface LiveProgress {
   detail?: string;
 }
 
-type PageNumbersMode = "auto" | "off" | "estimate";
 type SendMode = "usb" | "email";
 
 interface KindleSendPanelProps {
@@ -91,44 +85,7 @@ interface KindleSendPanelProps {
   onSent?: () => void;
 }
 
-const DEFAULT_DESTINATION = "documents/Downloads";
 const MODE_STORAGE_KEY = "lyceum-kindle-send-mode";
-const PAGE_NUMBERS_STORAGE_KEY = "lyceum-kindle-page-numbers";
-const PREFS_STORAGE_KEY = "lyceum-kindle-send-prefs";
-const KINDLE_MODELS = Object.keys(KINDLE_IMAGE_PRESETS) as KindleImagePresetId[];
-
-interface SendPrefs {
-  convertToAzw3: boolean;
-  preserveMetadata: boolean;
-  organizeByAuthor: boolean;
-  pdfAsEpub: boolean;
-  compressImages: boolean;
-}
-
-const DEFAULT_PREFS: SendPrefs = {
-  convertToAzw3: true,
-  preserveMetadata: true,
-  organizeByAuthor: false,
-  pdfAsEpub: false,
-  compressImages: true,
-};
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeValue(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
-  } catch {
-    /* The choice simply is not remembered. */
-  }
-}
 
 function readStoredMode(): SendMode {
   try {
@@ -136,78 +93,6 @@ function readStoredMode(): SendMode {
   } catch {
     return "usb";
   }
-}
-
-function readStoredPageNumbers(): PageNumbersMode {
-  try {
-    const value = localStorage.getItem(PAGE_NUMBERS_STORAGE_KEY);
-    return value === "off" || value === "estimate" ? value : "auto";
-  } catch {
-    return "auto";
-  }
-}
-
-function Toggle({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onChange}
-      className={`flex h-5 w-9 flex-shrink-0 items-center rounded-full p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked ? "bg-primary" : "bg-border-strong"
-      }`}
-    >
-      <span className={`h-4 w-4 rounded-full bg-primary-foreground transition-transform ${checked ? "translate-x-4" : "translate-x-0"}`} />
-    </button>
-  );
-}
-
-function OptionRow({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="flex items-center gap-1 text-sm text-foreground">
-          {label}
-          {hint && <InfoHint text={hint} label={label} />}
-        </p>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function ToggleRow({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: () => void }) {
-  return (
-    <OptionRow label={label} hint={hint}>
-      <Toggle checked={checked} disabled={disabled} onChange={onChange} label={label} />
-    </OptionRow>
-  );
-}
-
-function SelectRow({ label, hint, value, items, disabled, onChange }: {
-  label: string;
-  hint?: string;
-  value: string;
-  items: Array<{ value: string; label: string }>;
-  disabled?: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-1 text-sm text-foreground">
-          {label}
-          {hint && <InfoHint text={hint} label={label} />}
-        </p>
-        <div className="w-44 flex-shrink-0">
-          <Select value={value} onChange={onChange} disabled={disabled} ariaLabel={label} items={items} className="h-8 w-full text-xs" />
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function Section({ title, children, action }: { title?: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -245,9 +130,8 @@ const toMb = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPanelProps) {
   const { t, i18n } = useTranslation();
   const { prepareKindleSend } = useConversionQueue();
-  const [conversionOptions, setConversionOptionsState] = useState<ConversionOptions>(loadKindleConversionOptions);
-  const [prefs, setPrefsState] = useState<SendPrefs>(() => readJson(PREFS_STORAGE_KEY, DEFAULT_PREFS));
-  const [pageNumbers, setPageNumbersState] = useState<PageNumbersMode>(readStoredPageNumbers);
+  const settings = useSendSettings();
+  const { prefs, setPrefs, pageNumbers, conversionOptions } = settings;
   const [storedMode, setModeState] = useState<SendMode>(readStoredMode);
   const [devices, setDevices] = useState<KindleSendDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
@@ -266,27 +150,13 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const mode: SendMode = emailAvailable ? storedMode : "usb";
   const sendingRef = useRef(false);
 
-  const setPrefs = (patch: Partial<SendPrefs>) => {
-    setPrefsState((current) => {
-      const next = { ...current, ...patch };
-      writeValue(PREFS_STORAGE_KEY, next);
-      return next;
-    });
-  };
-  const setConversionOptions = (patch: Partial<ConversionOptions>) => {
-    setConversionOptionsState((current) => {
-      const next = { ...current, ...patch };
-      saveKindleConversionOptions(next);
-      return next;
-    });
-  };
-  const setPageNumbers = (next: PageNumbersMode) => {
-    setPageNumbersState(next);
-    writeValue(PAGE_NUMBERS_STORAGE_KEY, next);
-  };
   const setMode = (next: SendMode) => {
     setModeState(next);
-    writeValue(MODE_STORAGE_KEY, next);
+    try {
+      localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+      /* The choice simply is not remembered. */
+    }
   };
 
   useEffect(() => {
@@ -333,11 +203,13 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
     () => devices.find((device) => device.id === selectedDeviceId) || devices[0],
     [devices, selectedDeviceId],
   );
+  /** A Kobo or another e-reader: nothing of what is particular to a Kindle applies. */
+  const otherReader = Boolean(selectedDevice && selectedDevice.kind !== "kindle");
   const maxEmailBytes = emailConfig?.maxAttachmentBytes ?? maxEmailAttachmentBytes(emailConfig?.provider);
 
   const usbPlans = useMemo(
-    () => new Map(books.map((book) => [book.fileHash, planUsbBook(getKindleBookFormat(book), { convertToAzw3: prefs.convertToAzw3 })])),
-    [books, prefs.convertToAzw3],
+    () => new Map(books.map((book) => [book.fileHash, planUsbBook(getKindleBookFormat(book), { convertToAzw3: prefs.convertToAzw3, device: selectedDevice?.kind })])),
+    [books, prefs.convertToAzw3, selectedDevice?.kind],
   );
   const emailPlans = useMemo(
     () => new Map(books.map((book) => [book.fileHash, planEmailBook(getKindleBookFormat(book), book.fileSize, {
@@ -374,7 +246,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
 
   const { imagePreset, imageMaxWidth, imageMaxHeight, imageQuality, imageGrayscale } = conversionOptions;
   useEffect(() => {
-    if (mode !== "usb" || !prefs.convertToAzw3 || !window.api?.estimateKindleSize) return;
+    if (mode !== "usb" || otherReader || !prefs.convertToAzw3 || !window.api?.estimateKindleSize) return;
     let canceled = false;
     setEstimates(new Map());
     void (async () => {
@@ -387,7 +259,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
       }
     })();
     return () => { canceled = true; };
-  }, [books, imageGrayscale, imageMaxHeight, imageMaxWidth, imagePreset, imageQuality, mode, prefs.convertToAzw3]);
+  }, [books, otherReader, imageGrayscale, imageMaxHeight, imageMaxWidth, imagePreset, imageQuality, mode, prefs.convertToAzw3]);
 
   // Overall progress of the running batch.
   const runDone = runIds.filter((id) => modeResults.has(id)).length;
@@ -396,7 +268,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   const currentProgress = currentId ? progress.get(currentId) : undefined;
   const overall = runIds.length ? (runDone + Math.min(0.99, currentProgress?.progress ?? 0)) / runIds.length : 0;
 
-  const destinationLabel = `${selectedDevice?.destinationLabel || DEFAULT_DESTINATION}${prefs.organizeByAuthor ? `/${t("library:kindle.authorFolder")}` : ""}`;
+  const destinationLabel = `${selectedDevice?.destinationLabel || "documents/Downloads"}${prefs.organizeByAuthor ? `/${t("library:kindle.authorFolder")}` : ""}`;
 
   const openConversionWindow = () => {
     if (!selectedDevice) return;
@@ -437,12 +309,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
         ? await window.api.sendBooksToKindle({
             deviceId: selectedDevice?.id,
             books: targets.map(toKindleSendPayload),
-            convertToAzw3: prefs.convertToAzw3,
-            preserveMetadata: prefs.preserveMetadata,
-            organizeByAuthor: prefs.organizeByAuthor,
-            destination: DEFAULT_DESTINATION,
-            pageNumbers,
-            conversionOptions: { ...conversionOptions, ...selectedEngine(), labelLanguage: i18n.language },
+            ...usbSendOptions(i18n.language, prefs, pageNumbers, conversionOptions),
           })
         : await window.api.sendBooksToKindleEmail({
             books: targets.map(toKindleSendPayload),
@@ -486,7 +353,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
     if (mode === "usb") {
       const plan = usbPlans.get(book.fileHash) as UsbPlan;
       if (plan.action === "unsupported") return { text: describeKindleError({ errorCode: plan.reason, errorParams: { format } }).message, blocked: true };
-      if (plan.action === "convert") return { text: t("library:kindle.plan.convert", { from: format, to: "AZW3" }), blocked: false };
+      if (plan.action === "convert") return { text: t("library:kindle.plan.convert", { from: format, to: plan.target.toUpperCase() }), blocked: false };
       return { text: t("library:kindle.plan.copy", { format }), blocked: false };
     }
     const plan = emailPlans.get(book.fileHash) as EmailPlan;
@@ -501,11 +368,9 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
     return { text: plan.compress ? `${base} · ${t("library:kindle.plan.compressed")}` : base, blocked: false };
   };
 
-  const modelValue = isKindleImagePreset(conversionOptions.imagePreset) ? conversionOptions.imagePreset : "original";
-
   return (
     <aside
-      className="lyceum-kindle-send-panel flex h-full w-[400px] flex-shrink-0 flex-col border-l border-border bg-surface text-foreground"
+      className="lyceum-kindle-send-panel flex h-full w-[400px] flex-shrink-0 flex-col overflow-hidden rounded-sm border border-border bg-surface/50 text-foreground"
       aria-label={t("library:kindle.aria")}
     >
       <header className="flex-shrink-0 border-b border-border px-4 py-3">
@@ -575,45 +440,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
               </button>
               {optionsOpen && (
               <div className="mt-3.5 space-y-3.5 border-t border-border pt-3.5">
-                <ToggleRow label={t("library:kindle.convertAzw3")} hint={t("library:kindle.convertAzw3Hint")} checked={prefs.convertToAzw3} disabled={sending} onChange={() => setPrefs({ convertToAzw3: !prefs.convertToAzw3 })} />
-                {prefs.convertToAzw3 && (
-                  <>
-                    <SelectRow
-                      label={t("library:kindle.options.model")}
-                      hint={t("library:kindle.options.modelHint")}
-                      value={modelValue}
-                      disabled={sending}
-                      onChange={(value) => setConversionOptions(isKindleImagePreset(value)
-                        ? { imagePreset: value, kindleProfile: KINDLE_IMAGE_PRESETS[value].kindleProfile }
-                        : { imagePreset: "original" })}
-                      items={["original", ...KINDLE_MODELS].map((value) => ({ value, label: t(`conversion:options.images.presets.${value}` as TranslationKey) }))}
-                    />
-                    <SelectRow
-                      label={t("library:kindle.options.pdfLayout")}
-                      hint={t(`library:kindle.options.pdfLayoutHint.${conversionOptions.epubLayout || "auto"}` as TranslationKey)}
-                      value={conversionOptions.epubLayout || "auto"}
-                      disabled={sending}
-                      onChange={(value) => setConversionOptions({ epubLayout: value as ConversionOptions["epubLayout"] })}
-                      items={(["auto", "reflow", "fixed-layout"] as const).map((value) => ({ value, label: t(`library:kindle.conversion.layouts.${value}`) }))}
-                    />
-                    <SelectRow
-                      label={t("library:kindle.options.fonts")}
-                      hint={t(`library:kindle.options.fontsHint.${conversionOptions.kindleFontSizes === "original" ? "original" : "kindle"}` as TranslationKey)}
-                      value={conversionOptions.kindleFontSizes === "original" ? "original" : "kindle"}
-                      disabled={sending}
-                      onChange={(value) => setConversionOptions({ kindleFontSizes: value as "kindle" | "original" })}
-                      items={(["kindle", "original"] as const).map((value) => ({ value, label: t(`library:kindle.conversion.fonts.${value}`) }))}
-                    />
-                  </>
-                )}
-                <SelectRow
-                  label={t("library:kindle.pageNumbers.label")}
-                  hint={t(`library:kindle.pageNumbers.hint.${pageNumbers}`)}
-                  value={pageNumbers}
-                  disabled={sending}
-                  onChange={(value) => setPageNumbers(value as PageNumbersMode)}
-                  items={(["auto", "estimate", "off"] as const).map((value) => ({ value, label: t(`library:kindle.pageNumbers.${value}`) }))}
-                />
+                {!otherReader && <KindleOptions settings={settings} disabled={sending} />}
                 <ToggleRow label={t("library:kindle.preserveMetadata")} hint={t("library:kindle.preserveMetadataHint")} checked={prefs.preserveMetadata} disabled={sending} onChange={() => setPrefs({ preserveMetadata: !prefs.preserveMetadata })} />
                 <ToggleRow label={t("library:kindle.organizeByAuthor")} hint={t("library:kindle.organizeByAuthorHint")} checked={prefs.organizeByAuthor} disabled={sending} onChange={() => setPrefs({ organizeByAuthor: !prefs.organizeByAuthor })} />
                 <button

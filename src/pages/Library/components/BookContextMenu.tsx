@@ -26,6 +26,8 @@ export interface BookMenuActions {
   openNotes: (file: BookWithThumbnail) => void;
   openLearning: (file: BookWithThumbnail) => void;
   showDetails: () => void;
+  /** Copies or moves books of a device into the library. */
+  bring: (files: BookWithThumbnail[]) => void;
   /** Brings files of watched folders into the library. */
   addToLibrary: (files: BookWithThumbnail[], action: "move" | "copy") => void;
   setStatus: (files: BookWithThumbnail[], status: ReadingStatus) => void;
@@ -104,9 +106,9 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
       })),
     },
     !readOnly && { id: "metadata", label: t("library:metadata.title"), icon: <Pencil size={SIZE} />, keys: "F2", disabled: busy, onSelect: () => actions.editMetadata(files) },
-    files.length === 1 && !readOnly
+    !readOnly && (files.length === 1
       ? { id: "cover", label: t("library:detail.cover"), icon: <Image size={SIZE} />, items: actions.coverActions(main).map(({ id, title, icon, onClick }) => ({ id, label: title, icon, onSelect: onClick })) }
-      : { id: "covers", label: t("library:menu.restoreCovers"), icon: <RefreshCw size={SIZE} />, disabled: busy, onSelect: () => actions.restoreCovers(files) },
+      : { id: "covers", label: t("library:menu.restoreCovers"), icon: <RefreshCw size={SIZE} />, disabled: busy, onSelect: () => actions.restoreCovers(files) }),
     "separator",
     { id: "convert", label: t("library:menu.convert"), icon: <Shuffle size={SIZE} />, onSelect: () => actions.convert(files) },
     !readOnly && {
@@ -126,17 +128,18 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         ...folders.map((folder) => ({ id: `folder:${folder}`, label: folder.replace(/[\\/]+/g, " / "), onSelect: () => actions.move(files, folder) })),
       ],
     },
+    readOnly && { id: "bring", label: t("library:transfer.bring"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.bring(files) },
     outside.length > 0 && { id: "to-library", label: t("library:list.moveToLibrary"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "move") },
     outside.length > 0 && { id: "copy-to-library", label: t("library:list.copyToLibrary"), icon: <Copy size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "copy") },
     one && { id: "folder", label: t("library:menu.showInFolder"), icon: <FolderOpen size={SIZE} />, onSelect: () => actions.showInFolder(main) },
-    !readOnly && { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: "Ctrl+C", onSelect: () => actions.copyFiles(files) },
+    { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: "Ctrl+C", onSelect: () => actions.copyFiles(files) },
     !readOnly && !one && { id: "merge", label: t("library:page.merge"), icon: <GitMerge size={SIZE} />, disabled: busy, onSelect: () => actions.merge(files) },
     !readOnly && merged && { id: "separate", label: t("library:menu.separate"), icon: <Unlink size={SIZE} />, disabled: busy, onSelect: () => actions.separate(files) },
     "separator",
-    { id: "remove", label: t("library:menu.remove"), icon: <Trash2 size={SIZE} />, keys: "Del", danger: true, disabled: busy, onSelect: () => actions.remove(files) },
+    !readOnly && { id: "remove", label: t("library:menu.remove"), icon: <Trash2 size={SIZE} />, keys: "Del", danger: true, disabled: busy, onSelect: () => actions.remove(files) },
   ];
   const shown = entries.filter((entry): entry is ContextMenuEntry => entry !== false)
-    .filter((entry, index, list) => entry !== "separator" || (index > 0 && list[index - 1] !== "separator"));
+    .filter((entry, index, list) => entry !== "separator" || (index > 0 && index < list.length - 1 && list[index - 1] !== "separator"));
 
   return (
     <ContextMenu

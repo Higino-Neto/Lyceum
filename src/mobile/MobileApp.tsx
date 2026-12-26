@@ -1164,7 +1164,7 @@ function MobileApp() {
                 return (
                   <button
                     key={tab.id}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition active:scale-95 ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition active:opacity-70 ${
                       active ? "bg-primary-muted text-primary" : "text-foreground-muted"
                     }`}
                     aria-current={active ? "page" : undefined}

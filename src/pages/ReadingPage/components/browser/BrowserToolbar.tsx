@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Columns2, Maximize2, Minimize2, NotebookPen, Pan
 import { useReadersWithBar } from "../../../../features/reader-tabs/readerChrome";
 import { useNotebookControls } from "../../../../features/notes/useNotebookControls";
 import { useTabContext } from "../../../../contexts/TabContext";
+import { useFittingCount } from "../../../../hooks/useFittingCount";
 import { useTranslation } from "../../../../i18n";
 import type { DocumentTab } from "../../../../types/DocumentTab";
 import Omnibox, { type OmniboxHandle } from "./Omnibox";
@@ -99,6 +100,10 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
     );
   }
 
+  const pinned = actions.filter((action) => isPinned(action, pins));
+  // What does not fit is still in "⋯", which has every action.
+  const [row, fitting] = useFittingCount<HTMLDivElement>(pinned.map((action) => action.id).join());
+
   return (
     <div className="flex h-11 items-center gap-1 bg-surface px-2">
       <ToolbarButton label={t("tabs:toolbar.back")} disabled={!canGoBack} onClick={() => activeTab && !navigateLiveHistory(activeTab.id, "back") && goBack(activeTab.id)}>
@@ -108,14 +113,15 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
         <ArrowRight size={16} />
       </ToolbarButton>
 
-      <div className="mx-1 flex min-w-0 flex-1">
+      <div className="mx-1 flex min-w-36 flex-1">
         <Omnibox ref={omniboxRef} tab={activeTab} onOpenFile={onOpenFile} />
       </div>
 
       {web.modeSwitch}
 
-      {actions.filter((action) => isPinned(action, pins)).map((action) => (
-        <span key={action.id} className="contents">
+      <div ref={row} className="flex h-8 min-w-0 flex-wrap justify-end gap-x-1 overflow-hidden">
+      {pinned.map((action, index) => (
+        <span key={action.id} className={`flex ${index < fitting ? "" : "invisible"}`}>
           {action.inline ?? (
             <ToolbarButton label={action.label} active={action.active} disabled={action.disabled} onClick={() => action.onClick?.()}>
               {action.icon}
@@ -123,6 +129,7 @@ const BrowserToolbar = forwardRef<OmniboxHandle, BrowserToolbarProps>(function B
           )}
         </span>
       ))}
+      </div>
 
       <ToolbarOverflow actions={actions} pins={pins} onPin={pin} />
     </div>

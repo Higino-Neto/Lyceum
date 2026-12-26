@@ -36,9 +36,9 @@ export default function FolderContextMenu({
 }: FolderContextMenuProps) {
   const { t } = useTranslation();
   const batch = selectionCount > 1;
-  // Keep the menu inside the viewport.
+  // Inside the window, and away from its bottom edge.
   const left = Math.min(x, window.innerWidth - 240);
-  const top = Math.min(y, window.innerHeight - 220);
+  const top = Math.min(y, window.innerHeight - 290);
 
   return (
     <div

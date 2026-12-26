@@ -13,6 +13,11 @@ export function useFittingCount<T extends HTMLElement>(key: string) {
     if (!row) return;
     const measure = () => {
       const children = [...row.children] as HTMLElement[];
+      // Not even one: the row would show a piece of it.
+      if (children[0] && children[0].offsetWidth > row.clientWidth) {
+        setCount(0);
+        return;
+      }
       const first = children[0]?.offsetTop ?? 0;
       const wrapped = children.findIndex((child) => child.offsetTop > first + 4);
       setCount(wrapped < 0 ? children.length : wrapped);

@@ -27,7 +27,7 @@ export default function ContinueReadingRow({ books, onOpenBook }: { books: Mobil
               key={book.id}
               type="button"
               onClick={() => onOpenBook(book.id)}
-              className="w-28 shrink-0 snap-start text-left transition-transform active:scale-[.97]"
+              className="w-28 shrink-0 snap-start text-left transition-opacity active:opacity-70"
               aria-label={book.title}
             >
               <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-surface-muted shadow-md">

@@ -23,14 +23,12 @@ export interface BookItemProps {
   onDragStart?: (fileHash: string) => void;
   onDragMove?: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
-  canDropOnBook?: (book: BookWithThumbnail) => boolean;
-  onDropOnBook?: (book: BookWithThumbnail, event: DragEvent<HTMLDivElement>) => void;
 }
 
 /** Clicks, keys, menu and drag of a book, the same in the three views. */
 export function useBookItem({
   book, onOpen, onSelect, onContextSelect, cut = false, selectedFilesKey = "", dragCount,
-  onDragStart, onDragMove, onDragEnd, canDropOnBook, onDropOnBook,
+  onDragStart, onDragMove, onDragEnd,
 }: BookItemProps) {
   const selection = getFileSelectionState(book, selectedFilesKey);
   const picked = selection !== "none";
@@ -61,22 +59,11 @@ export function useBookItem({
       },
       onDrag: onDragMove,
       onDragEndCapture: () => onDragEnd?.(),
-      onDragOver: (event: DragEvent<HTMLDivElement>) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-      },
-      onDrop: (event: DragEvent<HTMLDivElement>) => {
-        if (!canDropOnBook?.(book)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onDropOnBook?.(book, event);
-      },
     },
   };
 }
 
-const COMPARED = ["framed", "cut", "selectedFilesKey", "onSelect", "onSelectFile", "onContextSelect", "onDragStart", "canDropOnBook", "onDropOnBook"] as const;
+const COMPARED = ["framed", "cut", "selectedFilesKey", "onSelect", "onSelectFile", "onContextSelect", "onDragStart"] as const;
 
 /** For `memo`: only what changes how a book looks draws it again. */
 export function areItemsEqual<P extends BookItemProps>(previous: P, next: P, ...others: (keyof P)[]): boolean {

@@ -78,7 +78,7 @@ function Chips({ words, lang, tone = "plain", onPick }: { words: string[]; lang?
       {words.map((word) => {
         const className = `rounded-full px-3 py-1.5 text-[13px] ${tone === "primary" ? "bg-primary-muted font-medium text-primary" : "border border-border bg-surface text-foreground"}`;
         return onPick ? (
-          <button key={word} type="button" lang={lang} onClick={() => onPick(word)} className={`${className} transition-transform active:scale-95`}>{word}</button>
+          <button key={word} type="button" lang={lang} onClick={() => onPick(word)} className={`${className} transition-opacity active:opacity-70`}>{word}</button>
         ) : (
           <span key={word} lang={lang} className={className}>{word}</span>
         );
@@ -378,7 +378,7 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
             </p>
           </div>
           {canPronounce && (
-            <button type="button" onClick={pronounce} aria-label={t("mobile:learning.word.pronounce")} className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full bg-primary-muted text-primary transition-transform active:scale-90">
+            <button type="button" onClick={pronounce} aria-label={t("mobile:learning.word.pronounce")} className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full bg-primary-muted text-primary transition-opacity active:opacity-70">
               <Volume2 size={20} />
             </button>
           )}
@@ -441,7 +441,7 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
                   role="radio"
                   aria-checked={state === value}
                   onClick={() => changeState(value)}
-                  className={`min-h-12 min-w-0 rounded-2xl border px-0.5 text-[11px] font-semibold leading-tight tracking-tight transition-transform active:scale-95 ${state === value ? STATE_STYLE[value].active : `border-border bg-surface-muted ${STATE_STYLE[value].idle}`}`}
+                  className={`min-h-12 min-w-0 rounded-2xl border px-0.5 text-[11px] font-semibold leading-tight tracking-tight transition-opacity active:opacity-70 ${state === value ? STATE_STYLE[value].active : `border-border bg-surface-muted ${STATE_STYLE[value].idle}`}`}
                 >
                   {t(stateLabelKey(value))}
                 </button>
@@ -578,7 +578,7 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
                   type="button"
                   disabled={plan.allKnown}
                   onClick={() => void markAllKnown()}
-                  className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 text-sm font-semibold transition-transform active:scale-[.98] ${plan.allKnown ? "border border-success/40 bg-success/10 text-success" : "bg-success text-success-foreground"}`}
+                  className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 text-sm font-semibold transition-opacity active:opacity-70 ${plan.allKnown ? "border border-success/40 bg-success/10 text-success" : "bg-success text-success-foreground"}`}
                 >
                   {plan.allKnown ? <Check size={17} /> : <CheckCheck size={17} />}
                   {plan.allKnown ? t("mobile:learning.word.allFormsKnown") : t("mobile:learning.word.markAllForms", { count: inflections.forms.length })}
@@ -663,7 +663,7 @@ export function WordSheet({ session, ordinal, settings, translationService, tran
                   {main.audio.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {main.audio.slice(0, 6).map((item, row) => (
-                        <button key={item.url} type="button" onClick={() => void playAudio(item.url)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3 text-[13px] text-foreground active:scale-95">
+                        <button key={item.url} type="button" onClick={() => void playAudio(item.url)} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3 text-[13px] text-foreground active:opacity-70">
                           <Play size={13} className="text-primary" />
                           <span lang={language}>{main.word}</span>
                           <span className="text-foreground-subtle">{item.tags.length ? item.tags.slice(0, 2).map(tag).join(", ") : main.audio.length > 1 ? row + 1 : ""}</span>

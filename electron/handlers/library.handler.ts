@@ -14,6 +14,7 @@ import {
   searchDocuments,
   getSourceFolders,
   getWatchFolders,
+  setCoverListener,
 } from "../local-database";
 import {
   scanLibrary,
@@ -80,6 +81,7 @@ const LIBRARY_WATCH_START_DELAY_MS = 8_000;
 /** Points library events at the main window (or stops them when it closes). */
 export function setWindow(w: BrowserWindow | null) {
   setLibraryChangeEmitter(w ? () => w.webContents.send("library:updated") : null);
+  setCoverListener(w ? (thumbnailPath) => w.webContents.send("cover:changed", thumbnailPath) : null);
   setNotificationEmitter(w ? (n) => w.webContents.send("library:notification", n) : null);
   setFolderChangeEmitter(w ? (payload) => w.webContents.send("folder:changed", payload) : null);
   if (w) {

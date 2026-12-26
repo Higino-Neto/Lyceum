@@ -1,10 +1,11 @@
 import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-format-service";
 import { ensureLinuxMtpEreadersMounted } from "../services/linux-mtp";
+import { bringBooksFromDevice } from "../services/usb-transfer";
 import { filePathString } from "../ipc/validation";
-import { sendToMainWindow } from "../app/main-window";
 import type { IpcMain } from "electron";
 import {
   type UsbBookListQuery,
+  announceUsbChange,
   copyWindowsMtpBookToTemp,
   listUsbBooks,
   refreshUsbDeviceSignature,
@@ -24,8 +25,13 @@ export function registerUsbHandlers(ipcMain: IpcMain): void {
 
   ipcMain.handle("usb:scan-books", async () => {
     await refreshUsbDeviceSignature();
-    sendToMainWindow("usb:devices-updated");
+    announceUsbChange();
     return listUsbBooks();
+  });
+
+  ipcMain.handle("usb:bring-books", (_, fileHashes: unknown, targetFolder: unknown, action: unknown) => {
+    const hashes = Array.isArray(fileHashes) ? fileHashes.filter((hash): hash is string => typeof hash === "string") : [];
+    return bringBooksFromDevice(hashes, typeof targetFolder === "string" ? targetFolder : null, action === "move" ? "move" : "copy");
   });
 
   ipcMain.handle("usb:open-book", async (_, rawPath: unknown) => {

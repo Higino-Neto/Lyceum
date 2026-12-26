@@ -10,7 +10,8 @@ import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import AboutBook, { type ReadingPlace } from "./AboutBook";
 import BookList from "./BookList";
 import CoverPanel from "./CoverPanel";
-import Fields from "./fields";
+import Fields, { idOf } from "./fields";
+import type { Field } from "./model";
 import { saveEditor } from "./save";
 import { EditorContext, useEditor } from "./useEditor";
 
@@ -20,6 +21,8 @@ interface MetadataEditorProps {
   books: readonly BookWithThumbnail[];
   /** Looks for the book as soon as it opens. */
   searchNow?: boolean;
+  /** The field to write in first, instead of the search. */
+  startAt?: Field;
   /** Where the reader is, when the book is open in it. */
   place?: ReadingPlace;
   onClose: () => void;
@@ -61,7 +64,7 @@ export default function MetadataEditor({ open, ...props }: MetadataEditorProps) 
   );
 }
 
-function EditorBody({ books, searchNow, place, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "onClose"> & {
+function EditorBody({ books, searchNow, startAt, place, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "onClose"> & {
   titleId: string; onDirty: (dirty: boolean) => void; saving: boolean; setSaving: (saving: boolean) => void; onAskToClose: () => void; onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -77,6 +80,12 @@ function EditorBody({ books, searchNow, place, onSaved, titleId, onDirty, saving
     searched.current = true;
     void editor.search();
   }, [editor, searchNow]);
+  useEffect(() => {
+    if (!startAt) return;
+    const field = document.getElementById(idOf(startAt));
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+  }, [startAt]);
   // A button that disables itself drops the focus out of the dialog, and Escape with it.
   const header = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -118,7 +127,7 @@ function EditorBody({ books, searchNow, place, onSaved, titleId, onDirty, saving
         {one && (
           <input
             key={one.fileHash}
-            autoFocus={editor.books.length === 1}
+            autoFocus={editor.books.length === 1 && !startAt}
             type="text"
             value={editor.query}
             onChange={(event) => editor.setQuery(event.target.value)}

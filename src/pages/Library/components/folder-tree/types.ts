@@ -25,6 +25,8 @@ export interface FolderTreeProps {
   usbCount?: number;
   usbSelected?: boolean;
   onUsbSelect?: () => void;
+  /** Books of the library dropped on the devices. */
+  onUsbDrop?: (fileHashes: string[]) => void;
   /** Google Drive row under "Source folders" (desktop only). */
   driveSelected?: boolean;
   onDriveSelect?: () => void;

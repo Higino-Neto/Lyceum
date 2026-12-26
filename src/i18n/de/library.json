@@ -118,10 +118,6 @@
     "resize": "Größe der Lesevorschau ändern",
     "close": "Vorschau schließen"
   },
-  "dropMenu": {
-    "mergeBooks": "Als Formate eines Buchs gruppieren",
-    "mergeBooksHint": "Dasselbe Buch in verschiedenen Formaten. Es werden keine Dateien verschoben."
-  },
   "stats": {
     "title": "Statistik",
     "unknownAuthor": "Unbekannter Autor",
@@ -178,9 +174,7 @@
       "multiple_other": "{{count}} Typen"
     },
     "sortTitle": "Sortieren",
-    "formatTitle": "Format",
-    "only": "Nur dies",
-    "onlyLabel": "Nur {{name}} anzeigen"
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Kategorien verwalten",
@@ -410,9 +404,10 @@
       "thumbnailRegenerated": "Miniatur neu erzeugt!",
       "thumbnailRegenerateFailed": "Fehler beim Neuerzeugen der Miniatur",
       "unsupportedImageFormat": "Nicht unterstütztes Format. Verwende JPG oder PNG.",
-      "thumbnailReplaced": "Miniatur ersetzt!",
-      "pageAdded": "Seite hinzugefügt!",
-      "setThumbnailFailed": "Fehler beim Festlegen der Miniatur"
+      "thumbnailReplaced": "Cover in der Datei geändert",
+      "pageAdded": "Coverseite zur Datei hinzugefügt",
+      "setThumbnailFailed": "Fehler beim Festlegen der Miniatur",
+      "coverOnlyHere": "Das Cover wurde nur in Lyceum geändert: Diese Datei nimmt kein anderes an"
     },
     "dissolveKeepFiles": "Alle Formate trennen",
     "separateVariant": "{{format}} von diesem Buch trennen",
@@ -721,7 +716,13 @@
     "move": "Verschieben",
     "copy": "Kopieren",
     "selectedFiles_one": "{{count}} Datei ausgewählt",
-    "selectedFiles_other": "{{count}} Dateien ausgewählt"
+    "selectedFiles_other": "{{count}} Dateien ausgewählt",
+    "sizes": {
+      "compact": "K",
+      "comfortable": "M",
+      "large": "G"
+    },
+    "viewAs": "Ansicht: {{view}}"
   },
   "toasts": {
     "openFileFailed": "Fehler beim Öffnen der Datei",
@@ -1020,7 +1021,6 @@
       "decade": "Jahrzehnt"
     },
     "decade": "{{decade}}er",
-    "removeFilter": "Filter entfernen",
     "renameTag": "Schlagwort umbenennen",
     "removeTag": "Aus Büchern entfernen",
     "mergeAuthorsHint": "„{{name}}“ in allen Büchern verwenden",
@@ -1031,7 +1031,10 @@
     "undone_other": "{{count}} Bücher wiederhergestellt",
     "name": "Name",
     "failed": "Konnte nicht abgeschlossen werden",
-    "actions": "Aktionen für {{name}}"
+    "actions": "Aktionen für {{name}}",
+    "clear": "Zurücksetzen",
+    "pin": "An die Leiste anheften",
+    "unpin": "Von der Leiste lösen"
   },
   "menu": {
     "label": "Buchaktionen",
@@ -1076,5 +1079,30 @@
     "back": "Zurück",
     "forward": "Vorwärts",
     "properties": "Eigenschaften"
+  },
+  "transfer": {
+    "sendTitle_one": "{{count}} Buch senden",
+    "sendTitle_other": "{{count}} Bücher senden",
+    "bringTitle_one": "{{count}} Buch holen",
+    "bringTitle_other": "{{count}} Bücher holen",
+    "device": "Gerät",
+    "moveToDeviceHint": "Beim Verschieben kommt die Datei auf dem Computer in den Papierkorb, sobald die Kopie geprüft ist.",
+    "moveToFolderHint": "Beim Verschieben wird das Buch vom Gerät gelöscht, sobald die Kopie geprüft ist.",
+    "copyOnlyHint": "Windows erlaubt bei diesem Gerät nur das Kopieren.",
+    "unsupported": "nicht unterstützt",
+    "remember": "Nicht mehr fragen",
+    "rememberHint": "Änderbar unter Einstellungen › Geräte.",
+    "bring": "In die Bibliothek holen…",
+    "movedTo_one": "{{count}} Buch nach {{place}} verschoben",
+    "movedTo_other": "{{count}} Bücher nach {{place}} verschoben",
+    "copiedTo_one": "{{count}} Buch nach {{place}} kopiert",
+    "copiedTo_other": "{{count}} Bücher nach {{place}} kopiert",
+    "keptHere_one": "{{count}} Buch ist auch noch auf dem Computer.",
+    "keptHere_other": "{{count}} Bücher sind auch noch auf dem Computer.",
+    "keptThere_one": "{{count}} Buch ist auch noch auf dem Gerät.",
+    "keptThere_other": "{{count}} Bücher sind auch noch auf dem Gerät.",
+    "bringing_one": "{{count}} Buch wird geholt…",
+    "bringing_other": "{{count}} Bücher werden geholt…",
+    "busy": "Bitte warten, bis die laufende Übertragung fertig ist."
   }
 }

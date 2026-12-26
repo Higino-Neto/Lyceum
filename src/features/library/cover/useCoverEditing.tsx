@@ -50,7 +50,8 @@ export function useCoverEditing({ onChanged, onSearchWeb }: CoverEditingOptions)
       toast.error(result.error || t("library:detail.toasts.setThumbnailFailed"));
       return;
     }
-    toast.success(t(mode === "prepend" ? "library:detail.toasts.pageAdded" : "library:detail.toasts.thumbnailReplaced"));
+    if (result.inFile) toast.success(t(mode === "prepend" ? "library:detail.toasts.pageAdded" : "library:detail.toasts.thumbnailReplaced"));
+    else toast(t("library:detail.toasts.coverOnlyHere"));
     setEditing(null);
     await onChanged(result.fileHash || book.fileHash, result.thumbnailPath);
   };

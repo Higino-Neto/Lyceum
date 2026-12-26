@@ -168,7 +168,7 @@ const ReaderStage = forwardRef<HTMLDivElement, ReaderStageProps>(function Reader
                     event.stopPropagation();
                     swapSplit(activeSplit.leftId);
                   }}
-                  className="absolute left-1/2 top-1/2 z-30 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-surface text-foreground-muted opacity-70 shadow-sm transition-all hover:scale-105 hover:border-primary-border hover:text-primary hover:opacity-100 focus-visible:opacity-100"
+                  className="absolute left-1/2 top-1/2 z-30 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-surface text-foreground-muted opacity-70 shadow-sm transition-colors hover:border-primary-border hover:text-primary hover:opacity-100 focus-visible:opacity-100"
                 >
                   <ArrowLeftRight size={13} />
                 </button>

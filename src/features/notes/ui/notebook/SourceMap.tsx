@@ -65,7 +65,7 @@ function SourceMapImpl({ marks, orientation, selectedNoteId, titles, onPick, cla
               event.stopPropagation();
               onPick?.(mark);
             }}
-            className={`absolute rounded-[1px] transition-transform focus-visible:outline-none ${onPick ? "cursor-pointer hover:scale-125" : "pointer-events-none"} ${selected ? "z-10 ring-2 ring-foreground/60" : ""}`}
+            className={`absolute rounded-[1px] transition-shadow focus-visible:outline-none ${onPick ? "cursor-pointer hover:ring-1 hover:ring-foreground/60" : "pointer-events-none"} ${selected ? "z-10 ring-2 ring-foreground/60" : ""}`}
             style={{ ...style, backgroundColor: NOTE_SWATCHES[mark.color], opacity: mark.written ? 1 : 0.7 }}
           />
         );

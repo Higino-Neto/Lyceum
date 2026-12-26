@@ -8,6 +8,8 @@ interface LibraryClipboardOptions {
   /** Paste target. */
   selectedFolder: string | null;
   moveBooks: (fileHashes: string[], targetFolder: string | null) => Promise<boolean>;
+  /** Pastes copied books that are on a device, and says whether there were any. */
+  bringCopies: (fileHashes: string[], targetFolder: string | null) => boolean;
   clearSelection: () => void;
   refreshLibraryState: () => Promise<void>;
 }
@@ -20,6 +22,7 @@ export function useLibraryClipboard({
   selectedHashes,
   selectedFolder,
   moveBooks,
+  bringCopies,
   clearSelection,
   refreshLibraryState,
 }: LibraryClipboardOptions) {
@@ -54,7 +57,7 @@ export function useLibraryClipboard({
       });
       return;
     }
-    if (copiedBookHashes.length === 0) return;
+    if (copiedBookHashes.length === 0 || bringCopies(copiedBookHashes, selectedFolder)) return;
     void window.api.copyBooks(copiedBookHashes, selectedFolder).then(async (result) => {
       if (result.copied > 0) {
         toast.success(t("library:toasts.booksCopied", { count: result.copied }));
@@ -62,7 +65,7 @@ export function useLibraryClipboard({
       }
       if (result.failed > 0) toast.error(result.error || t("library:toasts.someBooksNotCopied"));
     });
-  }, [clearSelection, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedFolder, t]);
+  }, [bringCopies, clearSelection, copiedBookHashes, cutBookHashes, refreshLibraryState, selectedFolder, t]);
   const canPaste = cutBookHashes.length + copiedBookHashes.length > 0;
 
   useEffect(() => {

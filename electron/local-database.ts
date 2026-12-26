@@ -605,8 +605,15 @@ export function listReferencedThumbnailPaths(): string[] {
   return references;
 }
 
+let coverListener: ((thumbnailPath: string) => void) | null = null;
+/** Told of every cover that is drawn: a new one can have the path of the old. */
+export function setCoverListener(listener: typeof coverListener) {
+  coverListener = listener;
+}
+
 export function updateThumbnailPath(fileHash: string, thumbnailPath: string) {
   documentFiles.updateThumbnailPath(fileHash, thumbnailPath);
+  coverListener?.(thumbnailPath);
 }
 
 export function getDocumentsBySyncStatus(synced: boolean): DocumentRecord[] {

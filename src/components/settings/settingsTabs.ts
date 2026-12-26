@@ -2,6 +2,7 @@ export type SettingsTabId =
   | "general"
   | "appearance"
   | "library"
+  | "devices"
   | "dictionaries"
   | "hotkeys"
   | "account"
@@ -14,7 +15,7 @@ export type SettingsGroupId = "options" | "account" | "system";
 
 /** Tabs in navigation order, grouped like Obsidian's settings sidebar. */
 export const SETTINGS_GROUPS: Array<{ id: SettingsGroupId; tabs: SettingsTabId[] }> = [
-  { id: "options", tabs: ["general", "appearance", "library", "dictionaries", "hotkeys"] },
+  { id: "options", tabs: ["general", "appearance", "library", "devices", "dictionaries", "hotkeys"] },
   { id: "account", tabs: ["account", "friends"] },
   { id: "system", tabs: ["backup", "updates", "plugins"] },
 ];

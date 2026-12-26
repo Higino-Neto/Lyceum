@@ -529,7 +529,7 @@ export default function MobileLeaderboardScreen({
           {PERIODS.map((item) => (
             <button
               key={item.key}
-              className={`min-h-10 rounded-xl text-xs font-semibold transition active:scale-95 ${
+              className={`min-h-10 rounded-xl text-xs font-semibold transition active:opacity-70 ${
                 period === item.key ? "bg-primary-muted text-primary shadow-sm" : "text-foreground-subtle"
               }`}
               onClick={() => setPeriod(item.key)}

@@ -1,3 +1,4 @@
+import { getUsbBook } from "../services/usb-devices";
 import { COVER_FRAME, isCoverCrop, type CoverCrop, type CoverMode } from "../../src/core/library/coverCrop";
 import { showInFolder } from "../services/show-in-folder";
 import { app, ipcMain, clipboard, ClipboardItem, nativeImage } from "electron";
@@ -53,7 +54,7 @@ import { sendToMainWindow } from "../app/main-window";
 
 function resolveDraggedDocuments(fileHashes: string[]) {
   return Array.from(new Set(fileHashes))
-    .map((fileHash) => getDocumentByHash(fileHash))
+    .map((fileHash) => getDocumentByHash(fileHash) ?? getUsbBook(fileHash))
     .filter((doc): doc is NonNullable<ReturnType<typeof getDocumentByHash>> =>
       Boolean(doc?.filePath && fs.existsSync(doc.filePath)),
     );
@@ -120,6 +121,8 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     if (mutation.fileResult.success || mutation.thumbnailPath) {
       return {
         success: true,
+        /** The book itself carries it, and not only the library. */
+        inFile: mutation.fileResult.success,
         fileHash: mutationHash,
         thumbnailPath: mutation.thumbnailPath,
         warnings: mutation.fileResult.success

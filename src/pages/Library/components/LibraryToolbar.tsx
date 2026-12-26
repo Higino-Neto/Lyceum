@@ -1,11 +1,12 @@
 import {
-  CopyCheck, FolderOpen, FolderSearch, LayoutGrid, LayoutList, List, ListChecks, ListX, PanelLeft, PanelLeftClose,
+  CopyCheck, FolderOpen, FolderSearch, ListChecks, ListX, PanelLeft, PanelLeftClose,
   PanelRight, PanelRightClose, RefreshCw, SquareSplitHorizontal, Usb,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import MoreMenu, { type MoreMenuAction } from "../../../components/ui/MoreMenu";
-import { useTranslation, type TranslationKey } from "../../../i18n";
+import { useTranslation } from "../../../i18n";
 import type { GridDensity, LibraryViewMode } from "./BookGrid";
+import { DENSITIES, VIEW_MODES, nextIn } from "./viewOptions";
 import { SearchInput } from "./FilterBar";
 
 interface LibraryToolbarProps {
@@ -33,38 +34,13 @@ interface LibraryToolbarProps {
   onRegenerateThumbnails: () => void;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- shared with LibraryBackgroundMenu
-export const VIEW_MODES: Array<{ mode: LibraryViewMode; label: TranslationKey; Icon: typeof List }> = [
-  { mode: "grid", label: "library:page.viewGrid", Icon: LayoutGrid },
-  { mode: "tiles", label: "library:page.viewTiles", Icon: LayoutList },
-  { mode: "list", label: "library:page.viewList", Icon: List },
-];
-// eslint-disable-next-line react-refresh/only-export-components -- shared with LibraryBackgroundMenu
-export const DENSITIES: Array<[GridDensity, string]> = [["compact", "P"], ["comfortable", "M"], ["large", "G"]];
-
 const BUTTON = "flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
-const GROUP = "flex h-9 flex-none items-center rounded-sm border border-border bg-surface p-0.5";
 /** What the search never gives away, with the buttons that are always there. */
 const RESERVED_PX = 220 + 3 * 40;
 
 function IconButton({ label, onClick, pressed, children }: { label: string; onClick: () => void; pressed?: boolean; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick} title={label} aria-label={label} aria-pressed={pressed} className={BUTTON}>
-      {children}
-    </button>
-  );
-}
-
-function Segment({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      className={`flex h-full w-8 cursor-pointer items-center justify-center rounded-sm text-xs transition-colors ${active ? "bg-border-strong text-foreground" : "text-foreground-subtle hover:text-foreground"}`}
-    >
       {children}
     </button>
   );
@@ -86,26 +62,27 @@ export default function LibraryToolbar(props: LibraryToolbarProps) {
     return () => observer.disconnect();
   }, []);
 
-  const densityLabel = (label: string) => t("library:page.densitySize", { label });
+  const view = VIEW_MODES.find(({ mode }) => mode === viewMode) ?? VIEW_MODES[0]!;
+  const sizeLabel = (density: GridDensity) => t("library:page.densitySize", { label: t(`library:page.sizes.${density}`) });
   // The first ones keep their place the longest.
   const groups: Array<{ id: string; width: number; inline: ReactNode; menu: MoreMenuAction[] }> = [
     {
-      id: "view", width: 110,
+      id: "view", width: 44,
       inline: (
-        <div key="view" className={GROUP} role="group">
-          {VIEW_MODES.map(({ mode, label, Icon }) => <Segment key={mode} label={t(label)} active={viewMode === mode} onClick={() => props.onViewModeChange(mode)}><Icon size={15} /></Segment>)}
-        </div>
+        <IconButton key="view" label={t("library:page.viewAs", { view: t(view.label) })} onClick={() => props.onViewModeChange(nextIn(VIEW_MODES, view).mode)}>
+          <view.Icon size={17} />
+        </IconButton>
       ),
       menu: VIEW_MODES.map(({ mode, label, Icon }) => ({ id: mode, title: t(label), icon: <Icon size={14} />, checked: viewMode === mode, onClick: () => props.onViewModeChange(mode) })),
     },
     {
-      id: "density", width: 110,
+      id: "density", width: 44,
       inline: (
-        <div key="density" className={GROUP} role="group">
-          {DENSITIES.map(([density, label]) => <Segment key={density} label={densityLabel(label)} active={gridDensity === density} onClick={() => props.onGridDensityChange(density)}>{label}</Segment>)}
-        </div>
+        <IconButton key="density" label={sizeLabel(gridDensity)} onClick={() => props.onGridDensityChange(nextIn(DENSITIES, gridDensity))}>
+          <span className="text-sm font-medium">{t(`library:page.sizes.${gridDensity}`)}</span>
+        </IconButton>
       ),
-      menu: DENSITIES.map(([density, label]) => ({ id: density, title: densityLabel(label), icon: <span className="block w-3.5 text-center">{label}</span>, checked: gridDensity === density, onClick: () => props.onGridDensityChange(density) })),
+      menu: DENSITIES.map((density) => ({ id: density, title: sizeLabel(density), icon: <span className="block w-3.5 text-center">{t(`library:page.sizes.${density}`)}</span>, checked: gridDensity === density, onClick: () => props.onGridDensityChange(density) })),
     },
     ...(usb ? [] : [{
       id: "duplicates", width: 40,

@@ -144,16 +144,14 @@ export default function BookDetailPanel({
 
   // ── Cover ────────────────────────────────────────────────────────────────
   const [editorOpen, setEditorOpen] = useState(false);
+  /** The editor opens in this field. */
+  const [editedField, setEditedField] = useState<"subject" | undefined>(undefined);
   const [searchCovers, setSearchCovers] = useState(false);
   const [draggingOver, setDraggingOver] = useState(false);
-  /** A new image can have the address of the old one. */
-  const [coverVersion, setCoverVersion] = useState(0);
-  const address = useLazyThumbnail(file);
-  const coverSrc = coverVersion > 0 && address.startsWith("thumb:") ? `${address}/?v=${coverVersion}` : address;
+  const coverSrc = useLazyThumbnail(file);
   const cover = useCoverEditing({
     onSearchWeb: () => { setSearchCovers(true); setEditorOpen(true); },
     onChanged: async (hash) => {
-      setCoverVersion((version) => version + 1);
       showChanged(hash);
       await onRefresh(hash);
     },
@@ -488,7 +486,7 @@ export default function BookDetailPanel({
                 ? <button key={tag} type="button" onClick={() => onFilterFacet("tag", tag)} className="max-w-full cursor-pointer truncate rounded-sm bg-surface-muted px-2 py-1 text-xs text-foreground-muted transition-colors hover:text-primary">{tag}</button>
                 : <span key={tag} className="max-w-full truncate rounded-sm bg-surface-muted px-2 py-1 text-xs text-foreground-muted">{tag}</span>))}
               {!readOnly && (
-                <button type="button" onClick={() => setEditorOpen(true)} title={t("library:details.addTags")} aria-label={t("library:details.addTags")} className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm text-foreground-subtle hover:bg-surface-muted hover:text-foreground">
+                <button type="button" onClick={() => { setEditedField("subject"); setEditorOpen(true); }} title={t("library:details.addTags")} aria-label={t("library:details.addTags")} className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm text-foreground-subtle hover:bg-surface-muted hover:text-foreground">
                   <Plus size={14} />
                 </button>
               )}
@@ -529,10 +527,10 @@ export default function BookDetailPanel({
         open={editorOpen}
         books={[{ ...file, rating }]}
         searchNow={searchCovers}
-        onClose={() => { setEditorOpen(false); setSearchCovers(false); }}
+        startAt={editedField}
+        onClose={() => { setEditorOpen(false); setSearchCovers(false); setEditedField(undefined); }}
         onSaved={(hashes) => {
           const nextHash = hashes.get(file.fileHash) ?? file.fileHash;
-          setCoverVersion((version) => version + 1);
           showChanged(nextHash);
           void onRefresh(nextHash);
         }}

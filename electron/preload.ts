@@ -200,6 +200,10 @@ const api = {
 
   scanUsbBooks: () => ipcRenderer.invoke("usb:scan-books"),
 
+  /** Copies or moves books of a device into a folder of the library. */
+  bringUsbBooks: (fileHashes: string[], targetFolder: string | null, action: "move" | "copy") =>
+    invoke<{ success: boolean; imported: string[]; kept: number; errors: string[] }>("usb:bring-books", fileHashes, targetFolder, action),
+
   openUsbBook: (filePath: string) => ipcRenderer.invoke("usb:open-book", filePath),
 
   listKindleDevices: () => ipcRenderer.invoke("kindle:list-devices"),
@@ -229,6 +233,8 @@ const api = {
     convertToAzw3?: boolean;
     preserveMetadata?: boolean;
     organizeByAuthor?: boolean;
+    /** Moves instead of copying: the file goes to the bin after its copy is checked. */
+    removeSource?: boolean;
     destination?: string;
     pageNumbers?: "auto" | "off" | "target-count" | "estimate";
     charsPerPage?: number;
@@ -695,6 +701,12 @@ const api = {
     const listener = (_: Electron.IpcRendererEvent, change: BookFileReplaced) => callback(change);
     ipcRenderer.on("book:file-replaced", listener);
     return () => { ipcRenderer.removeListener("book:file-replaced", listener); };
+  },
+
+  onCoverChanged: (callback: (thumbnailPath: string) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, thumbnailPath: string) => callback(thumbnailPath);
+    ipcRenderer.on("cover:changed", listener);
+    return () => { ipcRenderer.removeListener("cover:changed", listener); };
   },
 
   onLibraryUpdated: (callback: () => void) => {

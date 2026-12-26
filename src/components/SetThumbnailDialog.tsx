@@ -11,7 +11,7 @@ interface SetThumbnailDialogProps {
   fileHash: string;
   /** Only a PDF has a first page to keep. */
   canPrepend: boolean;
-  /** The image is the cover the file already has: only how the library shows it can change. */
+  /** The image is the cover the file already has: a PDF keeps its first page, cut to what is framed. */
   own?: boolean;
   onSetThumbnail: (mode: CoverMode, crop: CoverCrop) => void;
   onClose: () => void;
@@ -85,7 +85,7 @@ export default function SetThumbnailDialog({ isOpen, imagePath, fileHash, canPre
             </Tip>
           )}
           <Tip content={canPrepend && !own ? t("dialogs:setThumbnail.modes.replaceHint") : undefined}>
-            <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail(own && canPrepend ? "library" : "replace", crop)} className={`${actionClass} bg-primary text-primary-foreground hover:bg-primary-hover`}>
+            <button type="button" disabled={!crop} onClick={() => crop && onSetThumbnail(own && canPrepend ? "crop" : "replace", crop)} className={`${actionClass} bg-primary text-primary-foreground hover:bg-primary-hover`}>
               <ImageUp size={15} aria-hidden />
               {t(own ? "dialogs:setThumbnail.actions.apply" : "dialogs:setThumbnail.modes.replace")}
             </button>

@@ -1,107 +1,116 @@
 import { useState } from "react";
-import { ArrowDownUp, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Pin, PinOff, SlidersHorizontal } from "lucide-react";
 import Popover from "../../../components/ui/Popover";
 import { useFittingCount } from "../../../hooks/useFittingCount";
+import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import { useTranslation } from "../../../i18n";
-import FilterValues, { useFilterSections, type FilterSection, type LibraryFiltersProps } from "./FilterValues";
+import FilterValues, { FILTER_ICONS, useFilterSections, type FilterSection, type LibraryFiltersProps } from "./FilterValues";
 
 export type { LibraryFiltersProps } from "./FilterValues";
 
-const BUTTON = "flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-xs transition-colors";
-const IDLE = "text-foreground-muted hover:bg-surface-muted hover:text-foreground aria-expanded:bg-surface-muted aria-expanded:text-foreground";
-const ON = "bg-primary-muted text-primary";
+const BUTTON = "flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-xs text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground aria-expanded:bg-surface-muted aria-expanded:text-foreground";
+const FRAMED = "flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-xs text-foreground transition-colors hover:border-border-strong";
+const USUAL_PINS: FilterSection[] = ["status", "format", "sort"];
 
-/** One button with every filter: all of them, or the ones a bar has no room for. */
-export default function LibraryFilters({ only, buttonClassName, ...props }: LibraryFiltersProps & { only?: FilterSection[]; buttonClassName?: string }) {
+const Count = ({ value }: { value: number }) => (value > 0 ? <span className="shrink-0 tabular-nums text-foreground">{value}</span> : null);
+
+interface PinsProps { value: FilterSection[]; onToggle: (section: FilterSection) => void }
+
+/**
+ * Every filter in one place. With `pins` each one can stay in the line of the
+ * library; `counted` are the ones the button answers for.
+ */
+export default function LibraryFilters({ pins, counted, ...props }: LibraryFiltersProps & { pins?: PinsProps; counted?: FilterSection[] }) {
   const { t } = useTranslation();
-  const { sections, nameOf, chosenIn, isActive } = useFilterSections(props);
+  const { sections, nameOf, countIn } = useFilterSections(props);
   const [picked, setPicked] = useState<FilterSection | null>(null);
-  const offered = only ? sections.filter((section) => only.includes(section)) : sections;
-  const section = picked && offered.includes(picked) ? picked : offered[0]!;
-  const count = offered.reduce((total, item) => total + (isActive(item) ? Math.max(1, chosenIn(item).length) : 0), 0);
-  if (offered.length === 0) return null;
+  const section = picked && sections.includes(picked) ? picked : sections[0]!;
 
   return (
     <Popover
       label={t("library:catalog.filters")}
-      buttonClassName={buttonClassName ? `${buttonClassName} ${count > 0 ? ON : IDLE}` : `flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-sm border px-3 text-xs transition-colors ${
-        count > 0 ? "border-primary/50 bg-primary-muted text-primary" : "border-border bg-surface text-foreground hover:border-border-strong"
-      }`}
+      buttonClassName={pins ? `${BUTTON} shrink-0` : FRAMED}
       button={<>
-        <SlidersHorizontal size={14} className="shrink-0" aria-hidden />
+        <SlidersHorizontal size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
         {t("library:catalog.filters")}
-        {count > 0 && <span className="tabular-nums">{count}</span>}
+        <Count value={(counted ?? sections).reduce((total, item) => total + countIn(item), 0)} />
       </>}
-      className="h-96 w-[32rem] max-w-[calc(100vw-2rem)]"
+      className="h-96 w-[30rem] max-w-[calc(100vw-2rem)]"
     >
       <div className="flex min-h-0 flex-1">
-        <div className="w-36 shrink-0 overflow-y-auto border-r border-border py-1">
-          {offered.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={item === section}
-              onClick={() => setPicked(item)}
-              className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs ${item === section ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:text-foreground"}`}
-            >
-              <span className="truncate">{nameOf(item)}</span>
-              {isActive(item) && <span className="tabular-nums text-primary">{chosenIn(item).length}</span>}
-            </button>
-          ))}
+        <div className="w-48 shrink-0 overflow-y-auto border-r border-border py-1">
+          {sections.map((item) => {
+            const Icon = FILTER_ICONS[item];
+            const pinned = pins?.value.includes(item) ?? false;
+            const pinLabel = t(pinned ? "library:catalog.unpin" : "library:catalog.pin");
+            return (
+              <div key={item} className={`group flex items-center ${item === section ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:text-foreground"}`}>
+                <button type="button" aria-pressed={item === section} onClick={() => setPicked(item)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pl-3 pr-1 text-left text-xs">
+                  <Icon size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{nameOf(item)}</span>
+                  <Count value={countIn(item)} />
+                </button>
+                {pins && (
+                  <button
+                    type="button"
+                    aria-pressed={pinned}
+                    title={pinLabel}
+                    aria-label={`${pinLabel}: ${nameOf(item)}`}
+                    onClick={() => pins.onToggle(item)}
+                    className={`mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-border-strong ${pinned ? "text-foreground" : "text-foreground-subtle opacity-50 hover:opacity-100"}`}
+                  >
+                    {pinned ? <Pin size={13} className="fill-current" aria-hidden /> : <PinOff size={13} aria-hidden />}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
-        <FilterValues section={section} {...props} />
+        <FilterValues key={section} section={section} {...props} />
       </div>
     </Popover>
   );
 }
 
-/** The filters side by side, each one click away. What has no room goes to one button at the end. */
+/** The pinned filters side by side, each one click away, and all of them in the button at the end. */
 export function LibraryFilterBar(props: LibraryFiltersProps) {
   const { t } = useTranslation();
-  const { sections, nameOf, chosenIn, isActive, clear, sortLabel } = useFilterSections(props);
-  const filters = sections.filter((section) => section !== "sort");
-  const [row, fitting] = useFittingCount<HTMLDivElement>(filters.join());
-  const hidden = filters.slice(fitting);
+  const { sections, nameOf, countIn, sortLabel } = useFilterSections(props);
+  const [pins, setPins] = useLocalStorage<FilterSection[]>("library_pinnedFilters", USUAL_PINS);
+  const shown = sections.filter((section) => pins.includes(section));
+  const [row, fitting] = useFittingCount<HTMLDivElement>(shown.join());
+  const inLine = shown.slice(0, fitting);
 
   return (
     <div role="group" aria-label={t("library:catalog.filters")} className="flex min-w-0 flex-1 items-center justify-end gap-1">
       <div ref={row} className="flex h-7 min-w-0 flex-1 flex-wrap justify-end gap-1 overflow-hidden">
-        {filters.map((section, index) => {
-          const chosen = chosenIn(section);
-          const active = isActive(section);
+        {shown.map((section, index) => {
+          const Icon = FILTER_ICONS[section];
           return (
-            <div key={section} className={`flex h-7 max-w-56 items-center rounded-sm ${active ? ON : ""} ${index >= fitting ? "invisible" : ""}`}>
+            <div key={section} className={`flex h-7 max-w-56 ${index >= fitting ? "invisible" : ""}`}>
               <Popover
                 label={nameOf(section)}
-                buttonClassName={`${BUTTON} min-w-0 ${active ? "" : IDLE}`}
+                title={nameOf(section)}
+                buttonClassName={`${BUTTON} min-w-0`}
                 button={<>
-                  <span className="truncate">{active ? chosen[0] ?? nameOf(section) : nameOf(section)}{chosen.length > 1 && ` +${chosen.length - 1}`}</span>
-                  {!active && <ChevronDown size={12} className="shrink-0 text-foreground-subtle" aria-hidden />}
+                  <Icon size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
+                  <span className="truncate">{section === "sort" ? sortLabel : nameOf(section)}</span>
+                  <Count value={countIn(section)} />
+                  <ChevronDown size={12} className="shrink-0 text-foreground-subtle" aria-hidden />
                 </>}
-                className={section === "status" || section === "format" ? "max-h-96 w-56" : "h-96 w-72"}
+                className="max-h-96 w-64"
               >
-                <FilterValues section={section} {...props} />
+                {(close) => <FilterValues section={section} onPicked={close} {...props} />}
               </Popover>
-              {active && (
-                <button type="button" onClick={() => clear(section)} title={t("library:catalog.removeFilter")} aria-label={`${t("library:catalog.removeFilter")}: ${nameOf(section)}`} className="flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-primary/20">
-                  <X size={12} aria-hidden />
-                </button>
-              )}
             </div>
           );
         })}
       </div>
-      {hidden.length > 0 && <LibraryFilters {...props} only={hidden} buttonClassName={BUTTON} />}
-      <span className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
-      <Popover
-        label={t("library:filters.sortTitle")}
-        title={t("library:filters.sortTitle")}
-        buttonClassName={`${BUTTON} shrink-0 ${IDLE}`}
-        button={<><ArrowDownUp size={13} className="shrink-0 text-foreground-subtle" aria-hidden /><span className="hidden sm:inline">{sortLabel}</span></>}
-        className="max-h-[28rem] w-56"
-      >
-        {(close) => <FilterValues section="sort" onPicked={close} {...props} />}
-      </Popover>
+      <LibraryFilters
+        {...props}
+        counted={sections.filter((section) => !inLine.includes(section))}
+        pins={{ value: pins, onToggle: (section) => setPins(pins.includes(section) ? pins.filter((other) => other !== section) : [...pins, section]) }}
+      />
     </div>
   );
 }

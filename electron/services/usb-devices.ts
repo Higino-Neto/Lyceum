@@ -15,6 +15,7 @@ import crypto from "crypto";
 import fs from "fs";
 import type { DocumentRecord, LibraryListResult } from "../../src/types/LibraryTypes";
 import electron from "electron";
+import { fuzzyScore, tokenizeSearchQuery } from "../../src/core/shared/fuzzySearch";
 import { THUMBNAILS_DIR, isDirectory, safeReadDir } from "./file-service";
 
 const { app } = electron;
@@ -31,6 +32,9 @@ const USB_BOOK_EXTENSIONS = [
   ".kfx",
   ".prc",
   ".txt",
+  ".cbz",
+  ".cbr",
+  ".fb2",
 ];
 
 const EREADER_MARKERS = [
@@ -85,6 +89,8 @@ export function scanUsbDevices(): UsbDeviceInfo[] {
 }
 
 function getUsbBookSearchRoots(device: UsbDeviceInfo): string[] {
+  // A Kobo reads books from anywhere on it; its own folders start with a dot.
+  if (device.kind === "kobo") return [device.rootPath];
   const preferred = [
     "documents",
     "Books",
@@ -117,7 +123,7 @@ function collectUsbBookFiles(dir: string, maxDepth = 7): string[] {
       const fullPath = path.join(currentDir, item.name);
       if (item.isDirectory()) {
         const lowerName = item.name.toLowerCase();
-        if (skipDirs.has(lowerName) || lowerName.endsWith(".sdr")) continue;
+        if (skipDirs.has(lowerName) || lowerName.startsWith(".kobo") || lowerName.startsWith(".adobe") || lowerName.endsWith(".sdr")) continue;
         walk(fullPath, depth + 1);
       } else if (item.isFile() && getUsbBookFileType(fullPath)) {
         results.push(fullPath);
@@ -132,7 +138,7 @@ function collectUsbBookFiles(dir: string, maxDepth = 7): string[] {
 function parseTitleAndAuthorFromFileName(filePath: string): { title: string; author: string | null } {
   const fileName = path.basename(filePath)
     .replace(/\.kepub\.epub$/i, "")
-    .replace(/\.(pdf|epub|mobi|azw|azw3|azw4|kfx|prc|txt)$/i, "");
+    .replace(/\.(pdf|epub|mobi|azw|azw3|azw4|kfx|prc|txt|cbz|cbr|fb2)$/i, "");
   const parts = fileName.split(/\s+-\s+/).map((part) => part.trim()).filter(Boolean);
 
   if (parts.length >= 2) {
@@ -370,7 +376,7 @@ function buildWindowsMtpBookRecord(entry: WindowsMtpBookEntry, index: number): D
     rating: 0,
     notes: null,
     author: inferred.author,
-    description: `Encontrado em ${entry.deviceName}`,
+    description: null,
     isbn: null,
     publisher: null,
     publishDate: null,
@@ -620,7 +626,7 @@ async function buildUsbBookRecord(
     rating: 0,
     notes: null,
     author,
-    description: details.description || `Encontrado em ${device.name}`,
+    description: details.description || null,
     isbn: details.isbn || null,
     publisher,
     publishDate,
@@ -641,83 +647,121 @@ async function buildUsbBookRecord(
   };
 }
 
+/** Everything found on the devices plugged in, read once and kept until something changes. */
+interface UsbShelf {
+  /** Paths found, to tell whether a new look found something else. */
+  paths: string;
+  total: number;
+  records: Promise<DocumentRecord[]>;
+  readAt: number;
+}
+
+const SHELF_FRESH_MS = 30_000;
+let shelf: Promise<UsbShelf> | null = null;
+let lookingAgain = false;
+/** Books already read, by path, time and size: a new look only reads what changed. */
+let knownRecords = new Map<string, DocumentRecord>();
+let recordsByHash = new Map<string, DocumentRecord>();
+
+async function recordOf(filePath: string, device: UsbDeviceInfo, index: number): Promise<[string, DocumentRecord] | null> {
+  try {
+    const stats = await fs.promises.stat(filePath);
+    const key = `${filePath}|${stats.mtimeMs}|${stats.size}`;
+    const known = knownRecords.get(key);
+    return [key, known ? { ...known, id: -1 - index } : await buildUsbBookRecord(filePath, device, index)];
+  } catch (error) {
+    console.warn(`[usb] ${path.basename(filePath)}: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
+}
+
+async function readShelf(): Promise<UsbShelf> {
+  await ensureLinuxMtpEreadersMounted();
+  const mtpEntries = await getWindowsMtpBooks();
+  const files = Array.from(new Map(scanUsbDevices().flatMap((device) =>
+    getUsbBookSearchRoots(device)
+      .flatMap((root) => collectUsbBookFiles(root))
+      .map((filePath) => [path.resolve(filePath).toLowerCase(), { filePath, device }] as const),
+  )).values());
+
+  const records = Promise.all(files.map(({ filePath, device }, index) => recordOf(filePath, device, index))).then((found) => {
+    const read = found.filter((entry): entry is [string, DocumentRecord] => entry !== null);
+    knownRecords = new Map(read);
+    const all = [...read.map(([, record]) => record), ...mtpEntries.map(buildWindowsMtpBookRecord)];
+    recordsByHash = new Map(all.map((record) => [record.fileHash, record]));
+    return all;
+  });
+  return {
+    paths: [...files.map(({ filePath }) => filePath), ...mtpEntries.map((entry) => entry.path)].sort().join("|"),
+    total: files.length + mtpEntries.length,
+    records,
+    readAt: Date.now(),
+  };
+}
+
+/** What is on the devices, at once; an old answer is checked in the background. */
+async function currentShelf(): Promise<UsbShelf> {
+  if (!shelf) {
+    const reading = readShelf();
+    shelf = reading;
+    reading.catch(() => { if (shelf === reading) shelf = null; });
+  }
+  const asked = shelf;
+  const current = await asked;
+  if (!lookingAgain && shelf === asked && Date.now() - current.readAt > SHELF_FRESH_MS) {
+    lookingAgain = true;
+    void readShelf().then(async (next) => {
+      await next.records;
+      // Something was sent or taken meanwhile: that look is newer than this one.
+      if (shelf !== asked) return;
+      shelf = Promise.resolve(next);
+      if (next.paths !== current.paths) sendToMainWindow("usb:devices-updated");
+    }).catch(() => undefined).finally(() => { lookingAgain = false; });
+  }
+  return current;
+}
+
+/** The books of the devices changed: look again, and say so to the library. */
+export function announceUsbChange() {
+  shelf = null;
+  sendToMainWindow("usb:devices-updated");
+}
+
+/** A book of a device, by the hash the library shows it with. */
+export function getUsbBook(fileHash: string): DocumentRecord | undefined {
+  return recordsByHash.get(fileHash);
+}
+
+/** Forgives accents and typing mistakes, like the search of the library. */
+export function searchUsbBooks(books: DocumentRecord[], search: string): DocumentRecord[] {
+  const tokens = tokenizeSearchQuery(search);
+  if (tokens.length === 0) return books;
+  return books.filter((book) => fuzzyScore(tokens, [
+    { value: book.title, weight: 3 },
+    { value: book.author, weight: 2 },
+    { value: book.series },
+    { value: book.fileName },
+    { value: book.publisher },
+  ]) > 0);
+}
+
 export async function listUsbBooks(query: UsbBookListQuery = {}): Promise<LibraryListResult> {
   const limit = Math.min(Math.max(query.limit ?? 80, 1), 200);
   const offset = Math.max(query.offset ?? 0, 0);
-  await ensureLinuxMtpEreadersMounted();
-  const devices = scanUsbDevices();
-  const mtpEntries = await getWindowsMtpBooks();
-  const files = devices.flatMap((device) =>
-    getUsbBookSearchRoots(device)
-      .flatMap((root) => collectUsbBookFiles(root))
-      .map((filePath) => ({ filePath, device })),
-  );
-  const uniqueFiles = Array.from(
-    new Map(files.map((entry) => [path.resolve(entry.filePath).toLowerCase(), entry])).values(),
-  );
-  const search = (query.search || "").trim().toLowerCase();
-
-  if (query.countOnly) {
-    const fsTotal = uniqueFiles.filter(({ filePath, device }) => {
-      const fileType = getUsbBookFileType(filePath);
-      if (query.fileType && query.fileType !== "all" && fileType !== query.fileType) {
-        return false;
-      }
-
-      if (!search) return true;
-
-      return [filePath, path.basename(filePath), fileType, device.name]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(search));
-    }).length;
-    const mtpTotal = mtpEntries.filter((entry) => {
-      if (query.fileType && query.fileType !== "all" && entry.fileType !== query.fileType) {
-        return false;
-      }
-
-      if (!search) return true;
-
-      return [entry.name, entry.relativePath, entry.fileType, entry.deviceName]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(search));
-    }).length;
-
-    return {
-      items: [],
-      total: fsTotal + mtpTotal,
-      limit,
-      offset,
-      hasMore: false,
-    };
+  const current = await currentShelf();
+  const anyType = !query.fileType || query.fileType === "all";
+  const search = (query.search || "").trim();
+  // How many there are is known before the books are read.
+  if (query.countOnly && anyType && !search) {
+    return { items: [], total: current.total, limit, offset, hasMore: false };
   }
 
-  const fsRecords = await Promise.all(
-    uniqueFiles.map((entry, index) => buildUsbBookRecord(entry.filePath, entry.device, index)),
-  );
-  const mtpRecords = mtpEntries.map((entry, index) => buildWindowsMtpBookRecord(entry, index));
-  const records = [...fsRecords, ...mtpRecords];
-
-  let filtered = records.filter((book) => {
-    if (query.fileType && query.fileType !== "all" && book.fileType !== query.fileType) {
-      return false;
-    }
-
-    if (!search) return true;
-
-    return [
-      book.title,
-      book.author,
-      book.fileName,
-      book.folderPath,
-      book.fileType,
-      book.category,
-    ]
-      .filter(Boolean)
-      .some((value) => String(value).toLowerCase().includes(search));
-  });
+  const ofType = (await current.records).filter((book) => anyType || book.fileType === query.fileType);
+  const filtered = searchUsbBooks(ofType, search);
+  if (query.countOnly) return { items: [], total: filtered.length, limit, offset, hasMore: false };
 
   const sort = query.sort || "recent_desc";
-  filtered = filtered.sort((a, b) => {
+  const sorted = [...filtered].sort((a, b) => {
     const titleCompare = a.title.localeCompare(b.title, "pt-BR", { sensitivity: "base" });
     if (sort === "title_desc") return -titleCompare;
     if (sort === "recent_desc") return (b.fileMtime || 0) - (a.fileMtime || 0);
@@ -728,16 +772,8 @@ export async function listUsbBooks(query: UsbBookListQuery = {}): Promise<Librar
     if (sort === "size_asc") return (a.fileSize || 0) - (b.fileSize || 0) || titleCompare;
     return titleCompare;
   });
-
-  const items = filtered.slice(offset, offset + limit);
-
-  return {
-    items,
-    total: filtered.length,
-    limit,
-    offset,
-    hasMore: offset + items.length < filtered.length,
-  };
+  const items = sorted.slice(offset, offset + limit);
+  return { items, total: sorted.length, limit, offset, hasMore: offset + items.length < sorted.length };
 }
 
 /** Records the current device set so the watcher does not report it again. */
@@ -755,7 +791,7 @@ export function setupUsbDeviceWatcher() {
 
     if (signature !== lastUsbDeviceSignature) {
       lastUsbDeviceSignature = signature;
-      sendToMainWindow("usb:devices-updated");
+      announceUsbChange();
     }
 
     checking = false;

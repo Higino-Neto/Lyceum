@@ -62,8 +62,8 @@ export default function LibraryDetailPane({
       <AnimatePresence initial={false}>
         {open && (
           <motion.aside
-            className={`lyceum-library-detail h-full overflow-hidden border-l border-border bg-surface ${
-              drawer ? "fixed bottom-0 right-0 top-0 z-50 shadow-2xl" : "relative flex-shrink-0"
+            className={`lyceum-library-detail h-full overflow-hidden rounded-sm border border-border ${
+              drawer ? "fixed bottom-2 right-2 top-2 z-50 h-auto bg-overlay shadow-2xl" : "relative flex-shrink-0 bg-surface/50"
             }`}
             style={{
               flexBasis: drawer ? undefined : width,
@@ -83,7 +83,7 @@ export default function LibraryDetailPane({
                 type="button"
                 tabIndex={-1}
                 onPointerDown={onResizeStart}
-                className="absolute -left-1 top-0 z-20 h-full w-3 cursor-col-resize bg-transparent hover:bg-primary-hover"
+                className="absolute left-0 top-0 z-20 h-full w-1 cursor-col-resize bg-transparent hover:bg-primary-hover"
                 title={t("library:page.resizeDetails")}
                 aria-hidden
               />

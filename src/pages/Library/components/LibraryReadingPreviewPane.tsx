@@ -33,8 +33,8 @@ export default function LibraryReadingPreviewPane({
   return (
     <motion.aside
       data-library-preview
-      className={`lyceum-library-reading-preview h-full overflow-hidden border-l border-border bg-background ${
-        drawer ? "fixed bottom-0 right-0 top-0 z-50 shadow-2xl" : "relative flex-shrink-0"
+      className={`lyceum-library-reading-preview h-full overflow-hidden rounded-sm border border-border bg-background ${
+        drawer ? "fixed bottom-2 right-2 top-2 z-50 h-auto shadow-2xl" : "relative flex-shrink-0"
       }`}
       style={{
         flexBasis: drawer ? undefined : width,
@@ -52,7 +52,7 @@ export default function LibraryReadingPreviewPane({
       <button
         type="button"
         onPointerDown={onResizeStart}
-        className={`absolute -left-1 top-0 z-20 h-full w-3 cursor-col-resize bg-transparent hover:bg-primary-hover ${
+        className={`absolute left-0 top-0 z-20 h-full w-1 cursor-col-resize bg-transparent hover:bg-primary-hover ${
           drawer ? "hidden" : ""
         }`}
         title={t("library:preview.resize")}

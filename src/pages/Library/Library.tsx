@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Usb } from "lucide-react";
 import {
   BookDetailPanel,
   FileTypeFilter,
@@ -23,6 +23,7 @@ import { useLoggedBookActions } from "./components/logged-books/useLoggedBookAct
 import SourceFolderSuggestionsDialog from "./components/folder-tree/SourceFolderSuggestionsDialog";
 import DuplicateFinderDialog from "./components/DuplicateFinderDialog";
 import LibraryToolbar from "./components/LibraryToolbar";
+import { zoomView } from "./components/viewOptions";
 import LibraryBackgroundMenu from "./components/LibraryBackgroundMenu";
 import FolderDetails, { useFolderOverview } from "./components/details/FolderDetails";
 import SelectionDetails, { groupBooks } from "./components/details/SelectionDetails";
@@ -39,6 +40,8 @@ import MergeBooksDialog from "./components/dialogs/MergeBooksDialog";
 import SyncToLibraryDialog, { type SyncRequest } from "./components/dialogs/SyncToLibraryDialog";
 import { useLibraryLayout } from "./hooks/useLibraryLayout";
 import { useLibrarySelection } from "./hooks/useLibrarySelection";
+import { isDeviceBook } from "../../features/kindle/deviceSending";
+import { useDeviceTransfer } from "./hooks/useDeviceTransfer";
 import { useBookDrag } from "./hooks/useBookDrag";
 import { useLibraryClipboard } from "./hooks/useLibraryClipboard";
 import { useBookOpening, usbLibraryApi } from "./hooks/useBookOpening";
@@ -55,7 +58,6 @@ import ImportBookDialog from "../../components/ImportBookDialog";
 import type { BookWithThumbnail, FolderInfo, LibrarySection, ReadingStatus } from "../../types/LibraryTypes";
 import { findFolderTrail, getFolderChildren, getParentFolderPath, normalizeFolderPath } from "./utils";
 import { useConversionQueue } from "../../contexts/ConversionQueueContext";
-import { LIBRARY_STATUS_FILTER_VALUES } from "../../lib/readingStatus";
 import { useTranslation } from "../../i18n";
 import { useAppSettings } from "../../contexts/AppSettingsContext";
 import { LibraryProvider, useLibraryContext } from "../../contexts/LibraryContext";
@@ -75,7 +77,6 @@ import type { ReadingLaunchState } from "../ReadingPage/ReadingPage";
 const USB_PLACE = "usb:";
 const ALL_BOOKS_PAGE = 500;
 const DOUBLE_CLICK_MS = 260;
-const DENSITY_ORDER: GridDensity[] = ["compact", "comfortable", "large"];
 
 function LibraryContent() {
   const { t } = useTranslation();
@@ -102,12 +103,8 @@ function LibraryContent() {
   const [folderGridCollapsed, setFolderGridCollapsed] = useLocalStorage("library_folderGridCollapsed", false);
   const [sort, setSort] = useLocalStorage<SortOption>("library_sort", "recent_desc");
   const [fileTypeFilter, setFileTypeFilter] = useLocalStorage<FileTypeFilter[]>("library_fileTypes", []);
-  // Eye filters: which statuses are visible in the grid. By default only
-  // files marked "not a book" are hidden.
-  const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>(
-    "library_visibleStatuses",
-    ["reading", "want_to_read", "read", "paused", "unknown"],
-  );
+  /** As in every filter, none chosen means all of them. */
+  const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>("library_statusFilter", []);
   const [storedSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "all");
   const usbSection = storedSection === "usb";
   // Books of the library and of watched folders are listed together.
@@ -142,7 +139,7 @@ function LibraryContent() {
     }),
     [facets, usbSection, activeSection, deferredSearch, fileTypeFilter, selectedFolder, settings.showSubfolderBooks, sort, visibleStatuses],
   );
-  const { books, counts, hasMore, loading, loadingMore, handleSync, fetchNextPage, refreshBooks } = useBooks(bookQuery);
+  const { books, counts, hasMore, outdated, loading, loadingMore, handleSync, fetchNextPage, refreshBooks } = useBooks(bookQuery);
   const { folderBookCounts, recentBooks, refreshLibraryState } = useLibraryOverview({
     enabled: electronApiAvailable,
     refreshBooks,
@@ -156,7 +153,7 @@ function LibraryContent() {
       books,
       search: deferredSearch,
       fileTypes: fileTypeFilter,
-      readingStatuses: visibleStatuses,
+      readingStatuses: visibleStatuses.length > 0 ? visibleStatuses : null,
       sort,
       previousCache: mergedBookCacheRef.current,
     });
@@ -211,7 +208,13 @@ function LibraryContent() {
   useEffect(() => () => window.clearTimeout(drawerTimerRef.current), []);
   const [backgroundMenu, setBackgroundMenu] = useState<{ x: number; y: number } | null>(null);
   const [bookMenu, setBookMenu] = useState<BookMenuTarget | null>(null);
-  const bookDrag = useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes, onSelect: selectBook });
+  /** Books of a search shown below the results: hidden by the filters, or on a device. */
+  const outsideBooksRef = useRef<BookWithThumbnail[]>([]);
+  const setOutsideBooks = useCallback((books: BookWithThumbnail[]) => { outsideBooksRef.current = books; }, []);
+  const findBook = useCallback((fileHash: string) => (
+    [displayBooksRef.current, outsideBooksRef.current].flatMap((books) => books.find((book) => book.fileHash === fileHash) ?? [])[0]
+  ), []);
+  const bookDrag = useBookDrag({ folderDragDrop, findBook, selectedHashes, onSelect: selectBook });
 
   const closeReadingPreview = useCallback(() => {
     setReadingPreviewOpen(false);
@@ -239,7 +242,7 @@ function LibraryContent() {
   const findFile = useCallback((fileHash: string) => (
     getSelectedFile(fileHash) ||
     books.find((candidate) => candidate.fileHash === fileHash) ||
-    displayBooksRef.current.flatMap(getBookFiles).find((candidate) => candidate.fileHash === fileHash)
+    [...displayBooksRef.current, ...outsideBooksRef.current].flatMap(getBookFiles).find((candidate) => candidate.fileHash === fileHash)
   ), [books, getSelectedFile]);
 
   const refreshSelection = async () => {
@@ -249,14 +252,31 @@ function LibraryContent() {
     selection.updateFiles(files.filter(Boolean) as BookWithThumbnail[]);
   };
   const actions = useBookActions({ findFile, refreshLibraryState, selectedBook, setSelectedBook, refreshSelection });
-  const { moveBook, moveBooks } = actions;
+  const transfer = useDeviceTransfer({ folders: libraryFolders, onDone: (moved) => {
+    if (moved) clearSelection();
+    void refreshLibraryState();
+  } });
+  const { bringToFolder } = transfer;
+  const filesFor = (hashes: string[]) => hashes.flatMap((hash) => findFile(hash) ?? []);
+  /** Books of the library move at once; the ones of a device are copied or moved from it. */
+  const moveBooks = async (hashes: string[], folder: string | null): Promise<boolean> => {
+    const here = hashes.filter((hash) => !isDeviceBook(hash));
+    if (here.length < hashes.length) bringToFolder(filesFor(hashes.filter(isDeviceBook)), folder);
+    if (here.length === 0) return false;
+    return actions.moveBooks(here, folder);
+  };
+  const moveBook = async (hash: string, folder: string | null) => (isDeviceBook(hash) ? moveBooks([hash], folder) : actions.moveBook(hash, folder));
+  const bringCopies = (hashes: string[], folder: string | null) => {
+    const files = filesFor(hashes.filter(isDeviceBook));
+    bringToFolder(files, folder, "copy");
+    return files.length > 0;
+  };
 
   const { openBookForReading, openInReader, openBook, openForLearning } = useBookOpening({
-    fromUsb: usbSection,
     onBookRelocated: refreshBooks,
   });
 
-  const clipboard = useLibraryClipboard({ selectedHashes, selectedFolder, moveBooks, clearSelection, refreshLibraryState });
+  const clipboard = useLibraryClipboard({ selectedHashes, selectedFolder, moveBooks, bringCopies, clearSelection, refreshLibraryState });
 
   const [loggedOpenState, setLoggedOpen] = useState(false);
   const [selectedLoggedId, setSelectedLoggedId] = useState<string | null>(null);
@@ -334,14 +354,6 @@ function LibraryContent() {
     setReadingPreviewTab(launchState);
     setDrawerOpen(false);
   }, [closeReadingPreview, openBookForReading, readingPreviewOpen, t]);
-
-  const handleDropBooksOnBook = async (targetBook: BookWithThumbnail, sourceFileHashes: string[]) => {
-    try {
-      await actions.mergeFiles([...sourceFileHashes, ...getBookFiles(targetBook).map((file) => file.fileHash)]);
-    } finally {
-      clearDrag();
-    }
-  };
 
   const handleUnmergeBook = async (book: BookWithThumbnail) => {
     if (await actions.unmergeBook(book)) clearSelection();
@@ -458,6 +470,7 @@ function LibraryContent() {
     openNotes: (file) => void openBook(file, { openNotebook: true }),
     openLearning: openForLearning,
     showDetails: () => setDetailsOpen(true),
+    bring: (files) => bringToFolder(files, selectedFolder, "ask"),
     addToLibrary: (files, action) => setSyncRequest({ fileHashes: hashesOf(files), action }),
     setStatus: (files, status) => void actions.setStatusForFiles(hashesOf(files), status),
     setRating: (files, rating) => void actions.setRatingForFiles(hashesOf(files), rating),
@@ -499,7 +512,7 @@ function LibraryContent() {
       files.push(...page.items);
       more = page.hasMore && page.items.length > 0;
     }
-    return buildDisplayBooks({ section: activeSection, books: files, search: deferredSearch, fileTypes: fileTypeFilter, readingStatuses: visibleStatuses, sort, previousCache: new Map() }).books;
+    return buildDisplayBooks({ section: activeSection, books: files, search: deferredSearch, fileTypes: fileTypeFilter, readingStatuses: visibleStatuses.length > 0 ? visibleStatuses : null, sort, previousCache: new Map() }).books;
   };
   const booksOnScreen = !driveOpen && !loggedOpen;
   const selectAll = () => { if (booksOnScreen) void loadAllBooks().then(selection.selectAll); };
@@ -522,22 +535,26 @@ function LibraryContent() {
     window.clearTimeout(drawerTimerRef.current);
     void openInReader(filePath, fileHash);
   }, [openInReader]);
-  const stepDensity = (step: 1 | -1) => {
-    const next = DENSITY_ORDER[DENSITY_ORDER.indexOf(gridDensity) + step];
-    if (next) setGridDensity(next);
+  const zoom = (step: 1 | -1) => {
+    const next = zoomView(viewMode, gridDensity, step);
+    if (!next) return;
+    setViewMode(next.mode);
+    setGridDensity(next.density);
   };
 
+  /** What is selected is on a device, where Lyceum only reads. */
+  const onDevice = usbSection || selectedFiles.some((file) => isDeviceBook(file.fileHash));
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = () => searchRef.current?.select();
   const goUp = selectedFolder && !usbSection ? () => handleFolderSelect(getParentFolderPath(folderStructure, selectedFolder)) : undefined;
-  const editSelected = usbSection || selectedFiles.length === 0 ? undefined : () => setEditingBooks(selectedFiles);
+  const editSelected = onDevice || selectedFiles.length === 0 ? undefined : () => setEditingBooks(selectedFiles);
   const toggleDetails = () => setDetailsOpen(!detailsOpen);
   useLibraryShortcuts({
     "ctrl+a": selectAll,
     escape: selectedFiles.length > 0 || clipboard.cutHashes.size > 0 ? () => { clearSelection(); clipboard.cancelCut(); } : undefined,
     f2: editSelected,
     "alt+enter": editSelected,
-    delete: selectedFiles.length > 0 ? () => setDeletingFiles(selectedFiles) : undefined,
+    delete: selectedFiles.length > 0 && !onDevice ? () => setDeletingFiles(selectedFiles) : undefined,
     backspace: goUp,
     "alt+arrowup": goUp,
     "alt+arrowleft": history.back,
@@ -618,6 +635,7 @@ function LibraryContent() {
           usbCount={counts.usb}
           usbSelected={usbSection && !driveOpen && !loggedOpen}
           onUsbSelect={openUsb}
+          onUsbDrop={(hashes) => void transfer.sendToDevice(filesFor(hashes))}
           driveSelected={driveOpen}
           onDriveSelect={driveEnabled ? openDrive : undefined}
           externalBookCount={loggedEnabled ? loggedCount : 0}
@@ -626,13 +644,8 @@ function LibraryContent() {
         />
       </LibrarySidebar>
 
-      <div
-        data-library-shell
-        className={`lyceum-library-shell flex h-full min-w-0 flex-1 overflow-hidden rounded-sm border border-border bg-background ${
-          layout.showSidebar && !sidebarIsDrawer ? "ml-2" : ""
-        }`}
-      >
-        <div className="flex h-full min-w-0 flex-1 flex-col">
+      <div data-library-shell className={`flex h-full min-w-0 flex-1 gap-2 ${layout.showSidebar && !sidebarIsDrawer ? "ml-2" : ""}`}>
+        <div className="lyceum-library-shell flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-sm border border-border bg-background">
           <LibraryToolbar
             search={booksOnScreen ? { value: search, onChange: setSearch, inputRef: searchRef } : undefined}
             usb={usbSection}
@@ -723,7 +736,7 @@ function LibraryContent() {
                     onClearSelection={clearSelection}
                     onContextSelect={handleBookMenu}
                     onEmptyContext={(x, y) => setBackgroundMenu({ x, y })}
-                    onDensityStep={stepDensity}
+                    onZoomStep={zoom}
                     onDragStart={bookDrag.handleBookDragStart}
                     onDragMove={bookDrag.handleBookDragMove}
                     onDragEnd={bookDrag.handleBookDragEnd}
@@ -731,8 +744,8 @@ function LibraryContent() {
                     loadingMore={loadingMore}
                     onLoadMore={fetchNextPage}
                     topContent={bookGridTopContent}
-                    bottomContent={!usbSection && deferredSearch.trim() && !hasMore ? (showBooks) => (
-                      <OutsideFiltersSection search={deferredSearch} sort={sort} shown={displayBooks} showBooks={showBooks} />
+                    bottomContent={!usbSection && deferredSearch.trim() && !hasMore && !outdated ? (showBooks) => (
+                      <OutsideFiltersSection search={deferredSearch} sort={sort} shown={displayBooks} showBooks={showBooks} onBooks={setOutsideBooks} />
                     ) : undefined}
                     emptyContent={libraryIsEmpty ? <LibraryWelcome onAddFiles={() => setImportTarget(null)} onAdded={refreshLibraryState} /> : usbSection || Object.keys(facets).length > 0 || deferredSearch.trim() || fileTypeFilter.length > 0 ? undefined : (
                       <EmptyFolder
@@ -740,7 +753,7 @@ function LibraryContent() {
                         folderPath={selectedFolder}
                         folders={visibleFolders}
                         onFolderSelect={handleFolderSelect}
-                        onShowAll={() => setVisibleStatuses([...LIBRARY_STATUS_FILTER_VALUES])}
+                        onShowAll={() => setVisibleStatuses([])}
                       />
                     )}
                     folders={unifiedLibraryView ? visibleFolders : undefined}
@@ -753,7 +766,6 @@ function LibraryContent() {
                     onDeleteFolder={(folder) => setFolderAction({ mode: "delete", folder })}
                     onMoveBook={moveBook}
                     onMoveBooks={moveBooks}
-                    onDropBooksOnBook={handleDropBooksOnBook}
                   />
                 )}
               </>
@@ -777,23 +789,29 @@ function LibraryContent() {
               onOpenReader={(book = selectedBook) => openBook(book)}
               onOpenPreview={(book = selectedBook) => void handleOpenPreview(book)}
               onOpenNotes={(book = selectedBook) => openBook(book, { openNotebook: true })}
-              onOpenLearning={usbSection ? undefined : (book = selectedBook) => openForLearning(book)}
+              onOpenLearning={onDevice ? undefined : (book = selectedBook) => openForLearning(book)}
               onConvert={(book) => openConversion([book])}
               onSendToKindle={(book) => openKindlePanel([book])}
               onDelete={actions.handleBookDeleted}
               onDissolve={handleUnmergeBook}
               onRemoveVariant={actions.removeVariant}
               onRefresh={actions.refreshSelectedBook}
-              onFilterFacet={catalog.available && !usbSection && booksOnScreen ? filterFacet : undefined}
-              readOnly={usbSection}
+              onFilterFacet={catalog.available && !onDevice && booksOnScreen ? filterFacet : undefined}
+              readOnly={onDevice}
               previewOpen={readingPreviewOpen}
               readingTotals={selectedTotals}
             />
           ) : selectedFiles.length > 0 ? (
-            <SelectionDetails files={selectedFiles} actions={menuActions} readOnly={usbSection} busy={actions.busy} onPick={selectBook} onClose={() => setDetailsOpen(false)} />
+            <SelectionDetails files={selectedFiles} actions={menuActions} readOnly={onDevice} busy={actions.busy} onPick={selectBook} onClose={() => setDetailsOpen(false)} />
           ) : selectedLogged ? (
             <LoggedBookPanel entry={selectedLogged} actions={logged} onClose={() => setSelectedLoggedId(null)} />
-          ) : usbSection || loggedOpen ? null : (
+          ) : usbSection ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-foreground-subtle">
+              <Usb size={28} aria-hidden />
+              <p className="text-sm text-foreground">{t("library:sections.usb")}</p>
+              <p className="text-xs tabular-nums">{t("library:menu.books", { count: counts.usb })}</p>
+            </div>
+          ) : loggedOpen ? null : (
             <FolderDetails
               folderPath={selectedFolder}
               folderName={selectedFolder === null ? t("library:page.title") : findFolderTrail(folderStructure, selectedFolder).at(-1)?.name ?? getPathLeaf(selectedFolder)}
@@ -858,8 +876,9 @@ function LibraryContent() {
         onCreated={(path) => { if (filesForNewFolderRef.current.length > 0) menuActions.move(filesForNewFolderRef.current, path); }}
       />
       {cover.dialog}
+      {transfer.dialog}
       {bookMenu && (
-        <BookContextMenu target={bookMenu} folders={libraryFolders} readOnly={usbSection} busy={actions.busy || sendingToDevices} actions={menuActions} onClose={() => setBookMenu(null)} />
+        <BookContextMenu target={bookMenu} folders={libraryFolders} readOnly={usbSection || bookMenu.files.some((file) => isDeviceBook(file.fileHash))} busy={actions.busy || sendingToDevices} actions={menuActions} onClose={() => setBookMenu(null)} />
       )}
       {backgroundMenu && (
         <LibraryBackgroundMenu

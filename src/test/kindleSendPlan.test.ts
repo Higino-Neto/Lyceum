@@ -47,4 +47,14 @@ describe("Kindle send plan", () => {
     expect(planUsbBook("epub", { convertToAzw3: false })).toEqual({ action: "unsupported", reason: "needs-azw3" });
     expect(planUsbBook("xyz", { convertToAzw3: true })).toEqual({ action: "unsupported", reason: "unsupported-format" });
   });
+
+  it("sends each e-reader what it opens, and turns the rest into EPUB", () => {
+    const to = (format: string, device: "kobo" | "ereader") => planUsbBook(format, { convertToAzw3: true, device });
+    expect(to("epub", "kobo")).toEqual({ action: "copy", target: "epub" });
+    expect(to("cbz", "kobo")).toEqual({ action: "copy", target: "cbz" });
+    expect(to("cbz", "ereader")).toEqual({ action: "convert", target: "epub" });
+    expect(to("azw3", "kobo")).toEqual({ action: "convert", target: "epub" });
+    expect(to("kfx", "kobo")).toEqual({ action: "unsupported", reason: "unsupported-format" });
+    expect(planUsbBook("epub", { convertToAzw3: true, device: "kindle" })).toEqual({ action: "convert", target: "azw3" });
+  });
 });

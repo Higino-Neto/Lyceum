@@ -7,6 +7,7 @@ const packages = [
   "sharp@0.32.6",
   "chokidar@3.6.0",
   "tar@6.2.1",
+  "jsdom@24.1.3",
 ];
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 // Do not compile against the runner's Node.js version. electron-builder rebuilds

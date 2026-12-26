@@ -97,3 +97,17 @@ export async function copyFileToVolume(sourcePath: string, targetPath: string): 
   }
   await execFileAsync("gio", ["copy", "-T", sourcePath, targetPath], { timeout: 10 * 60_000 });
 }
+
+/** The way back: a file of a device, copied to a folder of the computer. */
+export async function copyFileFromVolume(sourcePath: string, targetPath: string): Promise<void> {
+  if (isGvfsMtpPath(sourcePath)) {
+    await execFileAsync("gio", ["copy", "-T", sourcePath, targetPath], { timeout: 10 * 60_000 });
+    return;
+  }
+  await fs.promises.copyFile(sourcePath, targetPath);
+}
+
+export async function removeFileFromVolume(filePath: string): Promise<void> {
+  if (isGvfsMtpPath(filePath)) await execFileAsync("gio", ["remove", filePath], { timeout: 60_000 });
+  else await fs.promises.rm(filePath);
+}

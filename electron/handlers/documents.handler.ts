@@ -7,7 +7,6 @@ import {
   getDocumentByHash,
   getDocumentByPath,
   getLastDocument,
-  getSourceFolders,
   updateLastOpened,
   updateReadingState,
 } from "../local-database";
@@ -16,10 +15,10 @@ import { filePathString, safePathSegment } from "../ipc/validation";
 import { sendToMainWindow, showOpenDialogSafe } from "../app/main-window";
 import fs from "fs";
 import electron, { type IpcMain } from "electron";
-import { saveBytesToLibrary, validateCbzFile } from "../services/library-files";
+import { existingLibraryFolder, saveBytesToLibrary, validateCbzFile } from "../services/library-files";
 import { resolveThumbnailUrl } from "../services/thumbnails";
 import { importableExtensions, importableType } from "../services/catalog-formats";
-import { getUniqueFilePath, isPathWithin, moveFileAcrossDevices, resolveLibraryRelativePath } from "../services/file-service";
+import { getUniqueFilePath, moveFileAcrossDevices } from "../services/file-service";
 
 const { app } = electron;
 
@@ -60,10 +59,8 @@ async function booksAmong(paths: string[]): Promise<string[]> {
 /** Puts books in a folder of the library, where the watcher takes them in. */
 async function importFiles(paths: string[], targetFolder: string | null, action: "move" | "copy") {
   try {
-    const targetDir = path.isAbsolute(targetFolder ?? "")
-      ? getSourceFolders().find((folder) => isPathWithin(folder.path, targetFolder!)) && targetFolder!
-      : resolveLibraryRelativePath(targetFolder);
-    if (!targetDir || !fs.existsSync(targetDir)) {
+    const targetDir = existingLibraryFolder(targetFolder);
+    if (!targetDir) {
       return { success: false, errors: ["Pasta de destino não existe"] };
     }
 

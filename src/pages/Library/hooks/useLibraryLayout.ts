@@ -2,6 +2,9 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import useMediaQuery from "../../../hooks/useMediaQuery";
 
+/** Between the cards of the page. */
+const PANE_GAP = 8;
+
 export type LibraryPane = "sidebar" | "details" | "preview";
 
 /**
@@ -50,7 +53,7 @@ export function useLibraryLayout() {
     const previewRect =
       document.querySelector("[data-library-preview]")?.getBoundingClientRect();
     const detailsRightBoundary =
-      pane === "details" && previewRect ? previewRect.left : shellRect.right;
+      pane === "details" && previewRect ? previewRect.left - PANE_GAP : shellRect.right;
     const availableWidth =
       pane === "details" ? detailsRightBoundary - shellRect.left : shellRect.width;
     const minWidth = pane === "sidebar" ? 220 : pane === "preview" ? 380 : 300;

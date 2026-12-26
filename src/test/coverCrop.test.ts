@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COVER_FRAME, cropFor, cropPixels, isCoverCrop } from "../core/library/coverCrop";
+import { COVER_FRAME, cropFor, cropPageBox, cropPixels, isCoverCrop } from "../core/library/coverCrop";
 
 describe("the part of an image used as a cover", () => {
   it("always has the shape of the frame, inside the image", () => {
@@ -26,5 +26,20 @@ describe("the part of an image used as a cover", () => {
     expect(isCoverCrop({ x: 0, y: 0, width: 0, height: 1 })).toBe(false);
     expect(isCoverCrop({ x: 0, y: "0", width: 1, height: 1 })).toBe(false);
     expect(isCoverCrop(null)).toBe(false);
+  });
+});
+
+describe("the part of a PDF page used as a cover", () => {
+  // The upper left quarter of what is seen, whichever way the page is turned.
+  const corner = { x: 0, y: 0, width: 0.5, height: 0.5 };
+  const page = { x: 10, y: 20, width: 100, height: 200 };
+  it.each([
+    [0, { x: 10, y: 120 }],
+    [90, { x: 10, y: 20 }],
+    [180, { x: 60, y: 20 }],
+    [270, { x: 60, y: 120 }],
+    [-90, { x: 60, y: 120 }],
+  ])("follows a page turned %i degrees", (rotation, at) => {
+    expect(cropPageBox(page, rotation, corner)).toEqual({ ...at, width: 50, height: 100 });
   });
 });

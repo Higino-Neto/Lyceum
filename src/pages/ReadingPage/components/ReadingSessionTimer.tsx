@@ -427,7 +427,7 @@ export default function ReadingSessionTimer({
               {(timerState === "idle" || timerState === "paused") && (
                 <button
                   onClick={handleStart}
-                  className="cursor-pointer flex items-center gap-2 px-6 py-2.5 rounded-sm bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-all shadow-lg shadow-shadow active:scale-95"
+                  className="cursor-pointer flex items-center gap-2 px-6 py-2.5 rounded-sm bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-all shadow-lg shadow-shadow"
                 >
                   <Play size={14} fill="currentColor" />
                   {timerState === "paused"
@@ -438,7 +438,7 @@ export default function ReadingSessionTimer({
               {timerState === "running" && (
                 <button
                   onClick={handlePause}
-                  className="cursor-pointer flex items-center gap-2 px-5 py-2.5 rounded-sm bg-surface-muted/20 hover:bg-surface-muted/40 border border-border-strong/30 text-foreground-muted text-sm font-medium transition-all active:scale-95"
+                  className="cursor-pointer flex items-center gap-2 px-5 py-2.5 rounded-sm bg-surface-muted/20 hover:bg-surface-muted/40 border border-border-strong/30 text-foreground-muted text-sm font-medium transition-all"
                 >
                   <Pause size={14} fill="currentColor" />
                   {t("reading:session.pause")}
@@ -447,7 +447,7 @@ export default function ReadingSessionTimer({
               {timerState === "finished" && (
                 <button
                   onClick={handleReset}
-                  className="cursor-pointer flex items-center gap-2 px-6 py-2.5 rounded-sm bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-all active:scale-95"
+                  className="cursor-pointer flex items-center gap-2 px-6 py-2.5 rounded-sm bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm transition-all"
                 >
                   <RotateCcw size={14} />
                   {t("reading:session.newSession")}
@@ -456,7 +456,7 @@ export default function ReadingSessionTimer({
               {(timerState === "running" || timerState === "paused") && (
                 <button
                   onClick={handleReset}
-                  className="cursor-pointer p-2.5 rounded-sm border border-border-strong text-foreground-subtle hover:text-foreground hover:border-border-strong transition-all active:scale-95"
+                  className="cursor-pointer p-2.5 rounded-sm border border-border-strong text-foreground-subtle hover:text-foreground hover:border-border-strong transition-all"
                 >
                   <RotateCcw size={14} />
                 </button>

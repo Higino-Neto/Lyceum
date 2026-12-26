@@ -2,13 +2,21 @@
 import { registerPdfSource } from "./pdfSourceRegistry";
 import { registerEpubSource } from "./epubStreamSource";
 import path from "node:path";
-import { getDocumentByHash } from "../local-database";
+import { getDocumentByHash, getSourceFolders } from "../local-database";
 import { openReadableFile as openReadableDocument } from "./document-service";
 import { hashFile, inspectBookFile } from "../workers/processingClient";
 import crypto from "crypto";
 import fs from "fs";
 import { importableType } from "./catalog-formats";
-import { LIBRARY_PATH, getUniqueFilePath } from "./file-service";
+import { LIBRARY_PATH, getUniqueFilePath, isPathWithin, resolveLibraryRelativePath } from "./file-service";
+
+/** A folder of the library, or one linked to it, by the path the folder tree gives it; null when there is none. */
+export function existingLibraryFolder(folder: string | null): string | null {
+  const found = folder && path.isAbsolute(folder)
+    ? getSourceFolders().some((source) => isPathWithin(source.path, folder)) && folder
+    : resolveLibraryRelativePath(folder);
+  return found && fs.existsSync(found) ? found : null;
+}
 
 async function inspectOnWorker(filePath: string, fileType: "pdf" | "epub" | "cbz") {
   try {

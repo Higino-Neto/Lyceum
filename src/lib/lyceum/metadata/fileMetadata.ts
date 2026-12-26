@@ -492,6 +492,8 @@ export async function writeCoverImageFile(imagePath: string | Buffer, outputPath
     .toFile(outputPath);
 }
 
+const COVER_FORMATS: Readonly<Record<string, "jpeg" | "png" | "webp" | "gif">> = { "image/jpeg": "jpeg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+
 async function setEpubCover(filePath: string, imagePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
   const zip = new AdmZip(filePath);
   const opfEntry = findOpfEntry(zip);
@@ -501,18 +503,18 @@ async function setEpubCover(filePath: string, imagePath: string, metadata: Edita
   const mediaType = imageExt === ".png" ? "image/png" : "image/jpeg";
   const coverHref = `images/lyceum-cover${imageExt}`;
   const coverPath = path.posix.join(opfDir === "." ? "" : opfDir, coverHref);
-  const imageData = fs.readFileSync(imagePath);
   let opf = opfEntry.getData().toString("utf8");
-  const items = Array.from(opf.matchAll(/<item\b([^>]+)>/gi));
-  const existing = items.find((item) => (readAttr(item[1], "properties") || "").split(/\s+/).includes("cover-image"));
-  if (existing) {
-    const href = readAttr(existing[1], "href");
-    if (href) zip.updateFile(path.posix.join(opfDir, href), imageData);
+  // The picture the cover page shows takes the new one, in its own format: the page changes with it.
+  const existing = findEpubCover(zip);
+  const format = existing && COVER_FORMATS[existing.mediaType];
+  if (existing && format) {
+    const { default: sharp } = await import("sharp");
+    zip.updateFile(existing.entry.entryName, await sharp(imagePath).toFormat(format, format === "jpeg" ? { quality: 90 } : {}).toBuffer());
   } else {
-    zip.addFile(coverPath, imageData);
-    opf = opf.replace(/<\/manifest>/i, `    <item id="lyceum-cover-image" href="${coverHref}" media-type="${mediaType}" properties="cover-image" />\n  </manifest>`);
-  }
-  if (!existing) {
+    zip.addFile(coverPath, fs.readFileSync(imagePath));
+    opf = opf
+      .replace(/(<(?:opf:)?item\b[^>]*\bproperties\s*=\s*["'][^"']*)\bcover-image\b\s*/gi, "$1")
+      .replace(/<\/((?:opf:)?manifest)>/i, `    <item id="lyceum-cover-image" href="${coverHref}" media-type="${mediaType}" properties="cover-image" />\n  </$1>`);
     const coverMeta = /<meta\b(?=[^>]*\bname\s*=\s*["']cover["'])[^>]*\/?>/i;
     const node = `<meta name="cover" content="lyceum-cover-image"/>`;
     opf = coverMeta.test(opf) ? opf.replace(coverMeta, node) : opf.replace(/<\/((?:opf:)?metadata)>/i, `  ${node}\n  </$1>`);
@@ -806,8 +808,8 @@ export async function readBookMetadataFromFile(
   return {};
 }
 
-function epubCoverFromFile(filePath: string): { data: Buffer; mediaType: string } | null {
-  const zip = new AdmZip(filePath);
+/** The picture an EPUB shows as its cover, however it was declared. */
+function findEpubCover(zip: AdmZip): { entry: ReturnType<AdmZip["getEntries"]>[number]; mediaType: string } | null {
   const opfEntry = findOpfEntry(zip);
   if (!opfEntry) return null;
   const opf = opfEntry.getData().toString("utf8");
@@ -832,12 +834,14 @@ function epubCoverFromFile(filePath: string): { data: Buffer; mediaType: string 
     }
     const entryName = path.posix.normalize(path.posix.join(opfDir === "." ? "" : opfDir, decoded));
     const entry = zip.getEntries().find((candidate) => candidate.entryName === entryName);
-    if (!entry) continue;
-    const data = entry.getData();
-    const mediaType = imageMediaTypeFromBytes(data) || readAttr(attrs!, "media-type") || "image/jpeg";
-    return { data, mediaType };
+    if (entry) return { entry, mediaType: imageMediaTypeFromBytes(entry.getData()) || readAttr(attrs!, "media-type") || "image/jpeg" };
   }
   return null;
+}
+
+function epubCoverFromFile(filePath: string): { data: Buffer; mediaType: string } | null {
+  const cover = findEpubCover(new AdmZip(filePath));
+  return cover && { data: cover.entry.getData(), mediaType: cover.mediaType };
 }
 
 /**

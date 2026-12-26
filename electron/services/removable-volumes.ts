@@ -53,6 +53,8 @@ export function enumerateMountedVolumeRoots(
 export function getCandidateVolumeRoots(
   platform: NodeJS.Platform = process.platform,
 ): string[] {
+  // Folders that stand for plugged devices, to try the app without one.
+  if (process.env.LYCEUM_VOLUMES) return enumerateMountedVolumeRoots([{ path: process.env.LYCEUM_VOLUMES }]);
   if (platform === "win32") {
     return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
       .split("")

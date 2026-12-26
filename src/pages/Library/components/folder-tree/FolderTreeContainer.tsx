@@ -1,3 +1,4 @@
+import { isDeviceBook } from "../../../../features/kindle/deviceSending";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookMarked, Cloud, Folder, FolderPlus, RefreshCw, Usb, X } from "lucide-react";
@@ -60,6 +61,9 @@ function readExpandedPaths() {
     return new Set<string>();
   }
 }
+
+/** Marks the devices as what is under a drag. */
+const USB_DROP = "usb:devices";
 
 export default function FolderTree(props: FolderTreeProps) {
   const libraryContext = useOptionalLibraryContext();
@@ -164,6 +168,7 @@ function FolderTreeContainer({
   usbCount = 0,
   usbSelected = false,
   onUsbSelect,
+  onUsbDrop,
   driveSelected = false,
   onDriveSelect,
   externalBookCount = 0,
@@ -623,8 +628,22 @@ function FolderTreeContainer({
             onClick={onUsbSelect}
             aria-current={usbSelected ? "page" : undefined}
             className={`flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-              usbSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
+              dragOver === USB_DROP
+                ? "bg-primary-muted text-primary ring-1 ring-focus-ring"
+                : usbSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
             }`}
+            onDragOver={(event) => {
+              if (!onUsbDrop || !draggingBooks.some((hash) => !isDeviceBook(hash))) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              setDragOver(USB_DROP);
+            }}
+            onDragLeave={() => setDragOver(null)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragOver(null);
+              onUsbDrop?.(draggingBooks.filter((hash) => !isDeviceBook(hash)));
+            }}
           >
             <Usb size={15} className="text-foreground-subtle" />
             <span className="flex-1 truncate text-left">{t("library:sections.usb")}</span>

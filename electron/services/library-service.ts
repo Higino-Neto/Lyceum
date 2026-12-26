@@ -626,6 +626,9 @@ export async function scanLibrary(): Promise<ScanLibraryResult> {
   return { queued, skipped, total };
 }
 
+/** Files that gave no cover: the hash is of their bytes, so another try would end the same. */
+const coverless = new Set<string>();
+
 export function queueThumbnailGeneration(requests: ThumbnailRequest[]): { queued: number; skipped: number } {
   let queued = 0;
   let skipped = 0;
@@ -642,7 +645,7 @@ export function queueThumbnailGeneration(requests: ThumbnailRequest[]): { queued
       continue;
     }
 
-    if (!request.force && doc.thumbnailPath && fs.existsSync(doc.thumbnailPath)) {
+    if (!request.force && (coverless.has(request.fileHash) || (doc.thumbnailPath && fs.existsSync(doc.thumbnailPath)))) {
       skipped++;
       continue;
     }
@@ -663,7 +666,10 @@ export function queueThumbnailGeneration(requests: ThumbnailRequest[]): { queued
           logPrefix: "[LibraryService]",
         });
 
-        if (!thumbnailPath) return false;
+        if (!thumbnailPath) {
+          coverless.add(request.fileHash);
+          return false;
+        }
         updateThumbnailPath(request.fileHash, thumbnailPath);
         return true;
       },

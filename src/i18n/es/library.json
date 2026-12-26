@@ -118,10 +118,6 @@
     "resize": "Cambiar el tamaño de la vista previa de lectura",
     "close": "Cerrar la vista previa"
   },
-  "dropMenu": {
-    "mergeBooks": "Agrupar como formatos de un mismo libro",
-    "mergeBooksHint": "El mismo libro en distintos formatos. No se mueve ningún archivo."
-  },
   "stats": {
     "title": "Estadísticas",
     "unknownAuthor": "Autor desconocido",
@@ -178,9 +174,7 @@
       "multiple_other": "{{count}} tipos"
     },
     "sortTitle": "Ordenar",
-    "formatTitle": "Formato",
-    "only": "Solo este",
-    "onlyLabel": "Mostrar solo {{name}}"
+    "formatTitle": "Formato"
   },
   "categories": {
     "manage": "Gestionar categorías",
@@ -410,9 +404,10 @@
       "thumbnailRegenerated": "¡Miniatura regenerada!",
       "thumbnailRegenerateFailed": "Error al regenerar la miniatura",
       "unsupportedImageFormat": "Formato no compatible. Usa JPG o PNG.",
-      "thumbnailReplaced": "¡Miniatura reemplazada!",
-      "pageAdded": "¡Página añadida!",
-      "setThumbnailFailed": "Error al definir la miniatura"
+      "thumbnailReplaced": "Portada cambiada en el archivo",
+      "pageAdded": "Página de portada añadida al archivo",
+      "setThumbnailFailed": "Error al definir la miniatura",
+      "coverOnlyHere": "La portada cambió solo en Lyceum: este archivo no admite otra"
     },
     "dissolveKeepFiles": "Desagrupar todos los formatos",
     "separateVariant": "Separar {{format}} de este libro",
@@ -721,7 +716,13 @@
     "move": "Mover",
     "copy": "Copiar",
     "selectedFiles_one": "{{count}} archivo seleccionado",
-    "selectedFiles_other": "{{count}} archivos seleccionados"
+    "selectedFiles_other": "{{count}} archivos seleccionados",
+    "sizes": {
+      "compact": "P",
+      "comfortable": "M",
+      "large": "G"
+    },
+    "viewAs": "Ver como: {{view}}"
   },
   "toasts": {
     "openFileFailed": "Error al abrir el archivo",
@@ -1020,7 +1021,6 @@
       "decade": "Década"
     },
     "decade": "Años {{decade}}",
-    "removeFilter": "Quitar filtro",
     "renameTag": "Renombrar etiqueta",
     "removeTag": "Quitar de los libros",
     "mergeAuthorsHint": "Usar “{{name}}” en todos los libros",
@@ -1031,7 +1031,10 @@
     "undone_other": "{{count}} libros restaurados",
     "name": "Nombre",
     "failed": "No se pudo completar",
-    "actions": "Acciones de {{name}}"
+    "actions": "Acciones de {{name}}",
+    "clear": "Limpiar",
+    "pin": "Fijar en la línea",
+    "unpin": "Quitar de la línea"
   },
   "menu": {
     "label": "Acciones del libro",
@@ -1076,5 +1079,30 @@
     "back": "Atrás",
     "forward": "Adelante",
     "properties": "Propiedades"
+  },
+  "transfer": {
+    "sendTitle_one": "Enviar {{count}} libro",
+    "sendTitle_other": "Enviar {{count}} libros",
+    "bringTitle_one": "Traer {{count}} libro",
+    "bringTitle_other": "Traer {{count}} libros",
+    "device": "Dispositivo",
+    "moveToDeviceHint": "Mover envía el archivo del ordenador a la papelera, después de comprobar la copia.",
+    "moveToFolderHint": "Mover borra el libro del dispositivo después de comprobar la copia.",
+    "copyOnlyHint": "Windows solo permite copiar los libros de este dispositivo.",
+    "unsupported": "no compatible",
+    "remember": "No volver a preguntar",
+    "rememberHint": "Se puede cambiar en Ajustes › Dispositivos.",
+    "bring": "Traer a la biblioteca…",
+    "movedTo_one": "{{count}} libro movido a {{place}}",
+    "movedTo_other": "{{count}} libros movidos a {{place}}",
+    "copiedTo_one": "{{count}} libro copiado a {{place}}",
+    "copiedTo_other": "{{count}} libros copiados a {{place}}",
+    "keptHere_one": "{{count}} libro sigue también en el ordenador.",
+    "keptHere_other": "{{count}} libros siguen también en el ordenador.",
+    "keptThere_one": "{{count}} libro sigue también en el dispositivo.",
+    "keptThere_other": "{{count}} libros siguen también en el dispositivo.",
+    "bringing_one": "Trayendo {{count}} libro…",
+    "bringing_other": "Trayendo {{count}} libros…",
+    "busy": "Espera a que termine la transferencia en curso."
   }
 }

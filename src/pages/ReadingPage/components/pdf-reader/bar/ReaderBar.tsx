@@ -7,6 +7,7 @@ import { Riffle } from "../../../../../components/icons/appIcons";
 import type { NoteColor } from "../../../../../core/notes";
 import { NOTE_COLORS } from "../../../../../core/notes";
 import { NOTE_SWATCHES } from "../../../../../features/notes/noteColors";
+import { useFittingCount } from "../../../../../hooks/useFittingCount";
 import { useTranslation } from "../../../../../i18n";
 import { ToolbarButton } from "../../browser/ToolbarButton";
 import { ToolbarOverflow } from "../../browser/ToolbarOverflow";
@@ -174,6 +175,11 @@ export function ReaderBar({
     { id: "info", label: t("pdf:bar.info"), icon: <Info size={16} />, active: sheet.open, onClick: sheet.onToggle, pinnedByDefault: true },
   ];
 
+  const zoom = Boolean(bar) && !tiny;
+  const pinned = actions.filter((action) => isPinned(action, pins));
+  // What does not fit is still in "⋯", which has every action.
+  const [row, fitting] = useFittingCount<HTMLDivElement>(`${zoom} ${highlighter.active} ${pinned.map((action) => action.id).join()}`);
+
   return (
     <div ref={root} role="toolbar" aria-label={t("pdf:bar.label")} className="relative z-30 flex h-11 flex-shrink-0 items-center gap-0.5 border-b border-border bg-surface px-2">
       <button
@@ -182,7 +188,7 @@ export function ReaderBar({
         title={t("pdf:chapters.toggleTitle")}
         aria-label={t("pdf:chapters.toggle")}
         aria-pressed={chaptersOpen}
-        className={`flex h-8 min-w-8 items-center justify-center gap-2 rounded-md px-2 text-[13px] transition-colors ${chaptersOpen ? "bg-surface-muted text-primary" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"}`}
+        className={`flex h-8 min-w-8 flex-shrink-0 items-center justify-center gap-2 rounded-md px-2 text-[13px] transition-colors ${chaptersOpen ? "bg-surface-muted text-primary" : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"}`}
       >
         <List size={16} className="flex-shrink-0" />
         {!compact && <span className="max-w-64 truncate">{chapter ?? t("pdf:chapters.toggle")}</span>}
@@ -198,10 +204,9 @@ export function ReaderBar({
         />
       )}
 
-      <span className="min-w-2 flex-1" />
-
-          {bar && !tiny && (
-            <>
+      <div ref={row} className="ml-2 flex h-8 min-w-0 flex-1 flex-wrap justify-end gap-x-0.5 overflow-hidden">
+          {bar && zoom && (
+            <span className="flex items-center gap-0.5">
               <ToolbarButton label={`${t("pdf:bar.zoomOut")} (Ctrl+−)`} onClick={() => onAction("zoom-out")}><Minus size={15} /></ToolbarButton>
               <button
                 type="button"
@@ -214,13 +219,14 @@ export function ReaderBar({
               </button>
               <ToolbarButton label={`${t("pdf:bar.zoomIn")} (Ctrl++)`} onClick={() => onAction("zoom-in")}><Plus size={15} /></ToolbarButton>
               <span className="mx-1.5 h-4 w-px flex-shrink-0 bg-border-strong" />
-            </>
+            </span>
           )}
-          {actions.filter((action) => isPinned(action, pins)).map((action) => (
-            <span key={action.id} className="contents">
+          {pinned.map((action, index) => (
+            <span key={action.id} className={`flex ${index + (zoom ? 1 : 0) < fitting ? "" : "invisible"}`}>
               {action.inline ?? <ToolbarButton label={action.label} active={action.active} onClick={() => action.onClick?.()}>{action.icon}</ToolbarButton>}
             </span>
           ))}
+      </div>
             <button
               type="button"
               onClick={appearance.onToggle}

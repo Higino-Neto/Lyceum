@@ -29,6 +29,7 @@ import {
 } from "../../src/features/kindle/kindleSendPlan";
 import electron from "electron";
 import {
+  announceUsbChange,
   copyWindowsMtpBookToTemp,
   escapePowerShellSingleQuoted,
   getWindowsMtpEreaderDevices,
@@ -36,9 +37,9 @@ import {
   scanUsbDevices,
 } from "./usb-devices";
 import { getLyceumPackageRoot, loadLyceumConversionModule } from "./conversion-service";
-import { getUniquePathInDir, isPathWithin } from "./file-service";
+import { getUniquePathInDir, isPathWithin, safeReadDir } from "./file-service";
 
-const { app } = electron;
+const { app, shell } = electron;
 const LYCEUM_KINDLE_AZW3_PROFILE = "kf8-tbs-20260627";
 
 export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
@@ -49,7 +50,7 @@ export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
     kind: device.kind,
     isMtp: false,
     rootPath: device.rootPath,
-    destinationLabel: path.join(device.rootPath, "documents", "Downloads"),
+    destinationLabel: path.join(device.rootPath, ...booksFolderOf(device)),
   } satisfies KindleSendDevice));
 
   const mtpDevices = (await getWindowsMtpEreaderDevices()).map((device) => {
@@ -61,11 +62,18 @@ export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
       isMtp: true,
       devicePath: device.devicePath,
       storageName: device.storageName,
-      destinationLabel: `${device.name}/${device.storageName}/documents/Downloads`,
+      destinationLabel: `${device.name}/${device.storageName}/${booksFolderOf(device).join("/")}`,
     } satisfies KindleSendDevice;
   });
 
   return [...mtpDevices, ...fsDevices];
+}
+
+/** Where the device keeps books: a Kindle only looks inside "documents". */
+export function booksFolderOf(device: { kind: KindleSendDevice["kind"]; rootPath?: string }): string[] {
+  if (device.kind === "kindle") return ["documents", "Downloads"];
+  const there = device.rootPath ? safeReadDir(device.rootPath).filter((item) => item.isDirectory()).map((item) => item.name) : [];
+  return [there.find((name) => name.toLowerCase() === "books") ?? "Books"];
 }
 
 function sanitizeKindleFileName(value: string, fallback = "Lyceum Book"): string {
@@ -82,14 +90,14 @@ function kindleAuthorFolder(author?: string | null): string {
   return sanitizeKindleFileName(author || "Autores desconhecidos", "Autores desconhecidos");
 }
 
-function getKindleDestinationParts(options: Pick<KindleSendOptions, "destination" | "organizeByAuthor">, author?: string | null): string[] {
-  const base = (options.destination || "documents/Downloads")
+function getKindleDestinationParts(options: Pick<KindleSendOptions, "destination" | "organizeByAuthor">, device: KindleSendDevice, author?: string | null): string[] {
+  const base = (options.destination || booksFolderOf(device).join("/"))
     .replace(/^[/\\]+/, "")
     .split(/[\\/]+/)
     .map((part) => sanitizeKindleFileName(part))
     .filter(Boolean);
 
-  const parts = base.length > 0 ? base : ["documents", "Downloads"];
+  const parts = base.length > 0 ? base : booksFolderOf(device);
   if (options.organizeByAuthor) {
     parts.push(kindleAuthorFolder(author));
   }
@@ -114,6 +122,7 @@ function appendKindleOutputSuffix(fileName: string, suffix: string): string {
 
 async function prepareKindleTransferFile(
   book: KindleSendBookInput,
+  device: KindleSendDevice,
   options: KindleSendOptions,
   onProgress?: KindleSendProgress,
   signal?: AbortSignal,
@@ -146,7 +155,7 @@ async function prepareKindleTransferFile(
     return { success: false, error: { code: "unsupported-format" } };
   }
 
-  const plan = planUsbBook(sourceFormat, { convertToAzw3: Boolean(options.convertToAzw3) });
+  const plan = planUsbBook(sourceFormat, { convertToAzw3: Boolean(options.convertToAzw3), device: device.kind });
   if (plan.action === "unsupported") {
     return {
       success: false,
@@ -156,7 +165,7 @@ async function prepareKindleTransferFile(
   }
 
   if (plan.action === "copy") {
-    if (sourceFormat === "azw3") {
+    if (sourceFormat === "azw3" && device.kind === "kindle") {
       onProgress?.(0.2, "validating");
       const validation = await validateAzw3InWorker(localPath);
       if (!validation.valid) {
@@ -169,7 +178,7 @@ async function prepareKindleTransferFile(
     }
 
     onProgress?.(0.5, "pageNumbers");
-    const apnx = await buildDirectCopyApnx(localPath, sourceFormat, book, options);
+    const apnx = device.kind === "kindle" ? await buildDirectCopyApnx(localPath, sourceFormat, book, options) : {};
     return {
       success: true,
       filePath: localPath,
@@ -185,10 +194,9 @@ async function prepareKindleTransferFile(
   fs.mkdirSync(tempDir, { recursive: true });
 
   const kindleIdentity = `LYCEUM-${sourceHash.slice(0, 12)}-${LYCEUM_KINDLE_AZW3_PROFILE}`;
-  const outputName = appendKindleOutputSuffix(
-    createKindleOutputName(book, "azw3"),
-    `[${LYCEUM_KINDLE_AZW3_PROFILE}-${sourceHash.slice(0, 8)}]`,
-  );
+  const outputName = plan.target === "azw3"
+    ? appendKindleOutputSuffix(createKindleOutputName(book, "azw3"), `[${LYCEUM_KINDLE_AZW3_PROFILE}-${sourceHash.slice(0, 8)}]`)
+    : createKindleOutputName(book, plan.target);
   const outputPath = getUniquePathInDir(tempDir, outputName);
   const title = path.basename(book.title || book.fileName || localPath, path.extname(book.title || book.fileName || localPath));
 
@@ -197,7 +205,7 @@ async function prepareKindleTransferFile(
     await convertViaLyceumInWorker({
       sourcePath: localPath,
       sourceFormat,
-      targetFormat: "azw3",
+      targetFormat: plan.target,
       packageRoot: getLyceumPackageRoot(`kindle-${sourceHash}`),
       outputPath,
       metadata: options.preserveMetadata === false
@@ -245,7 +253,7 @@ async function prepareKindleTransferFile(
 
   // The AZW3 exporter writes "<name>.apnx" next to the book when it has pages.
   const apnxPath = outputPath.replace(/\.[^./\\]+$/, "") + ".apnx";
-  const hasApnx = options.pageNumbers !== "off" && fs.existsSync(apnxPath);
+  const hasApnx = device.kind === "kindle" && options.pageNumbers !== "off" && fs.existsSync(apnxPath);
 
   return {
     success: true,
@@ -733,7 +741,7 @@ export async function sendOneBookToKindle(
   let keepStaging = false;
   try {
     onProgress?.(0.02, "preparing");
-    const prepared = await prepareKindleTransferFile(book, options, onProgress, signal);
+    const prepared = await prepareKindleTransferFile(book, device, options, onProgress, signal);
     tempDir = prepared.tempDir;
     if (!prepared.success || !prepared.filePath || !prepared.fileName) {
       return kindleFailure(book, prepared.error || { code: "unknown" });
@@ -741,7 +749,7 @@ export async function sendOneBookToKindle(
     if (signal?.aborted) return kindleFailure(book, { code: "canceled" });
 
     onProgress?.(0.84, "copying");
-    const destinationParts = getKindleDestinationParts(options, book.author);
+    const destinationParts = getKindleDestinationParts(options, device, book.author);
     const copied = device.isMtp
       ? await copyFileToMtpKindle(prepared.filePath, device, destinationParts, prepared.fileName)
       : await copyFileToFilesystemKindle(prepared.filePath, device, destinationParts, prepared.fileName);
@@ -799,6 +807,13 @@ export async function sendOneBookToKindle(
   }
 }
 
+/** A moved book leaves the computer through the system's bin, and only once its copy was checked. */
+async function trashSentBook(book: KindleSendBookInput, result: KindleSendItemResult): Promise<boolean> {
+  const filePath = getDocumentByHash(book.fileHash)?.filePath;
+  if (!result.verified || !filePath || filePath !== book.filePath) return false;
+  return shell.trashItem(filePath).then(() => true, () => false);
+}
+
 export async function sendBooksToKindle(options: KindleSendOptions): Promise<{
   success: boolean;
   device?: KindleSendDevice;
@@ -835,9 +850,10 @@ export async function sendBooksToKindle(options: KindleSendOptions): Promise<{
         results.push(kindleFailure(book, { code: "canceled" }));
         continue;
       }
-      results.push(await sendOneBookToKindle(book, device, options, (progress, stage, detail) => {
+      const result = await sendOneBookToKindle(book, device, options, (progress, stage, detail) => {
         sendToMainWindow("kindle:send-progress", { fileHash: book.fileHash, progress, stage, detail });
-      }, controller.signal));
+      }, controller.signal);
+      results.push(options.removeSource && result.success ? { ...result, sourceRemoved: await trashSentBook(book, result) } : result);
     }
   } finally {
     if (activeKindleSend === controller) activeKindleSend = null;
@@ -845,7 +861,7 @@ export async function sendBooksToKindle(options: KindleSendOptions): Promise<{
 
   const sent = results.filter((result) => result.success).length;
   const failed = results.length - sent;
-  sendToMainWindow("usb:devices-updated");
+  announceUsbChange();
 
   return {
     success: failed === 0,
@@ -897,6 +913,9 @@ export interface KindleSendOptions {
   convertToAzw3?: boolean;
   preserveMetadata?: boolean;
   organizeByAuthor?: boolean;
+  /** The file goes to the bin of the computer after it is on the device. */
+  removeSource?: boolean;
+  /** Folder of the device; its usual one when left out. */
   destination?: string;
   /** Real page numbers via an APNX sidecar (USB only). Defaults to "auto". */
   pageNumbers?: KindlePageNumbersMode;
@@ -925,6 +944,8 @@ interface KindleSendItemResult {
   errorParams?: Record<string, string | number>;
   /** Number of real pages written to the APNX sidecar, when one was copied. */
   pageCount?: number;
+  /** The file of the computer went to the bin, because it was moved. */
+  sourceRemoved?: boolean;
   /** Format actually delivered (e.g. "azw3", "epub"). */
   outputFormat?: string;
 }
@@ -990,7 +1011,8 @@ export function normalizeKindleSendOptions(options: KindleSendOptions): KindleSe
     convertToAzw3: options?.convertToAzw3 ?? true,
     preserveMetadata: options?.preserveMetadata ?? true,
     organizeByAuthor: options?.organizeByAuthor ?? false,
-    destination: options?.destination || "documents/Downloads",
+    removeSource: options?.removeSource === true,
+    destination: options?.destination || undefined,
     pageNumbers: (["auto", "off", "target-count", "estimate"] as const).includes(options?.pageNumbers as KindlePageNumbersMode)
       ? options.pageNumbers
       : "auto",

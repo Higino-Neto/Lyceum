@@ -19,6 +19,7 @@ import {
   sendBooksToKindle,
   sendOneBookToKindle,
 } from "../services/kindle-send";
+import { announceUsbChange } from "../services/usb-devices";
 import { runTrackedConversion } from "../services/conversion-service";
 import { getKindleEmailService } from "../app/google-services";
 
@@ -55,7 +56,7 @@ export function registerKindleHandlers(ipcMain: IpcMain): void {
       : undefined;
     return runTrackedConversion(input.jobId, async (signal) => {
       const result = await sendOneBookToKindle(book, device, options, onProgress, signal);
-      sendToMainWindow("usb:devices-updated");
+      announceUsbChange();
       return { ...result, deviceName: device.name };
     });
   });

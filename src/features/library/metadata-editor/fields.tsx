@@ -11,7 +11,8 @@ const INPUT = "w-full rounded-sm border bg-input px-3 text-sm text-foreground ou
 const edge = (changed: boolean) => (changed ? "border-primary/60" : "border-border");
 const LISTS = { author: { split: splitPeople, join: joinPeople }, subject: { split: splitTags, join: joinTags } };
 const MANY_SUGGESTIONS = 30;
-const idOf = (field: FieldName) => `metadata-${field}`;
+// eslint-disable-next-line react-refresh/only-export-components -- the editor focuses a field by it
+export const idOf = (field: FieldName) => `metadata-${field}`;
 
 function Chips({ field, value, placeholder, changed, onChange }: {
   field: "author" | "subject"; value: string; placeholder?: string; changed: boolean; onChange: (value: string) => void;

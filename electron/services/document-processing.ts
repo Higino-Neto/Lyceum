@@ -269,6 +269,9 @@ export async function getBookPageCount(
   return printed ?? (fileType === "epub" ? getEpubChapterCount(filePath, logPrefix) : undefined);
 }
 
+/** A broken or odd file is not a fault of the app: one line says it, without the stack. */
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).split("\n")[0];
+
 /** The picture the book carries as its cover, if it has one. */
 async function generateCarriedThumbnail(filePath: string, fileType: BookFileType, outputPath: string, logPrefix: string): Promise<string | null> {
   if (!(COVER_READABLE_FORMATS as readonly string[]).includes(fileType)) return null;
@@ -277,7 +280,7 @@ async function generateCarriedThumbnail(filePath: string, fileType: BookFileType
     const cover = await readBookCover(filePath, fileType);
     return cover ? await writeImageThumbnail(cover.data, outputPath) : null;
   } catch (error) {
-    console.warn(`${logPrefix} No cover inside ${path.basename(filePath)}:`, error);
+    console.warn(`${logPrefix} Could not read a cover from ${path.basename(filePath)}: ${reasonOf(error)}`);
     return null;
   }
 }
@@ -406,7 +409,7 @@ export async function generateThumbnail(
   } catch (error) {
     const msg = `Error generating thumbnail for ${path.basename(filePath)}`;
     options.onWarning?.(msg);
-    console.error(`${logPrefix} ${msg}:`, error);
+    console.warn(`${logPrefix} ${msg}: ${reasonOf(error)}`);
     return null;
   }
 }
@@ -476,7 +479,7 @@ async function generateAzw3Thumbnail(
     const outputPath = path.join(thumbnailsDir, `${fileHash}-thumb.webp`);
     return await writeImageThumbnail(cover, outputPath);
   } catch (error) {
-    console.error(`${logPrefix} Error generating AZW3 thumbnail:`, error);
+    console.warn(`${logPrefix} Could not read a cover from ${path.basename(filePath)}: ${reasonOf(error)}`);
     return null;
   }
 }
@@ -590,7 +593,6 @@ async function generateEpubThumbnail(
     }
 
     if (!coverImage) {
-      console.log(`${logPrefix} No cover image found in EPUB`);
       return null;
     }
 
@@ -603,8 +605,8 @@ async function generateEpubThumbnail(
 
     console.log(`${logPrefix} Generated EPUB thumbnail: ${outputPath}`);
     return outputPath;
-  } catch (error) {
-    console.error(`${logPrefix} Error generating EPUB thumbnail:`, error);
+  } catch {
+    // The caller looks again in another way, and says it when that fails too.
     return null;
   }
 }
@@ -618,14 +620,13 @@ async function generateCbzThumbnail(
   try {
     const firstImage = await extractFirstCbzImage(filePath);
     if (!firstImage) {
-      console.log(`${logPrefix} No image found in CBZ`);
       return null;
     }
 
     const outputPath = path.join(thumbnailsDir, `${fileHash}-thumb.webp`);
     return await writeImageThumbnail(Buffer.from(firstImage.data), outputPath);
   } catch (error) {
-    console.error(`${logPrefix} Error generating CBZ thumbnail:`, error);
+    console.warn(`${logPrefix} Could not read a cover from ${path.basename(filePath)}: ${reasonOf(error)}`);
     return null;
   }
 }

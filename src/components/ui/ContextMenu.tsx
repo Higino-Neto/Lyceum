@@ -32,6 +32,8 @@ interface ContextMenuProps {
 }
 
 const MARGIN = 8;
+/** A menu opened low in the window keeps away from its bottom edge. */
+const BOTTOM_MARGIN = 80;
 const PANEL = "w-60 overflow-y-auto rounded-sm border border-border-strong bg-surface py-1 shadow-xl";
 const isItem = (entry: ContextMenuEntry): entry is ContextMenuItem => entry !== "separator";
 
@@ -56,7 +58,7 @@ function MenuList({ entries, label, title, focusFirst, onClose, onBack, place }:
   useLayoutEffect(() => {
     const box = ref.current!.getBoundingClientRect();
     const wanted = placeRef.current(box.width, box.height);
-    setPosition({ left: wanted.left, top: Math.max(MARGIN, Math.min(wanted.top, window.innerHeight - box.height - MARGIN)) });
+    setPosition({ left: wanted.left, top: Math.max(MARGIN, Math.min(wanted.top, window.innerHeight - box.height - BOTTOM_MARGIN)) });
     if (focusFirst) (ref.current!.querySelector<HTMLElement>("[role^=menuitem]:not(:disabled)") ?? ref.current)?.focus();
     else if (!onBack) ref.current!.focus();
   // Placed once: the menu must not move under the pointer.

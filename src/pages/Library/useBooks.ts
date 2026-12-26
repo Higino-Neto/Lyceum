@@ -76,7 +76,7 @@ async function loadPage(options: UseBooksOptions, offset: number): Promise<Libra
   });
 }
 
-async function loadCounts(options: UseBooksOptions): Promise<SectionCounts> {
+async function loadCounts(options: UseBooksOptions): Promise<Omit<SectionCounts, "usb">> {
   const base = {
     search: options.search,
     sort: options.sort,
@@ -89,25 +89,14 @@ async function loadCounts(options: UseBooksOptions): Promise<SectionCounts> {
     offset: 0,
   };
 
-  const [synced, unsynced, usb] = await Promise.all([
+  const [synced, unsynced] = await Promise.all([
     window.api.listBooks({ ...base, section: "synced" }),
     window.api.listBooks({ ...base, section: "unsynced" }),
-    getUsbApi()
-      .listUsbBooks({
-        search: options.search,
-        sort: options.sort,
-        fileType: options.fileType,
-        limit: 1,
-        offset: 0,
-        countOnly: true,
-      })
-      .catch(() => ({ total: 0 })),
   ]);
 
   return {
     synced: synced.total,
     unsynced: unsynced.total,
-    usb: usb.total,
   };
 }
 
@@ -122,12 +111,25 @@ export default function useBooks(options: UseBooksOptions) {
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore ? lastPage.offset + lastPage.limit : undefined,
+    // The books on screen wait for the ones of the next letter; those of another folder do not.
+    placeholderData: (previous, query) => {
+      const before = query?.queryKey[1];
+      return before?.section === options.section && before.folderPath === options.folderPath ? previous : undefined;
+    },
     enabled: apiAvailable,
   });
 
   const countsQuery = useQuery({
     queryKey: ["book-counts", options],
     queryFn: () => loadCounts(options),
+    staleTime: 30_000,
+    enabled: apiAvailable,
+  });
+
+  // On its own: a device may take long to answer, and has the same books whatever is searched.
+  const usbCountQuery = useQuery({
+    queryKey: ["book-counts", "usb"],
+    queryFn: () => getUsbApi().listUsbBooks({ limit: 1, offset: 0, countOnly: true }).then((result) => result.total),
     staleTime: 30_000,
     enabled: apiAvailable,
   });
@@ -145,12 +147,14 @@ export default function useBooks(options: UseBooksOptions) {
   );
 
   const total = booksQuery.data?.pages[0]?.total ?? 0;
-  const hasMore = !!booksQuery.hasNextPage;
+  /** Still the answer to what was asked before. */
+  const outdated = booksQuery.isPlaceholderData;
+  const hasMore = !!booksQuery.hasNextPage && !outdated;
   const loading = booksQuery.isLoading;
   const loadingMore = booksQuery.isFetchingNextPage;
   const counts = useMemo(
-    () => countsQuery.data ?? { synced: 0, unsynced: 0, usb: 0 },
-    [countsQuery.data],
+    () => ({ synced: 0, unsynced: 0, ...countsQuery.data, usb: usbCountQuery.data ?? 0 }),
+    [countsQuery.data, usbCountQuery.data],
   );
   const categories = useMemo(
     () => categoriesQuery.data ?? [],
@@ -193,6 +197,7 @@ export default function useBooks(options: UseBooksOptions) {
     total,
     counts,
     hasMore,
+    outdated,
     loading,
     loadingMore,
     categories,

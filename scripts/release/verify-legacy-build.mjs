@@ -6,6 +6,7 @@ const expectedRuntime = {
   sharp: "0.32.6",
   chokidar: "3.6.0",
   tar: "6.2.1",
+  jsdom: "24.1.3",
 };
 
 if (!process.argv.includes("--skip-runtime-version-check")) {

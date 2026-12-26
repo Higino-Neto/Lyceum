@@ -2,11 +2,12 @@ import { CountBadge } from "../ui/CountBadge";
 import { useUpdateWaiting } from "../../hooks/useUpdateWaiting";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { BookOpen, DatabaseBackup, Download, Keyboard, Library, Palette, Plug, SlidersHorizontal, UserCircle, Users, X } from "lucide-react";
+import { BookOpen, DatabaseBackup, Download, Keyboard, Library, Palette, Plug, SlidersHorizontal, TabletSmartphone, UserCircle, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePendingFriendRequestCount } from "../../hooks/useFriends";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import DevicesSettingsPanel from "./DevicesSettingsPanel";
 import FriendsSettingsPanel from "./FriendsSettingsPanel";
 import {
   AccountSettingsPanel,
@@ -113,6 +114,11 @@ export default function SettingsDialog({
         id: "library",
         icon: Library,
         panel: <LibrarySettingsPanel />,
+      },
+      {
+        id: "devices",
+        icon: TabletSmartphone,
+        panel: <DevicesSettingsPanel />,
       },
       {
         id: "updates",

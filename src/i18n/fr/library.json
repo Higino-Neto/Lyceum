@@ -118,10 +118,6 @@
     "resize": "Redimensionner l’aperçu de lecture",
     "close": "Fermer l’aperçu"
   },
-  "dropMenu": {
-    "mergeBooks": "Regrouper comme formats d’un même livre",
-    "mergeBooksHint": "Le même livre dans différents formats. Aucun fichier n’est déplacé."
-  },
   "stats": {
     "title": "Statistiques",
     "unknownAuthor": "Auteur inconnu",
@@ -178,9 +174,7 @@
       "multiple_other": "{{count}} types"
     },
     "sortTitle": "Trier",
-    "formatTitle": "Format",
-    "only": "Seulement",
-    "onlyLabel": "Afficher seulement {{name}}"
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Gérer les catégories",
@@ -410,9 +404,10 @@
       "thumbnailRegenerated": "Miniature régénérée !",
       "thumbnailRegenerateFailed": "Erreur lors de la régénération de la miniature",
       "unsupportedImageFormat": "Format non pris en charge. Utilisez JPG ou PNG.",
-      "thumbnailReplaced": "Miniature remplacée !",
-      "pageAdded": "Page ajoutée !",
-      "setThumbnailFailed": "Erreur lors de la définition de la miniature"
+      "thumbnailReplaced": "Couverture changée dans le fichier",
+      "pageAdded": "Page de couverture ajoutée au fichier",
+      "setThumbnailFailed": "Erreur lors de la définition de la miniature",
+      "coverOnlyHere": "La couverture n’a changé que dans Lyceum : ce fichier n’en accepte pas d’autre"
     },
     "dissolveKeepFiles": "Dégrouper tous les formats",
     "separateVariant": "Séparer {{format}} de ce livre",
@@ -721,7 +716,13 @@
     "move": "Déplacer",
     "copy": "Copier",
     "selectedFiles_one": "{{count}} fichier sélectionné",
-    "selectedFiles_other": "{{count}} fichiers sélectionnés"
+    "selectedFiles_other": "{{count}} fichiers sélectionnés",
+    "sizes": {
+      "compact": "P",
+      "comfortable": "M",
+      "large": "G"
+    },
+    "viewAs": "Afficher en : {{view}}"
   },
   "toasts": {
     "openFileFailed": "Erreur à l’ouverture du fichier",
@@ -1020,7 +1021,6 @@
       "decade": "Décennie"
     },
     "decade": "Années {{decade}}",
-    "removeFilter": "Retirer le filtre",
     "renameTag": "Renommer l’étiquette",
     "removeTag": "Retirer des livres",
     "mergeAuthorsHint": "Utiliser « {{name}} » dans tous les livres",
@@ -1031,7 +1031,10 @@
     "undone_other": "{{count}} livres restaurés",
     "name": "Nom",
     "failed": "Impossible de terminer",
-    "actions": "Actions pour {{name}}"
+    "actions": "Actions pour {{name}}",
+    "clear": "Effacer",
+    "pin": "Épingler à la ligne",
+    "unpin": "Détacher de la ligne"
   },
   "menu": {
     "label": "Actions du livre",
@@ -1076,5 +1079,30 @@
     "back": "Précédent",
     "forward": "Suivant",
     "properties": "Propriétés"
+  },
+  "transfer": {
+    "sendTitle_one": "Envoyer {{count}} livre",
+    "sendTitle_other": "Envoyer {{count}} livres",
+    "bringTitle_one": "Importer {{count}} livre",
+    "bringTitle_other": "Importer {{count}} livres",
+    "device": "Appareil",
+    "moveToDeviceHint": "Déplacer met le fichier de l’ordinateur à la corbeille, une fois la copie vérifiée.",
+    "moveToFolderHint": "Déplacer supprime le livre de l’appareil une fois la copie vérifiée.",
+    "copyOnlyHint": "Windows permet seulement de copier les livres de cet appareil.",
+    "unsupported": "non pris en charge",
+    "remember": "Ne plus demander",
+    "rememberHint": "Modifiable dans Paramètres › Appareils.",
+    "bring": "Importer dans la bibliothèque…",
+    "movedTo_one": "{{count}} livre déplacé vers {{place}}",
+    "movedTo_other": "{{count}} livres déplacés vers {{place}}",
+    "copiedTo_one": "{{count}} livre copié vers {{place}}",
+    "copiedTo_other": "{{count}} livres copiés vers {{place}}",
+    "keptHere_one": "{{count}} livre reste aussi sur l’ordinateur.",
+    "keptHere_other": "{{count}} livres restent aussi sur l’ordinateur.",
+    "keptThere_one": "{{count}} livre reste aussi sur l’appareil.",
+    "keptThere_other": "{{count}} livres restent aussi sur l’appareil.",
+    "bringing_one": "Importation de {{count}} livre…",
+    "bringing_other": "Importation de {{count}} livres…",
+    "busy": "Attendez la fin du transfert en cours."
   }
 }

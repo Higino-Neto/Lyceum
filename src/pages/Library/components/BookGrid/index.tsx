@@ -29,7 +29,6 @@ import {
 import FolderCard from "../FolderCard";
 import FolderContextMenu from "../FolderContextMenu";
 import type { SelectionModifiers } from "./selectionModifiers";
-import DropActionMenu from "../DropActionMenu";
 import BookCard from "./BookCard";
 import BookTile from "./BookTile";
 import BookListItem from "./BookListItem";
@@ -82,8 +81,8 @@ interface BookGridProps {
   onContextSelect?: (book: BookWithThumbnail, modifiers?: SelectionModifiers) => void;
   /** Right button on an empty spot. */
   onEmptyContext?: (x: number, y: number) => void;
-  /** Ctrl and the wheel. */
-  onDensityStep?: (step: 1 | -1) => void;
+  /** Ctrl and the wheel: bigger or smaller. */
+  onZoomStep?: (step: 1 | -1) => void;
   onDragStart?: (fileHash: string) => void;
   onDragMove?: (event: ReactDragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
@@ -112,10 +111,6 @@ interface BookGridProps {
     fileHashes: string[],
     targetFolder: string | null,
   ) => Promise<boolean>;
-  onDropBooksOnBook?: (
-    targetBook: BookWithThumbnail,
-    sourceFileHashes: string[],
-  ) => void | Promise<void>;
 }
 
 interface FolderContextMenuState {
@@ -140,35 +135,35 @@ const COMPACT_LIST_WIDTH = 560;
 /** Room for the columns menu. */
 const MENU_COLUMN_WIDTH = 40;
 
+/**
+ * Width of an element, measured before it is painted: with no width there is
+ * one column, and its covers would fill the window for a moment.
+ */
 function useElementWidth<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
+  const [element, setElement] = useState<T | null>(null);
   const [width, setWidth] = useState(0);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    if (typeof ResizeObserver === "undefined") {
-      const updateWidth = () => setWidth(element.getBoundingClientRect().width);
-      updateWidth();
-      window.addEventListener("resize", updateWidth);
-      return () => window.removeEventListener("resize", updateWidth);
-    }
-
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth((prev) => {
-        const next = entry.contentRect.width;
-        return Math.abs(next - prev) > WIDTH_THRESHOLD ? next : prev;
-      });
-    });
-
-    observer.observe(element);
-    setWidth(element.getBoundingClientRect().width);
-
-    return () => observer.disconnect();
+  const attach = useCallback((next: T | null) => {
+    ref.current = next;
+    setElement(next);
   }, []);
 
-  return [ref, width] as const;
+  useLayoutEffect(() => {
+    if (!element) return;
+    // Hidden for a moment it has no width, and the last one is still the best.
+    const take = (next: number) => setWidth((prev) => (next > 0 && Math.abs(next - prev) > WIDTH_THRESHOLD ? next : prev));
+    take(element.clientWidth);
+    if (typeof ResizeObserver === "undefined") {
+      const update = () => take(element.clientWidth);
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(([entry]) => take(entry!.contentRect.width));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+
+  return { ref, attach, element, width };
 }
 
 const LIST_CLASS = "relative min-h-0 flex-1 outline-none [--focus-ring:transparent]";
@@ -190,7 +185,7 @@ export default function BookGrid({
   onClearSelection,
   onContextSelect,
   onEmptyContext,
-  onDensityStep,
+  onZoomStep,
   onDragStart,
   onDragMove,
   onDragEnd,
@@ -211,7 +206,6 @@ export default function BookGrid({
   isFolderReadOnly,
   onMoveBook,
   onMoveBooks,
-  onDropBooksOnBook,
 }: BookGridProps) {
   const { t } = useTranslation();
   const [storedListColumns, setStoredListColumns] = useLocalStorage<ListColumnsState>(
@@ -226,15 +220,9 @@ export default function BookGrid({
     y: 0,
     folder: null,
   });
-  const [dropMenu, setDropMenu] = useState<{
-    x: number;
-    y: number;
-    targetBook: BookWithThumbnail;
-    sourceFileHashes: string[];
-  } | null>(null);
   const [virtualizerOffset, setVirtualizerOffset] = useState(0);
   const staticContentRef = useRef<HTMLDivElement | null>(null);
-  const [scrollRef, scrollWidth] = useElementWidth<HTMLDivElement>();
+  const { ref: scrollRef, attach: attachScroll, element: scrollElement, width: scrollWidth } = useElementWidth<HTMLDivElement>();
   const density = (viewMode === "tiles" ? TILE_DENSITY : GRID_DENSITY)[gridDensity];
   const listColumnsState = useMemo(
     () => normalizeListColumnsState(storedListColumns),
@@ -470,26 +458,24 @@ export default function BookGrid({
   }, []);
 
   // React listens to the wheel passively, and this one must not scroll.
-  const onDensityStepRef = useRef(onDensityStep);
-  onDensityStepRef.current = onDensityStep;
-  const listening = hasBooks || hasFolders;
+  const onZoomStepRef = useRef(onZoomStep);
+  onZoomStepRef.current = onZoomStep;
   useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
+    if (!scrollElement) return;
     let last = 0;
     const onWheel = (event: WheelEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || !onDensityStepRef.current) return;
+      if (!(event.ctrlKey || event.metaKey) || !onZoomStepRef.current) return;
       event.preventDefault();
       if (event.timeStamp - last < 180 || event.deltaY === 0) return;
       last = event.timeStamp;
-      onDensityStepRef.current(event.deltaY < 0 ? 1 : -1);
+      onZoomStepRef.current(event.deltaY < 0 ? 1 : -1);
     };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [listening, scrollRef, viewMode]);
+    scrollElement.addEventListener("wheel", onWheel, { passive: false });
+    return () => scrollElement.removeEventListener("wheel", onWheel);
+  }, [scrollElement]);
 
   const listProps = {
-    ref: scrollRef,
+    ref: attachScroll,
     "data-grid-scroll": true,
     tabIndex: 0,
     role: viewMode === "list" ? "grid" : "listbox",
@@ -595,30 +581,6 @@ export default function BookGrid({
       isDropTarget: dragOverPath === folder.path,
     };
   }, [dragOverPath, folderBookIndex, isFolderReadOnly]);
-
-  const canDropOnBook = useCallback((book: BookWithThumbnail) => {
-    if (!onDropBooksOnBook || draggingBookHashes.length === 0) return false;
-    const targetHashes = new Set(
-      book.mergedBooks?.length
-        ? book.mergedBooks.map((variant) => variant.fileHash)
-        : [book.fileHash],
-    );
-    // Not onto itself, alone or among the others being dragged.
-    return !draggingBookHashes.some((fileHash) => targetHashes.has(fileHash));
-  }, [draggingBookHashes, onDropBooksOnBook]);
-
-  const openDropMenu = useCallback((
-    book: BookWithThumbnail,
-    event: ReactDragEvent<HTMLDivElement>,
-  ) => {
-    if (!canDropOnBook(book)) return;
-    setDropMenu({
-      x: event.clientX,
-      y: event.clientY,
-      targetBook: book,
-      sourceFileHashes: draggingBookHashes,
-    });
-  }, [canDropOnBook, draggingBookHashes]);
 
   const renderGridFolders = () => {
     if (folders.length === 0) return null;
@@ -755,18 +717,6 @@ export default function BookGrid({
     />
   ) : null;
 
-  const dropActionMenu = dropMenu ? (
-    <DropActionMenu
-      x={dropMenu.x}
-      y={dropMenu.y}
-      onClose={() => setDropMenu(null)}
-      onMerge={() => {
-        void onDropBooksOnBook?.(dropMenu.targetBook, dropMenu.sourceFileHashes);
-        setDropMenu(null);
-      }}
-    />
-  ) : null;
-
   const loadingIndicator = loadingMore ? (
     <div className="flex items-center justify-center gap-2 py-4 text-xs text-foreground-subtle">
       <RefreshCw size={14} className="animate-spin" />
@@ -788,8 +738,6 @@ export default function BookGrid({
       onDragStart,
       onDragMove,
       onDragEnd,
-      canDropOnBook,
-      onDropOnBook: openDropMenu,
     };
     if (viewMode === "tiles") return <BookTile key={book.id} {...shared} />;
     if (viewMode === "grid") return <BookCard key={book.id} {...shared} />;
@@ -827,7 +775,6 @@ export default function BookGrid({
           {bottomContent}
           {selectionBox.element}
           {folderContextMenu}
-          {dropActionMenu}
         </div>
       </div>
     );
@@ -868,7 +815,6 @@ export default function BookGrid({
           {bottomContent}
           {selectionBox.element}
           {folderContextMenu}
-          {dropActionMenu}
         </div>
       </div>
     );
@@ -915,7 +861,6 @@ export default function BookGrid({
         {bottomContent}
         {selectionBox.element}
           {folderContextMenu}
-        {dropActionMenu}
       </div>
     </div>
   );

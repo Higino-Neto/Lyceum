@@ -47,6 +47,10 @@
     "plugins": {
       "label": "Beta-Funktionen",
       "description": "Experimentelle Bereiche und Module, die du ein- oder ausschalten kannst."
+    },
+    "devices": {
+      "label": "Geräte",
+      "description": "Übertragung auf Kindle, Kobo und andere E-Reader."
     }
   },
   "language": {
@@ -415,5 +419,25 @@
     "next": "Neu",
     "classic": "Klassisch",
     "hint": "Der klassische bleibt als Reserve. Er springt auch ein, wenn der neue eine Umwandlung nicht schafft."
+  },
+  "devices": {
+    "transfer": {
+      "title": "Übertragung",
+      "drag": "Beim Ziehen von Büchern",
+      "dragHint": "Zwischen Ordnern und einem USB-Gerät, in beide Richtungen.",
+      "ask": "Fragen",
+      "copy": "Kopieren",
+      "move": "Verschieben",
+      "byAuthorHint": "Legt auf dem Gerät für jeden Autor einen Ordner an."
+    },
+    "compatibility": {
+      "title": "Kompatibilität",
+      "hint": "Erste Zeile: was der E-Reader öffnet und unverändert kopiert wird. Zweite Zeile: was Lyceum vor dem Senden umwandelt."
+    },
+    "kinds": {
+      "kindle": "Kindle",
+      "kobo": "Kobo",
+      "ereader": "Andere E-Reader"
+    }
   }
 }

@@ -47,6 +47,10 @@
     "plugins": {
       "label": "Fonctionnalités bêta",
       "description": "Routes et modules expérimentaux que vous pouvez activer ou désactiver."
+    },
+    "devices": {
+      "label": "Appareils",
+      "description": "Transfert vers Kindle, Kobo et autres liseuses."
     }
   },
   "language": {
@@ -415,5 +419,25 @@
     "next": "Nouveau",
     "classic": "Classique",
     "hint": "Le classique reste en secours. Il prend aussi le relais quand le nouveau ne peut pas faire une conversion."
+  },
+  "devices": {
+    "transfer": {
+      "title": "Transfert",
+      "drag": "En faisant glisser des livres",
+      "dragHint": "Entre les dossiers et un appareil USB, dans les deux sens.",
+      "ask": "Demander",
+      "copy": "Copier",
+      "move": "Déplacer",
+      "byAuthorHint": "Crée un dossier par auteur sur l’appareil."
+    },
+    "compatibility": {
+      "title": "Compatibilité",
+      "hint": "Première ligne : ce que la liseuse ouvre et qui est copié tel quel ; deuxième ligne : ce que Lyceum convertit avant l’envoi."
+    },
+    "kinds": {
+      "kindle": "Kindle",
+      "kobo": "Kobo",
+      "ereader": "Autres liseuses"
+    }
   }
 }

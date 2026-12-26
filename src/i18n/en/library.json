@@ -118,10 +118,6 @@
     "resize": "Resize reading preview",
     "close": "Close preview"
   },
-  "dropMenu": {
-    "mergeBooks": "Group as formats of one book",
-    "mergeBooksHint": "Same book in different formats. No files are moved."
-  },
   "stats": {
     "title": "Statistics",
     "unknownAuthor": "Unknown author",
@@ -178,9 +174,7 @@
       "multiple_other": "{{count}} types"
     },
     "sortTitle": "Sort",
-    "formatTitle": "Format",
-    "only": "Only this",
-    "onlyLabel": "Show only {{name}}"
+    "formatTitle": "Format"
   },
   "categories": {
     "manage": "Manage categories",
@@ -410,9 +404,10 @@
       "thumbnailRegenerated": "Thumbnail regenerated!",
       "thumbnailRegenerateFailed": "Error while regenerating the thumbnail",
       "unsupportedImageFormat": "Unsupported format. Use JPG or PNG.",
-      "thumbnailReplaced": "Thumbnail replaced!",
-      "pageAdded": "Page added!",
-      "setThumbnailFailed": "Error while setting the thumbnail"
+      "thumbnailReplaced": "Cover changed in the file",
+      "pageAdded": "Cover page added to the file",
+      "setThumbnailFailed": "Error while setting the thumbnail",
+      "coverOnlyHere": "The cover changed only in Lyceum: this file does not take another one"
     },
     "dissolveKeepFiles": "Ungroup all formats",
     "separateVariant": "Separate {{format}} from this book",
@@ -721,7 +716,13 @@
     "move": "Move",
     "copy": "Copy",
     "selectedFiles_one": "{{count}} file selected",
-    "selectedFiles_other": "{{count}} files selected"
+    "selectedFiles_other": "{{count}} files selected",
+    "sizes": {
+      "compact": "S",
+      "comfortable": "M",
+      "large": "L"
+    },
+    "viewAs": "View as: {{view}}"
   },
   "toasts": {
     "openFileFailed": "Error opening the file",
@@ -1020,7 +1021,6 @@
       "decade": "Decade"
     },
     "decade": "{{decade}}s",
-    "removeFilter": "Remove filter",
     "renameTag": "Rename tag",
     "removeTag": "Remove from books",
     "mergeAuthorsHint": "Use “{{name}}” in every book",
@@ -1031,7 +1031,10 @@
     "undone_other": "{{count}} books restored",
     "name": "Name",
     "failed": "Could not finish",
-    "actions": "Actions for {{name}}"
+    "actions": "Actions for {{name}}",
+    "clear": "Clear",
+    "pin": "Pin to the line",
+    "unpin": "Unpin from the line"
   },
   "menu": {
     "label": "Book actions",
@@ -1076,5 +1079,30 @@
     "back": "Back",
     "forward": "Forward",
     "properties": "Properties"
+  },
+  "transfer": {
+    "sendTitle_one": "Send {{count}} book",
+    "sendTitle_other": "Send {{count}} books",
+    "bringTitle_one": "Bring {{count}} book",
+    "bringTitle_other": "Bring {{count}} books",
+    "device": "Device",
+    "moveToDeviceHint": "Moving sends the file on the computer to the trash, after its copy is checked.",
+    "moveToFolderHint": "Moving deletes the book from the device after its copy is checked.",
+    "copyOnlyHint": "Windows only lets the books on this device be copied.",
+    "unsupported": "not supported",
+    "remember": "Don’t ask again",
+    "rememberHint": "You can change it in Settings › Devices.",
+    "bring": "Bring to the library…",
+    "movedTo_one": "{{count}} book moved to {{place}}",
+    "movedTo_other": "{{count}} books moved to {{place}}",
+    "copiedTo_one": "{{count}} book copied to {{place}}",
+    "copiedTo_other": "{{count}} books copied to {{place}}",
+    "keptHere_one": "{{count}} book is still on the computer too.",
+    "keptHere_other": "{{count}} books are still on the computer too.",
+    "keptThere_one": "{{count}} book is still on the device too.",
+    "keptThere_other": "{{count}} books are still on the device too.",
+    "bringing_one": "Bringing {{count}} book…",
+    "bringing_other": "Bringing {{count}} books…",
+    "busy": "Wait for the current transfer to finish."
   }
 }

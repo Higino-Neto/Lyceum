@@ -47,6 +47,10 @@
     "plugins": {
       "label": "Beta features",
       "description": "Experimental routes and modules you can turn on or off."
+    },
+    "devices": {
+      "label": "Devices",
+      "description": "Transfers to Kindle, Kobo and other e-readers."
     }
   },
   "language": {
@@ -415,5 +419,25 @@
     "next": "New",
     "classic": "Classic",
     "hint": "The classic one stays as a fallback. It also takes over when the new one cannot do a conversion."
+  },
+  "devices": {
+    "transfer": {
+      "title": "Transfer",
+      "drag": "When dragging books",
+      "dragHint": "Between folders and a USB device, both ways.",
+      "ask": "Ask",
+      "copy": "Copy",
+      "move": "Move",
+      "byAuthorHint": "Creates a folder for each author on the device."
+    },
+    "compatibility": {
+      "title": "Compatibility",
+      "hint": "First line: what the e-reader opens and is copied as is. Second line: what Lyceum converts before sending."
+    },
+    "kinds": {
+      "kindle": "Kindle",
+      "kobo": "Kobo",
+      "ereader": "Other e-readers"
+    }
   }
 }

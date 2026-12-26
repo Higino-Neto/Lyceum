@@ -47,6 +47,10 @@
     "plugins": {
       "label": "Recursos beta",
       "description": "Rotas e módulos experimentais que você pode ligar ou desligar."
+    },
+    "devices": {
+      "label": "Dispositivos",
+      "description": "Transferência para Kindle, Kobo e outros leitores."
     }
   },
   "language": {
@@ -415,5 +419,25 @@
     "next": "Novo",
     "classic": "Clássico",
     "hint": "O clássico fica como reserva. Ele também entra sozinho quando o novo não faz uma conversão."
+  },
+  "devices": {
+    "transfer": {
+      "title": "Transferência",
+      "drag": "Ao arrastar livros",
+      "dragHint": "Entre as pastas e um dispositivo USB, nos dois sentidos.",
+      "ask": "Perguntar",
+      "copy": "Copiar",
+      "move": "Mover",
+      "byAuthorHint": "Cria uma pasta para cada autor no dispositivo."
+    },
+    "compatibility": {
+      "title": "Compatibilidade",
+      "hint": "Na primeira linha, o que o leitor abre e é copiado como está; na segunda, o que o Lyceum converte antes de enviar."
+    },
+    "kinds": {
+      "kindle": "Kindle",
+      "kobo": "Kobo",
+      "ereader": "Outros leitores"
+    }
   }
 }

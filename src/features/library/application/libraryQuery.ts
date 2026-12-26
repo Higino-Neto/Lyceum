@@ -29,9 +29,8 @@ export interface BuiltLibraryQuery {
 
 /** Builds the transport query without leaking view-state rules into the page. */
 export function buildLibraryQuery(input: LibraryQueryInput): BuiltLibraryQuery {
-  // An empty array means everything is hidden; keep it as an empty filter
-  // instead of dropping it (which would show all books).
-  const readingStatuses = input.visibleStatuses && input.visibleStatuses.length < LIBRARY_STATUS_FILTER_VALUES.length
+  // As in the other filters, none chosen means all.
+  const readingStatuses = input.visibleStatuses?.length && input.visibleStatuses.length < LIBRARY_STATUS_FILTER_VALUES.length
     ? [...input.visibleStatuses]
     : undefined;
   return {

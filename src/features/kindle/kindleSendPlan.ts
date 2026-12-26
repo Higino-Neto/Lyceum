@@ -62,15 +62,30 @@ export interface KindleSendError {
 
 export type UsbPlan =
   | { action: "copy"; target: string }
-  | { action: "convert"; target: "azw3" }
+  | { action: "convert"; target: "azw3" | "epub" }
   | { action: "unsupported"; reason: "needs-azw3" | "unsupported-format" };
 
 export function normalizeBookFormat(format: string | null | undefined): string {
   return (format || "").toLowerCase().replace(/^\./, "");
 }
 
-export function planUsbBook(format: string, options: { convertToAzw3: boolean }): UsbPlan {
+export type EreaderKind = "kindle" | "kobo" | "ereader";
+
+/** Read as they are by a Kobo, and by the other e-readers. */
+export const READER_DIRECT_FORMATS: Record<Exclude<EreaderKind, "kindle">, ReadonlySet<string>> = {
+  kobo: new Set(["epub", "pdf", "mobi", "txt", "html", "rtf", "cbz", "cbr"]),
+  ereader: new Set(["epub", "pdf", "mobi", "txt", "fb2"]),
+};
+/** What those e-readers do not read, and Lyceum turns into EPUB. */
+export const READER_CONVERTIBLE_FORMATS: ReadonlySet<string> = new Set(["azw3", "azw", "prc", "mobi", "docx", "fb2", "html", "cbz", "cbr"]);
+
+export function planUsbBook(format: string, options: { convertToAzw3: boolean; device?: EreaderKind }): UsbPlan {
   const value = normalizeBookFormat(format);
+  if (options.device && options.device !== "kindle") {
+    if (READER_DIRECT_FORMATS[options.device].has(value)) return { action: "copy", target: value };
+    if (READER_CONVERTIBLE_FORMATS.has(value)) return { action: "convert", target: "epub" };
+    return { action: "unsupported", reason: "unsupported-format" };
+  }
   if (options.convertToAzw3 && value !== "azw3" && USB_CONVERTIBLE_FORMATS.has(value)) {
     return { action: "convert", target: "azw3" };
   }

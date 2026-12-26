@@ -420,16 +420,11 @@ input[type="date"] {
   box-shadow: none !important;
 }
 
-/* Feedback tactil curto para controles, preservado apenas no modo visual completo. */
+/* The background says what is under the pointer; nothing changes size when it is pressed. */
 [data-reduced-effects="false"] .lyceum-app button:not(:disabled) {
   transition-property: color, background-color, border-color, opacity, transform, box-shadow;
   transition-duration: 160ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Controls that open a list (Select) stay put: only plain buttons press in. */
-[data-reduced-effects="false"] .lyceum-app button:not(:disabled, [role="combobox"], [aria-haspopup="listbox"]):active {
-  transform: scale(0.975);
 }
 
 [data-reduced-effects="false"] .lyceum-library-shell,
@@ -471,9 +466,7 @@ input[type="date"] {
 }
 
 @keyframes lyceum-selection-pop {
-  0% { opacity: 0; transform: scale(0.65); }
-  65% { opacity: 1; transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
+  from { opacity: 0; }
 }
 
 /* A side panel arriving: it slides, and never changes the width of its neighbours. */

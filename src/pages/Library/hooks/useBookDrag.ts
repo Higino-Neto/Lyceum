@@ -1,4 +1,4 @@
-import { useCallback, useRef, type DragEvent as ReactDragEvent, type MutableRefObject } from "react";
+import { useCallback, useRef, type DragEvent as ReactDragEvent } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
 import type { useFolderDragDrop } from "../../../hooks/useFolderDragDrop";
@@ -8,7 +8,8 @@ import { createBookDragPreview } from "../utils/bookDragPreview";
 
 interface BookDragOptions {
   folderDragDrop: ReturnType<typeof useFolderDragDrop>;
-  displayBooksRef: MutableRefObject<BookWithThumbnail[]>;
+  /** Any book on screen, the ones outside the filters too. */
+  findBook: (fileHash: string) => BookWithThumbnail | undefined;
   selectedHashes: Set<string>;
   /** A book dragged without being selected becomes the selection. */
   onSelect: (book: BookWithThumbnail) => void;
@@ -18,7 +19,7 @@ interface BookDragOptions {
  * Dragging book cards: onto folders and books inside the app, and out of the
  * window as real files (handed to the OS once the pointer leaves the window).
  */
-export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes, onSelect }: BookDragOptions) {
+export function useBookDrag({ folderDragDrop, findBook, selectedHashes, onSelect }: BookDragOptions) {
   const { t } = useTranslation();
   const externalBookDragRef = useRef<{
     hashes: string[];
@@ -27,7 +28,7 @@ export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes, o
   } | null>(null);
 
   const handleBookDragStart = useCallback((fileHash: string) => {
-    const displayBook = displayBooksRef.current.find((book) => book.fileHash === fileHash);
+    const displayBook = findBook(fileHash);
     const bookFiles = displayBook ? getBookFiles(displayBook) : [];
     const dragsSelection = bookFiles.some((file) => selectedHashes.has(file.fileHash));
     const concreteHashes = dragsSelection
@@ -45,7 +46,7 @@ export function useBookDrag({ folderDragDrop, displayBooksRef, selectedHashes, o
       preview: createBookDragPreview(concreteHashes.length),
       nativeStarted: false,
     };
-  }, [displayBooksRef, folderDragDrop, onSelect, selectedHashes, t]);
+  }, [findBook, folderDragDrop, onSelect, selectedHashes, t]);
 
   const handleBookDragMove = useCallback((event: ReactDragEvent<HTMLDivElement>) => {
     const session = externalBookDragRef.current;

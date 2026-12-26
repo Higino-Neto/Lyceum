@@ -5,6 +5,7 @@ import { useTranslation } from "../../../i18n";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import type { ReadingLaunchState } from "../../ReadingPage/ReadingPage";
 import type { PdfRenderer } from "../../ReadingPage/components/pdf-reader/pdfRenderer";
+import { isDeviceBook } from "../../../features/kindle/deviceSending";
 import { navigateToReader } from "../../../features/reader-tabs/readerLaunch";
 import { showPreparing } from "../../../features/library/openLibraryBook";
 import { readerErrorKey } from "../../../features/library/model/readerFormats";
@@ -30,14 +31,12 @@ interface OpenBookResult {
 export const usbLibraryApi = () => window.api as unknown as UsbLibraryApi;
 
 interface BookOpeningOptions {
-  /** USB books are read from the device instead of the library database. */
-  fromUsb: boolean;
   /** Called when the book was found at a new path (the library moved it). */
   onBookRelocated: () => void;
 }
 
 /** Opens library and USB books in the reader, as a tab or a learning edition. */
-export function useBookOpening({ fromUsb, onBookRelocated }: BookOpeningOptions) {
+export function useBookOpening({ onBookRelocated }: BookOpeningOptions) {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -47,6 +46,8 @@ export function useBookOpening({ fromUsb, onBookRelocated }: BookOpeningOptions)
     fileHash?: string,
     pdfRenderer?: PdfRenderer,
   ): Promise<ReadingLaunchState | null> => {
+    // Read from the device instead of the library database.
+    const fromUsb = Boolean(fileHash && isDeviceBook(fileHash));
     const stopPreparing = showPreparing(filePath);
     let result: OpenBookResult | null;
     try {
@@ -94,7 +95,7 @@ export function useBookOpening({ fromUsb, onBookRelocated }: BookOpeningOptions)
       source: fromUsb ? "local" : "library",
       navigationId: crypto.randomUUID(),
     };
-  }, [fromUsb, onBookRelocated, t]);
+  }, [onBookRelocated, t]);
 
   const openInReader = useCallback(async (
     filePath: string,

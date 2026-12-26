@@ -3,7 +3,7 @@ import ContextMenu, { type ContextMenuEntry } from "../../../components/ui/Conte
 import { SORT_LABELS, SORT_MENU, type SortOption } from "../../../features/library/model/filterOptions";
 import { useTranslation } from "../../../i18n";
 import type { GridDensity, LibraryViewMode } from "./BookGrid";
-import { DENSITIES, VIEW_MODES } from "./LibraryToolbar";
+import { DENSITIES, VIEW_MODES } from "./viewOptions";
 
 interface LibraryBackgroundMenuProps {
   at: { x: number; y: number };
@@ -35,7 +35,7 @@ export default function LibraryBackgroundMenu({ at, folder, onPaste, ...props }:
       items: [
         ...VIEW_MODES.map(({ mode, label, Icon }) => ({ id: mode, label: t(label), icon: <Icon size={SIZE} />, checked: props.viewMode === mode, onSelect: () => props.onViewModeChange(mode) })),
         "separator",
-        ...DENSITIES.map(([density, label]) => ({ id: density, label: t("library:page.densitySize", { label }), checked: props.gridDensity === density, onSelect: () => props.onGridDensityChange(density) })),
+        ...DENSITIES.map((density) => ({ id: density, label: t("library:page.densitySize", { label: t(`library:page.sizes.${density}`) }), checked: props.gridDensity === density, onSelect: () => props.onGridDensityChange(density) })),
       ],
     },
     { id: "sort", label: t("library:filters.sortTitle"), icon: <ArrowDownUp size={SIZE} />, items: SORT_MENU.map((option) => ({ id: option, label: t(SORT_LABELS[option]), checked: option === props.sort, onSelect: () => props.onSortChange(option) })) },

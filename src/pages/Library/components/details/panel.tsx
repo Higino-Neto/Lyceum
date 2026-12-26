@@ -17,7 +17,7 @@ interface DetailsPanelProps {
 export default function DetailsPanel({ heading, tools, onClose, children }: DetailsPanelProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex h-full w-full min-w-0 flex-col bg-surface">
+    <div className="flex h-full w-full min-w-0 flex-col">
       <header className="flex h-12 shrink-0 items-center gap-0.5 border-b border-border pl-4 pr-2">
         <div className="flex h-full min-w-0 flex-1 items-center">{heading}</div>
         {tools}

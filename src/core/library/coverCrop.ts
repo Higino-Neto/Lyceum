@@ -6,8 +6,11 @@ export interface CoverCrop {
   height: number;
 }
 
-/** Of a PDF: in the place of its first page, before it, or only in the library. The other books carry it inside. */
-export type CoverMode = "replace" | "prepend" | "library";
+/**
+ * Of a PDF: in the place of its first page, before it, a cut of the page it
+ * already has, or only in the library. The other books carry it inside.
+ */
+export type CoverMode = "replace" | "prepend" | "crop" | "library";
 
 /** Width over height of a cover when the book has no page to take it from. */
 export const COVER_FRAME = 2 / 3;
@@ -47,4 +50,21 @@ export function cropPixels(crop: CoverCrop, imageWidth: number, imageHeight: num
     width: between(Math.round(crop.width * imageWidth), 1, imageWidth - left),
     height: between(Math.round(crop.height * imageHeight), 1, imageHeight - top),
   };
+}
+
+interface PageBox { x: number; y: number; width: number; height: number }
+
+/**
+ * The part of a PDF page, in its own units, that a crop of the page as it is
+ * seen takes. PDF counts from the bottom, and `rotation` turns the page
+ * clockwise only when it is shown.
+ */
+export function cropPageBox(box: PageBox, rotation: number, crop: CoverCrop): PageBox {
+  const after = { x: 1 - crop.x - crop.width, y: 1 - crop.y - crop.height };
+  const turn = ((rotation % 360) + 360) % 360;
+  const part = turn === 90 ? { x: crop.y, y: crop.x, width: crop.height, height: crop.width }
+    : turn === 180 ? { x: after.x, y: crop.y, width: crop.width, height: crop.height }
+      : turn === 270 ? { x: after.y, y: after.x, width: crop.height, height: crop.width }
+        : { x: crop.x, y: after.y, width: crop.width, height: crop.height };
+  return { x: box.x + part.x * box.width, y: box.y + part.y * box.height, width: part.width * box.width, height: part.height * box.height };
 }

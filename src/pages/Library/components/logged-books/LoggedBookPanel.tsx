@@ -26,8 +26,8 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
   };
 
   return (
-    <div className={`flex h-full w-full min-w-0 flex-col bg-surface ${actions.busyId === book.id ? "pointer-events-none opacity-60" : ""}`}>
-      <div className="flex flex-shrink-0 items-center justify-between border-b border-border bg-surface/50 px-4 py-3">
+    <div className={`flex h-full w-full min-w-0 flex-col ${actions.busyId === book.id ? "pointer-events-none opacity-60" : ""}`}>
+      <div className="flex flex-shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <h2 className="text-base font-semibold text-foreground">{t("library:detail.title")}</h2>
         <button type="button" onClick={onClose} title={t("common:actions.close")} aria-label={t("common:actions.close")} className="cursor-pointer rounded-sm p-1.5 transition-colors hover:bg-surface-muted">
           <X size={18} className="text-foreground-muted" />
