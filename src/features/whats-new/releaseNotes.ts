@@ -1,4 +1,6 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import dashboardImage from "./images/1.33-dashboard.webp";
+import detailsImage from "./images/1.33-details.webp";
 import contextMenuImage from "./images/1.32-context-menu.webp";
 import metadataImage from "./images/1.30-metadata.webp";
 import metadataBatchImage from "./images/1.30-metadata-batch.webp";
@@ -45,6 +47,102 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.33.0",
+    date: "2026-12-26",
+    title: {
+      en: "A library that works like an explorer",
+      "pt-BR": "Uma biblioteca que funciona como um explorador",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "The details panel was redesigned: a big cover, stars and reading status on top, synopsis, tags and a tab for each file. It stays open like a file explorer, with the folder or the library when nothing is selected.",
+          "pt-BR": "O painel de detalhes foi refeito: capa grande, estrelas e etapa de leitura no topo, sinopse, tags e uma aba para cada arquivo. Ele fica aberto como em um explorador de arquivos, com a pasta ou a biblioteca quando nada está selecionado.",
+        },
+        image: detailsImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Selecting books works like a file explorer: Ctrl and Shift, dragging a box, arrow keys, copy and paste between folders, and the totals of the selection in the panel.",
+          "pt-BR": "Selecionar livros funciona como em um explorador de arquivos: Ctrl e Shift, caixa de seleção com o mouse, setas, copiar e colar entre pastas e os totais da seleção no painel.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "The new converter is now the standard one. The classic one can be chosen in the settings and takes over when the new one cannot do a conversion.",
+          "pt-BR": "O novo conversor agora é o padrão. O clássico pode ser escolhido nas configurações e entra em ação quando o novo não consegue fazer uma conversão.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Books without a cover get a cloth-bound one with the title and the author.",
+          "pt-BR": "Livros sem capa ganham uma encadernação de tecido com o título e o autor.",
+        },
+      },
+      {
+        kind: "new",
+        text: {
+          en: "Comics open without a border, and any book can be read that way from Appearance. Margins now go down to zero.",
+          "pt-BR": "Quadrinhos abrem sem borda, e qualquer livro pode ser lido assim pela Aparência. As margens agora vão até zero.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "A friendlier start: every card of the dashboard says what it is for and what to do first, and the sign-in screen offers using the app without an account.",
+          "pt-BR": "Um começo mais amigável: cada cartão do painel inicial diz para que serve e qual é o primeiro passo, e a tela de entrada oferece usar o aplicativo sem conta.",
+        },
+        image: dashboardImage,
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The preview of a PDF conversion shows the first pages in seconds while the rest of the book is read.",
+          "pt-BR": "A prévia da conversão de um PDF mostra as primeiras páginas em segundos, enquanto o resto do livro é lido.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Converted files keep the name of the book, and every step of the conversion appears in the language of the app.",
+          "pt-BR": "Arquivos convertidos mantêm o nome do livro, e cada etapa da conversão aparece no idioma do aplicativo.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "In the reader, chapters start closed, a thin bar shows when a change is being applied, and the three bars that hide come back together.",
+          "pt-BR": "No leitor, os capítulos começam fechados, uma barra fina mostra quando uma mudança está sendo aplicada e as três barras que se escondem voltam juntas.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The PDF Builder is now in the beta features, off until you turn it on.",
+          "pt-BR": "O PDF Builder agora está nos recursos beta, desligado até você ativar.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Comics whose EPUB did not list its images lost them when converted to AZW3.",
+          "pt-BR": "Quadrinhos cujo EPUB não listava as imagens as perdiam na conversão para AZW3.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Tabs of the last session could stay loading forever, and moving a tab made the others jump.",
+          "pt-BR": "Abas da última sessão podiam ficar carregando para sempre, e mover uma aba fazia as outras pularem.",
+        },
+      },
+    ],
+  },
   {
     version: "1.32.0",
     date: "2026-12-26",
