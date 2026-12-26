@@ -1,4 +1,6 @@
 import type { SupportedLanguageCode } from "../../i18n/config";
+import deviceTransferImage from "./images/1.34-device-transfer.webp";
+import filtersImage from "./images/1.34-filters.webp";
 import dashboardImage from "./images/1.33-dashboard.webp";
 import detailsImage from "./images/1.33-details.webp";
 import contextMenuImage from "./images/1.32-context-menu.webp";
@@ -47,6 +49,111 @@ export interface ReleaseNote {
  * running app version are hidden until that version ships.
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.34.0",
+    date: "2026-12-26",
+    title: {
+      en: "Your e-reader is one drag away",
+      "pt-BR": "Seu leitor digital a um arrastar de distância",
+      es: "Tu lector, a un arrastre de distancia",
+      fr: "Votre liseuse à portée de souris",
+      de: "Ihr E-Reader ist nur einen Mausklick entfernt",
+    },
+    items: [
+      {
+        kind: "new",
+        text: {
+          en: "Drag books between your folders and a Kindle, a Kobo or another e-reader, both ways and many at once, to copy or move them. What the device does not open is converted on the way.",
+          "pt-BR": "Arraste livros entre as suas pastas e um Kindle, um Kobo ou outro leitor, nos dois sentidos e vários de uma vez, para copiar ou mover. O que o dispositivo não abre é convertido no caminho.",
+          es: "Arrastra libros entre tus carpetas y un Kindle, un Kobo u otro lector, en ambos sentidos y varios a la vez, para copiarlos o moverlos. Lo que el dispositivo no abre se convierte por el camino.",
+          fr: "Faites glisser des livres entre vos dossiers et une Kindle, une Kobo ou une autre liseuse, dans les deux sens et plusieurs à la fois, pour les copier ou les déplacer. Ce que l’appareil n’ouvre pas est converti au passage.",
+          de: "Bücher zwischen Ordnern und einem Kindle, Kobo oder anderen E-Reader hin- und herziehen, auch viele auf einmal, zum Kopieren oder Verschieben. Was das Gerät nicht öffnet, wird dabei umgewandelt.",
+        },
+        image: deviceTransferImage,
+      },
+      {
+        kind: "new",
+        text: {
+          en: "A Devices tab in the settings, with the transfer options and what each e-reader opens.",
+          "pt-BR": "Uma aba Dispositivos nas configurações, com as opções de transferência e o que cada leitor abre.",
+          es: "Una pestaña Dispositivos en los ajustes, con las opciones de transferencia y lo que abre cada lector.",
+          fr: "Un onglet Appareils dans les paramètres, avec les options de transfert et ce que chaque liseuse ouvre.",
+          de: "Ein Bereich „Geräte“ in den Einstellungen mit den Übertragungsoptionen und den Formaten, die jeder E-Reader öffnet.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Searching the books of a device is immediate and forgives accents and typing mistakes. In the library, they come in a group of their own.",
+          "pt-BR": "Pesquisar os livros de um dispositivo é imediato e perdoa acentos e erros de digitação. Na biblioteca, eles aparecem em um grupo próprio.",
+          es: "Buscar los libros de un dispositivo es inmediato y perdona acentos y erratas. En la biblioteca aparecen en su propio grupo.",
+          fr: "La recherche dans les livres d’un appareil est immédiate et tolère les accents et les fautes de frappe. Dans la bibliothèque, ils ont leur propre groupe.",
+          de: "Die Suche in den Büchern eines Geräts ist sofort da und verzeiht fehlende Akzente und Tippfehler. In der Bibliothek stehen sie in einer eigenen Gruppe.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "All filters now live in one button, look the same and can be pinned to the bar. With nothing chosen, every book is shown.",
+          "pt-BR": "Todos os filtros agora ficam em um só botão, têm a mesma aparência e podem ser fixados na barra. Sem nada escolhido, todos os livros aparecem.",
+          es: "Todos los filtros están ahora en un solo botón, tienen el mismo aspecto y se pueden fijar en la barra. Sin nada elegido, se muestran todos los libros.",
+          fr: "Tous les filtres sont réunis dans un seul bouton, avec la même apparence, et peuvent être épinglés à la barre. Sans choix, tous les livres s’affichent.",
+          de: "Alle Filter stecken jetzt in einer Schaltfläche, sehen gleich aus und lassen sich an die Leiste heften. Ohne Auswahl werden alle Bücher gezeigt.",
+        },
+        image: filtersImage,
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "Ctrl and the mouse wheel go through every size, from the table to the largest covers, like a file explorer.",
+          "pt-BR": "Ctrl com a roda do mouse passa por todos os tamanhos, da tabela às capas maiores, como em um explorador de arquivos.",
+          es: "Ctrl con la rueda del ratón recorre todos los tamaños, de la tabla a las portadas más grandes, como en un explorador de archivos.",
+          fr: "Ctrl et la molette parcourent toutes les tailles, du tableau aux plus grandes couvertures, comme dans un explorateur de fichiers.",
+          de: "Strg und Mausrad gehen durch alle Größen, von der Tabelle bis zu den größten Covern, wie in einem Dateimanager.",
+        },
+      },
+      {
+        kind: "improved",
+        text: {
+          en: "The side panels match the rest of the library, and buttons no longer jump when pressed.",
+          "pt-BR": "Os painéis laterais combinam com o resto da biblioteca, e os botões não pulam mais ao serem clicados.",
+          es: "Los paneles laterales combinan con el resto de la biblioteca, y los botones ya no saltan al pulsarlos.",
+          fr: "Les panneaux latéraux s’accordent au reste de la bibliothèque, et les boutons ne sautent plus au clic.",
+          de: "Die Seitenleisten passen zum Rest der Bibliothek, und Schaltflächen springen beim Klicken nicht mehr.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Adjusting a cover changes it everywhere at once, and in the file of the book too.",
+          "pt-BR": "Ajustar uma capa muda ela em todos os lugares de uma vez, e no arquivo do livro também.",
+          es: "Ajustar una portada la cambia en todas partes a la vez, y también en el archivo del libro.",
+          fr: "Ajuster une couverture la change partout à la fois, et aussi dans le fichier du livre.",
+          de: "Ein angepasstes Cover ändert sich überall zugleich, auch in der Datei des Buchs.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Giant covers flashed on the screen while searching, and options of the reader disappeared in the side preview.",
+          "pt-BR": "Capas gigantes piscavam na tela durante a pesquisa, e opções do leitor sumiam na prévia lateral.",
+          es: "Aparecían portadas gigantes al buscar, y opciones del lector desaparecían en la vista lateral.",
+          fr: "Des couvertures géantes apparaissaient pendant la recherche, et des options du lecteur disparaissaient dans l’aperçu latéral.",
+          de: "Beim Suchen blitzten riesige Cover auf, und in der seitlichen Vorschau verschwanden Optionen des Readers.",
+        },
+      },
+      {
+        kind: "fixed",
+        text: {
+          en: "Security updates in the libraries the app is built with.",
+          "pt-BR": "Atualizações de segurança nas bibliotecas usadas pelo aplicativo.",
+          es: "Actualizaciones de seguridad en las bibliotecas que usa la aplicación.",
+          fr: "Mises à jour de sécurité des bibliothèques utilisées par l’application.",
+          de: "Sicherheitsupdates der Bibliotheken, auf denen die App aufbaut.",
+        },
+      },
+    ],
+  },
   {
     version: "1.33.0",
     date: "2026-12-26",
