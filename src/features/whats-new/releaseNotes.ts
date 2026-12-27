@@ -50,6 +50,16 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.35.0",
+    date: "2026-12-27",
+    title: { en: "Updates you can follow", "pt-BR": "Atualizações que dá para acompanhar", es: "Actualizaciones que puedes seguir", fr: "Des mises à jour que l'on peut suivre", de: "Updates zum Mitverfolgen" },
+    items: [
+      { kind: "new", text: { en: "Linux (deb/rpm): the Updates tab shows the installation log live, and Lyceum now asks before restarting in the new version.", "pt-BR": "Linux (deb/rpm): a aba Atualizações mostra o registro da instalação ao vivo, e o Lyceum agora pergunta antes de reiniciar na versão nova.", es: "Linux (deb/rpm): la pestaña Actualizaciones muestra el registro de la instalación en vivo, y Lyceum ahora pregunta antes de reiniciar en la nueva versión.", fr: "Linux (deb/rpm) : l'onglet Mises à jour affiche le journal de l'installation en direct, et Lyceum demande désormais avant de redémarrer dans la nouvelle version.", de: "Linux (deb/rpm): Der Tab „Updates“ zeigt das Installationsprotokoll live, und Lyceum fragt jetzt, bevor es in der neuen Version neu startet." } },
+      { kind: "new", text: { en: "For those who work on Lyceum on Linux: update the installed app from the folder with the source code, without the terminal.", "pt-BR": "Para quem mexe no Lyceum no Linux: atualize o app instalado a partir da pasta com o código-fonte, sem o terminal.", es: "Para quien trabaja en Lyceum en Linux: actualiza la aplicación instalada desde la carpeta con el código fuente, sin la terminal.", fr: "Pour celles et ceux qui travaillent sur Lyceum sous Linux : mettez à jour l'application installée depuis le dossier du code source, sans le terminal.", de: "Für alle, die unter Linux an Lyceum arbeiten: Aktualisiere die installierte App aus dem Ordner mit dem Quellcode, ohne Terminal." } },
+      { kind: "improved", text: { en: "The library's Filters button is easier to see and no longer sits against the edge.", "pt-BR": "O botão Filtros da biblioteca está mais visível e não fica mais colado na borda.", es: "El botón Filtros de la biblioteca se ve mejor y ya no está pegado al borde.", fr: "Le bouton Filtres de la bibliothèque est plus visible et n'est plus collé au bord.", de: "Der Filter-Knopf der Bibliothek ist besser zu sehen und klebt nicht mehr am Rand." } },
+    ],
+  },
+  {
     version: "1.34.1",
     date: "2026-12-26",
     title: {

@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { classifyCheckError, desktopUpdateChannel, resolveDesktopFeedUrl, type UpdateCheckErrorCode } from "./desktop-release-resolver";
 import { detectLinuxPackageKind, installLinuxPackage, LinuxInstallError, type LinuxInstallErrorCode } from "./linux-package-installer";
+import { buildFromSource, cancelSourceBuild, checkSourceFolder, SourceUpdateError, type SourceUpdateErrorCode } from "./source-update";
 import { detectDistributionChannel, isStoreDistribution, type DistributionChannel } from "./distribution-channel";
 
-const { app } = electron;
+const { app, dialog } = electron;
 
 function isLegacyBuild() {
   if (!app.isPackaged) return false;
@@ -28,7 +29,7 @@ function updatesEnabled() {
 }
 
 /** The interface translates these (settings:updates.errors); details only go to the log. */
-export type LyceumUpdateErrorCode = UpdateCheckErrorCode | "download-failed" | "legacy" | `install-${LinuxInstallErrorCode}`;
+export type LyceumUpdateErrorCode = UpdateCheckErrorCode | "download-failed" | "legacy" | `source-${SourceUpdateErrorCode}` | `install-${LinuxInstallErrorCode}`;
 
 function disabledReason(): LyceumUpdateErrorCode | undefined {
   return isLegacyBuild() ? "legacy" : undefined;
@@ -48,6 +49,7 @@ export type LyceumUpdateStatus =
   | "not-available"
   | "downloading"
   | "downloaded"
+  | "building"
   | "authorizing"
   | "installing"
   | "installed"
@@ -79,6 +81,8 @@ export interface LyceumUpdateState {
   updateInfo?: LyceumUpdateReleaseInfo;
   progress?: LyceumUpdateProgress;
   errorCode?: LyceumUpdateErrorCode;
+  /** This copy can be built and installed from a folder with the source code. */
+  canBuild: boolean;
   /** Command that installs the downloaded Linux package by hand. */
   manualCommand?: string;
 }
@@ -88,6 +92,8 @@ let updateWindow: ElectronBrowserWindow | null = null;
 let downloadedFile: string | null = null;
 let linuxInstallRunning = false;
 let initialized = false;
+/** What the build and the package manager wrote, for whoever opens the panel later. */
+let log = "";
 let state: LyceumUpdateState = {
   status: updatesEnabled() ? "idle" : "disabled",
   currentVersion: app.getVersion(),
@@ -95,6 +101,7 @@ let state: LyceumUpdateState = {
   canCheck: updatesEnabled(),
   canInstall: false,
   updateAvailable: false,
+  canBuild: updatesEnabled() && detectLinuxPackageKind(process.resourcesPath) !== null,
   errorCode: updatesEnabled() ? undefined : disabledReason(),
 };
 
@@ -164,7 +171,7 @@ function patchState(patch: Partial<LyceumUpdateState>) {
     state.updateAvailable = true;
   }
 
-  if (nextStatus === "authorizing" || nextStatus === "installing" || nextStatus === "installed") {
+  if (nextStatus === "building" || nextStatus === "authorizing" || nextStatus === "installing" || nextStatus === "installed") {
     state.canInstall = false;
     state.canCheck = false;
   }
@@ -176,6 +183,21 @@ function patchState(patch: Partial<LyceumUpdateState>) {
   }
 
   updateWindow?.webContents.send("updates:status-changed", state);
+}
+
+// Colors and cursor moves of the terminal.
+// eslint-disable-next-line no-control-regex
+const TERMINAL_CODES = /\u001b\[[0-9;?]*[A-Za-z]|\u001b\][^\u0007]*\u0007|\r(?!\n)/g;
+
+function writeLog(text: string) {
+  const clean = text.replace(TERMINAL_CODES, "");
+  log = (log + clean).slice(-200_000);
+  updateWindow?.webContents.send("updates:output", clean);
+}
+
+function clearLog() {
+  log = "";
+  updateWindow?.webContents.send("updates:output", null);
 }
 
 function failUpdate(error: unknown, errorCode: LyceumUpdateErrorCode) {
@@ -321,14 +343,17 @@ export function installDownloadedUpdate() {
   return { success: true, state };
 }
 
-async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: string) {
+async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: string, reinstall = false) {
   linuxInstallRunning = true;
+  if (!reinstall) clearLog();
   patchState({ status: "authorizing", errorCode: undefined });
   try {
     await installLinuxPackage({
       kind,
       file,
       expectedVersion: version,
+      reinstall,
+      onOutput: writeLog,
       onAuthorizing: () => {
         // pkexec returns only after the password and the package manager, so
         // "installing" is shown right away; the prompt sits on top of it.
@@ -340,16 +365,12 @@ async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: st
     patchState({ status: "installed", errorCode: undefined });
     // Already installed: the quit handler must not run the installer again.
     autoUpdater.autoInstallOnAppQuit = false;
-    setTimeout(() => {
-      app.relaunch();
-      app.quit();
-    }, 1200);
   } catch (error) {
     console.warn("[Updates] Linux package install failed:", error);
-    // Back to "downloaded" so the button can be used again.
+    // Back to the state in which the button can be used again.
     const code = error instanceof LinuxInstallError ? error.code : "failed";
     patchState({
-      status: "downloaded",
+      status: reinstall ? "idle" : "downloaded",
       errorCode: `install-${code}`,
       manualCommand: error instanceof LinuxInstallError && code !== "cancelled" ? error.manualCommand : undefined,
     });
@@ -358,7 +379,39 @@ async function installLinuxUpdate(kind: "rpm" | "deb", file: string, version: st
   }
 }
 
+async function updateFromSource(folder: string) {
+  const kind = detectLinuxPackageKind(process.resourcesPath);
+  if (!state.canBuild || !kind || linuxInstallRunning) return;
+  linuxInstallRunning = true;
+  clearLog();
+  patchState({ status: "building", errorCode: undefined });
+  try {
+    const { file, version } = await buildFromSource(folder, kind, writeLog);
+    await installLinuxUpdate(kind, file, version, true);
+  } catch (error) {
+    console.warn("[Updates] Build from source failed:", error);
+    const code = error instanceof SourceUpdateError ? error.code : "failed";
+    patchState({ status: "idle", errorCode: code === "cancelled" ? undefined : `source-${code}` });
+  } finally {
+    linuxInstallRunning = false;
+  }
+}
+
 export function registerUpdateHandlers(ipcMain: IpcMain) {
+  ipcMain.handle("updates:get-log", () => log);
+  ipcMain.handle("updates:restart", () => {
+    if (state.status !== "installed") return;
+    app.relaunch();
+    app.quit();
+  });
+  ipcMain.handle("updates:source-pick", async (_event, current?: string) => {
+    const options = { properties: ["openDirectory" as const], defaultPath: current || undefined };
+    const picked = updateWindow ? await dialog.showOpenDialog(updateWindow, options) : await dialog.showOpenDialog(options);
+    return picked.canceled ? null : picked.filePaths[0] ?? null;
+  });
+  ipcMain.handle("updates:source-check", (_event, folder: string) => checkSourceFolder(folder));
+  ipcMain.handle("updates:source-run", (_event, folder: string) => { void updateFromSource(folder); });
+  ipcMain.handle("updates:source-cancel", () => cancelSourceBuild());
   ipcMain.handle("updates:get-status", () => getUpdateState());
   ipcMain.handle("updates:check", () => checkForAppUpdates());
   ipcMain.handle("updates:download", () => downloadAppUpdate());

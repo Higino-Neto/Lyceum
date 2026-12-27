@@ -6,6 +6,8 @@ import electron from "vite-plugin-electron/simple";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+import { sourceFingerprint } from "./electron/services/source-fingerprint";
+
 const optionalCanvasStub = path.resolve(__dirname, "scripts/shims/canvas-optional.cjs");
 const browserEvents = path.resolve(__dirname, "node_modules/events/events.js");
 const isLegacyWindowsBuild = process.env.LYCEUM_LEGACY_WINDOWS === "1";
@@ -105,6 +107,8 @@ export default defineConfig({
         },
         vite: {
           plugins: isLegacyWindowsBuild ? [legacyCommonJsPackagePlugin()] : [],
+          // What this app was built from, to know when a source folder has something new.
+          define: { __LYCEUM_SOURCE__: JSON.stringify(sourceFingerprint(__dirname)) },
           resolve: {
             alias: {
               canvas: optionalCanvasStub,

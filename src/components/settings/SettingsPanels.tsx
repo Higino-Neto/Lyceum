@@ -63,6 +63,7 @@ import {
 import { LanguageSwitcher, translate, useLanguage, useTranslation } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
 import { InfoHint, Keys } from "../ui/Tip";
+import { SourceUpdate, UpdateLog } from "./UpdateBuild";
 
 type DesktopUpdateStatus =
   | "idle"
@@ -72,6 +73,7 @@ type DesktopUpdateStatus =
   | "not-available"
   | "downloading"
   | "downloaded"
+  | "building"
   | "authorizing"
   | "installing"
   | "installed"
@@ -87,6 +89,13 @@ const UPDATE_ERROR_KEYS = {
   "install-no-pkexec": "settings:updates.errors.installNoPkexec",
   "install-no-package-manager": "settings:updates.errors.installNoPackageManager",
   "install-failed": "settings:updates.errors.installFailed",
+  "source-invalid": "settings:updates.source.invalid",
+  "source-no-tools": "settings:updates.source.problems.no-tools",
+  "source-no-packager": "settings:updates.source.problems.no-packager",
+  "source-no-space": "settings:updates.source.problems.no-space",
+  "source-dev-server": "settings:updates.source.problems.dev-server",
+  "source-cancelled": "settings:updates.source.failed",
+  "source-failed": "settings:updates.source.failed",
 } as const;
 
 interface DesktopUpdateState {
@@ -96,6 +105,7 @@ interface DesktopUpdateState {
   canCheck: boolean;
   canInstall: boolean;
   updateAvailable: boolean;
+  canBuild?: boolean;
   checkedAt?: string;
   downloadedAt?: string;
   updateInfo?: {
@@ -264,6 +274,7 @@ const UPDATE_STATUS_LABEL_KEYS: Record<
   "not-available": "settings:updates.status.notAvailable",
   downloading: "settings:updates.status.downloading",
   downloaded: "settings:updates.status.downloaded",
+  building: "settings:updates.status.building",
   authorizing: "settings:updates.status.authorizing",
   installing: "settings:updates.status.installing",
   installed: "settings:updates.status.installed",
@@ -1126,8 +1137,8 @@ export function UpdatesSettingsPanel() {
   const isDownloading = updateState.status === "downloading";
   const isInstalling =
     updateState.status === "authorizing" ||
-    updateState.status === "installing" ||
-    updateState.status === "installed";
+    updateState.status === "building" ||
+    updateState.status === "installing";
   const canDownload = updateState.status === "available" && !isRequesting;
   const storeName = updateState.source !== "github" ? STORE_NAMES[updateState.source] : null;
 
@@ -1215,6 +1226,16 @@ export function UpdatesSettingsPanel() {
                     {t("settings:updates.installNow")}
                   </button>
                 ) : null}
+                {updateState.status === "installed" ? (
+                  <button
+                    type="button"
+                    onClick={() => void window.api?.updatesRestart?.()}
+                    className="inline-flex h-9 items-center gap-2 rounded bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover"
+                  >
+                    <RefreshCw size={14} />
+                    {t("settings:updates.restart")}
+                  </button>
+                ) : null}
                 {isInstalling ? (
                   <button
                     type="button"
@@ -1246,6 +1267,8 @@ export function UpdatesSettingsPanel() {
               </div>
             ) : null}
 
+            <UpdateLog running={isInstalling} failed={Boolean(updateState.errorCode)} />
+
             {updateState.status === "downloaded" ? (
               <p className="mt-3 flex items-center gap-1 text-xs text-foreground-subtle">
                 <InfoHint text={t("settings:updates.installLaterNote")} />
@@ -1274,6 +1297,7 @@ export function UpdatesSettingsPanel() {
           ) : null}
         </div>
       </SettingsSection>
+      {updateState.canBuild && <SourceUpdate status={updateState.status} />}
       {(window.api as unknown as { openLogs?: () => Promise<unknown> } | undefined)?.openLogs && (
         <SettingsSection
           title={t("settings:diagnostics.title")}

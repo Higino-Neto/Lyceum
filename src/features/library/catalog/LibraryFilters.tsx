@@ -9,7 +9,7 @@ import FilterValues, { FILTER_ICONS, useFilterSections, type FilterSection, type
 export type { LibraryFiltersProps } from "./FilterValues";
 
 const BUTTON = "flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-xs text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground aria-expanded:bg-surface-muted aria-expanded:text-foreground";
-const FRAMED = "flex h-9 flex-none cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-xs text-foreground transition-colors hover:border-border-strong";
+const FRAMED = "flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 font-medium text-xs text-foreground transition-colors hover:bg-surface-muted aria-expanded:bg-surface-muted";
 const USUAL_PINS: FilterSection[] = ["status", "format", "sort"];
 
 const Count = ({ value }: { value: number }) => (value > 0 ? <span className="shrink-0 tabular-nums text-foreground">{value}</span> : null);
@@ -29,7 +29,7 @@ export default function LibraryFilters({ pins, counted, ...props }: LibraryFilte
   return (
     <Popover
       label={t("library:catalog.filters")}
-      buttonClassName={pins ? `${BUTTON} shrink-0` : FRAMED}
+      buttonClassName={FRAMED}
       button={<>
         <SlidersHorizontal size={14} className="shrink-0 text-foreground-subtle" aria-hidden />
         {t("library:catalog.filters")}
@@ -82,7 +82,7 @@ export function LibraryFilterBar(props: LibraryFiltersProps) {
   const inLine = shown.slice(0, fitting);
 
   return (
-    <div role="group" aria-label={t("library:catalog.filters")} className="flex min-w-0 flex-1 items-center justify-end gap-1">
+    <div role="group" aria-label={t("library:catalog.filters")} className="flex min-w-0 flex-1 items-center justify-end gap-2 pr-3">
       <div ref={row} className="flex h-7 min-w-0 flex-1 flex-wrap justify-end gap-1 overflow-hidden">
         {shown.map((section, index) => {
           const Icon = FILTER_ICONS[section];

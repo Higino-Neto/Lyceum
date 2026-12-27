@@ -60,7 +60,13 @@ export function buildInstallCommand(
   kind: LinuxPackageKind,
   file: string,
   find: (name: string) => string | null = findExecutable,
+  reinstall = false,
 ): string[] | null {
+  // The same version, or an older one: only the low-level tools take those without a fuss.
+  if (reinstall && kind === "rpm") {
+    const rpm = find("rpm");
+    return rpm && [rpm, "-U", "-v", "--replacepkgs", "--replacefiles", "--oldpackage", file];
+  }
   const candidates: Array<[string, (bin: string) => string[]]> = kind === "rpm"
     ? [
         ["dnf", (bin) => [bin, "install", "-y", "--nogpgcheck", file]],
@@ -79,12 +85,14 @@ export function buildInstallCommand(
   return null;
 }
 
-function run(command: string, args: string[]): Promise<{ code: number | null; output: string }> {
+function run(command: string, args: string[], onOutput?: (text: string) => void): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     const collect = (chunk: Buffer) => {
-      output = (output + chunk.toString("utf8")).slice(-8000);
+      const text = chunk.toString("utf8");
+      output = (output + text).slice(-8000);
+      onOutput?.(text);
     };
     child.stdout.on("data", collect);
     child.stderr.on("data", collect);
@@ -118,17 +126,21 @@ export interface InstallLinuxPackageOptions {
   expectedVersion: string;
   /** Called once pkexec has been launched (the password prompt is up). */
   onAuthorizing?: () => void;
+  /** What the package manager writes, as it writes it. */
+  onOutput?: (text: string) => void;
+  /** Install even if this version, or a newer one, is there. */
+  reinstall?: boolean;
 }
 
 /**
  * Runs the package manager under pkexec and resolves once the expected
  * version is installed. Rejects with a LinuxInstallError otherwise.
  */
-export async function installLinuxPackage({ kind, file, expectedVersion, onAuthorizing }: InstallLinuxPackageOptions): Promise<void> {
+export async function installLinuxPackage({ kind, file, expectedVersion, onAuthorizing, onOutput, reinstall }: InstallLinuxPackageOptions): Promise<void> {
   if (!fs.existsSync(file)) {
     throw new LinuxInstallError("failed", `Arquivo da atualização não encontrado: ${file}`);
   }
-  const command = buildInstallCommand(kind, file);
+  const command = buildInstallCommand(kind, file, findExecutable, reinstall);
   if (!command) {
     throw new LinuxInstallError("no-package-manager", "Nenhum gerenciador de pacotes compatível foi encontrado.");
   }
@@ -138,13 +150,15 @@ export async function installLinuxPackage({ kind, file, expectedVersion, onAutho
     throw new LinuxInstallError("no-pkexec", "O pkexec não está disponível para pedir a senha de administrador.", manualCommand);
   }
 
-  const running = run(pkexec, ["--disable-internal-agent", ...command]);
+  const running = run(pkexec, ["--disable-internal-agent", ...command], onOutput);
   onAuthorizing?.();
   const { code, output } = await running;
 
   // The package database is the source of truth: dnf exits with 1 when only
   // a scriptlet of the previous package failed, yet the update is installed.
-  if (versionSatisfies(await installedPackageVersion(kind), expectedVersion)) return;
+  // A reinstall finds the expected version there from the start, so only the
+  // exit code tells.
+  if (reinstall ? code === 0 : versionSatisfies(await installedPackageVersion(kind), expectedVersion)) return;
 
   if (code === 126) {
     throw new LinuxInstallError("cancelled", "Instalação cancelada: a senha de administrador não foi confirmada.", manualCommand);

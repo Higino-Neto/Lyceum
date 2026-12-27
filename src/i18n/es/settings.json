@@ -165,7 +165,8 @@
       "idle": "No se ha buscado ninguna actualización en esta sesión.",
       "authorizing": "Confirma la contraseña de administrador en la ventana que se abrió para instalar.",
       "installing": "Instalando la actualización… Lyceum sigue funcionando mientras tanto.",
-      "installed": "Actualización instalada. Reiniciando Lyceum…"
+      "installed": "Actualización instalada. Reinicia Lyceum para usar la nueva versión.",
+      "building": "Compilando la nueva versión… Puedes seguir usando Lyceum."
     },
     "availableVersion": "Versión disponible: {{version}} - publicada el {{date}}",
     "availableVersionNoDate": "Versión disponible: {{version}}",
@@ -194,7 +195,30 @@
       "installNoPackageManager": "No se encontró ningún gestor de paquetes compatible.",
       "installFailed": "La instalación no se completó. Los registros tienen los detalles."
     },
-    "installing": "Instalando…"
+    "installing": "Instalando…",
+    "restart": "Reiniciar Lyceum",
+    "log": "Registro de la instalación",
+    "copyLog": "Copiar registro",
+    "source": {
+      "title": "Actualizar desde el código fuente",
+      "info": "Lyceum crea el instalador a partir de esta carpeta y lo instala, sin la terminal. Tarda unos minutos y al final el sistema pide tu contraseña.",
+      "folder": "Carpeta con el código de Lyceum",
+      "choose": "Elegir…",
+      "change": "Cambiar…",
+      "invalid": "Esta carpeta no tiene el código de Lyceum.",
+      "newer": "Hay cambios para instalar (versión {{version}})",
+      "same": "La aplicación instalada es igual al código",
+      "update": "Actualizar",
+      "again": "Compilar de nuevo",
+      "cancel": "Cancelar",
+      "failed": "No se pudo compilar la nueva versión. La aplicación no cambió; el registro muestra el motivo.",
+      "problems": {
+        "no-tools": "Para compilar se necesitan Node.js y npm, y no se encontraron.",
+        "no-packager": "Faltan partes del sistema para crear el paquete. En Fedora: sudo dnf install rpm-build libxcrypt-compat",
+        "no-space": "No hay suficiente espacio libre en este disco.",
+        "dev-server": "Cierra antes el servidor de desarrollo (npm run dev): la compilación usa la misma carpeta."
+      }
+    }
   },
   "account": {
     "personal": {

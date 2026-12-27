@@ -165,7 +165,8 @@
       "idle": "Aucune vérification effectuée pendant cette session.",
       "authorizing": "Confirmez le mot de passe administrateur dans la fenêtre qui s’est ouverte pour installer.",
       "installing": "Installation de la mise à jour… Lyceum continue de fonctionner pendant ce temps.",
-      "installed": "Mise à jour installée. Redémarrage de Lyceum…"
+      "installed": "Mise à jour installée. Redémarrez Lyceum pour utiliser la nouvelle version.",
+      "building": "Compilation de la nouvelle version… Vous pouvez continuer à utiliser Lyceum."
     },
     "availableVersion": "Version disponible : {{version}} - publiée le {{date}}",
     "availableVersionNoDate": "Version disponible : {{version}}",
@@ -194,7 +195,30 @@
       "installNoPackageManager": "Aucun gestionnaire de paquets compatible n’a été trouvé.",
       "installFailed": "L’installation n’a pas abouti. Les journaux contiennent les détails."
     },
-    "installing": "Installation…"
+    "installing": "Installation…",
+    "restart": "Redémarrer Lyceum",
+    "log": "Journal de l'installation",
+    "copyLog": "Copier le journal",
+    "source": {
+      "title": "Mettre à jour depuis le code source",
+      "info": "Lyceum crée l'installateur à partir de ce dossier et l'installe, sans le terminal. Cela prend quelques minutes et, à la fin, le système demande votre mot de passe.",
+      "folder": "Dossier contenant le code de Lyceum",
+      "choose": "Choisir…",
+      "change": "Changer…",
+      "invalid": "Ce dossier ne contient pas le code de Lyceum.",
+      "newer": "Il y a des changements à installer (version {{version}})",
+      "same": "L'application installée est identique au code",
+      "update": "Mettre à jour",
+      "again": "Compiler à nouveau",
+      "cancel": "Annuler",
+      "failed": "La nouvelle version n'a pas pu être compilée. L'application n'a pas changé ; le journal indique pourquoi.",
+      "problems": {
+        "no-tools": "La compilation nécessite Node.js et npm, qui sont introuvables.",
+        "no-packager": "Il manque des éléments du système pour créer le paquet. Sur Fedora : sudo dnf install rpm-build libxcrypt-compat",
+        "no-space": "Il n'y a pas assez d'espace libre sur ce disque.",
+        "dev-server": "Fermez d'abord le serveur de développement (npm run dev) : la compilation utilise le même dossier."
+      }
+    }
   },
   "account": {
     "personal": {

@@ -156,6 +156,18 @@ const api = {
   updatesCheck: () => ipcRenderer.invoke("updates:check"),
   updatesDownload: () => ipcRenderer.invoke("updates:download"),
   updatesInstallNow: () => ipcRenderer.invoke("updates:install-now"),
+  updatesRestart: () => ipcRenderer.invoke("updates:restart"),
+  updatesGetLog: () => ipcRenderer.invoke("updates:get-log"),
+  updatesSourcePick: (current?: string) => ipcRenderer.invoke("updates:source-pick", current),
+  updatesSourceCheck: (folder: string) => ipcRenderer.invoke("updates:source-check", folder),
+  updatesSourceRun: (folder: string) => ipcRenderer.invoke("updates:source-run", folder),
+  updatesSourceCancel: () => ipcRenderer.invoke("updates:source-cancel"),
+  /** Pieces of the installation log; null when it starts again. */
+  onUpdatesOutput: (callback: (text: string | null) => void) => {
+    const listener = (_: Electron.IpcRendererEvent, text: string | null) => callback(text);
+    ipcRenderer.on("updates:output", listener);
+    return () => { ipcRenderer.removeListener("updates:output", listener); };
+  },
   onUpdatesStatusChanged: (callback: (state: unknown) => void) => {
     const listener = (_: Electron.IpcRendererEvent, state: unknown) => callback(state);
     ipcRenderer.on("updates:status-changed", listener);

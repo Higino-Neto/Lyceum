@@ -165,7 +165,8 @@
       "idle": "In dieser Sitzung wurde noch nicht gesucht.",
       "authorizing": "Bestätige das Administratorpasswort im geöffneten Fenster, um zu installieren.",
       "installing": "Update wird installiert… Lyceum funktioniert währenddessen weiter.",
-      "installed": "Update installiert. Lyceum wird neu gestartet…"
+      "installed": "Update installiert. Starte Lyceum neu, um die neue Version zu benutzen.",
+      "building": "Die neue Version wird gebaut… Du kannst Lyceum weiter benutzen."
     },
     "availableVersion": "Verfügbare Version: {{version}} – veröffentlicht am {{date}}",
     "availableVersionNoDate": "Verfügbare Version: {{version}}",
@@ -194,7 +195,30 @@
       "installNoPackageManager": "Es wurde kein kompatibler Paketmanager gefunden.",
       "installFailed": "Die Installation wurde nicht abgeschlossen. Die Protokolle enthalten die Details."
     },
-    "installing": "Wird installiert…"
+    "installing": "Wird installiert…",
+    "restart": "Lyceum neu starten",
+    "log": "Installationsprotokoll",
+    "copyLog": "Protokoll kopieren",
+    "source": {
+      "title": "Aus dem Quellcode aktualisieren",
+      "info": "Lyceum baut das Installationspaket aus diesem Ordner und installiert es, ohne Terminal. Das dauert einige Minuten, und am Ende fragt das System nach deinem Passwort.",
+      "folder": "Ordner mit dem Code von Lyceum",
+      "choose": "Auswählen…",
+      "change": "Ändern…",
+      "invalid": "Dieser Ordner enthält nicht den Code von Lyceum.",
+      "newer": "Es gibt Änderungen zum Installieren (Version {{version}})",
+      "same": "Die installierte App entspricht dem Code",
+      "update": "Aktualisieren",
+      "again": "Erneut bauen",
+      "cancel": "Abbrechen",
+      "failed": "Die neue Version konnte nicht gebaut werden. Die App wurde nicht verändert; das Protokoll zeigt den Grund.",
+      "problems": {
+        "no-tools": "Zum Bauen werden Node.js und npm benötigt, sie wurden aber nicht gefunden.",
+        "no-packager": "Zum Erstellen des Pakets fehlen Teile des Systems. Unter Fedora: sudo dnf install rpm-build libxcrypt-compat",
+        "no-space": "Auf diesem Datenträger ist nicht genug Platz frei.",
+        "dev-server": "Schließe zuerst den Entwicklungsserver (npm run dev): Der Build benutzt denselben Ordner."
+      }
+    }
   },
   "account": {
     "personal": {

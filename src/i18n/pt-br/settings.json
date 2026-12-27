@@ -165,7 +165,8 @@
       "idle": "Nenhuma verificação feita nesta sessão.",
       "authorizing": "Confirme a senha de administrador na janela que abriu para instalar.",
       "installing": "Instalando a atualização… O Lyceum continua funcionando enquanto isso.",
-      "installed": "Atualização instalada. Reiniciando o Lyceum…"
+      "installed": "Atualização instalada. Reinicie o Lyceum para usar a versão nova.",
+      "building": "Montando a nova versão… Você pode continuar usando o Lyceum."
     },
     "availableVersion": "Versão disponível: {{version}} - publicada em {{date}}",
     "availableVersionNoDate": "Versão disponível: {{version}}",
@@ -194,7 +195,30 @@
       "installNoPackageManager": "Nenhum gerenciador de pacotes compatível foi encontrado.",
       "installFailed": "A instalação não foi concluída. Os logs têm os detalhes."
     },
-    "installing": "Instalando…"
+    "installing": "Instalando…",
+    "restart": "Reiniciar o Lyceum",
+    "log": "Registro da instalação",
+    "copyLog": "Copiar registro",
+    "source": {
+      "title": "Atualizar pelo código-fonte",
+      "info": "O Lyceum monta o instalador a partir desta pasta e o instala, sem o terminal. Leva alguns minutos, e no fim o sistema pede a sua senha.",
+      "folder": "Pasta com o código do Lyceum",
+      "choose": "Escolher…",
+      "change": "Trocar…",
+      "invalid": "Esta pasta não tem o código do Lyceum.",
+      "newer": "Há mudanças para instalar (versão {{version}})",
+      "same": "O app instalado é igual ao código",
+      "update": "Atualizar",
+      "again": "Montar de novo",
+      "cancel": "Cancelar",
+      "failed": "Não foi possível montar a nova versão. O app não foi alterado; o registro mostra o motivo.",
+      "problems": {
+        "no-tools": "Para montar é preciso ter o Node.js e o npm, e eles não foram encontrados.",
+        "no-packager": "Faltam partes do sistema para montar o pacote. No Fedora: sudo dnf install rpm-build libxcrypt-compat",
+        "no-space": "Não há espaço livre suficiente neste disco.",
+        "dev-server": "Feche o servidor de desenvolvimento (npm run dev) antes: a montagem usa a mesma pasta."
+      }
+    }
   },
   "account": {
     "personal": {

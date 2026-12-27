@@ -165,7 +165,8 @@
       "idle": "No check has been made in this session.",
       "authorizing": "Confirm the administrator password in the window that opened to install.",
       "installing": "Installing the update… Lyceum keeps working meanwhile.",
-      "installed": "Update installed. Restarting Lyceum…"
+      "installed": "Update installed. Restart Lyceum to use the new version.",
+      "building": "Building the new version… You can keep using Lyceum."
     },
     "availableVersion": "Available version: {{version}} - released on {{date}}",
     "availableVersionNoDate": "Available version: {{version}}",
@@ -194,7 +195,30 @@
       "installNoPackageManager": "No compatible package manager was found.",
       "installFailed": "The installation did not finish. The logs have the details."
     },
-    "installing": "Installing…"
+    "installing": "Installing…",
+    "restart": "Restart Lyceum",
+    "log": "Installation log",
+    "copyLog": "Copy log",
+    "source": {
+      "title": "Update from the source code",
+      "info": "Lyceum builds the installer from this folder and installs it, without the terminal. It takes a few minutes, and at the end the system asks for your password.",
+      "folder": "Folder with Lyceum's code",
+      "choose": "Choose…",
+      "change": "Change…",
+      "invalid": "This folder does not have Lyceum's code.",
+      "newer": "There are changes to install (version {{version}})",
+      "same": "The installed app is equal to the code",
+      "update": "Update",
+      "again": "Build again",
+      "cancel": "Cancel",
+      "failed": "The new version could not be built. The app was not changed; the log says why.",
+      "problems": {
+        "no-tools": "Building needs Node.js and npm, and they were not found.",
+        "no-packager": "The packager is missing parts of the system. On Fedora: sudo dnf install rpm-build libxcrypt-compat",
+        "no-space": "There is not enough free space on this disk.",
+        "dev-server": "Close the development server (npm run dev) first: the build uses the same folder."
+      }
+    }
   },
   "account": {
     "personal": {
