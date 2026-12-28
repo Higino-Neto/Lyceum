@@ -37,6 +37,8 @@ env:
 jobs:
   snap:
     name: Snap Store
+    # The phone app has its own release (tag "mobile"), which is not for these stores.
+    if: ${{ inputs.tag || startsWith(github.event.release.tag_name, 'v') }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -68,7 +70,7 @@ jobs:
 
   msstore:
     name: Microsoft Store (MSIX)
-    if: vars.MSSTORE_IDENTITY_NAME != ''
+    if: ${{ vars.MSSTORE_IDENTITY_NAME != '' && (inputs.tag || startsWith(github.event.release.tag_name, 'v')) }}
     runs-on: windows-latest
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
