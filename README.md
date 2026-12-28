@@ -102,7 +102,7 @@ Every file is on the **[latest release](https://github.com/Higino-Neto/Lyceum/re
 | **Windows 10 / 11** | `Windows-x64-Setup.exe`, or `Windows-arm64-Setup.exe` on ARM laptops |
 | **Windows 7 / 8 / 8.1** | `Windows-Legacy-x64-Setup.exe` |
 | **Linux** (x86_64) | `.deb` (Ubuntu, Debian, Mint), `.rpm` (Fedora, openSUSE) or `.AppImage` (any distribution) |
-| **Android** | `Android-universal.apk`, or the smaller `Android-arm64.apk` for most recent phones |
+| **Android** | [`Lyceum-Android.apk`](https://github.com/Higino-Neto/Lyceum/releases/download/mobile/Lyceum-Android.apk), or `Android-universal.apk` for the previous app, with the language-learning reader |
 
 For the AppImage, run `chmod +x Lyceum-*-Linux-x86_64.AppImage` and open it. Nothing else needs to be installed: PDF thumbnails and dictionaries work without Poppler or 7-Zip. Kindle and Kobo devices are detected once your desktop mounts them, including GNOME's MTP mounts.
 

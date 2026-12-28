@@ -517,9 +517,9 @@ layout: null
               <p class="requirement">Android 7.0 or newer</p>
             </div>
             <div class="buttons">
-              <a class="button button-primary" data-asset="apk" href="https://github.com/Higino-Neto/Lyceum/releases/latest">Download app<span class="size" data-size="apk"></span></a>
+              <a class="button button-primary" href="https://github.com/Higino-Neto/Lyceum/releases/download/mobile/Lyceum-Android.apk">Download app</a>
             </div>
-            <p class="other">Smaller file for most recent phones: <a data-asset="apk-arm64" href="https://github.com/Higino-Neto/Lyceum/releases/latest">arm64 version</a></p>
+            <p class="other">Previous app, with the language-learning reader: <a data-asset="apk" href="https://github.com/Higino-Neto/Lyceum/releases/latest">classic version</a>. The two can be installed side by side.</p>
             <p class="note">Open the downloaded file. If your phone asks, allow your browser to install apps, then tap <strong>Install</strong>.</p>
           </div>
         </div>
@@ -660,8 +660,7 @@ layout: null
         "deb": /\.deb$/,
         "rpm": /\.rpm$/,
         "appimage": /\.AppImage$/,
-        "apk": /-Android-universal\.apk$/,
-        "apk-arm64": /-Android-arm64\.apk$/
+        "apk": /-Android-universal\.apk$/
       };
       var assets = {};
       var version = "";
@@ -708,8 +707,10 @@ layout: null
           key = windowsKey;
           button.textContent = "Download for Windows";
         } else if (os === "android") {
-          key = "apk";
           button.textContent = "Download for Android";
+          button.href = "https://github.com/Higino-Neto/Lyceum/releases/download/mobile/Lyceum-Android.apk";
+          meta.textContent = "Free for Windows, Linux and Android";
+          return;
         } else if (os === "linux") {
           button.textContent = "Download for Linux";
           button.href = "#linux";
