@@ -1,35 +1,25 @@
-# Android release and updates
+# Android releases and updates
 
-Android is part of the global Lyceum release. Future releases use `vX.Y.Z`; historical `mobile-v*` releases remain untouched but are ignored by current update discovery.
+The Android app is developed in the private `lyceum-mobile` repository and published in the same GitHub Release as the desktop app. It has its own version number; the release has only one tag, `vX.Y.Z`.
 
-The release workflow builds two signed APKs from the same commit and product version:
-
-```text
-Lyceum-<version>-Android-arm64.apk
-Lyceum-<version>-Android-universal.apk
-```
-
-`package.json` supplies Android `versionName`. Gradle and the release validator derive the required monotonically increasing `versionCode` from the same SemVer, so a mobile-only fix still requires a global patch bump.
-
-## Update assets
-
-The global GitHub Release also contains:
+## Assets
 
 ```text
-lyceum-mobile-ota.json
-Lyceum-<version>-Android-OTA.zip
-lyceum-mobile-latest.json
+Lyceum-Android.apk     the app, for every phone and tablet with Android 7 or newer
+lyceum-android.json    version, address, size and SHA-256, and what changed in five languages
 ```
 
-The OTA path updates only the Capacitor HTML/CSS/JavaScript bundle. Native plugin, Gradle, permission, and icon changes require an APK. The native updater uses the universal APK, validates its HTTPS URL, exact size and SHA-256, then verifies package identity, minimum SDK and signing certificate before opening Android's system installer.
+Both names are fixed, so `releases/latest/download/…` always leads to the newest ones: the site and the installed apps use those addresses.
 
-The app searches only stable global `vX.Y.Z` releases for these manifests. It no longer searches or publishes `mobile-v*` releases, so Android can never replace the product's Latest release independently.
+## How it gets into a release
 
-## Signing
+`scripts/release.sh vX.Y.Z` in `lyceum-mobile` builds the app, signs it and uploads both files to the draft of that release. When the tag arrives, the `android-app` job of the workflow downloads them and checks the certificate, the package, the version, the size and the hash (`scripts/release/validate-android-app.mjs`). Without them, nothing is published.
 
-Release APKs must retain application ID `com.higino.lyceum.mobile`, a higher `versionCode`, and the same signing key as the installed app. The key and passwords live only in GitHub Secrets; the workflow fails before building if any required signing value is missing.
+An installed app only accepts an update with the same package (`com.higino.lyceum.app`), a higher `versionCode` and the same signing key. The key is only on the computer that publishes: keep a copy of it elsewhere.
 
-Android 7.0 (API 24) is the current minimum. Android requires the user to confirm APK installation, and Android 8+ may require permission to install unknown apps.
+## The app before 2.0
+
+`com.higino.lyceum.mobile`, built from `src/mobile` and `android/`, stopped at 1.35.0. It still updates its pages over the air, and from 1.36.0 on they tell its users about the new app. The job `build-previous-android` publishes that bundle (`lyceum-mobile-ota.json` and `Lyceum-<version>-Android-OTA.zip`). Installed copies look for it in the last 50 releases, so the job, `src/mobile` and `android/` can be removed later.
 
 ## OTA signing
 

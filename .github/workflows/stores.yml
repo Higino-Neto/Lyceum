@@ -37,7 +37,6 @@ env:
 jobs:
   snap:
     name: Snap Store
-    # The phone app has its own release (tag "mobile"), which is not for these stores.
     if: ${{ inputs.tag || startsWith(github.event.release.tag_name, 'v') }}
     runs-on: ubuntu-24.04
     env:

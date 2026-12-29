@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ANDROID_APK, ANDROID_FEED } from "./android-app.mjs";
 
 export const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -37,13 +38,13 @@ export function expectedArtifacts(version) {
     `Lyceum-${version}-Linux-x86_64.AppImage`,
     `Lyceum-${version}-Linux-x86_64.deb`,
     `Lyceum-${version}-Linux-x86_64.rpm`,
-    `Lyceum-${version}-Android-arm64.apk`,
-    `Lyceum-${version}-Android-universal.apk`,
+    ANDROID_APK,
+    ANDROID_FEED,
+    // Of the app before 2.0.
     `Lyceum-${version}-Android-OTA.zip`,
     "latest.yml",
     "latest-arm64.yml",
     "latest-linux.yml",
-    "lyceum-mobile-latest.json",
     "lyceum-mobile-ota.json",
   ];
 }

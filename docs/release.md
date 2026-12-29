@@ -16,20 +16,21 @@ The only release publisher is `.github/workflows/main.yml`. It runs for `v*` tag
 2. Add the version to `src/features/whats-new/releaseNotes.ts` (English and Portuguese). Give visible changes an `image`: a WebP screenshot in `src/features/whats-new/images/`, at most 1000 px wide, taken with sample books only (`LYCEUM_DEV_USER_DATA=/tmp/x npm run dev`).
 3. Update both `package.json` and `package-lock.json` with `npm version 1.9.0 --no-git-tag-version`.
 4. Commit the version bump and push it to `main`.
-5. Create the matching tag with `git tag v1.9.0` and push it with `git push origin v1.9.0`.
-6. Watch the `Release` workflow. Do not create a separate desktop, mobile, or Legacy tag.
+5. In the private `lyceum-mobile` repository, run `bash scripts/release.sh v1.9.0`: it builds and signs the Android app and leaves it in the **draft** of this release.
+6. Create the matching tag with `git tag v1.9.0` and push it with `git push origin v1.9.0`.
+7. Watch the `Release` workflow. Desktop and Android are always published together: do not create a separate desktop, mobile, or Legacy release.
 
 The converter and page engines are not in the repository: `node scripts/fetch-engines.mjs` downloads the version pinned in `scripts/engines.json` and checks its SHA-256. CI does the same before packaging. To update them, release `lyceum-cli` first and then change the version and the three hashes.
 
-The validation job rejects prerelease-shaped or mismatched tags. Android `versionName` is the package version. Its independent integer required by Android is deterministically encoded as `major * 1,000,000 + minor * 1,000 + patch` and Gradle rejects overrides that do not match.
+The validation job rejects prerelease-shaped or mismatched tags. The Android app has its own version, and its `versionCode` is `major * 1,000,000 + minor * 1,000 + patch`.
 
 ## Build and publication architecture
 
-After validation, Windows, Linux, Android, and Windows Legacy build in parallel. Each job uploads private GitHub Actions artifacts and has no permission or token to publish a Release. The final job runs only after every required job succeeds; it flattens the files, rejects duplicate/empty/wrong-version assets, checks the required filenames and mobile manifests, and generates `SHA256SUMS.txt`.
+After validation, Windows, Linux, Android, and Windows Legacy build in parallel. Each job uploads private GitHub Actions artifacts and has no permission or token to publish a Release. The final job runs only after every required job succeeds; it flattens the files, rejects duplicate/empty/wrong-version assets, checks the required filenames, the Android app and the manifests, and generates `SHA256SUMS.txt`.
 
-The publisher creates a draft, uploads the complete validated set, checks the remote asset count, and only then makes it public and marks it Latest. If any step fails, the Release remains a draft and `/releases/latest` is unchanged.
+The publisher completes the draft that already holds the Android app, uploads the validated set, checks the remote asset count, and only then makes it public and marks it Latest. If any step fails, the Release remains a draft and `/releases/latest` is unchanged.
 
-Release notes combine a deterministic platform/download guide from `scripts/release/generate-notes.mjs` with GitHub's generated changelog.
+Release notes are in English: `scripts/release/generate-notes.mjs` joins the English text of this version in `releaseNotes.ts`, the English notes of the Android app, GitHub's generated changelog and the download guide.
 
 ## Desktop updater
 
@@ -59,16 +60,7 @@ Both desktop flavors retain `contextIsolation: true`, `nodeIntegration: false`, 
 
 `VITE_SUPABASE_URL` and the public Supabase anon key are injected into client builds. Never store a service-role key, AWS secret, JWT signing secret, keystore, certificate private key, or signing password in the repository or client bundle.
 
-Android signing uses these GitHub Secrets:
-
-```text
-ANDROID_KEYSTORE_BASE64
-ANDROID_SIGNING_STORE_PASSWORD
-ANDROID_SIGNING_KEY_ALIAS
-ANDROID_SIGNING_KEY_PASSWORD
-```
-
-Losing or changing the Android signing key prevents in-place updates. Windows/macOS signing can be added later through repository secrets without changing the global release model; macOS is not currently an official CI target.
+The Android signing key is not in GitHub: it stays on the computer that publishes, and the workflow only checks the certificate of the APK (`scripts/release/validate-android-app.mjs`). Losing or changing that key prevents in-place updates, so keep a copy of it somewhere else. Windows/macOS signing can be added later through repository secrets without changing the global release model; macOS is not currently an official CI target.
 
 ## Local checks
 

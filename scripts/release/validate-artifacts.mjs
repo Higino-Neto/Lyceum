@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { ANDROID_APK, ANDROID_FEED, checkAndroidFeed } from "./android-app.mjs";
 import { assertStableVersion, expectedArtifacts, readProductVersion } from "./release-config.mjs";
 import { readAppOtaPublicKey, verifyOtaManifestSignature } from "./ota-signature.mjs";
 
@@ -29,7 +31,7 @@ for (const name of expectedArtifacts(version)) {
 
 const distributable = /\.(?:exe|AppImage|deb|rpm|apk|zip)$/;
 for (const name of byName.keys()) {
-  if (distributable.test(name) && !name.includes(version)) {
+  if (distributable.test(name) && name !== ANDROID_APK && !name.includes(version)) {
     throw new Error(`Distributable does not contain release version ${version}: ${name}`);
   }
   const foreignVersion = name.match(/Lyceum-(\d+\.\d+\.\d+)-/i)?.[1];
@@ -38,16 +40,17 @@ for (const name of byName.keys()) {
   }
 }
 
-for (const manifestName of ["lyceum-mobile-latest.json", "lyceum-mobile-ota.json"]) {
-  const manifest = JSON.parse(readFileSync(byName.get(manifestName), "utf8"));
-  if (manifest.version !== version) {
-    throw new Error(`${manifestName} declares ${manifest.version}, expected ${version}`);
-  }
+if (process.env.SKIP_ANDROID_APP !== "true") {
+  const apk = readFileSync(byName.get(ANDROID_APK));
+  checkAndroidFeed(JSON.parse(readFileSync(byName.get(ANDROID_FEED), "utf8")), version, {
+    size: apk.length, sha256: createHash("sha256").update(apk).digest("hex"),
+  });
 }
 
 // Phones refuse an OTA bundle whose manifest signature does not match the key
 // built into the app; catch that here instead of publishing a dead update.
 const otaManifest = JSON.parse(readFileSync(byName.get("lyceum-mobile-ota.json"), "utf8"));
+if (otaManifest.version !== version) throw new Error(`lyceum-mobile-ota.json declares ${otaManifest.version}, expected ${version}`);
 if (!verifyOtaManifestSignature(otaManifest, readAppOtaPublicKey(process.cwd()))) {
   throw new Error("lyceum-mobile-ota.json is unsigned or its signature does not match src/mobile/otaSignature.ts");
 }

@@ -1160,5 +1160,11 @@
       "savedToast": "Lecture enregistrée : {{pages}} p. · {{minutes}}",
       "queued": "Pas de connexion : enregistré sur le téléphone et envoyé automatiquement plus tard."
     }
+  },
+  "newApp": {
+    "title": "Le nouveau Lyceum pour Android est arrivé",
+    "body": "C’est une application à part, plus rapide, avec un nouveau lecteur et une nouvelle bibliothèque. Connectez-vous avec le même compte et votre suivi de lecture y sera. Celle-ci ne recevra plus de mises à jour ; les mots que vous avez enregistrés y restent, gardez-la donc tant que vous en avez besoin.",
+    "open": "Ouvrir le site",
+    "later": "Plus tard"
   }
 }

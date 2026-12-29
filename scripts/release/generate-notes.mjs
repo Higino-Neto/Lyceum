@@ -1,6 +1,9 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { assertStableVersion, readProductVersion } from "./release-config.mjs";
+import { pathToFileURL } from "node:url";
+import { ANDROID_APK } from "./android-app.mjs";
+import { assertStableVersion, readProductVersion, rootDir } from "./release-config.mjs";
 
 const version = process.argv[2] || readProductVersion();
 const outputPath = path.resolve(process.argv[3] || "release-notes.md");
@@ -11,10 +14,35 @@ const changelog = changelogPath
   ? readFileSync(path.resolve(changelogPath), "utf8").trim()
   : "See the automatically generated GitHub changelog for this version.";
 
+/** The notes of the "What's new" window, in English. Its screenshots are only for the app. */
+async function whatsNew() {
+  const source = readFileSync(path.join(rootDir, "src/features/whats-new/releaseNotes.ts"), "utf8")
+    .replace(/^import (\w+) from ".*\.webp";$/gm, 'const $1 = "";');
+  const folder = mkdtempSync(path.join(os.tmpdir(), "lyceum-notes-"));
+  try {
+    const file = path.join(folder, "notes.ts");
+    writeFileSync(file, source);
+    const { RELEASE_NOTES } = await import(pathToFileURL(file).href);
+    const release = RELEASE_NOTES.find((note) => note.version === version);
+    if (!release) throw new Error(`src/features/whats-new/releaseNotes.ts says nothing about ${version}`);
+    return release.items.map((item) => `- ${item.text.en}`).join("\n");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const android = process.argv[5] ? JSON.parse(readFileSync(path.resolve(process.argv[5]), "utf8")) : null;
+
 const notes = `# Lyceum ${version}
 
-## What's new
+## What's new on the computer
 
+${await whatsNew()}
+${android ? `
+## What's new on Android (${android.version})
+
+${android.notes.trim()}
+` : ""}
 ${changelog}
 
 ## Downloads
@@ -44,10 +72,11 @@ ${changelog}
 
 ### Android
 
-| File | Architecture |
+| File | For |
 |---|---|
-| \`Lyceum-${version}-Android-arm64.apk\` | ARM64 |
-| \`Lyceum-${version}-Android-universal.apk\` | Universal |
+| \`${ANDROID_APK}\` | Every phone and tablet with Android 7 or newer |
+
+> Still on the app before 2.0? The new one is a separate app: install it with the file above and sign in with the same account.
 
 Verify downloaded files against \`SHA256SUMS.txt\`.
 

@@ -1160,5 +1160,11 @@
       "savedToast": "Lectura guardada: {{pages}} pág. · {{minutes}}",
       "queued": "Sin conexión: guardado en el teléfono y enviado automáticamente después."
     }
+  },
+  "newApp": {
+    "title": "Ya está aquí el nuevo Lyceum para Android",
+    "body": "Es una aplicación aparte, más rápida, con un lector y una biblioteca nuevos. Entra con la misma cuenta y tu registro de lecturas estará ahí. Esta ya no recibirá actualizaciones; las palabras que guardaste se quedan en ella, así que consérvala mientras las necesites.",
+    "open": "Abrir el sitio",
+    "later": "Más tarde"
   }
 }

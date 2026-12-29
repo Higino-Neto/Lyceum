@@ -5,11 +5,10 @@ const workflow = readFileSync(".github/workflows/main.yml", "utf8");
 
 describe("global release workflow", () => {
   it("aggregates Android with desktop instead of publishing a mobile release", () => {
-    expect(workflow).toContain("build-android:");
+    expect(workflow).toContain("android-app:");
     expect(workflow).toContain("publish-release:");
-    expect(workflow).toContain("MOBILE_NATIVE_TARGET: android");
-    expect(workflow).toContain("scripts/prepare-mobile-apk-manifest.mjs");
-    expect(workflow).toContain("Lyceum-${MOBILE_RELEASE_VERSION}-Android-universal.apk");
+    expect(workflow).toContain("scripts/release/validate-android-app.mjs");
+    expect(workflow).toContain("scripts/prepare-mobile-ota.mjs");
     expect(workflow).toContain('tags:\n      - "v*"');
     expect(workflow).not.toContain("mobile-v");
     expect(workflow).not.toContain("--publish always");

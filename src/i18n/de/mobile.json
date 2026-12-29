@@ -1160,5 +1160,11 @@
       "savedToast": "Lesung gespeichert: {{pages}} S. · {{minutes}}",
       "queued": "Keine Verbindung: auf dem Handy gespeichert und später automatisch gesendet."
     }
+  },
+  "newApp": {
+    "title": "Das neue Lyceum für Android ist da",
+    "body": "Es ist eine eigene App, schneller und mit neuem Leser und neuer Bibliothek. Melden Sie sich mit demselben Konto an, und Ihr Leseprotokoll ist da. Diese App bekommt keine Updates mehr; Ihre gespeicherten Wörter bleiben in ihr, behalten Sie sie also, solange Sie sie brauchen.",
+    "open": "Website öffnen",
+    "later": "Später"
   }
 }
