@@ -5,7 +5,7 @@ lang: pt-BR
 
 # Política de Privacidade
 
-_Última atualização: 16 de dezembro de 2026_ · [English version](privacy.md)
+_Última atualização: 29 de dezembro de 2026_ · [English version](privacy.md)
 
 O Lyceum é um aplicativo de leitura para Windows, Linux e Android desenvolvido por Higino Neto ("nós"). Esta política explica quais dados o Lyceum trata, para onde eles vão e quais escolhas você tem.
 
@@ -25,9 +25,9 @@ Desinstalar o Lyceum e apagar a pasta de dados do aplicativo remove esses dados.
 
 ## 2. Conta Lyceum (opcional)
 
-Você pode criar uma conta com seu e-mail para usar estatísticas de leitura, amigos e sincronização entre dispositivos. Os dados da conta ficam no [Supabase](https://supabase.com), nosso provedor de hospedagem, protegidos de forma que cada usuário só acessa os próprios registros. Com uma conta, o Lyceum guarda:
+Você pode criar uma conta com seu e-mail, ou entrando com Google ou GitHub quando essa opção estiver disponível, para usar estatísticas de leitura, amigos e sincronização entre dispositivos. Os dados da conta ficam no [Supabase](https://supabase.com), nosso provedor de hospedagem, protegidos de forma que cada usuário só acessa os próprios registros. Com uma conta, o Lyceum guarda:
 
-- **Conta:** endereço de e-mail, apelido e foto de perfil opcional.
+- **Conta:** endereço de e-mail, apelido e foto de perfil opcional. Se você entrar com Google ou GitHub, recebemos desse serviço seu nome, e-mail e foto de perfil, usados apenas para criar a sua conta e fazer o login.
 - **Sessões de leitura:** título do livro, páginas, tempo lido, data e categoria.
 - **Backup da biblioteca:** metadados dos livros (como título, autor, nome e caminho do arquivo, tamanho, número de páginas, progresso, avaliação e anotações), para restaurá-los em outra instalação.
 - **Amigos:** pedidos de amizade e amizades. Amigos aceitos podem ver seu apelido, perfil e estatísticas de leitura.
@@ -40,7 +40,11 @@ Alguns recursos permitem conectar uma conta Google. Eles ficam desligados até v
 - **Enviar para o Kindle por e-mail** usa o escopo `gmail.send` apenas para enviar o livro escolhido ao endereço Kindle que você informar. O Lyceum não lê, não lista e não apaga seus e-mails.
 - **Google Drive** usa apenas o escopo `drive.file`. O Lyceum vê somente os arquivos que você escolher no seletor de arquivos do próprio Google, que ele pode baixar para a sua biblioteca, e a pasta de backup que ele cria para salvar e restaurar a sua biblioteca Lyceum. Ele não consegue ver nem alterar mais nada no seu Drive.
 
-Os tokens de acesso do Google ficam no seu dispositivo, criptografados pelo armazenamento seguro do sistema operacional. Arquivos e e-mails trafegam diretamente entre o seu dispositivo e o Google; eles não passam pelos servidores do Lyceum, e não guardamos, compartilhamos nem usamos dados de usuários do Google para nenhum outro fim, incluindo publicidade ou treinamento de modelos de IA.
+**Armazenamento e proteção.** Os tokens de acesso desses dois recursos e o endereço da conta conectada ficam apenas no seu dispositivo. Os tokens são criptografados pelo armazenamento seguro do sistema operacional; quando ele não está disponível, ficam só na memória até você fechar o Lyceum. Toda a comunicação com o Google usa HTTPS.
+
+**Compartilhamento.** Arquivos e e-mails trafegam diretamente entre o seu dispositivo e o Google; eles não passam pelos servidores do Lyceum. Não vendemos nem compartilhamos dados de usuários do Google com ninguém, e não os usamos para nenhum outro fim, incluindo publicidade ou treinamento de modelos de IA.
+
+**Retenção e exclusão.** O Lyceum guarda o token de acesso até você desconectar. Ao desconectar, o token é apagado do seu dispositivo e o acesso do Lyceum é revogado no Google. Os livros baixados continuam na sua biblioteca, e a pasta de backup continua no seu Drive, até você apagá-los. O login na conta Lyceum com o Google é tratado na seção 2, e esses dados são excluídos junto com a conta, como descrito na seção 5.
 
 O uso e a transferência de informações recebidas das APIs do Google pelo Lyceum seguem a [Política de Dados do Usuário dos Serviços de API do Google](https://developers.google.com/terms/api-services-user-data-policy), incluindo os requisitos de Uso Limitado.
 
@@ -63,7 +67,7 @@ Esses serviços têm suas próprias políticas de privacidade.
 ## 5. Suas escolhas e direitos
 
 - Você pode usar a biblioteca, o leitor, o conversor e a transferência para o Kindle sem conta.
-- Para excluir sua conta e todos os dados guardados nela, ou pedir uma cópia deles, envie um e-mail para **higino.dev@gmail.com** a partir do endereço da conta. Atendemos os pedidos em até 30 dias, conforme a LGPD.
+- Você pode excluir sua conta e todos os dados guardados nela pelo aplicativo Android, na tela da conta. Também pode nos pedir a exclusão, ou uma cópia dos seus dados: envie um e-mail para **higino.dev@gmail.com** a partir do endereço da conta. Atendemos os pedidos em até 30 dias, conforme a LGPD.
 - Você pode remover a conexão com o Google a qualquer momento, como descrito na seção 3.
 
 ## 6. Segurança

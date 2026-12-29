@@ -3,14 +3,16 @@ description: A smarter home for every book you read. Ebook library, reader, conv
 lang: en
 theme: jekyll-theme-primer
 
-# News: the posts live in _posts and take the News layout.
-permalink: /news/:year/:month/:title/
+# News: the posts live in _posts and take the News layout. The permalink belongs
+# to the posts only: set for the whole site, it also moves every other page
+# (privacy.html became privacy/ and its links answered 404).
 defaults:
   - scope:
       path: ""
       type: posts
     values:
       layout: news
+      permalink: /news/:year/:month/:title/
 
 # Working notes, plans and checklists stay in the repository but are not
 # published on the public site.

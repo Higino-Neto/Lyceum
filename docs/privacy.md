@@ -4,7 +4,7 @@ title: Privacy Policy
 
 # Privacy Policy
 
-_Last updated: December 16, 2026_ · [Versão em português](privacidade.md)
+_Last updated: December 29, 2026_ · [Versão em português](privacidade.md)
 
 Lyceum is a reading app for Windows, Linux and Android developed by Higino Neto ("we"). This policy explains what data Lyceum handles, where it goes and the choices you have.
 
@@ -24,9 +24,9 @@ Uninstalling Lyceum and deleting its application data folder removes this data.
 
 ## 2. Optional Lyceum account
 
-You can create an account with your e-mail address to use reading statistics, friends and device sync. Account data is stored with [Supabase](https://supabase.com), our hosting provider, and protected so that each user can only access their own records. With an account, Lyceum stores:
+You can create an account with your e-mail address, or by signing in with Google or GitHub where that option is available, to use reading statistics, friends and device sync. Account data is stored with [Supabase](https://supabase.com), our hosting provider, and protected so that each user can only access their own records. With an account, Lyceum stores:
 
-- **Account:** e-mail address, nickname and optional profile picture.
+- **Account:** e-mail address, nickname and optional profile picture. If you sign in with Google or GitHub, we receive your name, e-mail address and profile picture from that service, and use them only to create your account and sign you in.
 - **Reading sessions:** book title, pages, time read, date and category.
 - **Library backup:** book metadata (such as title, author, file name and path, size, page count, reading progress, rating and notes), so it can be restored on another installation.
 - **Friends:** friend requests and friendships. Accepted friends can see your nickname, profile and reading statistics.
@@ -39,7 +39,11 @@ Some features let you connect a Google account. They are off until you sign in t
 - **Send to Kindle by e-mail** uses the `gmail.send` scope only to send the book you choose to the Kindle address you enter. Lyceum does not read, list or delete your e-mails.
 - **Google Drive** uses only the `drive.file` scope. Lyceum sees just the files you pick in Google's own file picker, which it can download into your library, and the backup folder it creates to save and restore your Lyceum library. It cannot see or change anything else in your Drive.
 
-Google sign-in tokens are stored on your device, encrypted with your operating system's secure storage. Files and e-mails go directly between your device and Google; they are not sent to Lyceum's servers, and we do not store, share or use Google user data for any other purpose, including advertising or training AI models.
+**Storage and protection.** The access tokens for these two features and the address of the connected account are stored only on your device. The tokens are encrypted with your operating system's secure storage; when it is not available, they are kept in memory only until you close Lyceum. All communication with Google uses HTTPS.
+
+**Sharing.** Files and e-mails go directly between your device and Google; they are not sent to Lyceum's servers. We do not sell or share Google user data with anyone, and we do not use it for any other purpose, including advertising or training AI models.
+
+**Retention and deletion.** Lyceum keeps the access token until you disconnect. Disconnecting deletes the token from your device and revokes Lyceum's access at Google. Books you downloaded stay in your library, and the backup folder stays in your Drive, until you delete them. Signing in to a Lyceum account with Google is covered by section 2, and that data is deleted with your account, as described in section 5.
 
 Lyceum's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
@@ -62,7 +66,7 @@ These services have their own privacy policies.
 ## 5. Your choices and rights
 
 - You can use the library, reader, converter and Kindle transfer without an account.
-- To delete your account and all data stored with it, or to request a copy of it, e-mail **higino.dev@gmail.com** from the address used for the account. We process requests within 30 days.
+- You can delete your account and all data stored with it in the Android app, on the account screen. You can also ask us to delete it, or request a copy of your data: e-mail **higino.dev@gmail.com** from the address used for the account. We process requests within 30 days.
 - You can remove a Google connection at any time, as described in section 3.
 
 ## 6. Security
