@@ -8,6 +8,7 @@ import {
   authButtonClasses,
   authInputClasses,
 } from "../components/auth/AuthShell";
+import { ProviderButtons } from "../components/auth/ProviderButtons";
 import { PasswordField } from "../components/auth/PasswordField";
 import { PasswordRequirements } from "../components/auth/PasswordRequirements";
 import {
@@ -114,6 +115,8 @@ export default function SignUp() {
           </button>
         </div>
       ) : (
+        <>
+        <ProviderButtons onSignedIn={() => navigate("/")} />
         <form onSubmit={handleSubmit} className="space-y-4">
           <AuthField label={t("auth:fields.name")}>
             <input
@@ -162,6 +165,7 @@ export default function SignUp() {
             <ArrowRight size={17} />
           </button>
         </form>
+        </>
       )}
     </AuthShell>
   );

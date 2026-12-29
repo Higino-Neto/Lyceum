@@ -175,6 +175,9 @@ const api = {
   },
 
   openDefaultAppsSettings: () => ipcRenderer.invoke("settings:open-default-apps"),
+  signInWithBrowser: (request: { provider: "google" | "github"; serverUrl: string; done: string; failed: string }) =>
+    invoke<{ success: true; code: string; verifier: string } | { success: false; error: string }>("auth:browser-sign-in", request),
+  cancelBrowserSignIn: () => invoke<void>("auth:cancel-browser-sign-in"),
   consumeAuthDeepLinkParams: () => ipcRenderer.invoke("auth:consume-deep-link-params"),
   onAuthDeepLink: (
     callback: (payload: { route: string; params: Record<string, string> }) => void,
@@ -664,6 +667,8 @@ const api = {
   getCoverFrame: (fileHash: string) => invoke<number>("book:cover-frame", fileHash),
 
   /** The cover the file itself has, as a file at its full size; null when it has none. */
+  /** A book of the e-reader plugged in, as it is now. */
+  getUsbBook: (fileHash: string) => invoke<DocumentRecord | null>("usb:get-book", fileHash),
   getOwnCover: (fileHash: string) => invoke<string | null>("book:own-cover", fileHash),
 
   /** A cover of the web, as a file. */

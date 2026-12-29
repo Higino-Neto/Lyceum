@@ -29,6 +29,7 @@ import {
 import { openReadableFile, saveBytesToLibrary } from "../services/library-files";
 import { getGoogleDriveService } from "./google-services";
 import { createAppWindow, loadRendererRoute } from "./windows";
+import { registerSignInHandlers } from "../handlers/sign-in.handler";
 import { registerDeepLinkHandlers } from "./deep-links";
 import { registerConversionHandlers } from "../handlers/conversion.handler";
 import { registerDocumentHandlers } from "../handlers/documents.handler";
@@ -53,6 +54,7 @@ export function registerIpcHandlers(ipcMain: IpcMain): void {
   registerConversionHandlers(ipcMain);
   registerPageReaderHandlers(ipcMain);
   registerDeepLinkHandlers(ipcMain);
+  registerSignInHandlers(ipcMain);
 
   registerWebHandlers(ipcMain, {
     // Session cookies included: a sign-in done in a live page unlocks paywalled PDFs.

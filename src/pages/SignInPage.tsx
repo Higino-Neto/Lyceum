@@ -8,6 +8,7 @@ import {
   authButtonClasses,
   authInputClasses,
 } from "../components/auth/AuthShell";
+import { ProviderButtons } from "../components/auth/ProviderButtons";
 import { PasswordField } from "../components/auth/PasswordField";
 import { signIn } from "../utils/auth";
 import { InfoHint } from "../components/ui/Tip";
@@ -25,6 +26,8 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const enterApp = () => navigate((location.state as LocationState | null)?.from || "/", { replace: true });
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
@@ -32,8 +35,7 @@ export default function SignIn() {
     try {
       await signIn(email, password);
       toast.success(t("auth:signIn.success"));
-      const redirectTo = (location.state as LocationState | null)?.from || "/";
-      navigate(redirectTo, { replace: true });
+      enterApp();
     } catch (error) {
       toast.error(error.message || t("auth:signIn.error"));
     } finally {
@@ -55,6 +57,7 @@ export default function SignIn() {
         </>
       }
     >
+      <ProviderButtons onSignedIn={enterApp} />
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthField label={t("auth:fields.email")}>
           <div className="relative">

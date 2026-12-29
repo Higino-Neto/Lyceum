@@ -253,7 +253,7 @@ export async function consumeAuthRedirectSession(): Promise<Session | null> {
   return null;
 }
 
-async function ensureUserProfile(userId?: string, email?: string | null) {
+export async function ensureUserProfile(userId?: string, email?: string | null) {
   if (!userId || !email) return;
 
   try {
