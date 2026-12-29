@@ -1,4 +1,5 @@
 import electron, { type BrowserWindow as ElectronBrowserWindow, type IpcMain } from "electron";
+import { downloadInParts, type DownloadProgress } from "./parallel-download";
 import { autoUpdater } from "electron-updater";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 import { readFileSync } from "node:fs";
@@ -213,6 +214,37 @@ export function getUpdateState(): LyceumUpdateState {
   return state;
 }
 
+interface UpdateDownloadOptions {
+  headers?: Record<string, unknown> | null;
+  sha512?: string | null;
+  cancellationToken: { cancelled: boolean; once?(event: "cancel", handler: () => void): void };
+  onProgress?: (progress: DownloadProgress) => void;
+}
+interface UpdateHttpExecutor { download(url: URL, destination: string, options: UpdateDownloadOptions): Promise<string> }
+
+/** The whole file in parallel parts, instead of the pieces that changed one after the other: many times faster from GitHub. */
+function downloadUpdatesInParts() {
+  const { httpExecutor } = autoUpdater as unknown as { httpExecutor?: UpdateHttpExecutor };
+  if (typeof httpExecutor?.download !== "function") return;
+  autoUpdater.disableDifferentialDownload = true;
+  const oneConnection = httpExecutor.download.bind(httpExecutor);
+  httpExecutor.download = async (url, destination, options) => {
+    // The checksum is what tells a good file: without one the updater does as it always did.
+    if (!options.sha512) return oneConnection(url, destination, options);
+    const stop = new AbortController();
+    options.cancellationToken.once?.("cancel", () => stop.abort());
+    try {
+      const headers = Object.fromEntries(Object.entries(options.headers ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+      await downloadInParts(url.href, destination, { headers, sha512: options.sha512, signal: stop.signal, onProgress: options.onProgress });
+      return destination;
+    } catch (error) {
+      if (stop.signal.aborted || options.cancellationToken.cancelled) throw error;
+      console.warn("[Updates] Download in parts failed, trying a single connection:", error);
+      return oneConnection(url, destination, options);
+    }
+  };
+}
+
 export function initializeUpdateService() {
   if (initialized) return;
   initialized = true;
@@ -221,6 +253,7 @@ export function initializeUpdateService() {
 
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  downloadUpdatesInParts();
 
   autoUpdater.on("checking-for-update", () => {
     patchState({
