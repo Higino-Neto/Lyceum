@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bestFileOfEachBook,
   isEmailPlanSendable,
   maxAttachmentBytesForMessage,
   maxEmailAttachmentBytes,
@@ -37,6 +38,13 @@ describe("Kindle send plan", () => {
     // A PDF can't be shrunk losslessly here; converting it to EPUB is the user's call.
     expect(planEmailBook("pdf", big, { ...email, compressImages: true })).toMatchObject({ action: "send", tooLarge: true });
     expect(planEmailBook("pdf", big, { ...email, pdfAsEpub: true })).toMatchObject({ action: "convert", target: "epub" });
+  });
+
+  it("sends each book once, in the format that arrives best", () => {
+    const file = (fileHash: string, fileType: string, bookId?: string) => ({ fileHash, fileType, bookId });
+    const files = [file("a", "pdf", "one"), file("b", "epub", "one"), file("c", "azw3", "one"), file("d", "pdf")];
+    expect(bestFileOfEachBook(files, true).map((item) => item.fileHash)).toEqual(["c", "d"]);
+    expect(bestFileOfEachBook(files, false).map((item) => item.fileHash)).toEqual(["b", "d"]);
   });
 
   it("plans USB copies and conversions", () => {

@@ -388,13 +388,14 @@ function buildExth(records: Array<{ type: number; payload: Buffer }>) {
   return Buffer.concat([header, body, Buffer.alloc(padding)]);
 }
 
+const NULL_INDEX = 0xffffffff;
+
 /**
  * Fixes MOBI header fields older Lyceum builds wrote wrongly: an orthographic
  * index of 0 (makes the Kindle treat the book as a dictionary) and a DRM count
  * of 0xFFFFFFFF.
  */
 function repairOldLyceumHeader(header: Buffer, mobiOffset: number) {
-  const NULL_INDEX = 0xffffffff;
   if (header.length >= mobiOffset + 28 && header.readUInt32BE(mobiOffset + 24) === 0) {
     header.writeUInt32BE(NULL_INDEX, mobiOffset + 24);
   }
@@ -525,6 +526,13 @@ async function setEpubCover(filePath: string, imagePath: string, metadata: Edita
   return { success: true, warnings: [] };
 }
 
+/** Fields of the MOBI header that point to records, besides the ones that differ between MOBI 6 and KF8. */
+const RECORD_POINTERS = [80, 112, 120, 200, 208, 224, 244, 248, 252, 256, 260];
+const STRUCTURAL_RECORDS = ["FDST", "FLIS", "FCIS", "SRCS", "DATP", "CMET", "BOUN"];
+/** What comes after the pictures and fonts of a MOBI. */
+const isStructuralRecord = (record: Buffer) =>
+  STRUCTURAL_RECORDS.includes(record.toString("latin1", 0, 4)) || (record.length >= 4 && record.readUInt32BE(0) === 0xe98e0d0a);
+
 async function setAzw3Cover(filePath: string, imagePath: string, metadata: EditableBookMetadata): Promise<FileMetadataUpdateResult> {
   const palm = readPalmDb(filePath);
   const cover = await imageToJpegBuffer(imagePath, 1600);
@@ -552,19 +560,31 @@ async function setAzw3Cover(filePath: string, imagePath: string, metadata: Edita
   if (boundary !== undefined) {
     return { success: false, warnings: [], error: "Este MOBI duplo (MOBI 6 + KF8) nao tem capa; adicionar uma exigiria reindexar o arquivo. Converta para AZW3 antes." };
   }
-  const insertIndex = Math.max(1, recordZero.readUInt32BE(16 + 92) || recordZero.readUInt16BE(8) + 1);
+  // After the resources the book has: its text counts them from the first one.
+  const hasResources = firstImage !== NULL_INDEX && firstImage > 0 && firstImage < records.length;
+  const afterText = recordZero.readUInt16BE(8) + 1;
+  const start = hasResources ? firstImage : afterText;
+  const next = records.findIndex((record, index) => index >= start && isStructuralRecord(record));
+  const insertIndex = next < 0 ? records.length : next;
   records.splice(insertIndex, 0, cover, thumbnail);
   attributes.splice(insertIndex, 0, 0, 0);
 
   const updatedZero = Buffer.from(recordZero);
-  const adjustField = (relativeOffset: number) => {
-    const absoluteOffset = 16 + relativeOffset;
-    const value = updatedZero.readUInt32BE(absoluteOffset);
-    if (value !== 0xffffffff && value >= insertIndex) updatedZero.writeUInt32BE(value + 2, absoluteOffset);
-  };
-  [184, 192, 208, 228, 232, 236, 240].forEach(adjustField);
-  updatedZero.writeUInt32BE(insertIndex, 16 + 92);
-  records[0] = rebuildRecordZeroWithExth(updatedZero, metadata, 0, 1);
+  for (const offset of RECORD_POINTERS) {
+    if (offset + 4 > 16 + recordZero.readUInt32BE(20)) continue;
+    const value = updatedZero.readUInt32BE(offset);
+    if (value !== NULL_INDEX && value >= insertIndex && value < records.length) updatedZero.writeUInt32BE(value + 2, offset);
+  }
+  // KF8 points to its FDST here; MOBI 6 keeps the first and last records of the content.
+  if (recordZero.readUInt32BE(36) >= 8) {
+    const fdst = updatedZero.readUInt32BE(192);
+    if (fdst !== NULL_INDEX && fdst >= insertIndex) updatedZero.writeUInt32BE(fdst + 2, 192);
+  } else if (updatedZero.readUInt16BE(194) >= insertIndex - 1 && updatedZero.readUInt16BE(194) !== 0xffff) {
+    updatedZero.writeUInt16BE(updatedZero.readUInt16BE(194) + 2, 194);
+  }
+  if (!hasResources) updatedZero.writeUInt32BE(insertIndex, 16 + 92);
+  const first = hasResources ? firstImage : insertIndex;
+  records[0] = rebuildRecordZeroWithExth(updatedZero, metadata, insertIndex - first, insertIndex - first + 1);
   await atomicWrite(filePath, buildPalmDb(palm, records, attributes));
   return { success: true, warnings: [] };
 }

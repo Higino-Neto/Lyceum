@@ -72,20 +72,22 @@ export function useLibrarySelection({ displayBooksRef, onClear }: LibrarySelecti
   const focusBook = useCallback((book: BookWithThumbnail) => setFocus({ hash: book.fileHash, framed: true }), []);
 
   /**
-   * One format of a merged book: a click takes only that file, and a second
-   * one the whole book again; Ctrl adds or takes the file.
+   * One format of a book: on a book that is selected a click takes it off or
+   * puts it back, and on another one it selects only that file. Ctrl adds it
+   * to what is selected elsewhere.
    */
   const selectFile = useCallback((book: BookWithThumbnail, file: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => {
     anchorRef.current = book.fileHash;
     setFocus({ hash: book.fileHash, framed: false });
     const current = selectedRef.current;
-    if (modifiers?.ctrlKey) {
-      const next = new Map(current);
-      if (!next.delete(file.fileHash)) next.set(file.fileHash, file);
-      change(next);
+    if (!modifiers?.ctrlKey && !getBookFiles(book).some((item) => current.has(item.fileHash))) {
+      change(new Map([[file.fileHash, file]]));
       return;
     }
-    change(current.size === 1 && current.has(file.fileHash) ? filesOf([book]) : new Map([[file.fileHash, file]]));
+    const next = new Map(current);
+    if (!next.delete(file.fileHash)) next.set(file.fileHash, file);
+    // The last format of the only book selected: the whole book again, never nothing.
+    change(next.size > 0 ? next : filesOf([book]));
   }, [change]);
 
   /** The right button selects the book under it, unless it already is, and says what the menu acts on. */
@@ -119,10 +121,11 @@ export function useLibrarySelection({ displayBooksRef, onClear }: LibrarySelecti
   const renew = useCallback((book: BookWithThumbnail, preferred?: string) => {
     const files = getBookFiles(book);
     const current = selectedRef.current;
-    const one = current.size === 1 && files.length > 1
-      ? files.find((file) => file.fileHash === preferred) ?? files.find((file) => current.has(file.fileHash))
-      : undefined;
-    change(one ? new Map([[one.fileHash, one]]) : filesOf([book]));
+    const ids = new Set([...current.values()].map((file) => file.id));
+    const kept = files.filter((file) => ids.has(file.id) || current.has(file.fileHash));
+    const changed = current.size === 1 ? files.find((file) => file.fileHash === preferred) : undefined;
+    const next = kept.length > 0 ? kept : changed ? [changed] : files;
+    change(new Map(next.map((file) => [file.fileHash, file])));
     setFocus((frame) => (frame ? { ...frame, hash: book.fileHash } : frame));
     anchorRef.current = book.fileHash;
   }, [change]);

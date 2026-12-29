@@ -14,6 +14,10 @@ O Lyceum gera "Página X de Y" no Kindle com um arquivo **APNX** (Amazon Page Nu
 4. **Envio USB** (`electron/services/kindle-send.ts`): copia o APNX para `<livro>.sdr/`, usando o nome final do livro no aparelho.
 5. AZW3/MOBI já prontos, que são copiados sem conversão, recebem um APNX estimado gerado no worker (`build-apnx`, `kindle/mobiPages.ts`).
 
+## Qual contagem vale
+
+O padrão é **estimar**. Uma contagem marcada no livro (páginas da editora, do PDF ou a informada nos metadados) só é usada quando faz sentido, isto é, quando fica entre a metade e o dobro da estimativa pelo tamanho do texto (`isSensiblePageCount` em `kindle/mobiPages.ts`). Fora disso, vale a estimativa. Livros de imagens, com menos de 200 caracteres por página, mantêm as próprias páginas, porque neles o texto não diz nada sobre o tamanho.
+
 ## Limites conhecidos
 
 - **E-mail (Send to Kindle):** quem converte é a Amazon, e um APNX não pode ser enviado por e-mail. O EPUB gerado do PDF já leva o `nav page-list`, mas não há garantia de que a Amazon o use. Isso é experimental.

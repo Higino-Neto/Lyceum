@@ -517,6 +517,9 @@ function scheduleUsbDetailsCacheSave() {
   }, 1000);
 }
 
+const detailsKey = (filePath: string, stats: fs.Stats) =>
+  crypto.createHash("sha256").update(`usb-book|${filePath}|${stats.mtimeMs}|${stats.size}`).digest("hex");
+
 /**
  * Title, author and cover of a book on a device. Keyed by path + mtime + size,
  * so each book is read once (reading over MTP is slow) and re-read only when
@@ -528,7 +531,7 @@ async function getUsbBookDetails(
   stats: fs.Stats,
   device: UsbDeviceInfo,
 ): Promise<UsbBookDetailsCacheEntry> {
-  const key = crypto.createHash("sha256").update(`usb-book|${filePath}|${stats.mtimeMs}|${stats.size}`).digest("hex");
+  const key = detailsKey(filePath, stats);
   const cache = getUsbDetailsCache();
   const cached = cache.get(key);
   if (cached && (!cached.thumbnailPath || fs.existsSync(cached.thumbnailPath))) return cached;
@@ -725,6 +728,20 @@ async function currentShelf(): Promise<UsbShelf> {
 export function announceUsbChange() {
   shelf = null;
   sendToMainWindow("usb:devices-updated");
+}
+
+/** Books just written, as they are now, by path. Their time and size may say nothing changed. */
+export async function rereadUsbBooks(paths: readonly string[]): Promise<Map<string, DocumentRecord>> {
+  if (paths.length === 0) return new Map();
+  for (const filePath of paths) {
+    for (const key of knownRecords.keys()) if (key.startsWith(`${filePath}|`)) knownRecords.delete(key);
+    const stats = await fs.promises.stat(filePath).catch(() => null);
+    if (stats) getUsbDetailsCache().delete(detailsKey(filePath, stats));
+  }
+  shelf = null;
+  const wanted = new Set(paths);
+  const books = await (await currentShelf()).records;
+  return new Map(books.filter((book) => wanted.has(book.filePath)).map((book) => [book.filePath, book]));
 }
 
 /** A book of a device, by the hash the library shows it with. */

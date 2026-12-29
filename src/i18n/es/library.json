@@ -528,7 +528,7 @@
       "estimate": "Estimadas",
       "off": "Desactivado",
       "hint": {
-        "auto": "Usa las páginas del PDF o de la editorial; si no, las estima",
+        "auto": "Usa las páginas del PDF o de la editorial cuando tienen sentido; si no, las estima",
         "estimate": "Cercanas a las de una edición impresa, según la extensión del libro",
         "off": "El Kindle solo muestra posiciones"
       },

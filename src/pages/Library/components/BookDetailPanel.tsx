@@ -11,6 +11,7 @@ import AnimatedModal from "../../../components/ui/AnimatedModal";
 import MoreMenu, { type MoreMenuAction } from "../../../components/ui/MoreMenu";
 import { Tip } from "../../../components/ui/Tip";
 import { useFacetLabels } from "../../../features/library/catalog/useCatalog";
+import { isEditableBook } from "../../../features/kindle/deviceSending";
 import { useCoverEditing } from "../../../features/library/cover/useCoverEditing";
 import MetadataEditor from "../../../features/library/metadata-editor/MetadataEditor";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
@@ -30,8 +31,10 @@ import { synopsisText } from "./details/synopsis";
 
 interface BookDetailPanelProps {
   book: BookWithThumbnail;
-  /** The format to show first; the one of the cover otherwise. */
-  fileHash?: string;
+  /** The formats selected, which the actions are for; all of them otherwise. */
+  selectedHashes?: ReadonlySet<string>;
+  /** Selects a format, or takes it off. */
+  onToggleFile?: (file: BookWithThumbnail) => void;
   onClose: () => void;
   onOpenReader: (book?: BookWithThumbnail) => void;
   onOpenPreview?: (book?: BookWithThumbnail) => void;
@@ -39,8 +42,8 @@ interface BookDetailPanelProps {
   onOpenNotes?: (book?: BookWithThumbnail) => void;
   /** Opens the book in the language-learning reader (.lyceum). */
   onOpenLearning?: (book?: BookWithThumbnail) => void;
-  onConvert?: (book: BookWithThumbnail) => void;
-  onSendToKindle?: (book: BookWithThumbnail) => void;
+  onConvert?: (files: BookWithThumbnail[]) => void;
+  onSendToKindle?: (files: BookWithThumbnail[]) => void;
   onDelete?: (deletedFileHash: string) => void | Promise<void>;
   onDissolve?: (book: BookWithThumbnail) => void | Promise<void>;
   onRemoveVariant?: (book: BookWithThumbnail) => Promise<boolean>;
@@ -79,9 +82,9 @@ function readingTime(minutes: number): string {
   return minutes < MINUTES_IN_HOUR ? `${minutes} min` : `${Math.floor(minutes / MINUTES_IN_HOUR)} h ${minutes % MINUTES_IN_HOUR} min`;
 }
 
-/** Everything about one book. Its formats are tabs; status and rating belong to the whole book. */
+/** Everything about one book. Its formats are buttons that select them; status and rating belong to the whole book. */
 export default function BookDetailPanel({
-  book, fileHash, onClose, onOpenReader, onOpenPreview, onOpenNotes, onOpenLearning, onConvert, onSendToKindle, onDelete, onDissolve,
+  book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenNotes, onOpenLearning, onConvert, onSendToKindle, onDelete, onDissolve,
   onRemoveVariant, onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals,
 }: BookDetailPanelProps) {
   const { t, i18n } = useTranslation();
@@ -91,16 +94,23 @@ export default function BookDetailPanel({
   const labels = formatLabels(files);
   const bookKey = String(book.bookId || book.id);
 
-  // The chosen tab lasts until another book, or another file of it, is selected.
-  const source = `${bookKey}|${fileHash ?? ""}`;
-  const [tab, setTab] = useState({ source, hash: fileHash ?? book.fileHash });
-  const wanted = tab.source === source ? tab.hash : fileHash ?? book.fileHash;
-  const file = files.find((item) => item.fileHash === wanted) ?? files.find((item) => item.fileHash === book.fileHash) ?? files[0]!;
-  const showFile = (hash: string) => setTab({ source, hash });
-  const latestSource = useRef(source);
-  latestSource.current = source;
+  /** Of a device only the file can be changed; status, stars and the rest are of the library. */
+  const canEdit = !readOnly || isEditableBook(book.fileHash);
+  /** The formats the actions are for. */
+  const selected = files.filter((item) => selectedHashes?.has(item.fileHash));
+  const chosen = selected.length > 0 ? selected : files;
+  // The panel shows the last format selected, until another book is.
+  const [shown, setShown] = useState({ bookKey, hash: book.fileHash });
+  const wanted = shown.bookKey === bookKey ? shown.hash : book.fileHash;
+  const file = chosen.find((item) => item.fileHash === wanted) ?? chosen.find((item) => item.fileHash === book.fileHash) ?? chosen[0]!;
+  const latestBook = useRef(bookKey);
+  latestBook.current = bookKey;
   /** After something slow: the user may be on another book by now. */
-  const showChanged = (hash: string) => { if (latestSource.current === source) showFile(hash); };
+  const showChanged = (hash: string) => { if (latestBook.current === bookKey) setShown({ bookKey, hash }); };
+  const toggleFile = (item: BookWithThumbnail) => {
+    if (!chosen.includes(item)) setShown({ bookKey, hash: item.fileHash });
+    onToggleFile?.(item);
+  };
 
   // ── Status and rating ────────────────────────────────────────────────────
   // A merged book is shown as one book, so both are written to all its files.
@@ -226,25 +236,24 @@ export default function BookDetailPanel({
     }
     setSaving(true);
     try {
-      const newTitle = editMode === "title" ? editValue.trim() : title;
-      const newAuthor = editMode === "author" ? editValue.trim() : file.author || "";
-      const result = await window.api.updateMetadata(file.fileHash, { title: newTitle, author: newAuthor });
-      if (!result.success) {
-        toast.error(t("library:detail.toasts.updateError", { message: result.error }));
-        return;
-      }
-      const nextHash = result.fileHash || file.fileHash;
-      if (editMode === "title") {
-        const renamed = await window.api.renameBook(nextHash, newTitle, newAuthor);
-        if (!renamed.success) {
-          toast.error(renamed.error || t("library:detail.toasts.renameFailed"));
-          return;
+      const value = editValue.trim();
+      // Writing a file changes its hash, so all are saved at once and followed by the answer.
+      const { items } = await window.api.saveMetadata(chosen.map((item) => ({ fileHash: item.fileHash, patch: editMode === "title" ? { title: value } : { author: value } })));
+      const hashOf = (item: BookWithThumbnail) => items.find((entry) => entry.from === item.fileHash)?.fileHash ?? item.fileHash;
+      const nextHash = hashOf(file);
+      if (editMode === "title" && !readOnly) {
+        for (const item of chosen) {
+          const renamed = await window.api.renameBook(hashOf(item), value, item.author || "");
+          if (!renamed.success) {
+            toast.error(renamed.error || t("library:detail.toasts.renameFailed"));
+            return;
+          }
         }
       }
-      if (result.outcome === "pending") toast.success(t("library:metadata.toasts.savedPending"));
-      else if (result.writtenToFile === false) {
-        toast(t("library:metadata.toasts.savedLibraryOnly", { reason: result.warnings?.[0] || t("library:metadata.toasts.unknownReason") }), { icon: "⚠️", duration: 7000 });
-      } else toast.success(t("library:detail.toasts.metadataWritten"));
+      const kept = items.find((entry) => entry.outcome === "library" && entry.warnings.length > 0);
+      if (items.some((entry) => entry.outcome === "pending")) toast.success(t("library:metadata.toasts.savedPending"));
+      else if (kept) toast(t("library:metadata.toasts.savedLibraryOnly", { reason: kept.warnings[0]! }), { icon: "⚠️", duration: 7000 });
+      else toast.success(t("library:detail.toasts.metadataWritten"));
       setEditMode(null);
       showChanged(nextHash);
       await onRefresh(nextHash);
@@ -256,35 +265,45 @@ export default function BookDetailPanel({
   };
 
   // ── Removing ─────────────────────────────────────────────────────────────
-  /** The dialogs keep the file they were opened for. */
-  const [removing, setRemoving] = useState<BookWithThumbnail | null>(null);
+  /** The dialogs keep the files they were opened for. */
+  const [removing, setRemoving] = useState<BookWithThumbnail[]>([]);
   const [deleteFromDisk, setDeleteFromDisk] = useState(false);
   const [dissolving, setDissolving] = useState<BookWithThumbnail | null>(null);
   const remove = async () => {
-    if (!removing) return;
-    const { fileHash: hash } = removing;
-    const result = await window.api.deleteBook(hash, deleteFromDisk);
-    if (!result.success) {
-      toast.error(t("library:detail.toasts.removeError", { message: result.error }));
-      return;
+    let last: string | undefined;
+    for (const item of removing) {
+      const result = await window.api.deleteBook(item.fileHash, deleteFromDisk);
+      if (!result.success) {
+        toast.error(t("library:detail.toasts.removeError", { message: result.error }));
+        if (last) await onDelete?.(last);
+        return;
+      }
+      last = item.fileHash;
     }
+    if (!last) return;
     toast.success(t(deleteFromDisk ? "library:detail.toasts.deletedFromDisk" : "library:detail.toasts.removedFromLibrary"));
-    setRemoving(null);
+    setRemoving([]);
     setDeleteFromDisk(false);
-    await onDelete?.(hash);
+    await onDelete?.(last);
   };
   const separate = async () => {
-    if (!(await onRemoveVariant?.(file))) return;
+    let last: string | undefined;
+    for (const item of chosen) {
+      if (!(await onRemoveVariant?.(item))) break;
+      last = item.fileHash;
+    }
+    if (!last) return;
     toast.success(t("library:detail.toasts.removedFromGroup"));
-    await onDelete?.(file.fileHash);
+    await onDelete?.(last);
   };
 
   const learningPackage = file.fileType === "lyceum";
   const readable = learningPackage || isReaderSupported(file.filePath, file.fileType);
   const formatLabel = getFileTypeLabel(file.fileType, file.filePath);
+  const chosenLabel = chosen.map((item) => labels[files.indexOf(item)]).join(", ");
   const synopsis = synopsisText(file.description);
   const tags = splitTags(file.subject);
-  const incomplete = !readOnly && (!file.author || !synopsis || !file.thumbnailPath);
+  const incomplete = canEdit && (!file.author || !synopsis || !file.thumbnailPath);
   const language = file.language ? facetLabels.value("language", file.language) : "";
   const subject = file.mainSubject ? facetLabels.value("mainSubject", file.mainSubject) : "";
 
@@ -294,17 +313,17 @@ export default function BookDetailPanel({
   };
 
   const menu = [
-    onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(file) },
-    !readOnly && onSendToKindle && { id: "kindle", title: t("library:details.sendToKindle"), icon: <Send size={14} />, onClick: () => onSendToKindle(file) },
+    onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(chosen) },
+    !readOnly && onSendToKindle && { id: "kindle", title: t("library:details.sendToKindle"), icon: <Send size={14} />, onClick: () => onSendToKindle(chosen) },
     !readOnly && file.fileType === "epub" && {
       id: "vocabulary", title: t(words ? "library:detail.updateVocabulary" : "library:detail.extractVocabulary"), disabled: extracting,
       icon: extracting ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />, onClick: () => void extractVocabulary(),
     },
     { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
     !readOnly && { id: "not-a-book", title: t(READING_STATUS_LABEL_KEYS.not_a_book), icon: <Ban size={14} />, checked: status === "not_a_book", onClick: () => void changeStatus(status === "not_a_book" ? "unknown" : "not_a_book") },
-    !readOnly && files.length > 1 && onRemoveVariant && { id: "separate", title: t("library:detail.separateVariant", { format: formatLabel }), icon: <Unlink size={14} />, onClick: () => void separate() },
+    !readOnly && chosen.length < files.length && onRemoveVariant && { id: "separate", title: t("library:detail.separateVariant", { format: chosenLabel }), icon: <Unlink size={14} />, onClick: () => void separate() },
     !readOnly && files.length > 1 && onDissolve && book.bookId && { id: "dissolve", title: t("library:detail.dissolveKeepFiles"), icon: <Unlink size={14} />, onClick: () => setDissolving(book) },
-    !readOnly && { id: "remove", title: files.length > 1 ? t("library:detail.removeVariant", { format: formatLabel }) : t("common:actions.remove"), icon: <Trash2 size={14} />, onClick: () => setRemoving(file) },
+    !readOnly && { id: "remove", title: chosen.length < files.length ? t("library:detail.removeVariant", { format: chosenLabel }) : t("common:actions.remove"), icon: <Trash2 size={14} />, onClick: () => setRemoving(chosen) },
   ].filter((action) => typeof action === "object" && action !== null) as MoreMenuAction[];
 
   const editForm = (
@@ -324,7 +343,7 @@ export default function BookDetailPanel({
       <button type="button" onClick={() => setEditMode(null)} title={t("common:actions.cancel")} aria-label={t("common:actions.cancel")} className={TOOL}><X size={16} /></button>
     </form>
   );
-  const pencil = (mode: "title" | "author") => !readOnly && (
+  const pencil = (mode: "title" | "author") => canEdit && (
     <button
       type="button"
       onClick={() => startEdit(mode)}
@@ -340,18 +359,17 @@ export default function BookDetailPanel({
     <DetailsPanel
       onClose={onClose}
       heading={files.length === 1 ? <PanelTitle>{formatLabel}</PanelTitle> : (
-        <div role="tablist" aria-label={t("library:detail.formats")} className="flex h-full min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+        <div role="group" aria-label={t("library:detail.formats")} className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
           {files.map((item, index) => (
             <button
               key={item.fileHash}
               type="button"
-              role="tab"
-              aria-selected={item.fileHash === file.fileHash}
+              aria-pressed={chosen.includes(item)}
               aria-label={`${labels[index]}: ${item.fileName || item.title}`}
               title={item.fileName || item.filePath}
-              onClick={() => showFile(item.fileHash)}
-              className={`h-full shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 text-xs font-medium transition-colors ${
-                item.fileHash === file.fileHash ? "border-primary text-foreground" : "border-transparent text-foreground-subtle hover:text-foreground"
+              onClick={() => toggleFile(item)}
+              className={`h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-sm px-2.5 text-xs font-medium transition-colors ${
+                chosen.includes(item) ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-surface-muted text-foreground-subtle hover:text-foreground"
               }`}
             >
               {labels[index]}
@@ -360,7 +378,7 @@ export default function BookDetailPanel({
         </div>
       )}
       tools={<>
-        {!readOnly && (
+        {canEdit && (
           <button type="button" onClick={() => setEditorOpen(true)} title={`${t("library:metadata.title")} (F2)`} aria-label={t("library:metadata.title")} className={TOOL}>
             <Pencil size={15} />
           </button>
@@ -372,9 +390,9 @@ export default function BookDetailPanel({
         <div className="flex flex-col items-center gap-3">
           <div
             className={`group relative aspect-[2/3] w-54 max-w-full overflow-hidden rounded-sm bg-surface-muted shadow-lg ${draggingOver ? "ring-2 ring-inset ring-primary" : ""}`}
-            onDragOver={(event) => { if (readOnly) return; event.preventDefault(); event.stopPropagation(); setDraggingOver(true); }}
+            onDragOver={(event) => { if (!canEdit) return; event.preventDefault(); event.stopPropagation(); setDraggingOver(true); }}
             onDragLeave={() => setDraggingOver(false)}
-            onDrop={readOnly ? undefined : dropCover}
+            onDrop={canEdit ? dropCover : undefined}
           >
             <CoverImage src={coverSrc} alt={title} />
             {file.processingStatus === "processing" && (
@@ -386,7 +404,7 @@ export default function BookDetailPanel({
                 {t("library:detail.dropToSetCover")}
               </div>
             )}
-            {!readOnly && !draggingOver && (
+            {canEdit && !draggingOver && (
               <MoreMenu
                 actions={coverActions}
                 label={t("library:detail.editCover")}
@@ -480,12 +498,12 @@ export default function BookDetailPanel({
             </div>
           )}
 
-          {(tags.length > 0 || !incomplete) && !(readOnly && tags.length === 0) && (
+          {(tags.length > 0 || !incomplete) && !(!canEdit && tags.length === 0) && (
             <div className="flex flex-wrap gap-1.5">
               {tags.map((tag) => (onFilterFacet
                 ? <button key={tag} type="button" onClick={() => onFilterFacet("tag", tag)} className="max-w-full cursor-pointer truncate rounded-sm bg-surface-muted px-2 py-1 text-xs text-foreground-muted transition-colors hover:text-primary">{tag}</button>
                 : <span key={tag} className="max-w-full truncate rounded-sm bg-surface-muted px-2 py-1 text-xs text-foreground-muted">{tag}</span>))}
-              {!readOnly && (
+              {canEdit && (
                 <button type="button" onClick={() => { setEditedField("subject"); setEditorOpen(true); }} title={t("library:details.addTags")} aria-label={t("library:details.addTags")} className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-sm text-foreground-subtle hover:bg-surface-muted hover:text-foreground">
                   <Plus size={14} />
                 </button>
@@ -535,15 +553,15 @@ export default function BookDetailPanel({
           void onRefresh(nextHash);
         }}
       />
-      <AnimatedModal open={removing !== null} ariaLabel={t("library:detail.confirmRemoval")} onBackdropClick={() => setRemoving(null)} backdropClassName="px-4" className={DIALOG}>
+      <AnimatedModal open={removing.length > 0} ariaLabel={t("library:detail.confirmRemoval")} onBackdropClick={() => setRemoving([])} backdropClassName="px-4" className={DIALOG}>
         <h3 className="mb-2 text-base font-medium">{t("library:detail.removeTitle")}</h3>
-        <p className="mb-4 text-sm text-foreground-muted">{t("library:detail.removeVariantConfirm", { title: removing?.title ?? title })}</p>
+        <p className="mb-4 text-sm text-foreground-muted">{t("library:detail.removeVariantConfirm", { title: removing.map((item) => item.fileName || item.title).join(", ") || title })}</p>
         <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-foreground">
           <input type="checkbox" checked={deleteFromDisk} onChange={(event) => setDeleteFromDisk(event.target.checked)} className="h-4 w-4 cursor-pointer accent-primary" />
           {t("library:detail.deleteFileAlso")}
         </label>
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={() => setRemoving(null)} className="cursor-pointer rounded-sm bg-surface-muted px-4 py-2 text-sm transition-colors hover:bg-border-strong">{t("common:actions.cancel")}</button>
+          <button type="button" onClick={() => setRemoving([])} className="cursor-pointer rounded-sm bg-surface-muted px-4 py-2 text-sm transition-colors hover:bg-border-strong">{t("common:actions.cancel")}</button>
           <button type="button" onClick={() => void remove()} className="cursor-pointer rounded-sm bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive-hover">{t("common:actions.delete")}</button>
         </div>
       </AnimatedModal>

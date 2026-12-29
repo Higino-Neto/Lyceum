@@ -1,3 +1,4 @@
+import { isWritableDeviceBook } from "../services/device-books";
 import { getUsbBook } from "../services/usb-devices";
 import { COVER_FRAME, isCoverCrop, type CoverCrop, type CoverMode } from "../../src/core/library/coverCrop";
 import { showInFolder } from "../services/show-in-folder";
@@ -92,6 +93,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   }
 
   async function applyBookThumbnail(fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) {
+    if (isWritableDeviceBook(fileHash)) return catalog.deviceBooks.setCover(fileHash, imagePath, mode, crop);
     const doc = getDocumentByHash(fileHash);
     if (!doc || !doc.filePath) return { success: false, error: "Livro nao encontrado" };
     if (!fs.existsSync(doc.filePath)) return { success: false, error: "Arquivo nao encontrado" };
@@ -221,7 +223,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   });
 
   ipcMain.handle("book:find-isbn", async (_, fileHash: string) => {
-    const doc = getDocumentByHash(fileHash);
+    const doc = getDocumentByHash(fileHash) ?? getUsbBook(fileHash);
     if (!doc?.filePath || !fs.existsSync(doc.filePath)) return null;
     return (await findIsbnInWorker(doc.filePath, doc.fileType)).isbn;
   });
@@ -333,6 +335,9 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   });
 
   ipcMain.handle("book:regenerate-thumbnail", async (_, fileHash: string) => {
+    if (isWritableDeviceBook(fileHash)) {
+      return catalog.deviceBooks.restoreCover(fileHash).catch((error: unknown) => ({ success: false, error: String(error) }));
+    }
     const doc = getDocumentByHash(fileHash);
     if (!doc) return { success: false, error: "Document not found" };
     try {
@@ -461,7 +466,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
 
   /** The shape of the page a cover goes on: the first of a PDF, or that of the library. */
   ipcMain.handle("book:cover-frame", async (_, fileHash: string): Promise<number> => {
-    const doc = getDocumentByHash(fileHash);
+    const doc = getDocumentByHash(fileHash) ?? getUsbBook(fileHash);
     if (!doc || doc.fileType !== "pdf") return COVER_FRAME;
     try {
       const response = await runPdfToolInWorker({ operation: "thumbnails", input: { filePath: doc.filePath, pages: [1], maxDimension: 200 } });
@@ -484,9 +489,9 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
 
   /** The cover the file has, at its full size, without changing the one of the library. */
   ipcMain.handle("book:own-cover", async (_, fileHash: string): Promise<string | null> => {
-    const doc = getDocumentByHash(fileHash);
+    const doc = getDocumentByHash(fileHash) ?? getUsbBook(fileHash);
     if (!doc?.filePath || !fs.existsSync(doc.filePath)) return null;
-    const output = await chosenCover(doc.fileHash);
+    const output = await chosenCover(doc.fileHash.replace(":", "-"));
     const type = importableType(doc.filePath) ?? doc.fileType ?? "pdf";
     return await writeOwnCoverInWorker(doc.filePath, type, output).catch(() => false) ? output : null;
   });

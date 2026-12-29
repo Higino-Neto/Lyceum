@@ -40,7 +40,7 @@ import MergeBooksDialog from "./components/dialogs/MergeBooksDialog";
 import SyncToLibraryDialog, { type SyncRequest } from "./components/dialogs/SyncToLibraryDialog";
 import { useLibraryLayout } from "./hooks/useLibraryLayout";
 import { useLibrarySelection } from "./hooks/useLibrarySelection";
-import { isDeviceBook } from "../../features/kindle/deviceSending";
+import { isDeviceBook, isEditableBook } from "../../features/kindle/deviceSending";
 import { useDeviceTransfer } from "./hooks/useDeviceTransfer";
 import { useBookDrag } from "./hooks/useBookDrag";
 import { useLibraryClipboard } from "./hooks/useLibraryClipboard";
@@ -72,6 +72,9 @@ import { useFileDrop } from "./hooks/useFileDrop";
 import { useFolderHistory } from "./hooks/useFolderHistory";
 import { useLibraryShortcuts } from "./hooks/useLibraryShortcuts";
 import type { ReadingLaunchState } from "../ReadingPage/ReadingPage";
+
+/** Its device and format rows need this much. */
+const MIN_KINDLE_PANEL = 360;
 
 /** The place of USB books in the history of folders. */
 const USB_PLACE = "usb:";
@@ -542,12 +545,12 @@ function LibraryContent() {
     setGridDensity(next.density);
   };
 
-  /** What is selected is on a device, where Lyceum only reads. */
+  /** What is selected is on a device: only its data and cover can be changed there. */
   const onDevice = usbSection || selectedFiles.some((file) => isDeviceBook(file.fileHash));
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = () => searchRef.current?.select();
   const goUp = selectedFolder && !usbSection ? () => handleFolderSelect(getParentFolderPath(folderStructure, selectedFolder)) : undefined;
-  const editSelected = onDevice || selectedFiles.length === 0 ? undefined : () => setEditingBooks(selectedFiles);
+  const editSelected = selectedFiles.length === 0 || !selectedFiles.every((file) => isEditableBook(file.fileHash)) ? undefined : () => setEditingBooks(selectedFiles);
   const toggleDetails = () => setDetailsOpen(!detailsOpen);
   useLibraryShortcuts({
     "ctrl+a": selectAll,
@@ -773,8 +776,9 @@ function LibraryContent() {
           </main>
         </div>
 
-        <LibraryDetailPane
-          open={detailsOpen && !driveOpen && !kindlePanelOpen && (!loggedOpen || Boolean(selectedBook ?? selectedLogged))}
+        {/* Taken away at once, and not in an animation beside the panel that comes in its place. */}
+        {!kindlePanelOpen && <LibraryDetailPane
+          open={detailsOpen && !driveOpen && (!loggedOpen || Boolean(selectedBook ?? selectedLogged))}
           drawer={rightPanelsAreDrawer}
           width={layout.detailPanelWidth}
           reduceMotion={reduceMotion}
@@ -784,14 +788,15 @@ function LibraryContent() {
           {selectedBook ? (
             <BookDetailPanel
               book={selectedBook}
-              fileHash={selectedFiles.length === 1 && getBookFiles(selectedBook).length > 1 ? selectedFiles[0]!.fileHash : undefined}
+              selectedHashes={selectedHashes}
+              onToggleFile={(file) => selection.selectFile(selectedBook, file)}
               onClose={() => setDetailsOpen(false)}
               onOpenReader={(book = selectedBook) => openBook(book)}
               onOpenPreview={(book = selectedBook) => void handleOpenPreview(book)}
               onOpenNotes={(book = selectedBook) => openBook(book, { openNotebook: true })}
               onOpenLearning={onDevice ? undefined : (book = selectedBook) => openForLearning(book)}
-              onConvert={(book) => openConversion([book])}
-              onSendToKindle={(book) => openKindlePanel([book])}
+              onConvert={openConversion}
+              onSendToKindle={openKindlePanel}
               onDelete={actions.handleBookDeleted}
               onDissolve={handleUnmergeBook}
               onRemoveVariant={actions.removeVariant}
@@ -830,7 +835,7 @@ function LibraryContent() {
               onClose={() => setDetailsOpen(false)}
             />
           )}
-        </LibraryDetailPane>
+        </LibraryDetailPane>}
 
         <DrawerBackdrop
           open={readingPreviewOpen && !kindlePanelOpen && rightPanelsAreDrawer}
@@ -838,8 +843,8 @@ function LibraryContent() {
           reduceMotion={reduceMotion}
           onClose={closeReadingPreview}
         />
-        <AnimatePresence initial={false}>
-          {readingPreviewOpen && !kindlePanelOpen && (
+        {!kindlePanelOpen && <AnimatePresence initial={false}>
+          {readingPreviewOpen && (
           <LibraryReadingPreviewPane
             width={layout.readingPreviewWidth}
             drawer={rightPanelsAreDrawer}
@@ -849,10 +854,10 @@ function LibraryContent() {
             onResizeStart={(event) => layout.startPaneResize("preview", event)}
           />
           )}
-        </AnimatePresence>
+        </AnimatePresence>}
 
         {kindlePanelOpen && (
-          <KindleSendPanel books={kindleFiles} onClose={() => setKindleFiles([])} onSent={refreshLibraryState} />
+          <KindleSendPanel width={Math.max(MIN_KINDLE_PANEL, layout.detailPanelWidth)} files={kindleFiles} onClose={() => setKindleFiles([])} onSent={refreshLibraryState} />
         )}
       </div>
 

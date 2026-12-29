@@ -7,6 +7,7 @@ import {
   type UsbBookListQuery,
   announceUsbChange,
   copyWindowsMtpBookToTemp,
+  getUsbBook,
   listUsbBooks,
   refreshUsbDeviceSignature,
   scanUsbDevices,
@@ -22,6 +23,8 @@ export function registerUsbHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("usb:list-books", (_, query: UsbBookListQuery) => {
     return listUsbBooks(query);
   });
+
+  ipcMain.handle("usb:get-book", (_, fileHash: unknown) => (typeof fileHash === "string" ? getUsbBook(fileHash) ?? null : null));
 
   ipcMain.handle("usb:scan-books", async () => {
     await refreshUsbDeviceSignature();

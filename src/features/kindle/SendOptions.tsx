@@ -116,7 +116,7 @@ export function KindleOptions({ settings, disabled }: { settings: SendSettings; 
         value={pageNumbers}
         disabled={disabled}
         onChange={(value) => setPageNumbers(value as PageNumbersMode)}
-        items={(["auto", "estimate", "off"] as const).map((value) => ({ value, label: t(`library:kindle.pageNumbers.${value}`) }))}
+        items={(["estimate", "auto", "off"] as const).map((value) => ({ value, label: t(`library:kindle.pageNumbers.${value}`) }))}
       />
     </>
   );

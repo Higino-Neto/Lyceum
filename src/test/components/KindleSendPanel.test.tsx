@@ -76,7 +76,7 @@ describe("KindleSendPanel", () => {
   });
 
   it("shows the plan, then whether the copy was verified on the Kindle", async () => {
-    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
 
     await screen.findByText("Kindle");
     expect(screen.getByText("Copiado como AZW3")).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("KindleSendPanel", () => {
   it("sends with the saved Kindle conversion settings and remembers changes", async () => {
     localStorage.setItem(KINDLE_CONVERSION_DEFAULTS_KEY, JSON.stringify({ kindleFontSizes: "original", epubLayout: "reflow" }));
     const epub = { ...book, fileHash: "epub-hash", title: "Novel.epub", filePath: "C:\\library\\Novel.epub", fileType: "epub" as const };
-    render(<ConversionQueueProvider><KindleSendPanel books={[epub]} onClose={vi.fn()} /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[epub]} onClose={vi.fn()} /></ConversionQueueProvider>);
 
     await screen.findByText("Kindle");
     expect(screen.getByText("EPUB → AZW3")).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("KindleSendPanel", () => {
       failed: 1,
       results: [{ fileHash: book.fileHash, title: book.title, success: false, status: "error", errorCode: "copy-failed", error: "EIO: i/o error" }],
     });
-    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
 
     await screen.findByText("Kindle");
     fireEvent.click(screen.getByRole("button", { name: "Enviar 1" }));
@@ -155,7 +155,7 @@ describe("KindleSendPanel", () => {
       }),
       openKindlePersonalDocuments: vi.fn(),
     });
-    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
 
     expect(await screen.findByText("AZW3 → EPUB · imagens menores")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enviar por e-mail (1)" }));
@@ -170,7 +170,7 @@ describe("KindleSendPanel", () => {
     flags.kindleEmail = false;
     localStorage.setItem("lyceum-kindle-send-mode", "email");
     Object.assign(window.api, { getKindleEmailConfig: vi.fn().mockResolvedValue(null) });
-    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[book]} onClose={vi.fn()} /></ConversionQueueProvider>);
 
     await waitFor(() => expect(screen.queryByRole("tablist")).not.toBeInTheDocument());
     expect(window.api.getKindleEmailConfig).not.toHaveBeenCalled();
@@ -188,7 +188,7 @@ describe("KindleSendPanel", () => {
       draft = queue.draftBooks.map((item) => item.fileHash);
       return null;
     }
-    render(<ConversionQueueProvider><KindleSendPanel books={[book]} onClose={onClose} /><Probe /></ConversionQueueProvider>);
+    render(<ConversionQueueProvider><KindleSendPanel width={400} files={[book]} onClose={onClose} /><Probe /></ConversionQueueProvider>);
 
     await screen.findByText("Kindle");
     fireEvent.click(screen.getByRole("button", { name: "Opções" }));

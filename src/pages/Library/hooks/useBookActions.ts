@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
+import { isDeviceBook } from "../../../features/kindle/deviceSending";
 import { useLibraryContext } from "../../../contexts/LibraryContext";
 import type { BookWithThumbnail, ReadingStatus } from "../../../types/LibraryTypes";
 import { isAbsoluteFolderPath, pickRepresentativeBook } from "../../../features/library/model/libraryView";
@@ -53,6 +54,10 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
       if (identity(selectedBookRef.current) === identity(selectedBook)) setSelectedBook(book, preferredFileHash);
     };
 
+    if (isDeviceBook(selectedBook.fileHash)) {
+      show(await window.api.getUsbBook(preferredFileHash ?? selectedBook.fileHash) as BookWithThumbnail | null);
+      return;
+    }
     if (selectedBook.bookId) {
       show(await loadMergedBook(selectedBook.bookId, preferredFileHash));
       return;

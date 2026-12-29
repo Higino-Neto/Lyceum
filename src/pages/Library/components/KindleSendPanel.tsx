@@ -36,6 +36,7 @@ import {
   maxEmailAttachmentBytes,
   planEmailBook,
   planUsbBook,
+  bestFileOfEachBook,
   type EmailPlan,
   type KindleSendStage,
   type UsbPlan,
@@ -80,7 +81,9 @@ interface LiveProgress {
 type SendMode = "usb" | "email";
 
 interface KindleSendPanelProps {
-  books: BookWithThumbnail[];
+  /** Files selected; of a book with several formats only the best one goes. */
+  files: BookWithThumbnail[];
+  width: number;
   onClose: () => void;
   onSent?: () => void;
 }
@@ -127,7 +130,7 @@ const ESTIMATED_FORMATS = new Set(["cbz", "epub"]);
 
 const toMb = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 
-export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPanelProps) {
+export default function KindleSendPanel({ files, width, onClose, onSent }: KindleSendPanelProps) {
   const { t, i18n } = useTranslation();
   const { prepareKindleSend } = useConversionQueue();
   const settings = useSendSettings();
@@ -205,6 +208,7 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
   );
   /** A Kobo or another e-reader: nothing of what is particular to a Kindle applies. */
   const otherReader = Boolean(selectedDevice && selectedDevice.kind !== "kindle");
+  const books = useMemo(() => bestFileOfEachBook(files, mode === "usb" && !otherReader), [files, mode, otherReader]);
   const maxEmailBytes = emailConfig?.maxAttachmentBytes ?? maxEmailAttachmentBytes(emailConfig?.provider);
 
   const usbPlans = useMemo(
@@ -370,7 +374,8 @@ export default function KindleSendPanel({ books, onClose, onSent }: KindleSendPa
 
   return (
     <aside
-      className="lyceum-kindle-send-panel flex h-full w-[400px] flex-shrink-0 flex-col overflow-hidden rounded-sm border border-border bg-surface/50 text-foreground"
+      className="lyceum-kindle-send-panel flex h-full flex-shrink-0 flex-col overflow-hidden rounded-sm border border-border bg-surface/50 text-foreground"
+      style={{ width }}
       aria-label={t("library:kindle.aria")}
     >
       <header className="flex-shrink-0 border-b border-border px-4 py-3">

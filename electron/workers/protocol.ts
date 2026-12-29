@@ -170,6 +170,7 @@ export interface WorkerTaskPayloads {
     outputPath?: string;
     pageNumbers?: LyceumConversionOptions["pageNumbers"];
     printPageCount?: number;
+    markedPages?: number;
     charsPerPage?: number;
   };
   "estimate-converted-size": { filePath: string; sourceFormat: string; conversionOptions?: LyceumConversionOptions };

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { GitMerge, Pencil, Send, Shuffle, Trash2 } from "lucide-react";
+import { isEditableBook } from "../../../../features/kindle/deviceSending";
 import CoverImage from "../../../../components/CoverImage";
 import { Tip } from "../../../../components/ui/Tip";
 import { isReaderSupported } from "../../../../features/library/model/readerFormats";
@@ -71,11 +72,11 @@ export default function SelectionDetails({ files, actions, readOnly, busy, onPic
   const authors = new Set(books.map((book) => book.author?.trim().toLowerCase()).filter(Boolean)).size;
   const fan = books.slice(0, FAN);
   const buttons = [
-    !readOnly && { id: "edit", label: `${t("library:metadata.title")} (F2)`, icon: <Pencil size={16} />, run: () => actions.editMetadata(files) },
+    (!readOnly || files.every((file) => isEditableBook(file.fileHash))) && { id: "edit", label: `${t("library:metadata.title")} (F2)`, icon: <Pencil size={16} />, run: () => actions.editMetadata(files) },
     { id: "convert", label: t("library:menu.convert"), icon: <Shuffle size={16} />, run: () => actions.convert(files), disabled: !files.some((file) => isReaderSupported(file.filePath, file.fileType)) },
     !readOnly && { id: "kindle", label: t("library:details.sendToKindle"), icon: <Send size={16} />, run: () => actions.sendToKindle(files) },
     !readOnly && { id: "merge", label: t("library:page.merge"), icon: <GitMerge size={16} />, run: () => actions.merge(files) },
-    { id: "remove", label: `${t("library:menu.remove")} (Del)`, icon: <Trash2 size={16} />, run: () => actions.remove(files) },
+    !readOnly && { id: "remove", label: `${t("library:menu.remove")} (Del)`, icon: <Trash2 size={16} />, run: () => actions.remove(files) },
   ].filter((button) => typeof button === "object");
 
   return (

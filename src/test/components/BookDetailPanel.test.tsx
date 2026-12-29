@@ -1,13 +1,25 @@
 import { fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import { useState, type ComponentProps, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import BookDetailPanel from "../../pages/Library/components/BookDetailPanel";
+import Panel from "../../pages/Library/components/BookDetailPanel";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
 /** The panel shows the book's notes count, which reads through React Query. */
 function render(ui: ReactElement) {
   return renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+}
+
+/** Keeps the selection, as the library does. */
+function BookDetailPanel(props: ComponentProps<typeof Panel>) {
+  const [selected, setSelected] = useState(props.selectedHashes ?? new Set((props.book.mergedBooks ?? [props.book]).map((file) => file.fileHash)));
+  return (
+    <Panel
+      {...props}
+      selectedHashes={selected}
+      onToggleFile={(file) => setSelected((old) => new Set(old.has(file.fileHash) ? [...old].filter((hash) => hash !== file.fileHash) : [...old, file.fileHash]))}
+    />
+  );
 }
 
 function createBook(overrides: Partial<BookWithThumbnail> = {}): BookWithThumbnail {
@@ -64,10 +76,26 @@ describe("BookDetailPanel", () => {
     expect(onFilterFacet).toHaveBeenCalledWith("tag", "Areia");
   });
 
-  it("follows the file selected in the library", () => {
+  it("follows the formats selected in the library", () => {
     const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
-    render(<BookDetailPanel {...props} fileHash="hash-pdf" onRefresh={vi.fn()} book={{ ...files[0]!, mergedBooks: files }} />);
-    expect(screen.getByRole("tab", { name: /PDF/ })).toHaveAttribute("aria-selected", "true");
+    render(<BookDetailPanel {...props} selectedHashes={new Set(["hash-pdf"])} onRefresh={vi.fn()} book={{ ...files[0]!, mergedBooks: files }} />);
+    expect(screen.getByRole("button", { name: /^PDF/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^EPUB/ })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("acts on every format selected, and leaves out the ones taken off", () => {
+    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    const onSendToKindle = vi.fn();
+    render(<BookDetailPanel {...props} onRefresh={vi.fn()} onSendToKindle={onSendToKindle} book={{ ...files[0]!, mergedBooks: files }} />);
+    const send = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Enviar para o Kindle" }));
+    };
+    send();
+    expect(onSendToKindle).toHaveBeenLastCalledWith(files);
+    fireEvent.click(screen.getByRole("button", { name: /^EPUB/ }));
+    send();
+    expect(onSendToKindle).toHaveBeenLastCalledWith([files[1]]);
   });
 
   beforeEach(() => {
@@ -103,7 +131,7 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: /Preview Book\.pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^EPUB: / }));
     fireEvent.click(screen.getByRole("button", { name: "Abrir prévia lateral" }));
 
     expect(onOpenPreview).toHaveBeenCalledWith(pdfVariant);
@@ -125,7 +153,7 @@ describe("BookDetailPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Converter" }));
 
-    expect(onConvert).toHaveBeenCalledWith(book);
+    expect(onConvert).toHaveBeenCalledWith([book]);
     expect(screen.queryByRole("dialog", { name: "Converter" })).not.toBeInTheDocument();
   });
 
@@ -157,13 +185,13 @@ describe("BookDetailPanel", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: /PDF: Preview Book\.pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^EPUB: / }));
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Converter" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Editar capa" })[0]!);
     fireEvent.click(screen.getByRole("menuitem", { name: "Usar a capa do arquivo" }));
 
-    expect(onConvert).toHaveBeenCalledWith(pdfVariant);
+    expect(onConvert).toHaveBeenCalledWith([pdfVariant]);
     await waitFor(() => {
       expect(window.api.regenerateThumbnail).toHaveBeenCalledWith("hash-pdf");
       expect(onRefresh).toHaveBeenCalledWith("hash-pdf");
@@ -204,7 +232,7 @@ describe("BookDetailPanel", () => {
   });
 
   it("writes title metadata and renames the physical file", async () => {
-    window.api.updateMetadata = vi.fn().mockResolvedValue({ success: true, fileHash: "next-hash" });
+    window.api.saveMetadata = vi.fn().mockResolvedValue({ batchId: "1", items: [{ from: "hash-epub", fileHash: "next-hash", outcome: "written", warnings: [] }] });
     window.api.renameBook = vi.fn().mockResolvedValue({ success: true });
     const onRefresh = vi.fn();
     render(
@@ -216,7 +244,7 @@ describe("BookDetailPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
-      expect(window.api.updateMetadata).toHaveBeenCalledWith("hash-epub", expect.objectContaining({ title: "Novo Nome" }));
+      expect(window.api.saveMetadata).toHaveBeenCalledWith([{ fileHash: "hash-epub", patch: { title: "Novo Nome" } }]);
       expect(window.api.renameBook).toHaveBeenCalledWith("next-hash", "Novo Nome", "");
       expect(onRefresh).toHaveBeenCalledWith("next-hash");
     });
@@ -238,6 +266,7 @@ describe("BookDetailPanel", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /^PDF: / }));
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Separar EPUB deste livro" }));
     await waitFor(() => expect(onRemoveVariant).toHaveBeenCalledWith(first));
@@ -260,6 +289,7 @@ describe("BookDetailPanel", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /^PDF: / }));
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Remover EPUB" }));
     expect(screen.getByText(/também excluir arquivo do disco/i)).toBeInTheDocument();

@@ -72,7 +72,27 @@ export function estimateMobiPageOffsets(html: Uint8Array, htmlLength: number, op
   const starts = computePageStarts(scan.count, options.mode === "target-count"
     ? { mode: "target-count", printPageCount: options.printPageCount }
     : { mode: "estimate", charsPerPage: options.charsPerPage });
-  return starts.map((start, index) => (index === 0 ? 0 : scan.positions[Math.min(start, scan.count - 1)]));
+  return pageOffsets(starts, scan.positions, scan.count);
+}
+
+const pageOffsets = (starts: number[], positions: Uint32Array, count: number): number[] =>
+  starts.map((start, index) => (index === 0 ? 0 : positions[Math.min(start, count - 1)]!));
+
+/** Less text than this on each page: the pages are pictures, and only their own count makes sense. */
+const PICTURE_PAGE = 200;
+
+/** Printed editions differ, but not to the point of half or twice the pages the text would take. */
+export function isSensiblePageCount(pages: number, estimate: number): boolean {
+  return pages > 0 && pages >= estimate / 2 && pages <= estimate * 2;
+}
+
+export interface WriteMobiApnxOptions {
+  pageNumbers?: "auto" | "off" | "target-count" | "estimate";
+  printPageCount?: number;
+  /** Pages the book already has an APNX for: they stay when they make sense. */
+  markedPages?: number;
+  charsPerPage?: number;
+  outputPath?: string;
 }
 
 export interface WriteMobiApnxResult {
@@ -84,20 +104,28 @@ export interface WriteMobiApnxResult {
 
 /**
  * Generates "<book>.apnx" next to an existing MOBI/AZW3 file. Books without a
- * print page count get an estimate. Never throws for unsupported books: the
+ * page count that makes sense get an estimate. Never throws for unsupported books: the
  * result says why nothing was written.
  */
 export function writeApnxForMobiFile(
   bookPath: string,
-  options: { pageNumbers?: "auto" | "off" | "target-count" | "estimate"; printPageCount?: number; charsPerPage?: number; outputPath?: string } = {},
+  options: WriteMobiApnxOptions = {},
 ): WriteMobiApnxResult {
   if (options.pageNumbers === "off") return { written: false, pageCount: 0, reason: "disabled" };
   try {
     const book = readMobiBookText(fs.readFileSync(bookPath));
-    const useTarget = Boolean(options.printPageCount && options.printPageCount > 0 && options.pageNumbers !== "estimate");
-    const offsets = estimateMobiPageOffsets(book.text, book.htmlLength, useTarget
-      ? { mode: "target-count", printPageCount: options.printPageCount }
-      : { mode: "estimate", charsPerPage: options.charsPerPage });
+    const { count, positions } = scanVisibleText(book.text, book.htmlLength);
+    const estimate = computePageStarts(count, { mode: "estimate", charsPerPage: options.charsPerPage });
+    const marked = options.markedPages ?? 0;
+    if (marked > 0 && (count / marked < PICTURE_PAGE || (options.pageNumbers !== "estimate" && isSensiblePageCount(marked, estimate.length)))) {
+      return { written: false, pageCount: marked, reason: "kept" };
+    }
+    const printed = options.printPageCount ?? 0;
+    const useTarget = options.pageNumbers === "target-count"
+      ? printed > 0
+      : options.pageNumbers !== "estimate" && isSensiblePageCount(printed, estimate.length);
+    const starts = useTarget ? computePageStarts(count, { mode: "target-count", printPageCount: printed }) : estimate;
+    const offsets = pageOffsets(starts, positions, count);
     if (offsets.length === 0) return { written: false, pageCount: 0, reason: "no-text" };
     const apnx = buildApnx({
       asin: book.asin || "",

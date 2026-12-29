@@ -69,6 +69,25 @@ export function normalizeBookFormat(format: string | null | undefined): string {
   return (format || "").toLowerCase().replace(/^\./, "");
 }
 
+const KINDLE_FIRST = ["azw3", "kfx", "azw", "mobi", "prc", "epub", "docx", "fb2", "html", "txt", "pdf"];
+const EPUB_FIRST = ["epub", "azw3", "azw", "mobi", "prc", "docx", "fb2", "html", "txt", "pdf"];
+
+/** A device wants each book once: of its formats, the one that arrives best. */
+export function bestFileOfEachBook<T extends { fileHash: string; bookId?: string | null; fileType?: string | null }>(files: readonly T[], toKindleByUsb: boolean): T[] {
+  const order = toKindleByUsb ? KINDLE_FIRST : EPUB_FIRST;
+  const rank = (file: T) => {
+    const at = order.indexOf(normalizeBookFormat(file.fileType));
+    return at < 0 ? order.length : at;
+  };
+  const best = new Map<string, T>();
+  for (const file of files) {
+    const key = file.bookId || file.fileHash;
+    const other = best.get(key);
+    if (!other || rank(file) < rank(other)) best.set(key, file);
+  }
+  return [...best.values()];
+}
+
 export type EreaderKind = "kindle" | "kobo" | "ereader";
 
 /** Read as they are by a Kobo, and by the other e-readers. */

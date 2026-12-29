@@ -1,12 +1,14 @@
 import type { IpcMain, WebContents } from "electron";
 import type { CatalogRepository } from "../infrastructure/sqlite-catalog-repository";
 import { nonEmptyString } from "../ipc/validation";
+import { isWritableDeviceBook, type DeviceBooks } from "../services/device-books";
 import type { MetadataChange, MetadataService } from "../services/metadata-service";
 import type { MetadataPreferencesInput, MetadataSettingsStore } from "../services/metadata-settings";
 
 export interface CatalogHandlerDependencies {
   catalog: CatalogRepository;
   metadata: MetadataService;
+  deviceBooks: DeviceBooks;
   settings: MetadataSettingsStore;
   /** The books on screen, by window and reader ("3:main"). */
   openBooks: Map<string, Set<string>>;
@@ -21,18 +23,26 @@ const texts = (value: unknown, limit = BATCH_LIMIT) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "").slice(0, limit) : [];
 
 export function registerCatalogHandlers(ipcMain: IpcMain, dependencies: CatalogHandlerDependencies) {
-  const { catalog, metadata, settings, openBooks, onChanged } = dependencies;
+  const { catalog, metadata, deviceBooks, settings, openBooks, onChanged } = dependencies;
   const changed = <T>(result: T): T => { onChanged(); return result; };
-  const save = async (changes: MetadataChange[], sender: WebContents) => changed(await metadata.save(changes, false, (done, total) => {
-    if (total > 1 && !sender.isDestroyed()) sender.send("metadata:progress", { done, total });
-  }));
+  const save = async (changes: MetadataChange[], sender: WebContents) => {
+    const tell = (done: number, total: number) => {
+      if (total > 1 && !sender.isDestroyed()) sender.send("metadata:progress", { done, total });
+    };
+    // The library and a device are never on screen together.
+    if (changes.some(({ fileHash }) => isWritableDeviceBook(fileHash))) return deviceBooks.save(changes, tell);
+    return changed(await metadata.save(changes, false, tell));
+  };
 
   ipcMain.handle("metadata:save-many", (event, raw: unknown) => {
     const changes = (Array.isArray(raw) ? raw.slice(0, BATCH_LIMIT) : []).filter((change): change is MetadataChange =>
       Boolean(change) && typeof change.fileHash === "string" && Boolean(change.patch) && typeof change.patch === "object");
     return save(changes, event.sender);
   });
-  ipcMain.handle("metadata:undo", async (_, batchId: unknown) => changed(await metadata.undo(nonEmptyString(batchId, "batchId", 100))));
+  ipcMain.handle("metadata:undo", async (_, batchId: unknown) => {
+    const id = nonEmptyString(batchId, "batchId", 100);
+    return await deviceBooks.undo(id) ?? changed(await metadata.undo(id));
+  });
   ipcMain.handle("metadata:settings", () => settings.preferences());
   ipcMain.handle("metadata:save-settings", (_, input: unknown) =>
     settings.save((input && typeof input === "object" ? input : {}) as MetadataPreferencesInput));

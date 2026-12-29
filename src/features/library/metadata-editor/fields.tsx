@@ -162,6 +162,7 @@ function Labelled({ field, span, children }: { field: FieldName; span: string; c
 }
 
 function Field({ field, span, limit = 2 }: { field: FieldName; span: string; limit?: number }) {
+  if (!useEditorContext().canEdit(field)) return null;
   return (
     <Labelled field={field} span={span}>
       <Control field={field} />
@@ -188,6 +189,7 @@ function Rating({ span }: { span: string }) {
     event.preventDefault();
     set(Math.max(0, value + step));
   };
+  if (!editor.canEdit("rating")) return null;
   return (
     <Labelled field="rating" span={span}>
       <div className="flex h-9 items-center gap-2">

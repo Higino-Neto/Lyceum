@@ -211,8 +211,16 @@ describe("AZW3 page offsets", () => {
     expect(apnx.pageCount).toBeGreaterThan(5);
     expect(apnx.offsets[0]).toBe(0);
 
-    const target = writeApnxForMobiFile(bookPath, { printPageCount: 42 });
-    expect(target.pageCount).toBe(42);
+    expect(writeApnxForMobiFile(bookPath, { pageNumbers: "target-count", printPageCount: 42 }).pageCount).toBe(42);
+    const estimate = writeApnxForMobiFile(bookPath).pageCount;
+    // Pages the book is said to have are used when they make sense, and never when an estimate is wanted.
+    expect(writeApnxForMobiFile(bookPath, { printPageCount: estimate + 1 }).pageCount).toBe(estimate + 1);
+    expect(writeApnxForMobiFile(bookPath, { printPageCount: estimate * 5 }).pageCount).toBe(estimate);
+    expect(writeApnxForMobiFile(bookPath, { markedPages: estimate + 1 })).toMatchObject({ written: false, pageCount: estimate + 1 });
+    expect(writeApnxForMobiFile(bookPath, { markedPages: 1 })).toMatchObject({ written: true, pageCount: estimate });
+    expect(writeApnxForMobiFile(bookPath, { markedPages: estimate + 1, pageNumbers: "estimate" })).toMatchObject({ written: true, pageCount: estimate });
+    // Pages with next to no text are pictures: they stay as they are.
+    expect(writeApnxForMobiFile(bookPath, { markedPages: 60000, pageNumbers: "estimate" })).toMatchObject({ written: false, pageCount: 60000 });
     expect(writeApnxForMobiFile(bookPath, { pageNumbers: "off" }).written).toBe(false);
     expect(writeApnxForMobiFile(path.join(tempDir, "missing.azw3")).written).toBe(false);
   });

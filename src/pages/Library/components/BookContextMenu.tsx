@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { isLearningSourceFormat } from "../../../core/language-learning/learningFormats";
 import ContextMenu, { type ContextMenuEntry } from "../../../components/ui/ContextMenu";
+import { isEditableBook } from "../../../features/kindle/deviceSending";
 import type { MoreMenuAction } from "../../../components/ui/MoreMenu";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
 import { useTranslation } from "../../../i18n";
@@ -76,6 +77,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
   const rating = same(files.map((file) => Math.round((file.rating || 0) / 2)));
   const merged = files.some((file) => file.bookId);
   const formats = one ? getBookFiles(book).filter((file) => readable.includes(file)) : [];
+  const canEdit = !readOnly || files.every((file) => isEditableBook(file.fileHash));
   const outside = readOnly ? [] : files.filter((file) => file.isSynced !== 1);
 
   const entries: (ContextMenuEntry | false)[] = [
@@ -105,8 +107,8 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         checked: rating === stars, onSelect: () => actions.setRating(files, stars * 2),
       })),
     },
-    !readOnly && { id: "metadata", label: t("library:metadata.title"), icon: <Pencil size={SIZE} />, keys: "F2", disabled: busy, onSelect: () => actions.editMetadata(files) },
-    !readOnly && (files.length === 1
+    canEdit && { id: "metadata", label: t("library:metadata.title"), icon: <Pencil size={SIZE} />, keys: "F2", disabled: busy, onSelect: () => actions.editMetadata(files) },
+    canEdit && (files.length === 1
       ? { id: "cover", label: t("library:detail.cover"), icon: <Image size={SIZE} />, items: actions.coverActions(main).map(({ id, title, icon, onClick }) => ({ id, label: title, icon, onSelect: onClick })) }
       : { id: "covers", label: t("library:menu.restoreCovers"), icon: <RefreshCw size={SIZE} />, disabled: busy, onSelect: () => actions.restoreCovers(files) }),
     "separator",

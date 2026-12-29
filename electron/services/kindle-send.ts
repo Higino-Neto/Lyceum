@@ -236,7 +236,8 @@ async function prepareKindleTransferFile(
         : undefined,
       conversionOptions: {
         ...options.conversionOptions,
-        pageNumbers: options.pageNumbers || options.conversionOptions?.pageNumbers || "auto",
+        // The pages the book marks, if any: whether they are used is decided once its text is known.
+        pageNumbers: options.pageNumbers === "off" ? "off" : "auto",
         printPageCount: book.printPageCount || undefined,
         charsPerPage: options.charsPerPage ?? options.conversionOptions?.charsPerPage,
       },
@@ -252,8 +253,9 @@ async function prepareKindleTransferFile(
   }
 
   // The AZW3 exporter writes "<name>.apnx" next to the book when it has pages.
-  const apnxPath = outputPath.replace(/\.[^./\\]+$/, "") + ".apnx";
-  const hasApnx = device.kind === "kindle" && options.pageNumbers !== "off" && fs.existsSync(apnxPath);
+  const pages = device.kind === "kindle" && plan.target === "azw3"
+    ? await sensiblePages(outputPath, `${outputPath.replace(/\.[^./\\]+$/, "")}.apnx`, `${outputPath}.estimate.apnx`, book, options)
+    : {};
 
   return {
     success: true,
@@ -262,7 +264,7 @@ async function prepareKindleTransferFile(
     converted: true,
     sourceFormat,
     tempDir,
-    ...(hasApnx ? { apnxPath, pageCount: readApnxPageCount(apnxPath) } : {}),
+    ...pages,
   };
 }
 
@@ -278,35 +280,49 @@ function readApnxPageCount(apnxPath: string): number | undefined {
 }
 
 /**
- * MOBI/AZW3 files copied as-is get an estimated APNX (or one spread over the
- * print page count when known), generated off the main thread.
+ * The page numbers a book goes with: the ones it has (`marked`) when they make
+ * sense and are wanted, or an estimate written at `estimatePath`.
  */
+async function sensiblePages(
+  bookPath: string,
+  marked: string,
+  estimatePath: string,
+  book: KindleSendBookInput,
+  options: KindleSendOptions,
+): Promise<{ apnxPath?: string; pageCount?: number }> {
+  if (options.pageNumbers === "off") return {};
+  const markedPages = fs.existsSync(marked) ? readApnxPageCount(marked) : undefined;
+  fs.mkdirSync(path.dirname(estimatePath), { recursive: true });
+  const result = await buildApnxInWorker({
+    filePath: bookPath,
+    outputPath: estimatePath,
+    pageNumbers: options.pageNumbers || "estimate",
+    printPageCount: book.printPageCount || undefined,
+    markedPages,
+    charsPerPage: options.charsPerPage,
+  });
+  if (result.written && result.apnxPath) return { apnxPath: result.apnxPath, pageCount: result.pageCount };
+  if (markedPages) return { apnxPath: marked, pageCount: markedPages };
+  if (result.reason && result.reason !== "disabled") console.warn("[kindle] APNX nao gerado:", result.reason);
+  return {};
+}
+
+/** MOBI/AZW3 files copied as they are; an APNX beside the file is what they are marked with. */
 async function buildDirectCopyApnx(
   localPath: string,
   sourceFormat: BookFormat,
   book: KindleSendBookInput,
   options: KindleSendOptions,
 ): Promise<{ apnxPath?: string; pageCount?: number }> {
-  if (options.pageNumbers === "off") return {};
-  if (!["azw3", "azw", "mobi", "prc"].includes(sourceFormat)) return {};
-  // A book converted by Lyceum already has its real pages next to it.
-  const sidecar = localPath.replace(/\.[^./\\]+$/, "") + ".apnx";
-  if (fs.existsSync(sidecar)) return { apnxPath: sidecar, pageCount: readApnxPageCount(sidecar) };
+  if (options.pageNumbers === "off" || !["azw3", "azw", "mobi", "prc"].includes(sourceFormat)) return {};
   const { fileHash } = await hashFile(localPath);
-  const tempDir = path.join(app.getPath("temp"), "lyceum-kindle-apnx", fileHash);
-  fs.mkdirSync(tempDir, { recursive: true });
-  const result = await buildApnxInWorker({
-    filePath: localPath,
-    outputPath: path.join(tempDir, "book.apnx"),
-    pageNumbers: options.pageNumbers || "auto",
-    printPageCount: book.printPageCount || undefined,
-    charsPerPage: options.charsPerPage,
-  });
-  if (!result.written || !result.apnxPath) {
-    if (result.reason && result.reason !== "disabled") console.warn("[kindle] APNX nao gerado:", result.reason);
-    return {};
-  }
-  return { apnxPath: result.apnxPath, pageCount: result.pageCount };
+  return sensiblePages(
+    localPath,
+    `${localPath.replace(/\.[^./\\]+$/, "")}.apnx`,
+    path.join(app.getPath("temp"), "lyceum-kindle-apnx", fileHash, "book.apnx"),
+    book,
+    options,
+  );
 }
 
 const KINDLE_LIBRARY_THUMB_TYPES = new Set(["azw3", "azw", "mobi", "prc"]);
@@ -317,7 +333,7 @@ const KINDLE_LIBRARY_THUMB_TYPES = new Set(["azw3", "azw", "mobi", "prc"]);
  * own system/thumbnails/thumbnail_<ASIN>_<TYPE>_portrait.jpg shows the real
  * cover (the book's embedded cover, falling back to the Lyceum cover).
  */
-async function copyKindleLibraryThumbnail(
+export async function copyKindleLibraryThumbnail(
   bookPath: string,
   fileHash: string,
   device: KindleSendDevice,
@@ -872,7 +888,7 @@ export async function sendBooksToKindle(options: KindleSendOptions): Promise<{
   };
 }
 
-interface KindleSendDevice {
+export interface KindleSendDevice {
   id: string;
   name: string;
   kind: "kindle" | "kobo" | "ereader";
@@ -1015,7 +1031,7 @@ export function normalizeKindleSendOptions(options: KindleSendOptions): KindleSe
     destination: options?.destination || undefined,
     pageNumbers: (["auto", "off", "target-count", "estimate"] as const).includes(options?.pageNumbers as KindlePageNumbersMode)
       ? options.pageNumbers
-      : "auto",
+      : "estimate",
     charsPerPage: Number.isFinite(options?.charsPerPage) && Number(options.charsPerPage) >= 200
       ? Math.min(20000, Math.floor(Number(options.charsPerPage)))
       : undefined,

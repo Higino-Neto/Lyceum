@@ -54,7 +54,7 @@ export const saveSendPrefs = (prefs: SendPrefs) => write(PREFS_KEY, JSON.stringi
 
 export function loadPageNumbers(): PageNumbersMode {
   const value = read(PAGE_NUMBERS_KEY);
-  return value === "off" || value === "estimate" ? value : "auto";
+  return value === "off" || value === "auto" ? value : "estimate";
 }
 export const savePageNumbers = (mode: PageNumbersMode) => write(PAGE_NUMBERS_KEY, mode);
 
@@ -79,6 +79,9 @@ export function usbSendOptions(
     conversionOptions: { ...conversion, ...selectedEngine(), labelLanguage: language },
   };
 }
+
+/** Lyceum writes in the files of a device it sees as a disk or a mounted one; Windows gives the others no path. */
+export const isEditableBook = (fileHash: string) => !fileHash.startsWith("mtp:");
 
 /** Books of a device plugged in are not in the library: their hash says where they came from. */
 export const isDeviceBook = (fileHash: string) => fileHash.startsWith("usb:") || fileHash.startsWith("mtp:");

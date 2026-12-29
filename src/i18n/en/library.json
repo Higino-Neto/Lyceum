@@ -528,7 +528,7 @@
       "estimate": "Estimated",
       "off": "Off",
       "hint": {
-        "auto": "Uses the PDF's or the publisher's pages; otherwise estimates",
+        "auto": "Uses the PDF's or the publisher's pages when they make sense; otherwise estimates",
         "estimate": "Close to a printed edition, from the length of the book",
         "off": "The Kindle only shows locations"
       },

@@ -5,7 +5,7 @@ import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
 function book(fileHash: string, overrides: Partial<BookWithThumbnail> = {}): BookWithThumbnail {
   return {
-    id: fileHash.charCodeAt(0),
+    id: [...fileHash].reduce((sum, letter) => sum * 256 + letter.charCodeAt(0), 0),
     title: fileHash,
     filePath: `/library/${fileHash}.epub`,
     fileHash,
@@ -70,6 +70,15 @@ describe("useLibrarySelection", () => {
     expect(hashes(result)).toEqual(["m2"]);
     expect(result.current.getSelectedFile("m2")?.fileHash).toBe("m2");
     act(() => result.current.selectFile(merged, file));
+    expect(hashes(result)).toEqual(["m1", "m2"]);
+  });
+
+  it("a format of a book that is selected is taken off, and put back", () => {
+    const { result } = setup(books);
+    act(() => result.current.select(merged));
+    act(() => result.current.selectFile(merged, merged.mergedBooks![0]!));
+    expect(hashes(result)).toEqual(["m2"]);
+    act(() => result.current.selectFile(merged, merged.mergedBooks![0]!));
     expect(hashes(result)).toEqual(["m1", "m2"]);
   });
 

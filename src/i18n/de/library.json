@@ -528,7 +528,7 @@
       "estimate": "Geschätzt",
       "off": "Aus",
       "hint": {
-        "auto": "Verwendet die Seiten des PDFs oder des Verlags; sonst geschätzt",
+        "auto": "Verwendet die Seiten des PDFs oder des Verlags, wenn sie plausibel sind; sonst geschätzt",
         "estimate": "Nahe an einer gedruckten Ausgabe, nach der Länge des Buchs",
         "off": "Der Kindle zeigt nur Positionen an"
       },

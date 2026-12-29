@@ -98,6 +98,41 @@ export async function copyFileToVolume(sourcePath: string, targetPath: string): 
   await execFileAsync("gio", ["copy", "-T", sourcePath, targetPath], { timeout: 10 * 60_000 });
 }
 
+/**
+ * Puts a changed file in the place of the one on the device. The old one goes
+ * away only after the new one is whole there; over MTP, which cannot do that,
+ * `original` is put back when the copy fails.
+ */
+export async function replaceFileOnVolume(sourcePath: string, targetPath: string, original: string): Promise<void> {
+  const size = (await fs.promises.stat(sourcePath)).size;
+  if (isGvfsMtpPath(targetPath)) {
+    try {
+      await copyFileToVolume(sourcePath, targetPath);
+      if ((await fs.promises.stat(targetPath)).size !== size) throw new Error("A cópia ficou incompleta");
+    } catch (error) {
+      await copyFileToVolume(original, targetPath).catch(() => undefined);
+      throw error;
+    }
+    return;
+  }
+  const partial = `${targetPath}.lyceum-tmp`;
+  try {
+    await fs.promises.copyFile(sourcePath, partial);
+    // Devices are unplugged without warning: the bytes have to be there before the old file goes.
+    const file = await fs.promises.open(partial, "r+");
+    try {
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    if ((await fs.promises.stat(partial)).size !== size) throw new Error("A cópia ficou incompleta");
+    await fs.promises.rename(partial, targetPath);
+  } catch (error) {
+    await fs.promises.rm(partial, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
 /** The way back: a file of a device, copied to a folder of the computer. */
 export async function copyFileFromVolume(sourcePath: string, targetPath: string): Promise<void> {
   if (isGvfsMtpPath(sourcePath)) {

@@ -1,3 +1,4 @@
+import { isDeviceBook } from "../../kindle/deviceSending";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, FolderOpen, Highlighter, Link2, NotebookPen, Undo2 } from "lucide-react";
@@ -215,7 +216,7 @@ function FileFacts({ book }: { book: BookWithThumbnail }) {
   };
   return (
     <>
-      <FileName key={book.fileHash} book={book} />
+      {!isDeviceBook(book.fileHash) && <FileName key={book.fileHash} book={book} />}
       <div className="grid grid-cols-4 gap-x-3 gap-y-3">
         <Fact label={t("library:metadata.format")}>{(path.split(".").pop() || book.fileType || "").toUpperCase()}</Fact>
         <Fact label={t("pdf:sheet.size")}>{book.fileSize ? formatBytes(book.fileSize, i18n.language) : "–"}</Fact>
@@ -250,7 +251,7 @@ export default function AboutBook({ book, place }: { book: BookWithThumbnail; pl
         <Fold title={t("pdf:sheet.marks")} count={notes.length} open={Boolean(place)}><Marks notes={notes} pageOfNote={pageOfNote} onOpenNote={place?.onOpenNote} /></Fold>
       )}
       {book.filePath && <Fold title={t("library:detail.file")} open><FileFacts book={book} /></Fold>}
-      <Fold title={t("library:metadata.more")}><RareFields /></Fold>
+      {!isDeviceBook(book.fileHash) && <Fold title={t("library:metadata.more")}><RareFields /></Fold>}
     </div>
   );
 }

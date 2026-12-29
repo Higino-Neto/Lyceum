@@ -747,6 +747,8 @@ function FolderTreeContainer({
 
         {folders.length === 0 && data.watchFolders.length === 0 && creatingFolderAt !== "" ? (
           <>
+            {/* Without folders, this is the only way back from the device to the library. */}
+            {(totalBooks > 0 || usbSelected) && <div className="px-1 pt-2">{renderItem({ kind: "root", totalBooks, dropTarget: dragOver === "root" })}</div>}
             <FolderTreeEmpty
               canAddSource={Boolean(window.api?.addSourceFolder)}
               onAddSource={handleAddSourceFolder}

@@ -7,6 +7,8 @@ import { createSqliteMetadataHistory } from "../infrastructure/sqlite-metadata-h
 import { getDocumentByHash, getDocumentById, getDocumentsByBookId, updateDocumentFileIdentity, updateMetadata } from "../local-database";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { createMetadataService, type MetadataService } from "../services/metadata-service";
+import { createDeviceBooks, type DeviceBooks } from "../services/device-books";
+import { THUMBNAILS_DIR } from "../services/file-service";
 import { createMetadataSettings, type MetadataSettingsStore } from "../services/metadata-settings";
 import { registerPdfSource } from "../services/pdfSourceRegistry";
 import { writeBookMetadataInWorker } from "../workers/processingClient";
@@ -27,7 +29,7 @@ export function announceReplacedFile(from: string, to: string, filePath: string)
   }
 }
 
-export interface CatalogServices { metadata: MetadataService; settings: MetadataSettingsStore }
+export interface CatalogServices { metadata: MetadataService; settings: MetadataSettingsStore; deviceBooks: DeviceBooks }
 
 export function registerCatalog(ipcMain: IpcMain, database: Database.Database): CatalogServices {
   const userData = electron.app.getPath("userData");
@@ -50,10 +52,12 @@ export function registerCatalog(ipcMain: IpcMain, database: Database.Database): 
     settings: settings.get,
     backupFolder,
   });
+  const deviceBooks = createDeviceBooks({ backupFolder, thumbnailsFolder: THUMBNAILS_DIR });
   const onChanged = () => sendToMainWindow("library:updated");
   registerCatalogHandlers(ipcMain, {
     catalog: createSqliteCatalogRepository(database),
     metadata,
+    deviceBooks,
     settings,
     openBooks,
     onChanged,
@@ -64,5 +68,5 @@ export function registerCatalog(ipcMain: IpcMain, database: Database.Database): 
   });
   setTimeout(flush, FIRST_FLUSH_MS).unref();
   setInterval(flush, FLUSH_EVERY_MS).unref();
-  return { metadata, settings };
+  return { metadata, settings, deviceBooks };
 }

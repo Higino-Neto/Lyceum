@@ -6,6 +6,8 @@ import { rankCandidates, suggestCovers } from "../../../api/metadataSuggestions"
 import type { CoverCrop, CoverMode } from "../../../core/library/coverCrop";
 import { fileNameFor } from "../../../core/library/naming";
 import { useTranslation } from "../../../i18n";
+import { fieldsStoredInFile } from "../../../lib/lyceum/metadata/capabilities";
+import { isDeviceBook } from "../../kindle/deviceSending";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import { CATEGORY_GROUPS, categoryLabel } from "../../reading-log/categories";
 import {
@@ -68,6 +70,16 @@ async function searchBook(book: BookWithThumbnail, form: Form, query: string, on
   return { answered, any };
 }
 
+/** A device has only the file, so what does not fit in it cannot be changed. */
+const fits = (book: BookWithThumbnail, field: Field) =>
+  !isDeviceBook(book.fileHash) || fieldsStoredInFile(book.fileType).some((stored) => stored === field);
+/** The gaps of a book filled, except for what it has no place for. */
+function fillBook(book: BookWithThumbnail, form: Form, found: Found, subjects: readonly Subject[], trusting: boolean): Form {
+  const next = fillGaps(form, found.query, found.candidates, subjects, trusting);
+  for (const field of changedFields(form, next)) if (!fits(book, field)) next[field] = form[field];
+  return next;
+}
+
 /** The name of the file without its extension. */
 const baseName = (book: BookWithThumbnail) => (book.filePath?.split(/[/\\]/).pop() ?? "").replace(/\.[a-z0-9]{1,5}$/i, "");
 /** A name typed by the user, or the title whatever it is. Neither: the title once it changes. */
@@ -124,7 +136,7 @@ export function useEditor(given: readonly BookWithThumbnail[]) {
   const filled = useMemo(() => Object.fromEntries(chosen.map((book) => {
     const result = found[book.fileHash];
     const current = forms[book.fileHash]!;
-    return [book.fileHash, result ? fillGaps(current, result.query, result.candidates, subjects, Boolean(one)) : current];
+    return [book.fileHash, result ? fillBook(book, current, result, subjects, Boolean(one)) : current];
   })), [chosen, forms, found, one, subjects]);
   const gaps = chosen.reduce((sum, book) => sum + changedFields(forms[book.fileHash]!, filled[book.fileHash]!).length, 0);
 
@@ -137,7 +149,8 @@ export function useEditor(given: readonly BookWithThumbnail[]) {
     const title = forms[book.fileHash]!.title.trim();
     return choice === "title" || title !== before[book.fileHash]!.title.trim() ? fileNameFor(title) || baseName(book) : baseName(book);
   };
-  const isRenamed = (book: BookWithThumbnail) => Boolean(book.filePath && fileNameFor(nameOf(book))) && nameOf(book) !== baseName(book);
+  // The Kindle keeps the reading place of a book by the name of its file.
+  const isRenamed = (book: BookWithThumbnail) => !isDeviceBook(book.fileHash) && Boolean(book.filePath && fileNameFor(nameOf(book))) && nameOf(book) !== baseName(book);
   const changesOf = (book: BookWithThumbnail) =>
     changedFields(before[book.fileHash]!, forms[book.fileHash]!).length + Number(Boolean(covers[book.fileHash])) + Number(isRenamed(book));
   const queryOf = (book: BookWithThumbnail) => queries[book.fileHash] ?? searchText(before[book.fileHash]!.title);
@@ -190,7 +203,7 @@ export function useEditor(given: readonly BookWithThumbnail[]) {
     const { forms: current, found: results } = latest.current;
     const next = Object.fromEntries(chosen.flatMap((book) => {
       const result = results[book.fileHash];
-      return result ? [[book.fileHash, fillGaps(current[book.fileHash]!, result.query, result.candidates, subjects, Boolean(one))]] : [];
+      return result ? [[book.fileHash, fillBook(book, current[book.fileHash]!, result, subjects, Boolean(one))]] : [];
     }));
     const some = Object.entries(next).some(([hash, form]) => changedFields(current[hash]!, form).length > 0);
     if (some) setForms((old) => ({ ...old, ...next }));
@@ -198,6 +211,7 @@ export function useEditor(given: readonly BookWithThumbnail[]) {
   };
 
   return {
+    canEdit: (field: Field) => chosen.every((book) => fits(book, field)),
     books, chosen, one, form, original, options, subjects, thumbnails, covers, forms, gaps, canFill: gaps > 0 || missing.length > 0, progress, searching, changesOf, search, nameOf, isRenamed,
     changed: books.filter((book) => changesOf(book) > 0),
     before,
