@@ -5,7 +5,7 @@ lang: pt-BR
 
 # Política de Privacidade
 
-_Última atualização: 29 de dezembro de 2026_ · [English version](privacy.md)
+_Última atualização: 30 de dezembro de 2026_ · [English version](privacy.md)
 
 O Lyceum é um aplicativo de leitura para Windows, Linux e Android desenvolvido por Higino Neto ("nós"). Esta política explica quais dados o Lyceum trata, para onde eles vão e quais escolhas você tem.
 
@@ -31,7 +31,7 @@ Você pode criar uma conta com seu e-mail, ou entrando com Google ou GitHub quan
 - **Sessões de leitura:** título do livro, páginas, tempo lido, data e categoria.
 - **Backup da biblioteca:** metadados dos livros (como título, autor, nome e caminho do arquivo, tamanho, número de páginas, progresso, avaliação e anotações), para restaurá-los em outra instalação.
 - **Amigos:** pedidos de amizade e amizades. Amigos aceitos podem ver seu apelido, perfil e estatísticas de leitura.
-- **Sincronização entre dispositivos:** livros que você envia explicitamente para seus outros dispositivos e o seu vocabulário, guardados numa área privada que só a sua conta acessa. Os livros são removidos depois de recebidos.
+- **Sincronização entre dispositivos:** livros que você envia explicitamente para seus outros dispositivos e o seu vocabulário, guardados numa área privada que só a sua conta acessa. Os livros são removidos depois de recebidos, ou após 14 dias na fila. Se você ligar o envio de livros entre os seus dispositivos, a conta também guarda a lista deles: o nome (que você pode mudar), o tipo, o sistema, a versão do aplicativo, os formatos que abrem e quando cada um foi visto pela última vez. Sair da conta, desligar o recurso ou escolher "Esquecer" tira o dispositivo da lista.
 
 ## 3. Serviços do Google (opcionais)
 
