@@ -149,10 +149,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession, storedUser]);
 
   const handleSignOut = useCallback(async () => {
-    await leaveAccountDevices();
-    await supabase.auth.signOut();
+    await leaveAccountDevices(user?.id);
+    // Only this computer: the phone stays in the account. It also works without a connection.
+    await supabase.auth.signOut({ scope: "local" });
     applySession(null);
-  }, [applySession]);
+  }, [applySession, user?.id]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

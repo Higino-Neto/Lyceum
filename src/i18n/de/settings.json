@@ -365,6 +365,10 @@
     "description": "Schalte jede experimentelle Funktion in der Seitenleiste ein oder aus.",
     "toggleLabel": "{{feature}} ein- oder ausschalten",
     "features": {
+      "accountDevices": {
+        "label": "Handy und andere Computer",
+        "hint": "Sendet Bücher an das Handy und andere Computer deines Kontos, über Geräte in der Bibliothek. Schalte es auch in den Einstellungen des Handys ein."
+      },
       "loggedBooks": {
         "label": "Erfasste Bücher",
         "hint": "Ein Platz in der Bibliothek für jedes erfasste Buch, auch ohne Datei."

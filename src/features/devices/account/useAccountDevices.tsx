@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import toast from "react-hot-toast";
 import { translate } from "../../../i18n";
 import type { LibraryDevice } from "../../../types/DeviceTypes";
+import { listedIn, prepareGoodbye, sayGoodbye, setListedIn } from "./farewell";
 import { createDeviceQueue, type DeviceQueue, type QueueSnapshot } from "./deviceQueue";
 import { COMPUTER_ACCEPTS, QueueError, type AccountDevice, type QueueEvent, type QueueHost } from "./model";
 import { createSupabasePort } from "./supabasePort";
@@ -77,10 +78,43 @@ function tell(event: QueueEvent) {
 /** One notice for each device: the newer takes the place of the older. */
 export const toastOf = (deviceId: string) => `device:${deviceId.replace(PREFIX, "")}`;
 
-/** Puts this computer among the devices of the account, for as long as someone is signed in. */
-export function useAccountDeviceQueue(userId: string | null | undefined) {
+let leaving: Promise<boolean> | null = null;
+
+/** Takes this computer from the list of the account; false when that has to wait. */
+function leaveList(userId: string): Promise<boolean> {
+  leaving ??= (async () => {
+    if (listedIn() !== userId) return true;
+    try {
+      await createSupabasePort(userId).forget(ownId());
+      setListedIn(null);
+      return true;
+    } catch {
+      return false;
+    }
+  })().finally(() => { leaving = null; });
+  return leaving;
+}
+
+/** Puts this computer among the devices of the account, for as long as someone is signed in and wants it there. */
+export function useAccountDeviceQueue(userId: string | null | undefined, wanted: boolean) {
+  // What could not be said without a connection is said when there is one.
   useEffect(() => {
-    if (!userId || typeof window.api?.getThisDevice !== "function") return undefined;
+    if (userId === undefined) return undefined;
+    const settle = () => {
+      void sayGoodbye(userId);
+      if (userId && !wanted) void leaveList(userId);
+    };
+    settle();
+    window.addEventListener("online", settle);
+    window.addEventListener("focus", settle);
+    return () => {
+      window.removeEventListener("online", settle);
+      window.removeEventListener("focus", settle);
+    };
+  }, [userId, wanted]);
+
+  useEffect(() => {
+    if (!userId || !wanted || typeof window.api?.getThisDevice !== "function") return undefined;
     let stopped = false;
     let timer = 0;
     let mine: DeviceQueue | null = null;
@@ -92,14 +126,19 @@ export function useAccountDeviceQueue(userId: string | null | undefined) {
       if (!stopped) timer = window.setTimeout(() => void look(), mine?.busy() ? SOON_MS : LATER_MS);
     };
     const onFocus = () => void look();
-    void thisComputer(userId).then((host) => {
+    void (async () => {
+      const host = await thisComputer(userId);
+      // Entering before the last leaving is done would take this computer out again.
+      await leaving;
+      await sayGoodbye(userId);
       if (stopped) return;
+      setListedIn(userId);
       mine = queue = createDeviceQueue(createSupabasePort(userId), host, tell);
       mine.subscribe(announce);
       announce();
       void look();
       window.addEventListener("focus", onFocus);
-    });
+    })();
     return () => {
       stopped = true;
       window.clearTimeout(timer);
@@ -107,13 +146,16 @@ export function useAccountDeviceQueue(userId: string | null | undefined) {
       if (queue === mine) queue = null;
       announce();
     };
-  }, [userId]);
+  }, [userId, wanted]);
 }
 
 /** Before signing out: a device out of the account is not in its list. */
-export async function leaveAccountDevices() {
-  const late = new Promise<void>((resolve) => { setTimeout(resolve, 3000); });
-  await Promise.race([queue?.leave().catch(() => undefined), late]);
+export async function leaveAccountDevices(userId: string | null | undefined) {
+  if (!userId || listedIn() !== userId) return;
+  const late = new Promise<boolean>((resolve) => { setTimeout(() => resolve(false), 3000); });
+  if (await Promise.race([leaveList(userId), late])) return;
+  await Promise.race([prepareGoodbye(userId, ownId()).catch(() => undefined), late]);
+  setListedIn(null);
 }
 
 const uuidOf = (id: string) => id.slice(PREFIX.length);

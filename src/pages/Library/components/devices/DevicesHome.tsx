@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorSmartphone, Smartphone, Usb } from "lucide-react";
 import CoverImage from "../../../../components/CoverImage";
+import { useBetaFeature } from "../../../../features/feature-flags/betaFeatures";
 import DeviceIcon from "../../../../features/devices/DeviceIcon";
 import { useTranslation } from "../../../../i18n";
 import type { LibraryDevice } from "../../../../types/DeviceTypes";
@@ -75,12 +76,13 @@ export default function DevicesHome({ devices, actions, onOpen, onMenu }: {
   onMenu: (event: MouseEvent, device: LibraryDevice) => void;
 }) {
   const { t } = useTranslation();
+  const byAccount = useBetaFeature("accountDevices");
   if (devices.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
         <MonitorSmartphone size={40} strokeWidth={1.25} className="text-foreground-subtle" aria-hidden />
         <p className="flex items-center gap-2 text-sm text-foreground"><Usb size={15} className="text-foreground-subtle" aria-hidden />{t("library:devices.empty")}</p>
-        <p className="flex items-center gap-2 text-sm text-foreground"><Smartphone size={15} className="text-foreground-subtle" aria-hidden />{t("library:devices.emptyAccount")}</p>
+        {byAccount && <p className="flex items-center gap-2 text-sm text-foreground"><Smartphone size={15} className="text-foreground-subtle" aria-hidden />{t("library:devices.emptyAccount")}</p>}
       </div>
     );
   }

@@ -365,6 +365,10 @@
     "description": "Enable or disable each experimental feature in the sidebar.",
     "toggleLabel": "Toggle {{feature}}",
     "features": {
+      "accountDevices": {
+        "label": "Phone and other computers",
+        "hint": "Sends books to the phone and other computers signed in to your account, from Devices in the library. Turn it on in the phone's settings too."
+      },
       "loggedBooks": {
         "label": "Logged books",
         "hint": "A place in the library for every book you logged, including those that are not files."

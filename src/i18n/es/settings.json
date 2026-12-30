@@ -365,6 +365,10 @@
     "description": "Activa o desactiva cada función experimental de la barra lateral.",
     "toggleLabel": "Activar o desactivar {{feature}}",
     "features": {
+      "accountDevices": {
+        "label": "Teléfono y otros ordenadores",
+        "hint": "Envía libros al teléfono y a otros ordenadores de tu cuenta, desde Dispositivos, en la biblioteca. Actívalo también en los ajustes del teléfono."
+      },
       "loggedBooks": {
         "label": "Libros registrados",
         "hint": "Un lugar en la biblioteca para cada libro que registraste, incluso los que no son archivos."

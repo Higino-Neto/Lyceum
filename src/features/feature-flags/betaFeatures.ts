@@ -33,6 +33,7 @@ export function useAvailableBetaFeatures(): Record<BetaFeature, boolean> {
   const drive = useFeatureFlag("google_drive");
   const kindleEmail = useFeatureFlag("kindle_email");
   return {
+    accountDevices: Boolean(window.api?.getThisDevice),
     googleDrive: drive && Boolean(window.api?.getDriveStatus),
     kindleEmail: kindleEmail && Boolean(window.api?.getKindleEmailConfig),
     kindleMarks: true,

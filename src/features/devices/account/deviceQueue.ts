@@ -216,8 +216,6 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
       host.remember("devices", snapshot.devices);
       if (files.length > 0) await port.removeFiles(files).catch(() => undefined);
     },
-    /** This installation leaves the account. */
-    leave: () => port.forget(host.own.id),
   };
 }
 

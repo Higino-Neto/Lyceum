@@ -142,7 +142,8 @@ function AppShell() {
   const showDelayTimerRef = useRef<number | null>(null);
   usePeriodicBackup(settings);
   useDesktopDeviceSync(isLoggedIn ? user?.id : null);
-  useAccountDeviceQueue(isLoggedIn ? user?.id : null);
+  // Undefined until it is known who is here.
+  useAccountDeviceQueue(isLoggedIn ? user?.id : isLoggedIn === null ? undefined : null, settings.betaFeatures.accountDevices);
   useNavigationBootstrap({
     isLoggedIn,
     pathname: location.pathname,
