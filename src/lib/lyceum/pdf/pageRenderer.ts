@@ -25,6 +25,7 @@ async function loadCanvas() {
       `Nao foi possivel carregar o renderer nativo de thumbnails PDF: ${
         error instanceof Error ? error.message : String(error)
       }`,
+      { cause: error },
     );
   }
 }

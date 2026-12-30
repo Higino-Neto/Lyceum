@@ -803,7 +803,7 @@ async function renderParagraph(p: Element, scope: RenderScope, hooks: NodeHooks)
         hasImage: false,
       });
     }
-    let pieces = segment.pieces;
+    const pieces = segment.pieces;
     let inner: string;
     const segmentClasses = [...classes];
     const segmentBox = [...box.declarations];
@@ -816,7 +816,6 @@ async function renderParagraph(p: Element, scope: RenderScope, hooks: NodeHooks)
       const leftHtml = serializePieces(left, ctx.css);
       inner = `<span class="docx-tl">${(segmentIndex === 0 ? marker : "") + leftHtml.replace(/\t/g, " ")}</span><span class="docx-leader${leader}"></span><span class="docx-tr">${serializePieces(right, ctx.css)}</span>`;
       segmentClasses.push("docx-rtab");
-      pieces = [];
     } else {
       if (tabIndexes.length > 0) {
         segmentClasses.push("docx-tabs");

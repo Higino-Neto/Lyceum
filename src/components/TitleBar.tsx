@@ -13,7 +13,8 @@ interface TitleBarProps {
   withReader?: boolean;
   onAutoHideToggle: (enabled: boolean) => void;
   onAutoHideOverlayToggle: (enabled: boolean) => void;
-  isLoggedIn: boolean;
+  /** Null while the session is still being read. */
+  isLoggedIn: boolean | null;
   panelsVisible: boolean;
   onShowPanels: () => void;
   onHidePanels: () => void;

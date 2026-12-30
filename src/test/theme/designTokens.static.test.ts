@@ -30,7 +30,7 @@ describe("design token source invariants", () => {
         .filter(Boolean)
         .map((value) => String(value))
         .join("\n");
-      throw new Error(`check-design-tokens failed:\n${details}`);
+      throw new Error(`check-design-tokens failed:\n${details}`, { cause: error });
     }
   });
 });

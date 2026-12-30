@@ -178,7 +178,7 @@ export async function validateCbzFile(
     return { pageCount };
   } catch (error) {
     const detail = error instanceof Error ? error.message : "nao foi possivel abrir o ZIP";
-    throw new Error(`CBZ invalido: ${detail}`);
+    throw new Error(`CBZ invalido: ${detail}`, { cause: error });
   }
 }
 

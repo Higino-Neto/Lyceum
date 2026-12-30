@@ -73,7 +73,7 @@ describe("DOCX importer", () => {
     expect(chapters[0].xhtml).toMatch(/<aside[^>]*id="footnote-1"><p><a class="docx-noteback" href="#footnote-1-ref">1<\/a> Uma nota\.<\/p>/);
     expect(chapters[1].xhtml).toMatch(/<td[^>]*><p>Célula<\/p><\/td>/);
     expect(chapters[1].xhtml).toContain('href="https://example.com"');
-    expect(pkg.textual!.resources.some((resource) => resource.mediaType === "image/png")).toBe(true);
+    expect(pkg.textual!.resources!.some((resource) => resource.mediaType === "image/png")).toBe(true);
   });
 });
 

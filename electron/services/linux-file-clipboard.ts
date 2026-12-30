@@ -27,7 +27,7 @@ export function buildLinuxFileClipboardPayload(
 
 /** The two clipboard APIs Lyceum runs on: Electron 44+ and the Legacy build (Electron 22). */
 export interface FileClipboardTarget {
-  write?: (items: unknown[]) => unknown;
+  write?: (items: never[]) => unknown;
   writeBuffer?: (format: string, buffer: Buffer) => void;
 }
 
@@ -53,5 +53,5 @@ export async function writeLinuxFileClipboard(
   const item = new ClipboardItemClass({
     [`electron application/osclipboard;format="${payload.format}"`]: new Blob([new Uint8Array(payload.data)]),
   });
-  await clipboard.write([item]);
+  await clipboard.write([item as never]);
 }

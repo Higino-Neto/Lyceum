@@ -73,8 +73,6 @@ const TOC_LEADER_DOTS = /[\s·.]{4,}\d+\s*$/;
 
 
 export function scoreTocEntry(paragraph: Paragraph, stats: DocumentStats) {
-  let score = 0;
-
   const hasLeader = TOC_LEADER_DOTS.test(paragraph.text) ? 0.4 : 0;
   const hasPageNum = TOC_PAGE_NUM_PATTERN.test(paragraph.text) ? 0.3 : 0;
   const isShort = paragraph.text.length < 120 ? 0.15 : 0;
@@ -82,8 +80,7 @@ export function scoreTocEntry(paragraph: Paragraph, stats: DocumentStats) {
   const nearBodyFont = Math.abs(paragraph.style.avgFontSize - stats.bodyFontSize) / stats.bodyFontSize < 0.15;
   const fontScore = nearBodyFont ? 0.15 : 0;
 
-  score = hasLeader + hasPageNum + isShort + fontScore;
-  return score;
+  return hasLeader + hasPageNum + isShort + fontScore;
 }
 
 export function paragraphToBlock(paragraph: Paragraph, stats: DocumentStats): Block {

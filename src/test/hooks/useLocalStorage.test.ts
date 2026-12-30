@@ -100,7 +100,7 @@ describe("useLocalStorage", () => {
   });
 
   it("handles null values", () => {
-    const { result } = renderHook(() => useLocalStorage(TEST_KEY, null));
+    const { result } = renderHook(() => useLocalStorage<string | null>(TEST_KEY, null));
     
     act(() => {
       result.current[1]("value");

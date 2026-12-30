@@ -738,7 +738,7 @@ function forgetMissingBooks(roots: LibraryRootInfo[], keep: (filePath: string) =
 
 export async function resyncLibrary(): Promise<{ added: number; removed: number; updated: number }> {
   const roots = getLibraryRoots().filter((root) => fs.existsSync(root.path));
-  let added = 0, removed = 0, updated = 0;
+  let added = 0, updated = 0;
 
   if (roots.length === 0) {
     return { added: 0, removed: 0, updated: 0 };
@@ -774,7 +774,7 @@ export async function resyncLibrary(): Promise<{ added: number; removed: number;
     await processInBatches(root, files, 10);
   }
   // Last: a book that only moved has its new path by now, and keeps its record.
-  removed = forgetMissingBooks(roots);
+  const removed = forgetMissingBooks(roots);
   return { added, removed, updated };
 }
 
@@ -1037,7 +1037,8 @@ async function getAllBookFilesAsync(dir: string): Promise<string[]> {
   let items: fs.Dirent[];
   try {
     items = await fs.promises.readdir(dir, { withFileTypes: true });
-  } catch {
+  } catch (error) {
+    console.warn("[LibraryService] Folder not read:", dir, error);
     return results;
   }
 

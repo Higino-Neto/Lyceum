@@ -426,7 +426,7 @@ export default function WebArticleView({ tab, initialArticle = null, onShowLive 
             <button
               type="button"
               onClick={() => {
-                setTranslateRequest({ text: noteSelection.draft.anchor.excerpt, rect: noteSelection.rect });
+                setTranslateRequest({ text: noteSelection.draft.anchor.excerpt ?? "", rect: noteSelection.rect });
                 setNoteSelection(null);
               }}
               title={`${t("learning:google.translate")}`}

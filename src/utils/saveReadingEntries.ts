@@ -26,7 +26,7 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
       }
     });
 
-    const bookIdMap = new Map<string, string>();
+    const bookIdMap = new Map<string, string | null>();
     
     for (const title of uniqueBooks) {
       const categoryId = bookCategoryMap.get(title) || null;
@@ -74,6 +74,7 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
             title,
             reason: err instanceof Error ? err.message : translate("reading:errors.unknown"),
           }),
+          { cause: err },
         );
       }
     }
@@ -96,6 +97,7 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
             title: entry.bookTitle,
             reason: err instanceof Error ? err.message : translate("reading:errors.unknown"),
           }),
+          { cause: err },
         );
       }
     }

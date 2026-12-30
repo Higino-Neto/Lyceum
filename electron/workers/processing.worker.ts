@@ -24,8 +24,8 @@ async function hashStream(filePath: string, hash: ReturnType<typeof crypto.creat
   let fileSize = 0;
   await new Promise<void>((resolve, reject) => {
     const stream = fs.createReadStream(filePath);
-    stream.on("data", (chunk: Buffer) => {
-      fileSize += chunk.byteLength;
+    stream.on("data", (chunk: string | Buffer) => {
+      fileSize += Buffer.byteLength(chunk);
       hash.update(chunk);
     });
     stream.on("error", reject);
@@ -117,7 +117,7 @@ async function inspectBook(payload: WorkerTaskPayloads["inspect-book"]): Promise
   return { ...base, metadata: metadata || undefined, numPages, thumbnailPath: thumbnailPath || undefined };
 }
 
-type ConversionProgress = (progress: number, message: string) => void;
+type ConversionProgress = (progress: number, message?: string) => void;
 
 async function convertViaLyceum(payload: WorkerTaskPayloads["convert-via-lyceum"], onProgress?: ConversionProgress): Promise<FileConversionWorkerResult> {
   const { convertViaLyceum: convert, flattenConversionStats, usesNextEngine } = await import("../../src/lib/lyceum");

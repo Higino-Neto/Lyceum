@@ -33,7 +33,7 @@ export async function readPdfOutline(
   pageHeight: (page: number) => number,
 ): Promise<PdfOutlineEntry[]> {
   if (!pdf.getOutline) return [];
-  let items: PdfJsOutlineItem[] | null = null;
+  let items: PdfJsOutlineItem[] | null;
   try {
     items = await pdf.getOutline();
   } catch {

@@ -93,7 +93,7 @@ export async function checkSourceFolder(folder: string): Promise<SourceUpdateChe
   const version = readVersion(folder);
   if (!version) return { valid: false, newer: false };
   const built = typeof __LYCEUM_SOURCE__ === "string" ? __LYCEUM_SOURCE__ : null;
-  let newer = true;
+  let newer: boolean;
   try {
     newer = sourceFingerprint(folder) !== built;
   } catch {

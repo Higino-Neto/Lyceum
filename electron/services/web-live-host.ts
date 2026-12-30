@@ -225,7 +225,7 @@ export function installWebLiveHost(options: { devServerUrl?: string | null }): v
 export async function runWebLiveCommand(sender: WebContents, guestId: unknown, command: unknown): Promise<boolean> {
   if (typeof guestId !== "number" || !Number.isInteger(guestId)) return false;
   const guest = electron.webContents.fromId(guestId);
-  if (!isLiveGuest(guest) || guest.hostWebContents.id !== sender.id) return false;
+  if (!isLiveGuest(guest) || guest.hostWebContents?.id !== sender.id) return false;
   const value = command as Partial<WebLiveCommand> | null;
   let code: string | null = null;
   if (value?.type === "restore" && value.target && typeof value.target === "object") code = buildRestoreScript(value.target);

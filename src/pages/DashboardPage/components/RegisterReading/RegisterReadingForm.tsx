@@ -74,7 +74,7 @@ export default function RegisterReadingForm() {
 
   const recentBooks = useMemo(() => getFrequentRecentBooks(records as Parameters<typeof getFrequentRecentBooks>[0]).slice(0, 6), [records]);
 
-  const totalOf = (bookId?: string) => {
+  const totalOf = (bookId?: string | null) => {
     const total = loggedBooks?.find((book) => book.id === bookId)?.total_pages ?? null;
     return { totalPages: total ? String(total) : "", savedTotal: total, fileHash: null };
   };

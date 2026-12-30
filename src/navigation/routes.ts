@@ -1,3 +1,5 @@
+import type { Translate } from "../i18n";
+
 export type NavigationRouteId =
   | "dashboard"
   | "library"
@@ -29,9 +31,9 @@ export const NAVIGATION_ROUTES: NavigationRoute[] = [
 /** Translates a route (or route id) into its localized label. */
 export function getRouteLabel(
   route: NavigationRoute | NavigationRouteId,
-  t: (key: string) => string,
+  t: Translate,
 ): string {
-  const labelKey = typeof route === "string" ? `navigation:routes.${route}` : route.labelKey;
+  const labelKey = typeof route === "string" ? (`navigation:routes.${route}` as const) : route.labelKey;
   return t(labelKey);
 }
 

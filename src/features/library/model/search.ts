@@ -53,7 +53,7 @@ export function calculateSimilarity(
   for (const token of queryTokens) {
     if (token.length < 2) continue;
 
-    let tokenScore = 0;
+    let tokenScore: number;
     if (
       normalizedTitle === token
       || normalizedTitle.startsWith(token)

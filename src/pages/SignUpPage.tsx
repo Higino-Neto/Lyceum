@@ -57,7 +57,7 @@ export default function SignUp() {
         navigate("/");
       }
     } catch (error) {
-      toast.error(error.message || t("auth:signUp.error"));
+      toast.error((error instanceof Error && error.message) || t("auth:signUp.error"));
     } finally {
       setLoading(false);
     }
@@ -69,7 +69,7 @@ export default function SignUp() {
       await resendSignupConfirmation(confirmationEmail);
       toast.success(t("auth:signUp.confirmation.resent"));
     } catch (error) {
-      toast.error(error.message || t("auth:signUp.confirmation.resendError"));
+      toast.error((error instanceof Error && error.message) || t("auth:signUp.confirmation.resendError"));
     } finally {
       setResending(false);
     }

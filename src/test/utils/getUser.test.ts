@@ -53,7 +53,7 @@ describe("getUser", () => {
     vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
       data: { user: null },
       error: null,
-    });
+    } as never);
 
     await expect(getUser()).rejects.toThrow("Usuário não encontrado");
   });

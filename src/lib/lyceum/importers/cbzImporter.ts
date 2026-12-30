@@ -258,7 +258,7 @@ export async function parseCbzBuffer(
   try {
     zip = await JSZip.loadAsync(cbzBuffer);
   } catch (error) {
-    throw new Error(`CBZ invalido ou corrompido: ${error instanceof Error ? error.message : "nao foi possivel abrir o ZIP"}`);
+    throw new Error(`CBZ invalido ou corrompido: ${error instanceof Error ? error.message : "nao foi possivel abrir o ZIP"}`, { cause: error });
   }
 
   const { pages, ignoredEntryCount } = collectPageEntries(zip);
@@ -286,7 +286,7 @@ export async function parseCbzBuffer(
     try {
       metadata = await sharp(Buffer.from(bytes), { animated: page.mediaType === "image/webp" || page.mediaType === "image/gif" }).metadata();
     } catch (error) {
-      throw new Error(`CBZ invalido: a imagem ${page.zipPath} nao pode ser lida (${error instanceof Error ? error.message : "erro desconhecido"}).`);
+      throw new Error(`CBZ invalido: a imagem ${page.zipPath} nao pode ser lida (${error instanceof Error ? error.message : "erro desconhecido"}).`, { cause: error });
     }
 
     const extension = path.posix.extname(page.zipPath).toLowerCase() || ".bin";

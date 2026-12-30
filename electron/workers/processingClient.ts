@@ -139,7 +139,7 @@ class ProcessingWorkerPool {
         task.abortListener = () => this.cancelTask(requestId, new DOMException("Worker task aborted", "AbortError"));
         options.signal.addEventListener("abort", task.abortListener, { once: true });
       }
-      this.queue.push(task as PendingTask);
+      this.queue.push(task as unknown as PendingTask);
       this.scaleToDemand();
       this.pump();
     });

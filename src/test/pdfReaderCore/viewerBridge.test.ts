@@ -6,10 +6,13 @@ import { installOutlineFeature } from "../../../resources/pdfjs-viewer/features/
 import { installStateEventsFeature } from "../../../resources/pdfjs-viewer/features/state-events/index.mjs";
 import { CMD_GET_OUTLINE, CMD_NAVIGATE, EVT_OUTLINE_LOADED, EVT_RESTORE_COMPLETE, EVT_STATE_CHANGED } from "../../core/pdf-reader-core/contract";
 
+type Posted = { type: string; payload: any };
+type Listener = (event?: any) => void;
+
 describe("createBus", () => {
   it("posts events with type and payload", () => {
-    const posted = [];
-    const bus = createBus({ post: (type, payload) => posted.push({ type, payload }) });
+    const posted: Posted[] = [];
+    const bus = createBus({ post: (type: string, payload: unknown) => posted.push({ type, payload }) });
     bus.emit("lyceum-pdfjs:test", { value: 1 });
     expect(posted).toEqual([{ type: "lyceum-pdfjs:test", payload: { value: 1 } }]);
   });
@@ -46,14 +49,14 @@ describe("createBus", () => {
 
 describe("navigation feature", () => {
   it("defers a navigate until the document is ready, then applies it", async () => {
-    const posted = [];
+    const posted: Posted[] = [];
     let documentReady = false;
-    let flushed = null;
-    let applied = null;
+    let flushed: Listener = () => { throw new Error("never subscribed"); };
+    let applied: number | null = null;
 
     const app = {
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           if (event === "documentloaded") flushed = callback;
         },
       },
@@ -61,14 +64,14 @@ describe("navigation feature", () => {
     const facade = {
       getApp: () => app,
       whenDocumentReady: async () => (documentReady ? app : null),
-      applyPageAndScroll: async (_readyApp, state) => {
+      applyPageAndScroll: async (_readyApp: unknown, state: { page: number }) => {
         applied = state.page;
         return state.page;
       },
       getState: async () => ({ page: applied ?? 1, currentScale: 1, scrollTop: 0, totalPages: 1, canAccess: true }),
     };
 
-    const bus = createBus({ post: (type, payload) => posted.push({ type, payload }), matchesParent: () => true });
+    const bus = createBus({ post: (type: string, payload: unknown) => posted.push({ type, payload }), matchesParent: () => true });
     installNavigationFeature({ bus, facade });
 
     bus.handleParentMessage({ data: { version: 1, type: CMD_NAVIGATE, page: 5 } });
@@ -89,22 +92,22 @@ describe("navigation feature", () => {
   });
 
   it("skips a queued task that already lost to a navigation", async () => {
-    const posted = [];
+    const posted: Posted[] = [];
     const documentReady = true;
-    let applied = null;
+    let applied: number | null = null;
 
     const app = { eventBus: { on: () => {} } };
     const facade = {
       getApp: () => app,
       whenDocumentReady: async () => (documentReady ? app : null),
-      applyPageAndScroll: async (_readyApp, state) => {
+      applyPageAndScroll: async (_readyApp: unknown, state: { page: number }) => {
         applied = state.page;
         return state.page;
       },
       getState: async () => ({ page: applied ?? 1, currentScale: 1, scrollTop: 0, totalPages: 1, canAccess: true }),
     };
 
-    const bus = createBus({ post: (type, payload) => posted.push({ type, payload }), matchesParent: () => true });
+    const bus = createBus({ post: (type: string, payload: unknown) => posted.push({ type, payload }), matchesParent: () => true });
     installNavigationFeature({ bus, facade });
 
     bus.handleParentMessage({ data: { version: 1, type: CMD_NAVIGATE, page: 7 } });
@@ -120,8 +123,8 @@ describe("navigation feature", () => {
 
 describe("outline feature", () => {
   it("reports the outline as an event on request", async () => {
-    const posted = [];
-    const bus = createBus({ post: (type, payload) => posted.push({ type, payload }), matchesParent: () => true });
+    const posted: Posted[] = [];
+    const bus = createBus({ post: (type: string, payload: unknown) => posted.push({ type, payload }), matchesParent: () => true });
     const facade = {
       getOutline: async () => [{ title: "Cap", page: 2, items: [] }],
     };
@@ -131,21 +134,21 @@ describe("outline feature", () => {
     await Promise.resolve();
 
     const response = posted.find(item => item.type === EVT_OUTLINE_LOADED);
-    expect(response.payload).toEqual({ outline: [{ title: "Cap", page: 2, items: [] }], requestId: "r1" });
+    expect(response?.payload).toEqual({ outline: [{ title: "Cap", page: 2, items: [] }], requestId: "r1" });
   });
 });
 
 describe("state events feature", () => {
   it("announces a ready document once and emits state afterwards", async () => {
     vi.useFakeTimers();
-    const posted = [];
-    const bus = createBus({ post: (type, payload) => posted.push({ type, payload }) });
+    const posted: Posted[] = [];
+    const bus = createBus({ post: (type: string, payload: unknown) => posted.push({ type, payload }) });
     const events: Record<string, (event: unknown) => void> = {};
     const app = {
       pdfDocument: {},
       pdfViewer: { pagesCount: 3 },
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           events[event] = callback;
         },
       },

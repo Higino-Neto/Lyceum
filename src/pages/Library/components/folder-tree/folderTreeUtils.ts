@@ -10,7 +10,7 @@ export function isAbsoluteLike(value: string) {
   return /^[a-zA-Z]:[\\/]/.test(value) || value.startsWith("/") || value.startsWith("\\\\");
 }
 
-export function visibleFolders(folders: FolderInfo[]) {
+export function visibleFolders(folders: FolderInfo[]): FolderInfo[] {
   return folders
     .filter((folder) => !folder.name.startsWith("."))
     .map((folder) => ({

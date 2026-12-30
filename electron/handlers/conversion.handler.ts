@@ -162,7 +162,7 @@ export function registerConversionHandlers(ipcMain: IpcMain): void {
           outputPath,
           epubHash,
           thumbnailPath || undefined,
-          numPages || Math.max(1, converted.report.sectionCount),
+          numPages,
           "epub",
           doc.isSynced ? 1 : 0,
         );

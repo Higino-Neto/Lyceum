@@ -20,7 +20,7 @@ describe("onViewerBooted", () => {
     globalThis.PDFViewerApplication = app as never;
 
     let received: unknown = "never-called";
-    onViewerBooted(value => {
+    onViewerBooted((value: unknown) => {
       received = value;
     });
 

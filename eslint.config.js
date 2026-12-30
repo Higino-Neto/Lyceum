@@ -22,10 +22,6 @@ export default tseslint.config(
       "react-refresh": reactRefresh,
     },
     rules: {
-      // Added to eslint:recommended in ESLint 10, never enforced here before;
-      // the existing hits (29) are to be fixed before turning them on.
-      "no-useless-assignment": "off",
-      "preserve-caught-error": "off",
       // The two classic Rules of Hooks checks. The React Compiler rules that
       // eslint-plugin-react-hooks 7 adds to its presets are not enabled yet.
       "react-hooks/rules-of-hooks": "error",

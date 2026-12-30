@@ -36,7 +36,7 @@ export function registerDiagnosticsHandlers(ipcMain: IpcMain, logger: AppLogger)
   /** Errors caught by the renderer's error boundaries / window.onerror. */
   ipcMain.handle("diagnostics:report-renderer-error", (_, raw: unknown) => {
     const input = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-    let message = "Renderer error";
+    let message: string;
     try {
       message = nonEmptyString(input.message, "message", 100_000).slice(0, 1000);
     } catch {

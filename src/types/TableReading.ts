@@ -5,6 +5,6 @@ export default interface TableReading {
   reading_date: string;
   reading_time: number;
   created_at?: string;
-  category_id?: string;
-  book_id?: string;
+  category_id?: string | null;
+  book_id?: string | null;
 }

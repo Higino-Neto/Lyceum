@@ -144,7 +144,7 @@ export function createLearningBackupService(options: {
     status(userId) {
       const directory = directoryFor(userId);
       const mirror = mirrorFor(userId);
-      let dailyCopies = 0;
+      let dailyCopies: number;
       try {
         dailyCopies = fs.readdirSync(directory).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).length;
       } catch {

@@ -522,7 +522,7 @@ export function analyzeExercises(input: {
   prepared.forEach((page, pageIndex) => {
     if (page.toc) return;
     let contentBefore = 0;
-    let pageItems = 0;
+    let pageItems: number;
     let sawBreakAtTop = false;
     for (const line of page.lines) {
       const big = line.size >= body * 1.15;

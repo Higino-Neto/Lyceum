@@ -65,7 +65,7 @@ export function buildInstallCommand(
   // The same version, or an older one: only the low-level tools take those without a fuss.
   if (reinstall && kind === "rpm") {
     const rpm = find("rpm");
-    return rpm && [rpm, "-U", "-v", "--replacepkgs", "--replacefiles", "--oldpackage", file];
+    return rpm ? [rpm, "-U", "-v", "--replacepkgs", "--replacefiles", "--oldpackage", file] : null;
   }
   const candidates: Array<[string, (bin: string) => string[]]> = kind === "rpm"
     ? [

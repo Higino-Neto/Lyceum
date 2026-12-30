@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
       setSentTo(email.trim());
       toast.success(t("auth:forgotPassword.sent"));
     } catch (error) {
-      toast.error(error.message || t("auth:forgotPassword.error"));
+      toast.error((error instanceof Error && error.message) || t("auth:forgotPassword.error"));
     } finally {
       setLoading(false);
     }

@@ -50,7 +50,7 @@ function createApi() {
     onLanguageLearningProgress: vi.fn(() => () => undefined),
     languageLearningLoadKnowledge: vi.fn(async () => structuredClone(snapshot)),
     languageLearningSetLemmaState: vi.fn(async (_user: string, record: Omit<KnowledgeRecord, "updatedAt" | "lookupCount">) => {
-      const saved: KnowledgeRecord = { lookupCount: 0, translation: null, note: null, ...snapshot.lemmas[record.key], ...record, updatedAt: "t" };
+      const saved: KnowledgeRecord = { translation: null, note: null, ...snapshot.lemmas[record.key], ...record, updatedAt: "t" };
       snapshot.lemmas[record.key] = saved;
       return saved;
     }),

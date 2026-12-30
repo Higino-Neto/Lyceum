@@ -77,7 +77,7 @@ export function ReadingHeatMap() {
     return { startDate: start, endDate: end };
   }, [value]);
 
-  const darkPanelColors = useMemo(() => {
+  const darkPanelColors = useMemo((): Record<number, string> => {
     if (!value || value.length === 0) {
       return {
         0: "var(--surface-muted)",

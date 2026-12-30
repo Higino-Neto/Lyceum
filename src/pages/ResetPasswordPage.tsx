@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
       toast.success(t("auth:resetPassword.success"));
       navigate("/signin", { replace: true });
     } catch (error) {
-      toast.error(error.message || t("auth:resetPassword.error"));
+      toast.error((error instanceof Error && error.message) || t("auth:resetPassword.error"));
     } finally {
       setLoading(false);
     }

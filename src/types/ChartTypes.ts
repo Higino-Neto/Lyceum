@@ -40,7 +40,7 @@ export interface ReadingData {
   pages: number;
   reading_date: string;
   reading_time: number;
-  category_id: string;
+  category_id: string | null;
   user_id?: string;
 }
 

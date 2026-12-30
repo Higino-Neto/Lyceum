@@ -184,7 +184,7 @@ export async function refreshGoogleAccessToken(client: GoogleOAuthClient, refres
     return { ...tokens, refreshToken: tokens.refreshToken || refreshToken };
   } catch (error) {
     if ((error as { oauthError?: string }).oauthError === "invalid_grant") {
-      throw new Error("A autorizacao do Google expirou ou foi revogada. Conecte a conta Google novamente.");
+      throw new Error("A autorizacao do Google expirou ou foi revogada. Conecte a conta Google novamente.", { cause: error });
     }
     throw error;
   }

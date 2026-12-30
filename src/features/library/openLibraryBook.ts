@@ -64,7 +64,7 @@ export async function resolveLibraryBook(
   const filePath = book.filePath;
   if (!filePath || !window.api?.reopenPdf) return null;
   const stopPreparing = showPreparing(filePath);
-  let result: ReopenResult | null = null;
+  let result: ReopenResult | null;
   try {
     result = await window.api.reopenPdf(filePath, book.fileHash, true) as ReopenResult | null; // streamed by the reader
   } finally {

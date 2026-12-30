@@ -240,13 +240,14 @@ export async function getOrCreateBook(
   } catch (err) {
     console.error("getOrCreateBook exception:", err);
     if (err instanceof Error) {
-      throw new Error(translate("common:errors.bookCreateFailedFor", { title, reason: err.message }));
+      throw new Error(translate("common:errors.bookCreateFailedFor", { title, reason: err.message }), { cause: err });
     }
     throw new Error(
       translate("common:errors.bookCreateFailedFor", {
         title,
         reason: translate("common:errors.unknownError"),
       }),
+      { cause: err },
     );
   }
 }

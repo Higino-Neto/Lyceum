@@ -79,7 +79,7 @@ export default function ReaderToolbar({
   onFocusModeChange,
   onEpubReadingModeChange,
   onPages,
-}) {
+}: ReaderToolbarProps) {
   const { t, i18n } = useTranslation();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 

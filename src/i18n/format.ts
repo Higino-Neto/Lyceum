@@ -39,7 +39,7 @@ export function formatShortDate(date: Date, locale: string): string {
 }
 
 /** Full date, e.g. `15/01/2024` in pt-BR. */
-export function formatDate(date: Date, locale: string): string {
+export function formatDate(date: Date, locale: string | undefined): string {
   try {
     return new Intl.DateTimeFormat(getIntlLocale(locale)).format(date);
   } catch {
@@ -49,7 +49,7 @@ export function formatDate(date: Date, locale: string): string {
 
 export function formatNumber(
   value: number,
-  locale: string,
+  locale: string | undefined,
   options?: Intl.NumberFormatOptions,
 ): string {
   try {

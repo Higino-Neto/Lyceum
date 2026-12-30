@@ -93,7 +93,7 @@ function bookToQuickReading(book: SupabaseBook): FrequentReadingBook {
 interface LocalFile { numPages: number; thumbnailPath: string | null }
 
 /** Library file behind each quick-log book: gives its cover and, when no total was typed, its page count. */
-async function loadLocalFiles(books: Array<{ key: string; title: string; bookId?: string }>): Promise<Record<string, LocalFile>> {
+async function loadLocalFiles(books: Array<{ key: string; title: string; bookId?: string | null }>): Promise<Record<string, LocalFile>> {
   const api = window.api;
   if (!api?.getDocumentsByLog) return {};
   const found = await Promise.all(books.map(async (book) => {
@@ -252,10 +252,7 @@ export default function ReadingStatsCard() {
     setDrafts((current) => ({
       ...current,
       [key]: {
-        pages: "",
-        readingTime: "",
-        dateMode: "today",
-        ...current[key],
+        ...(current[key] ?? { pages: "", readingTime: "", dateMode: "today" }),
         ...patch,
       },
     }));

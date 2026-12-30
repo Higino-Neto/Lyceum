@@ -425,9 +425,9 @@ export function dibToPng(view: DataView, infoOffset: number, infoSize: number, b
     const rowOffset = bitsOffset + sourceRow * stride;
     for (let x = 0; x < width; x += 1) {
       const out = (row * width + x) * 4;
-      let r = 0;
-      let g = 0;
-      let b = 0;
+      let r: number;
+      let g: number;
+      let b: number;
       let a = 255;
       if (bitCount <= 8) {
         const bitIndex = x * bitCount;

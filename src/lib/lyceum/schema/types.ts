@@ -271,7 +271,7 @@ export interface ImportReport {
   sourceFormat: BookFormat;
   contentKinds: LyceumContentKind[];
   warnings: string[];
-  stats: Record<string, number | string | boolean>;
+  stats: Record<string, number | string | boolean | null | undefined>;
 }
 
 export interface ImportResult {
@@ -289,7 +289,7 @@ export interface ExportInput {
 export interface ExportReport {
   outputFormat: BookFormat;
   warnings: string[];
-  stats: Record<string, number | string | boolean>;
+  stats: Record<string, number | string | boolean | null | undefined>;
 }
 
 export interface ExportResult {

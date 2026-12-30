@@ -1068,8 +1068,8 @@ export function UpdatesSettingsPanel() {
       if (!disposed && state) setUpdateState(state);
     });
 
-    const unsubscribe = window.api?.onUpdatesStatusChanged?.((state: DesktopUpdateState) => {
-      setUpdateState(state);
+    const unsubscribe = window.api?.onUpdatesStatusChanged?.((state) => {
+      setUpdateState(state as DesktopUpdateState);
     });
 
     return () => {

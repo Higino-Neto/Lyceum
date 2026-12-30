@@ -86,7 +86,7 @@ export function sortBooksForLibraryView(
       { sensitivity: "base", numeric: true },
     );
 
-    let result = 0;
+    let result: number;
     switch (sortOption) {
       case "title_desc": result = -titleCompare || right.book.id - left.book.id; break;
       case "recent":

@@ -52,7 +52,7 @@ function pageTargetFromHref(label: string, href: string, navDirectory: string, b
   if (!href || !cleanLabel) return null;
   const { suffix } = splitHref(href);
   const fragment = suffix.startsWith("#") ? suffix.slice(1) : "";
-  let anchorId = fragment;
+  let anchorId: string;
   try {
     anchorId = decodeURIComponent(fragment);
   } catch {

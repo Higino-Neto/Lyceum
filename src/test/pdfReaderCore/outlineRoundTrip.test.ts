@@ -6,21 +6,24 @@ import { installOutlineFeature } from "../../../resources/pdfjs-viewer/features/
 import { CMD_GET_OUTLINE, EVT_OUTLINE_LOADED, PDF_BRIDGE_VERSION, PDF_VIEWER_ORIGIN } from "../../core/pdf-reader-core/contract";
 import { parsePdfViewerMessage } from "../../pages/ReadingPage/components/pdf-reader/pdfBridgeProtocol";
 
+type Posted = { type: string; payload: any };
+type Listener = (event?: any) => void;
+
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function collectBus() {
-  const posted = [];
+  const posted: Posted[] = [];
   const bus = createBus({
-    post: (type, payload) => posted.push({ type, payload }),
+    post: (type: string, payload: unknown) => posted.push({ type, payload }),
     matchesParent: () => true,
   });
   return { bus, posted };
 }
 
-function outlinedResponse(posted) {
+function outlinedResponse(posted: Posted[]) {
   const message = posted.find(item => item.type === EVT_OUTLINE_LOADED);
   if (!message) {
-    return null;
+    throw new Error("the viewer posted no outline");
   }
   const event = {
     source: window,
@@ -55,7 +58,7 @@ describe("outline feature round trip", () => {
     expect(result.payload.outline).toEqual(tree);
     expect(result.payload.requestId).toBe("cap-1");
     expect(result.payload.error).toBeUndefined();
-    if (result?.parsed.type !== EVT_OUTLINE_LOADED) {
+    if (result.parsed?.type !== EVT_OUTLINE_LOADED) {
       throw new Error("expected an outline-loaded event");
     }
     expect(result.parsed.outline).toEqual(tree);
@@ -76,7 +79,7 @@ describe("outline feature round trip", () => {
     const result = outlinedResponse(posted);
     expect(result).not.toBeNull();
     expect(result.payload).toEqual({ outline: [], requestId: "cap-empty" });
-    if (result?.parsed.type !== EVT_OUTLINE_LOADED) {
+    if (result.parsed?.type !== EVT_OUTLINE_LOADED) {
       throw new Error("expected an outline-loaded event");
     }
     expect(result.parsed.outline).toEqual([]);
@@ -88,7 +91,7 @@ describe("outline feature round trip", () => {
     const facade = {
       getApp: () => null,
       getOutline: async () => null,
-      getOutlineWhenReady: async ({ timeoutMs, signalSeen }) => (
+      getOutlineWhenReady: async ({ timeoutMs, signalSeen }: { timeoutMs: number; signalSeen: boolean }) => (
         timeoutMs === 9000 && !signalSeen ? [{ title: "Capítulo 1", page: 3, items: [] }] : []
       ),
     };
@@ -110,13 +113,13 @@ describe("outline feature round trip", () => {
       pdfDocument: {},
       pdfViewer: { pagesCount: 8 },
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           events[event] = callback;
         },
         off: () => {},
       },
     };
-    let release;
+    let release: (value?: unknown) => void = () => undefined;
     const gate = new Promise(resolve => {
       release = resolve;
     });
@@ -127,7 +130,7 @@ describe("outline feature round trip", () => {
         await gate;
         return [];
       },
-      getOutlineWhenReady: async ({ signalSeen }) => (
+      getOutlineWhenReady: async ({ signalSeen }: { signalSeen: boolean }) => (
         signalSeen ? [{ title: "Recuperado", page: 4, items: [] }] : []
       ),
     };
@@ -164,7 +167,7 @@ describe("outline feature round trip", () => {
     expect(result.payload.outline).toEqual([]);
     expect(result.payload.error).toBe(true);
     expect(result.payload.message).toBeTypeOf("string");
-    if (result?.parsed.type !== EVT_OUTLINE_LOADED) {
+    if (result.parsed?.type !== EVT_OUTLINE_LOADED) {
       throw new Error("expected an outline-loaded event");
     }
     expect(result.parsed.outline).toEqual([]);
@@ -178,13 +181,13 @@ describe("outline feature round trip", () => {
       pdfDocument: {},
       pdfViewer: { pagesCount: 40 },
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           events[event] = callback;
         },
         off: () => {},
       },
     };
-    let release;
+    let release: (value?: unknown) => void = () => undefined;
     const gate = new Promise(resolve => {
       release = resolve;
     });
@@ -228,7 +231,7 @@ describe("outline feature round trip", () => {
       pdfDocument: {},
       pdfViewer: { pagesCount: 30 },
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           events[event] = callback;
         },
         off: () => {},
@@ -278,7 +281,7 @@ describe("outline feature round trip", () => {
       pdfDocument: {},
       pdfViewer: { pagesCount: 12 },
       eventBus: {
-        on: (event, callback) => {
+        on: (event: string, callback: Listener) => {
           events[event] = callback;
         },
         off: () => {},
@@ -325,12 +328,12 @@ describe("viewer facade getOutlineWhenReady", () => {
 
   it("resolves once outlineloaded fires and the outline is re-read", async () => {
     const events: Record<string, (value: unknown) => void> = {};
-    let outlineValue = null;
+    let outlineValue: unknown = null;
     globalThis.PDFViewerApplication.eventBus = {
-      on: (event, callback) => {
+      on: (event: string, callback: Listener) => {
         events[event] = callback;
       },
-      off: (event, callback) => {
+      off: (event: string, callback: Listener) => {
         if (events[event] === callback) {
           delete events[event];
         }

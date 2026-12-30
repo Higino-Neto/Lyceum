@@ -22,8 +22,8 @@ export function usePagePicking({ filePath, fileName, pagesFile, postToViewer }: 
   const { t } = useTranslation();
   const busyRef = useRef<Busy>(null);
   const isPdf = Boolean(filePath && /\.pdf$/i.test(filePath));
-  const exportAvailable = (isPdf || Boolean(pagesFile)) && Boolean(window.api?.runTool && window.api?.pickToolSavePath);
-  const exercisesAvailable = isPdf && Boolean(window.api?.analyzeToolPdfExercises);
+  const exportAvailable = (isPdf || Boolean(pagesFile)) && Boolean(window.api);
+  const exercisesAvailable = isPdf && Boolean(window.api);
 
   const syncPickState = useCallback(() => {
     postToViewer(CMD_SET_PAGE_PICK_STATE, { exportAvailable, exercisesAvailable, busy: busyRef.current });

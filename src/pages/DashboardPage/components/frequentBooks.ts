@@ -4,8 +4,8 @@ import type TableReading from "../../../types/TableReading";
 export interface FrequentReadingBook {
   key: string;
   title: string;
-  bookId?: string;
-  categoryId?: string;
+  bookId?: string | null;
+  categoryId?: string | null;
   recentPages: number;
   totalPages: number;
   todayPages: number;
@@ -58,7 +58,7 @@ export function getFrequentRecentBooks(
 
     const key = reading.book_id || `title:${normalizeTitle(title)}`;
     const existing = grouped.get(key);
-    const book = existing ?? {
+    const book: NonNullable<typeof existing> = existing ?? {
       key,
       title,
       bookId: reading.book_id,

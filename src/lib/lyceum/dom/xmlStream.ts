@@ -364,7 +364,7 @@ export function parseXmlTree(markup: string, label: string): XmlNode {
       },
     });
   } catch (error) {
-    throw new Error(`${label} invalido: ${error instanceof Error ? error.message : "erro XML"}`);
+    throw new Error(`${label} invalido: ${error instanceof Error ? error.message : "erro XML"}`, { cause: error });
   }
   return document;
 }

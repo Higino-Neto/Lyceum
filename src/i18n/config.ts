@@ -76,7 +76,7 @@ export function getLanguageDefinition(
  * Locale used for `Intl` formatting (dates, numbers, relative time).
  * Falls back to the language code itself when the platform lacks the locale.
  */
-export function getIntlLocale(code: string): string {
+export function getIntlLocale(code: string = DEFAULT_LANGUAGE): string {
   const locale = getLanguageDefinition(code).intlLocale;
 
   try {

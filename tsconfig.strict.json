@@ -18,7 +18,6 @@
     "electron/app/runtime-paths.ts",
     "electron/app/security-policy.ts",
     "electron/handlers/backup.handler.ts",
-    "electron/handlers/categories.handler.ts",
     "electron/handlers/dictionary.handler.ts",
     "electron/handlers/platform.handler.ts",
     "electron/infrastructure/**/*.ts",

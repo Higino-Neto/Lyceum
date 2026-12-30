@@ -49,7 +49,7 @@ type DriveApi = Pick<
 >;
 
 function driveApi(): DriveApi | null {
-  return window.api?.getDriveStatus ? window.api : null;
+  return window.api ?? null;
 }
 
 /** Thumbnails already fetched this session (data URLs; null = Drive has none). */
@@ -96,7 +96,7 @@ export default function DriveLibraryView({ onClose }: { onClose: () => void }) {
         if (response.code === "auth-expired" || response.code === "not-connected") {
           setStatus(await api.getDriveStatus());
         }
-        setError(response.code === "auth-expired" ? t("library:drive.errors.authExpired") : response.error);
+        setError(response.code === "auth-expired" ? t("library:drive.errors.authExpired") : response.error ?? null);
       }
     } finally {
       setLoading(false);

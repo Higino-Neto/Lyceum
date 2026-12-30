@@ -17,7 +17,7 @@ describe("FolderTree", () => {
       <FolderTree
         selectedFolder={null}
         onFolderSelect={() => undefined}
-        onImportBook={() => undefined}
+        onImportBook={async () => undefined}
         localDocuments={[]}
         folderStructure={[]}
       />,

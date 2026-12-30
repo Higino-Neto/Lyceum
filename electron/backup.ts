@@ -100,7 +100,7 @@ export interface BackupDocumentInput {
   publishDate: string | null;
   category: string | null;
   processingStatus: string;
-  logIds?: string[];
+  logIds?: string[] | null;
   categoryIds: number[];
   fileType?: string;
 }

@@ -68,7 +68,7 @@ export function createLearningIndexReader(cacheRoot: string) {
         }
         let cached = cache.get(file);
         if (!cached || cached.mtimeMs !== stat.mtimeMs) {
-          let value: LearningDocumentLexicon | null = null;
+          let value: LearningDocumentLexicon | null;
           try {
             value = parseIndex(file, fileHash);
           } catch {

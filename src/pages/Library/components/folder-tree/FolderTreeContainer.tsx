@@ -489,7 +489,7 @@ function FolderTreeContainer({
       await refreshFolders();
       toast.success(t("library:folderTree.toasts.sourceAdded"));
       // Offer the smart search once, right after the first manual source folder.
-      if (readSmartSearchConsent() === null && window.api?.suggestSourceFolders) setSmartSearchOpen(true);
+      if (readSmartSearchConsent() === null && window.api) setSmartSearchOpen(true);
     } else {
       toast.error(
         addResult.error || t("library:folderTree.toasts.sourceFailed"),

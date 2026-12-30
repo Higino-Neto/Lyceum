@@ -164,8 +164,8 @@ export async function runKindlePreviewerConversion(
 
   await fs.promises.mkdir(options.outputDir, { recursive: true });
 
-  let stdout = "";
-  let stderr = "";
+  let stdout: string;
+  let stderr: string;
 
   try {
     const result = await execFileAsync(
@@ -192,6 +192,7 @@ export async function runKindlePreviewerConversion(
         stdout.trim(),
         ...logs,
       ].filter(Boolean).join("\n"),
+      { cause: error },
     );
   }
 

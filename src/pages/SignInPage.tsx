@@ -37,7 +37,7 @@ export default function SignIn() {
       toast.success(t("auth:signIn.success"));
       enterApp();
     } catch (error) {
-      toast.error(error.message || t("auth:signIn.error"));
+      toast.error((error instanceof Error && error.message) || t("auth:signIn.error"));
     } finally {
       setLoading(false);
     }
