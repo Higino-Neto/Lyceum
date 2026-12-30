@@ -64,7 +64,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "adm-zip": "^0.6.1",
     "better-sqlite3": "^13.2.0",
-    "chokidar": "^5.0.0",
+    "chokidar": "^6.0.1",
     "dompurify": "^3.5.1",
     "electron-updater": "^6.8.11",
     "graphology": "^0.26.0",
