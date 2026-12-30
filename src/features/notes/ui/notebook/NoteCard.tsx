@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { BookOpen } from "lucide-react";
-import { anchorsForSource, isHighlightOnly, type Note, type NoteAnchor } from "../../../../core/notes";
+import { anchorsForSource, isHighlightOnly, writtenText, type Note, type NoteAnchor } from "../../../../core/notes";
 import { useTranslation } from "../../../../i18n";
 import { NOTE_SWATCHES } from "../../noteColors";
 import { anchorShortLabel, relativeTime } from "./format";
@@ -31,7 +31,7 @@ function NoteCardImpl({ note, sourceKey, selected, sourceTitle, linkCount, onSel
   const first = anchors[0];
   const excerpt = note.anchors.find((anchor) => anchor.excerpt)?.excerpt ?? null;
   const title = note.title?.trim() || null;
-  const body = previewText(note.body);
+  const body = previewText(writtenText(note.body));
   // Title, then at most two lines of what was written (or of the passage,
   // for a bare highlight). Without a title the text itself leads.
   const snippet = body || (excerpt ? previewText(excerpt) : "");

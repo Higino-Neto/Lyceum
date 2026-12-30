@@ -4,6 +4,7 @@ import {
   notesForSource,
   type CreateNoteInput,
   type Note,
+  type NoteAnchor,
   type NoteAnchorInput,
   type NoteLink,
   type NoteSourceInput,
@@ -84,6 +85,7 @@ export interface NoteActions {
   restore(id: string): Promise<Note | null>;
   addAnchor(noteId: string, anchor: NoteAnchorInput, source?: NoteSourceInput | null): Promise<Note>;
   removeAnchor(anchorId: string): Promise<Note | null>;
+  cite(noteId: string, passage: NoteAnchorInput, source?: NoteSourceInput | null): Promise<NoteAnchor>;
   link(noteAId: string, noteBId: string): Promise<NoteLink>;
   unlink(noteAId: string, noteBId: string): Promise<void>;
   exportMarkdown(name: string, content: string): Promise<string | null>;
@@ -132,6 +134,14 @@ export function useNoteActions(): NoteActions {
       const note = await unwrap(notesApi().removeAnchor(anchorId));
       merge(note);
       return note;
+    },
+    async cite(noteId, passage, source) {
+      const citation = await unwrap(notesApi().cite(noteId, passage, source));
+      queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => current && ({
+        ...current,
+        notes: current.notes.map((note) => (note.id === noteId ? { ...note, citations: [...note.citations, citation] } : note)),
+      }));
+      return citation;
     },
     async link(noteAId, noteBId) {
       const link = await unwrap(notesApi().link(noteAId, noteBId));

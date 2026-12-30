@@ -6,7 +6,8 @@
     "green": "Verde",
     "blue": "Azul",
     "pink": "Rosa",
-    "purple": "Roxo"
+    "purple": "Roxo",
+    "none": "Sem cor"
   },
   "selection": {
     "toolbar": "Ações do texto selecionado",

@@ -159,6 +159,12 @@ export function registerNotesHandlers(ipcMain: IpcMain, dependencies: NotesHandl
       parseAnchorInput(rawAnchor),
       rawSource === undefined || rawSource === null ? null : parseSourceInput(rawSource),
     )));
+  ipcMain.handle("notes:cite", (_, rawId: unknown, rawPassage: unknown, rawSource: unknown) =>
+    mutate(() => repository.cite(
+      id(rawId, "noteId"),
+      parseAnchorInput(rawPassage),
+      rawSource === undefined || rawSource === null ? null : parseSourceInput(rawSource),
+    )));
   ipcMain.handle("notes:remove-anchor", (_, rawId: unknown) => mutate(() => repository.removeAnchor(id(rawId, "anchorId"))));
   ipcMain.handle("notes:link", (_, rawA: unknown, rawB: unknown) => mutate(() => repository.link(id(rawA, "noteAId"), id(rawB, "noteBId"))));
   ipcMain.handle("notes:unlink", (_, rawA: unknown, rawB: unknown) => mutate(() => repository.unlink(id(rawA, "noteAId"), id(rawB, "noteBId"))));

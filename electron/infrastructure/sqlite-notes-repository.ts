@@ -112,6 +112,10 @@ function assertAnchor(input: NoteAnchorInput): NoteAnchorInput {
   return input;
 }
 
+/** What tells a quotation from a passage of the note, with no change to the tables. */
+const CITATION_ID = "cite-";
+const isCitation = ({ id }: NoteAnchor) => id.startsWith(CITATION_ID);
+
 /** SQLite implementation of the reader notes (the Caderno). */
 export function createSqliteNotesRepository(db: Database.Database): NotesRepository {
   ensureNotesSchema(db);
@@ -125,7 +129,7 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     ),
     notesBySource: db.prepare<[string, string], NoteRow>(`
       SELECT id, sourceKey, title, body, color, tags, createdAt, updatedAt FROM notes
-      WHERE deletedAt IS NULL AND (sourceKey = ? OR id IN (SELECT noteId FROM note_anchors WHERE sourceKey = ?))
+      WHERE deletedAt IS NULL AND (sourceKey = ? OR id IN (SELECT noteId FROM note_anchors WHERE sourceKey = ? AND id NOT LIKE 'cite-%'))
       ORDER BY updatedAt DESC
     `),
     anchors: db.prepare<[], AnchorRow>(
@@ -143,8 +147,8 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     `),
     sources: db.prepare<[], SourceRow & { noteCount: number; lastNoteAt: string | null }>(`
       SELECT s.*,
-        (SELECT COUNT(*) FROM notes n WHERE n.deletedAt IS NULL AND (n.sourceKey = s.key OR n.id IN (SELECT noteId FROM note_anchors WHERE sourceKey = s.key))) AS noteCount,
-        (SELECT MAX(n.updatedAt) FROM notes n WHERE n.deletedAt IS NULL AND (n.sourceKey = s.key OR n.id IN (SELECT noteId FROM note_anchors WHERE sourceKey = s.key))) AS lastNoteAt
+        (SELECT COUNT(*) FROM notes n WHERE n.deletedAt IS NULL AND (n.sourceKey = s.key OR n.id IN (SELECT noteId FROM note_anchors WHERE sourceKey = s.key AND id NOT LIKE 'cite-%'))) AS noteCount,
+        (SELECT MAX(n.updatedAt) FROM notes n WHERE n.deletedAt IS NULL AND (n.sourceKey = s.key OR n.id IN (SELECT noteId FROM note_anchors WHERE sourceKey = s.key AND id NOT LIKE 'cite-%'))) AS lastNoteAt
       FROM note_sources s
     `),
     source: db.prepare<[string], SourceRow>("SELECT * FROM note_sources WHERE key = ?"),
@@ -196,17 +200,21 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
       if (list) list.push(anchor);
       else anchorsByNote.set(anchor.noteId, [anchor]);
     }
-    return rows.map((row) => ({
-      id: row.id,
-      sourceKey: row.sourceKey,
-      title: row.title,
-      body: row.body,
-      color: isNoteColor(row.color) ? row.color : DEFAULT_NOTE_COLOR,
-      tags: parseTags(row.tags),
-      anchors: anchorsByNote.get(row.id) ?? [],
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }));
+    return rows.map((row) => {
+      const anchors = anchorsByNote.get(row.id) ?? [];
+      return {
+        id: row.id,
+        sourceKey: row.sourceKey,
+        title: row.title,
+        body: row.body,
+        color: isNoteColor(row.color) ? row.color : DEFAULT_NOTE_COLOR,
+        tags: parseTags(row.tags),
+        anchors: anchors.filter((anchor) => !isCitation(anchor)),
+        citations: anchors.filter(isCitation),
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      };
+    });
   }
 
   function get(id: string): Note | null {
@@ -237,10 +245,11 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     return toSource(statements.source.get(key)!);
   }
 
-  function insertAnchor(noteId: string, input: NoteAnchorInput, createdAt: string) {
+  function insertAnchor(noteId: string, input: NoteAnchorInput, createdAt: string, prefix = "anchor-"): string {
     const anchor = assertAnchor(input);
+    const id = `${prefix}${randomUUID()}`;
     statements.insertAnchor.run({
-      id: `anchor-${randomUUID()}`,
+      id,
       noteId,
       sourceKey: anchor.sourceKey.trim(),
       locator: JSON.stringify(anchor.locator),
@@ -250,6 +259,7 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
       chapter: cleanTitle(anchor.chapter),
       createdAt,
     });
+    return id;
   }
 
   /** `[[Title]]` in a body links to the note with that title (links are only added). */
@@ -337,6 +347,13 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     return require(noteId);
   });
 
+  const cite = db.transaction((noteId: string, passage: NoteAnchorInput, source?: NoteSourceInput | null): NoteAnchor => {
+    require(noteId);
+    if (source) upsertSource(source);
+    const id = insertAnchor(noteId, passage, new Date().toISOString(), CITATION_ID);
+    return toAnchor(statements.anchor.get(id)!)!;
+  });
+
   const removeAnchor = db.transaction((anchorId: string): Note | null => {
     const anchor = statements.anchor.get(anchorId);
     if (!anchor) return null;
@@ -375,6 +392,7 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     },
     addAnchor,
     removeAnchor,
+    cite,
     link(noteAId, noteBId) {
       const [a, b] = orderedNotePair(noteAId, noteBId);
       require(a);

@@ -21,6 +21,7 @@ import type {
 import type {
   CreateNoteInput,
   Note,
+  NoteAnchor,
   NoteAnchorInput,
   NoteLink,
   NoteSourceInput,
@@ -571,6 +572,8 @@ const api = {
     restore: (id: string) => ipcRenderer.invoke("notes:restore", id) as Promise<NotesResult<Note | null>>,
     addAnchor: (noteId: string, anchor: NoteAnchorInput, source?: NoteSourceInput | null) =>
       ipcRenderer.invoke("notes:add-anchor", noteId, anchor, source ?? null) as Promise<NotesResult<Note>>,
+    cite: (noteId: string, passage: NoteAnchorInput, source?: NoteSourceInput | null) =>
+      ipcRenderer.invoke("notes:cite", noteId, passage, source ?? null) as Promise<NotesResult<NoteAnchor>>,
     removeAnchor: (anchorId: string) => ipcRenderer.invoke("notes:remove-anchor", anchorId) as Promise<NotesResult<Note | null>>,
     link: (noteAId: string, noteBId: string) => ipcRenderer.invoke("notes:link", noteAId, noteBId) as Promise<NotesResult<NoteLink>>,
     unlink: (noteAId: string, noteBId: string) => ipcRenderer.invoke("notes:unlink", noteAId, noteBId) as Promise<NotesResult<boolean>>,

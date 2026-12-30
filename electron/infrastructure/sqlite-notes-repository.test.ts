@@ -109,6 +109,30 @@ describe("SQLite notes repository", () => {
     expect(notes.snapshot().links).toHaveLength(1);
   });
 
+  it("keeps a passage nobody coloured without a colour, and lets it get one", () => {
+    const notes = createSqliteNotesRepository(db);
+    const note = notes.create({ source: book, color: "none", anchors: [pdfAnchor(1, 0.1)] });
+    expect(notes.get(note.id)?.color).toBe("none");
+    expect(notes.update(note.id, { color: "pink" }).color).toBe("pink");
+  });
+
+  it("copies a quoted passage without placing the note in the other book", () => {
+    const notes = createSqliteNotesRepository(db);
+    const other: NoteSourceInput = { key: "other", kind: "book", title: "Other", fileType: "pdf" };
+    const marked = notes.create({ source: other, anchors: [{ ...pdfAnchor(9, 0.9, "quoted"), sourceKey: other.key }] });
+    const note = notes.create({ source: book, anchors: [pdfAnchor(1, 0.1)] });
+    const citation = notes.cite(note.id, { ...pdfAnchor(9, 0.9, "quoted"), sourceKey: other.key }, other);
+    notes.update(note.id, { body: `Before\n\n{{cite:${citation.id}}}` });
+
+    expect(notes.get(note.id)).toMatchObject({ anchors: [{ excerpt: "passage" }], citations: [{ id: citation.id, excerpt: "quoted" }] });
+    expect(notes.listBySource(other.key).map(({ id }) => id)).toEqual([marked.id]);
+    expect(notes.snapshot().sources.find(({ key }) => key === other.key)?.noteCount).toBe(1);
+
+    // The quotation is a copy: it outlives the note it came from.
+    notes.remove(marked.id);
+    expect(notes.get(note.id)?.citations).toHaveLength(1);
+  });
+
   it("rejects invalid passages", () => {
     const notes = createSqliteNotesRepository(db);
     expect(() => notes.create({

@@ -1,4 +1,4 @@
-import { isHighlightOnly, type Note } from "../../../../core/notes";
+import { isHighlightOnly, type Note, writtenText } from "../../../../core/notes";
 import { isLightPaper, paperColors, type PagePaper } from "../../../../core/page-reader/look";
 import { NOTE_SWATCHES } from "../../../../features/notes/noteColors";
 import type { CollectedCopy, CopyMark } from "./pdfBridgeProtocol";
@@ -6,7 +6,7 @@ import type { CollectedCopy, CopyMark } from "./pdfBridgeProtocol";
 /** A note with the passage it marks, in the pages on screen. */
 export interface MarkedNote { note: Note; mark: CopyMark }
 
-export const writtenIn = (note: Note) => (isHighlightOnly(note) ? undefined : [note.title, note.body].filter(Boolean).join("\n\n"));
+export const writtenIn = (note: Note) => (isHighlightOnly(note) ? undefined : [note.title, writtenText(note.body).trim()].filter(Boolean).join("\n\n"));
 
 /** One highlight for each page a passage goes through. */
 export function marksToPrint(marked: MarkedNote[], copy: CollectedCopy | null) {

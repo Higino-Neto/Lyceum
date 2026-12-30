@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  citedIn,
   createTextQuote,
   densityBuckets,
   filterNotes,
@@ -8,11 +9,13 @@ import {
   isNoteLocator,
   locateTextQuote,
   noteDisplayTitle,
+  notesToMarkdown,
   normalizeTags,
   parseWikiLinks,
   pdfPosition,
   sortNotes,
   sourceMarks,
+  writtenText,
   type Note,
   type NoteAnchor,
 } from "../../core/notes";
@@ -41,6 +44,7 @@ function note(id: string, extra: Partial<Note> = {}): Note {
     color: "yellow",
     tags: [],
     anchors: [],
+    citations: [],
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
     ...extra,
@@ -50,6 +54,25 @@ function note(id: string, extra: Partial<Note> = {}): Note {
 describe("notes core", () => {
   it("parses wiki links once, keeping the first spelling", () => {
     expect(parseWikiLinks("[[Entropy]] vs [[entropy|it]] and [[ Heat  death ]]")).toEqual(["Entropy", "Heat death"]);
+  });
+
+  it("tells what was written from what was quoted", () => {
+    const body = "{{cite:cite-1}}\n\nMy own words";
+    const cited = note("a", { body, citations: [anchor("a", 0, { id: "cite-1", excerpt: "quoted words" })] });
+    expect(citedIn(" {{cite:cite-1}} ")).toBe("cite-1");
+    expect(citedIn("see {{cite:cite-1}}")).toBeNull();
+    expect(writtenText(body).trim()).toBe("My own words");
+    expect(noteDisplayTitle(cited)).toBe("My own words");
+    expect(noteDisplayTitle({ ...cited, body: "{{cite:cite-1}}" })).toBe("quoted words");
+    expect(filterNotes([cited], { query: "quoted" })).toHaveLength(1);
+    expect(filterNotes([cited], { query: "cite" })).toHaveLength(0);
+  });
+
+  it("writes quotations out where they stand when exporting", () => {
+    const cited = note("a", { body: "Before\n{{cite:cite-1}}\nAfter {{cite:gone}}\n{{cite:gone}}", citations: [anchor("a", 0, { id: "cite-1", excerpt: "quoted words", page: 7 })] });
+    const text = notesToMarkdown(null, [cited], { page: (page) => `p. ${page}`, highlights: "Highlights" } as never);
+    expect(text).toContain("Before\n\n> quoted words\n> — p. 7\n\nAfter {{cite:gone}}");
+    expect(text).not.toContain("\n{{cite:gone}}");
   });
 
   it("names notes by title, first line or passage", () => {

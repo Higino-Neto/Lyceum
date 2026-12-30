@@ -11,6 +11,7 @@ import {
   isHighlightOnly,
   noteDisplayTitle,
   NOTE_COLORS,
+  type NoteColor,
   type Note,
   type NoteLink,
   type NoteSourceSummary,
@@ -404,7 +405,7 @@ export default function NotesGraph({ notes, allNotes, links, sources, selectedId
 
   const camera = () => rendererRef.current?.getCamera();
   const colorCounts = useMemo(() => {
-    const counts = new Map(NOTE_COLORS.map((color) => [color, 0]));
+    const counts = new Map<NoteColor, number>();
     for (const note of graphNotes) counts.set(note.color, (counts.get(note.color) ?? 0) + 1);
     return counts;
   }, [graphNotes]);

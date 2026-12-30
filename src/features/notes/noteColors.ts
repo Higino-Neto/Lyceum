@@ -10,6 +10,7 @@ export const NOTE_SWATCHES: Record<NoteColor, string> = {
   blue: "#3b82f6",
   pink: "#ec4899",
   purple: "#8b5cf6",
+  none: "#a1a1aa",
 };
 
 const FILL_RGB: Record<NoteColor, string> = {
@@ -18,6 +19,7 @@ const FILL_RGB: Record<NoteColor, string> = {
   blue: "96, 165, 250",
   pink: "244, 114, 182",
   purple: "167, 139, 250",
+  none: "161, 161, 170",
 };
 
 export function highlightFill(color: NoteColor, theme: "light" | "dark" | string = "light"): string {

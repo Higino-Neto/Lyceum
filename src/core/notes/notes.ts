@@ -12,9 +12,26 @@ export function parseWikiLinks(body: string): string[] {
   return [...seen.values()];
 }
 
+const CITATION = /^\{\{cite:([\w-]{1,80})\}\}$/;
+
+/** The line that stands for a quoted passage in the text of a note. */
+export function citationLine(id: string): string {
+  return `{{cite:${id}}}`;
+}
+
+/** The passage a line of text stands for, if it is a quotation. */
+export function citedIn(line: string): string | null {
+  return CITATION.exec(line.trim())?.[1] ?? null;
+}
+
+/** A body without its quotations: only what the reader wrote. */
+export function writtenText(body: string): string {
+  return body.split("\n").filter((line) => citedIn(line) === null).join("\n");
+}
+
 /** The first meaningful line of markdown, without markup. */
 function firstLine(markdown: string): string {
-  for (const raw of markdown.split("\n")) {
+  for (const raw of writtenText(markdown).split("\n")) {
     const line = raw
       .replace(/^\s{0,3}(?:#{1,6}\s+|[-*+]\s+|>\s?|\d+[.)]\s+)/, "")
       .replace(WIKI_LINK, (_, title: string) => title)
@@ -26,8 +43,8 @@ function firstLine(markdown: string): string {
 }
 
 /** What a note is called in lists: its title, its first line, or the passage it marks. */
-export function noteDisplayTitle(note: Pick<Note, "title" | "body" | "anchors">, maxLength = 120): string {
-  const text = note.title?.trim() || firstLine(note.body) || note.anchors.find((anchor) => anchor.excerpt)?.excerpt?.trim() || "";
+export function noteDisplayTitle(note: Pick<Note, "title" | "body" | "anchors"> & Partial<Pick<Note, "citations">>, maxLength = 120): string {
+  const text = note.title?.trim() || firstLine(note.body) || [...note.anchors, ...(note.citations ?? [])].find((anchor) => anchor.excerpt)?.excerpt?.trim() || "";
   const clean = text.replace(/\s+/g, " ");
   return clean.length > maxLength ? `${clean.slice(0, maxLength - 1).trimEnd()}…` : clean;
 }
@@ -82,9 +99,9 @@ export function matchesFilter(note: Note, filter: NoteFilter): boolean {
   if (!query) return true;
   const haystack = normalizeSearch([
     note.title ?? "",
-    note.body,
+    writtenText(note.body),
     note.tags.join(" "),
-    ...note.anchors.map((anchor) => `${anchor.excerpt ?? ""} ${anchor.chapter ?? ""}`),
+    ...[...note.anchors, ...note.citations].map((anchor) => `${anchor.excerpt ?? ""} ${anchor.chapter ?? ""}`),
   ].join("\n"));
   return normalizeSearch(query).split(/\s+/).every((term) => haystack.includes(term));
 }

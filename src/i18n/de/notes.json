@@ -6,7 +6,8 @@
     "green": "Grün",
     "blue": "Blau",
     "pink": "Rosa",
-    "purple": "Lila"
+    "purple": "Lila",
+    "none": "Ohne Farbe"
   },
   "selection": {
     "toolbar": "Aktionen für den markierten Text",

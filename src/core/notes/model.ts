@@ -8,7 +8,8 @@
  */
 
 export const NOTE_COLORS = ["yellow", "green", "blue", "pink", "purple"] as const;
-export type NoteColor = (typeof NOTE_COLORS)[number];
+/** The colours to choose from, or "none" for a passage nobody coloured. */
+export type NoteColor = (typeof NOTE_COLORS)[number] | "none";
 export const DEFAULT_NOTE_COLOR: NoteColor = "yellow";
 
 export type NoteSourceKind = "book" | "web";
@@ -76,6 +77,11 @@ export interface Note {
   color: NoteColor;
   tags: string[];
   anchors: NoteAnchor[];
+  /**
+   * Passages quoted inside the text, where a `{{cite:id}}` line stands for each.
+   * They are copies: they neither mark the book nor place the note in it.
+   */
+  citations: NoteAnchor[];
   createdAt: string;
   updatedAt: string;
 }
@@ -151,13 +157,15 @@ export interface NotesRepository {
   restore(id: string): Note | null;
   addAnchor(noteId: string, anchor: NoteAnchorInput, source?: NoteSourceInput | null): Note;
   removeAnchor(anchorId: string): Note | null;
+  /** Copies a passage into a note, to be quoted in its text. */
+  cite(noteId: string, passage: NoteAnchorInput, source?: NoteSourceInput | null): NoteAnchor;
   link(noteAId: string, noteBId: string): NoteLink;
   unlink(noteAId: string, noteBId: string): boolean;
   upsertSource(source: NoteSourceInput): NoteSource;
 }
 
 export function isNoteColor(value: unknown): value is NoteColor {
-  return typeof value === "string" && (NOTE_COLORS as readonly string[]).includes(value);
+  return value === "none" || (typeof value === "string" && (NOTE_COLORS as readonly string[]).includes(value));
 }
 
 function isFraction(value: unknown): value is number {

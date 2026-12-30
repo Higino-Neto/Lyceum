@@ -6,7 +6,8 @@
     "green": "Green",
     "blue": "Blue",
     "pink": "Pink",
-    "purple": "Purple"
+    "purple": "Purple",
+    "none": "No color"
   },
   "selection": {
     "toolbar": "Selected text actions",
