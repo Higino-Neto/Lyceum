@@ -369,6 +369,10 @@
         "label": "Logged books",
         "hint": "A place in the library for every book you logged, including those that are not files."
       },
+      "kindleMarks": {
+        "label": "Kindle notes",
+        "hint": "Brings the highlights, notes and Vocabulary Builder words of a Kindle into Notes."
+      },
       "googleDrive": {
         "label": "Google Drive",
         "hint": "Add books from Google Drive and back up the library to it."

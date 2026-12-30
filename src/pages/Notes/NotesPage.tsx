@@ -331,7 +331,7 @@ export default function NotesPage() {
               <ViewSwitch value={view} words={kindle.words.length > 0} onChange={(next) => { setView(next); setSelectedId(null); }} />
             </>
           )}
-          {!sourceKey && (
+          {!sourceKey && kindle.enabled && (
             <button
               type="button"
               onClick={() => void kindle.bring()}

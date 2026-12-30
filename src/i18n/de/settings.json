@@ -369,6 +369,10 @@
         "label": "Erfasste Bücher",
         "hint": "Ein Platz in der Bibliothek für jedes erfasste Buch, auch ohne Datei."
       },
+      "kindleMarks": {
+        "label": "Kindle-Notizen",
+        "hint": "Holt Markierungen, Notizen und Wörter aus dem Vocabulary Builder eines Kindle in die Notizen."
+      },
       "googleDrive": {
         "label": "Google Drive",
         "hint": "Bücher aus Google Drive hinzufügen und die Bibliothek dort sichern."

@@ -369,6 +369,10 @@
         "label": "Libros registrados",
         "hint": "Un lugar en la biblioteca para cada libro que registraste, incluso los que no son archivos."
       },
+      "kindleMarks": {
+        "label": "Notas del Kindle",
+        "hint": "Trae a Notas los subrayados, las notas y las palabras del Vocabulary Builder de un Kindle."
+      },
       "googleDrive": {
         "label": "Google Drive",
         "hint": "Añadir libros de Google Drive y hacer copia de la biblioteca en él."

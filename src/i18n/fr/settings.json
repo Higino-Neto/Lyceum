@@ -369,6 +369,10 @@
         "label": "Livres enregistrés",
         "hint": "Un endroit dans la bibliothèque pour chaque livre enregistré, même sans fichier."
       },
+      "kindleMarks": {
+        "label": "Notes Kindle",
+        "hint": "Récupère dans Notes les surlignages, les notes et les mots du Vocabulary Builder d’un Kindle."
+      },
       "googleDrive": {
         "label": "Google Drive",
         "hint": "Ajouter des livres depuis Google Drive et y sauvegarder la bibliothèque."

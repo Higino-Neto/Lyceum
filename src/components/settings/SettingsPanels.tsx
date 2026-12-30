@@ -1745,7 +1745,7 @@ function PluginToggleRow({
   );
 }
 
-const BETA_FEATURES = ["pdfBuilder", "loggedBooks", "googleDrive", "kindleEmail"] as const;
+const BETA_FEATURES = ["pdfBuilder", "loggedBooks", "kindleMarks", "googleDrive", "kindleEmail"] as const;
 
 export function PluginsSettingsPanel() {
   const {

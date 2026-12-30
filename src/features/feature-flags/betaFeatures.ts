@@ -35,6 +35,7 @@ export function useAvailableBetaFeatures(): Record<BetaFeature, boolean> {
   return {
     googleDrive: drive && Boolean(window.api?.getDriveStatus),
     kindleEmail: kindleEmail && Boolean(window.api?.getKindleEmailConfig),
+    kindleMarks: true,
     loggedBooks: true,
     pdfBuilder: true,
   };

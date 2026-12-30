@@ -5,9 +5,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n";
 import type { KnowledgeState, LearningAnnotation } from "../../core/language-learning";
 import { createDesktopLearningClient, LOCAL_USER_ID } from "../language-learning/learningClient";
+import { useBetaFeature } from "../feature-flags/betaFeatures";
 import { BOOK_WORD, saveKindleWords } from "./kindleMarks";
 
 const WORDS_KEY = ["book-words"] as const;
+const NO_WORDS: BookWord[] = [];
 
 export interface BookWord {
   id: string;
@@ -25,18 +27,19 @@ function wordOf({ id, documentId, chapterId, note, targetId, quote }: LearningAn
   return { id, bookKey: documentId, bookTitle: chapterId, word: note, language: targetId.slice(0, cut), key: targetId.slice(cut + 1), sentence: quote };
 }
 
-/** The words looked up on a Kindle, by book, and what brings them and the passages. */
+/** The words looked up on a Kindle, by book, and what brings them and the passages. A beta: off, there is nothing to show. */
 export function useKindleMarks() {
   const { t } = useTranslation();
+  const enabled = useBetaFeature("kindleMarks");
   const { user } = useAuth();
   const userId = user?.id ?? LOCAL_USER_ID;
   const client = useMemo(() => createDesktopLearningClient(userId), [userId]);
   const queryClient = useQueryClient();
   const [bringing, setBringing] = useState(false);
 
-  const { data: words = [] } = useQuery({
+  const { data } = useQuery({
     queryKey: [...WORDS_KEY, userId],
-    enabled: Boolean(window.api?.languageLearningListAnnotations),
+    enabled: enabled && Boolean(window.api?.languageLearningListAnnotations),
     queryFn: async (): Promise<BookWord[]> => {
       const found = (await client.listAnnotations()).filter(({ category }) => category === BOOK_WORD)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(wordOf);
@@ -45,6 +48,8 @@ export function useKindleMarks() {
       return found.map((word) => ({ ...word, state: states.get(word.language)?.[word.key]?.state ?? "unknown" }));
     },
   });
+
+  const words = enabled && data ? data : NO_WORDS;
 
   const bring = useCallback(async () => {
     setBringing(true);
@@ -69,5 +74,5 @@ export function useKindleMarks() {
     await queryClient.invalidateQueries({ queryKey: WORDS_KEY });
   }, [client, queryClient]);
 
-  return { words, bringing, bring, setKnown };
+  return { enabled, words, bringing, bring, setKnown };
 }
