@@ -78,7 +78,7 @@
     "pdfjs-dist": "4.10.38",
     "react-i18next": "^18.0.5",
     "sharp": "^0.35.6",
-    "sigma": "^3.0.3",
+    "sigma": "^4.1.4",
     "tar": "^8.2.1",
     "xz-decompress": "^0.2.3"
   },
