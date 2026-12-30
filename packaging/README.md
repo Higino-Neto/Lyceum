@@ -88,7 +88,7 @@ Before submitting:
   submit (they are public values that ship in every build), and set `tag:` to
   the release plus `commit:` to its hash.
 - Flathub's generative-AI policy: AI-assisted packaging must be disclosed in the
-  submission, and the submission PR must be opened by a person, not an AI tool.
+  submission, and the submission PR must be opened by a person.
 - Submission: fork https://github.com/flathub/flathub (uncheck "copy the master
   branch only"), branch from `new-pr`, add the manifest, `generated-sources.json`
   and `flathub.json` at the top level, and open the PR against `new-pr` titled

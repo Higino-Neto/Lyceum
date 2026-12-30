@@ -60,7 +60,7 @@ electron-builder.signed.json
 # Native page engine, built by scripts/sync-page-engine.mjs
 /resources/page-engine/
 
-# Working notes, specs and AI tooling: local only, never published
+# Working notes and local tooling: never published
 /FEATURES*.md
 /docs/*-spec.md
 /docs/*-plan.md
