@@ -12,4 +12,6 @@ export interface LibraryDevice {
   lastSeen: number;
   /** Null until its books were counted once. */
   bookCount: number | null;
+  /** In bytes; null when the device does not say, or is not plugged in. */
+  storage: { free: number; total: number } | null;
 }

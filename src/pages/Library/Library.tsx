@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { RefreshCw, Usb } from "lucide-react";
+import { MonitorSmartphone, RefreshCw } from "lucide-react";
 import {
   BookDetailPanel,
   FileTypeFilter,
@@ -44,6 +44,11 @@ import { useLibrarySelection } from "./hooks/useLibrarySelection";
 import { isDeviceBook, isEditableBook } from "../../features/kindle/deviceSending";
 import { useDeviceShelf, type DevicePlace } from "./hooks/useDeviceShelf";
 import { Segments } from "../../components/ui/Segments";
+import { useDevices } from "../../features/devices/useDevices";
+import DeviceDetails from "./components/devices/DeviceDetails";
+import DeviceMenu, { type DeviceMenuTarget } from "./components/devices/DeviceMenu";
+import DevicesHome from "./components/devices/DevicesHome";
+import { useDeviceActions, type DeviceNamePlace } from "./hooks/useDeviceActions";
 import { useDeviceTransfer } from "./hooks/useDeviceTransfer";
 import { useBookDrag } from "./hooks/useBookDrag";
 import { useLibraryClipboard } from "./hooks/useLibraryClipboard";
@@ -58,6 +63,7 @@ import { showMetadataChanged } from "../../features/library/catalog/undoToast";
 import MetadataEditor from "../../features/library/metadata-editor/MetadataEditor";
 import { useCatalog } from "../../features/library/catalog/useCatalog";
 import ImportBookDialog from "../../components/ImportBookDialog";
+import type { LibraryDevice } from "../../types/DeviceTypes";
 import type { BookWithThumbnail, FolderInfo, LibrarySection, ReadingStatus } from "../../types/LibraryTypes";
 import { findFolderTrail, getFolderChildren, getParentFolderPath, normalizeFolderPath } from "./utils";
 import { useConversionQueue } from "../../contexts/ConversionQueueContext";
@@ -67,7 +73,6 @@ import { LibraryProvider, useLibraryContext } from "../../contexts/LibraryContex
 import { useFolderDragDrop } from "../../hooks/useFolderDragDrop";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useBetaFeature } from "../../features/feature-flags/betaFeatures";
-import { sendDesktopBooksToDevices } from "../../features/device-sync/useDesktopDeviceSync";
 import { useCoverEditing } from "../../features/library/cover/useCoverEditing";
 import { buildLibraryQuery } from "../../features/library/application/libraryQuery";
 import { buildDisplayBooks, getPathLeaf, type MergedBookCacheEntry } from "../../features/library/model/libraryView";
@@ -79,8 +84,8 @@ import type { ReadingLaunchState } from "../ReadingPage/ReadingPage";
 /** Its device and format rows need this much. */
 const MIN_KINDLE_PANEL = 360;
 
-/** The place of USB books in the history of folders. */
-const USB_PLACE = "usb:";
+/** Where the devices are in the history of folders; followed by an id, it is one of them. */
+const DEVICES_PLACE = "usb:";
 const ALL_BOOKS_PAGE = 500;
 const DOUBLE_CLICK_MS = 260;
 
@@ -112,6 +117,11 @@ function LibraryContent() {
   const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>("library_statusFilter", []);
   const [storedSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "all");
   const usbSection = storedSection === "usb";
+  const { devices, loaded: devicesLoaded } = useDevices();
+  const [storedDevice, setStoredDevice] = useLocalStorage<string | null>("library_activeDevice", null);
+  /** The open device; none is the folder with all of them. */
+  const openedDevice = usbSection ? devices.find((item) => item.id === storedDevice) ?? null : null;
+  const deviceId = usbSection && (openedDevice || !devicesLoaded) ? storedDevice : null;
   // Books of the library and of watched folders are listed together.
   const activeSection: LibrarySection = usbSection ? "usb" : "all";
   const catalog = useCatalog(electronApiAvailable, showMetadataChanged);
@@ -133,8 +143,9 @@ function LibraryContent() {
       includeSubfolders: settings.showSubfolderBooks,
       visibleStatuses,
       facets: usbSection ? undefined : facets,
+      deviceId,
     }),
-    [facets, usbSection, activeSection, deferredSearch, fileTypeFilter, selectedFolder, settings.showSubfolderBooks, sort, visibleStatuses],
+    [deviceId, facets, usbSection, activeSection, deferredSearch, fileTypeFilter, selectedFolder, settings.showSubfolderBooks, sort, visibleStatuses],
   );
   const { books, counts, hasMore, outdated, loading, loadingMore, handleSync, fetchNextPage, refreshBooks } = useBooks(bookQuery);
   const { folderBookCounts, recentBooks, refreshLibraryState } = useLibraryOverview({
@@ -312,16 +323,31 @@ function LibraryContent() {
     if (sidebarIsDrawer) setShowSidebar(false);
   }, [resetBookView, selectFolder, setActiveSection, setShowSidebar, sidebarIsDrawer]);
 
-  const openUsb = useCallback(() => {
+  const openDevice = useCallback((id: string | null) => {
     resetBookView();
+    setSearch("");
+    setStoredDevice(id);
     setActiveSection("usb");
     if (sidebarIsDrawer) setShowSidebar(false);
-  }, [resetBookView, setActiveSection, setShowSidebar, sidebarIsDrawer]);
+  }, [resetBookView, setActiveSection, setShowSidebar, setStoredDevice, sidebarIsDrawer]);
+  const deviceActions = useDeviceActions((id) => { if (id === storedDevice) setStoredDevice(null); });
+  const [deviceMenu, setDeviceMenu] = useState<DeviceMenuTarget | null>(null);
+  const openDeviceMenu = (place: DeviceNamePlace) => (event: { preventDefault: () => void; clientX: number; clientY: number }, item: LibraryDevice) => {
+    event.preventDefault();
+    setDeviceMenu({ x: event.clientX, y: event.clientY, device: item, place });
+  };
+  /** The devices as folders, for the path over the books. */
+  const deviceFolders = useMemo<FolderInfo[]>(() => {
+    const folder = (name: string, path: string, subfolders: FolderInfo[]): FolderInfo => ({ name, path, fullPath: path, bookCount: 0, subfolders });
+    return [folder(t("library:sections.devices"), DEVICES_PLACE, devices.map((item) => folder(item.name, DEVICES_PLACE + item.id, [])))];
+  }, [devices, t]);
 
-  const history = useFolderHistory<string | null>(usbSection ? USB_PLACE : selectedFolder, (place) => {
-    if (place === USB_PLACE) openUsb();
-    else handleFolderSelect(place);
-  });
+  const place = usbSection ? DEVICES_PLACE + (deviceId ?? "") : selectedFolder;
+  const goTo = (next: string | null) => {
+    if (next?.startsWith(DEVICES_PLACE)) openDevice(next.slice(DEVICES_PLACE.length) || null);
+    else handleFolderSelect(next);
+  };
+  const history = useFolderHistory<string | null>(place, (next) => goTo(next));
 
   const openDrive = useCallback(() => {
     resetBookView();
@@ -398,20 +424,6 @@ function LibraryContent() {
     window.dispatchEvent(new CustomEvent("lyceum:open-conversion"));
   };
 
-  const [sendingToDevices, setSendingToDevices] = useState(false);
-  const sendToDevices = async (files: BookWithThumbnail[]) => {
-    if (sendingToDevices) return;
-    setSendingToDevices(true);
-    try {
-      await sendDesktopBooksToDevices(files.map((file) => ({
-        fileHash: file.fileHash,
-        fileName: file.filePath.split(/[\\/]/).pop() || file.title,
-      })));
-    } finally {
-      setSendingToDevices(false);
-    }
-  };
-
   const openKindlePanel = (files: BookWithThumbnail[]) => {
     setReadingPreviewOpen(false);
     setKindleFiles(files);
@@ -459,7 +471,7 @@ function LibraryContent() {
     openNotes: (file) => void openBook(file, { openNotebook: true }),
     openLearning: openForLearning,
     showDetails: () => setDetailsOpen(true),
-    bring: (files) => bringToFolder(files, selectedFolder, "ask"),
+    bring: (files, folder) => bringToFolder(files, folder),
     addToLibrary: (files, action) => setSyncRequest({ fileHashes: hashesOf(files), action }),
     setStatus: (files, status) => void actions.setStatusForFiles(hashesOf(files), status),
     setRating: (files, rating) => void actions.setRatingForFiles(hashesOf(files), rating),
@@ -468,7 +480,7 @@ function LibraryContent() {
     restoreCovers: (files) => void actions.regenerateThumbnails(hashesOf(files)),
     convert: openConversion,
     sendToKindle: openKindlePanel,
-    sendToDevices: (files) => void sendToDevices(files),
+    sendToDevice: (files, target) => void transfer.sendToDevice(files, target),
     move: (files, folder) => void moveBooks(hashesOf(files), folder).then((moved) => { if (moved) clearSelection(); }),
     moveToNewFolder: (files) => {
       filesForNewFolderRef.current = files;
@@ -520,10 +532,12 @@ function LibraryContent() {
       drawerTimerRef.current = window.setTimeout(() => setDrawerOpen(true), DOUBLE_CLICK_MS);
     }
   }, [rightPanelsAreDrawer, selectBook]);
+  const awayName = openedDevice?.connected === false ? openedDevice.name : null;
   const handleOpen = useCallback((filePath: string, fileHash?: string) => {
     window.clearTimeout(drawerTimerRef.current);
-    void openInReader(filePath, fileHash);
-  }, [openInReader]);
+    if (awayName) toast(t("library:devices.plugToOpen", { name: awayName }));
+    else void openInReader(filePath, fileHash);
+  }, [awayName, openInReader, t]);
   const zoom = (step: 1 | -1) => {
     const next = zoomView(viewMode, gridDensity, step);
     if (!next) return;
@@ -531,12 +545,16 @@ function LibraryContent() {
     setGridDensity(next.density);
   };
 
+  /** The books on screen are the last ones seen on a device that is not plugged in. */
+  const away = awayName !== null;
+  const devicesHome = usbSection && !deviceId && !deferredSearch.trim();
   /** What is selected is on a device: only its data and cover can be changed there. */
   const onDevice = usbSection || selectedFiles.some((file) => isDeviceBook(file.fileHash));
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = () => searchRef.current?.select();
-  const goUp = selectedFolder && !usbSection ? () => handleFolderSelect(getParentFolderPath(folderStructure, selectedFolder)) : undefined;
-  const editSelected = selectedFiles.length === 0 || !selectedFiles.every((file) => isEditableBook(file.fileHash)) ? undefined : () => setEditingBooks(selectedFiles);
+  const goUp = usbSection ? () => goTo(deviceId ? DEVICES_PLACE : null)
+    : selectedFolder ? () => handleFolderSelect(getParentFolderPath(folderStructure, selectedFolder)) : undefined;
+  const editSelected = away || selectedFiles.length === 0 || !selectedFiles.every((file) => isEditableBook(file.fileHash)) ? undefined : () => setEditingBooks(selectedFiles);
   const toggleDetails = () => setDetailsOpen(!detailsOpen);
   useLibraryShortcuts({
     "ctrl+a": selectAll,
@@ -599,10 +617,16 @@ function LibraryContent() {
           onMoveBooks={moveBooks}
           draggingBookHashes={folderDragDrop.draggedBooks}
           onImportBook={openImportDialog}
-          usbCount={counts.usb}
-          usbSelected={usbSection && !driveOpen && !loggedOpen}
-          onUsbSelect={openUsb}
-          onUsbDrop={(hashes) => void transfer.sendToDevice(filesFor(hashes))}
+          devices={{
+            list: devices,
+            selected: usbSection && !driveOpen && !loggedOpen ? deviceId : undefined,
+            onSelect: openDevice,
+            onDrop: (hashes, id) => void transfer.sendToDevice(filesFor(hashes), devices.find((item) => item.id === id)),
+            onMenu: openDeviceMenu("sidebar"),
+            renaming: deviceActions.renaming?.place === "sidebar" ? deviceActions.renaming.id : null,
+            onStartRename: (id) => deviceActions.startRename(id, "sidebar"),
+            onFinishRename: deviceActions.finishRename,
+          }}
           driveSelected={driveOpen}
           onDriveSelect={driveEnabled ? openDrive : undefined}
           externalBookCount={loggedEnabled ? loggedCount : 0}
@@ -666,17 +690,15 @@ function LibraryContent() {
             ) : (
               <>
                 <div className="mb-2 flex min-w-0 flex-shrink-0 items-center gap-3">
-                  {usbSection ? <h2 className="shrink-0 px-1 text-xs font-medium text-foreground">{t("library:sections.usb")}</h2> : (
-                    <div className="min-w-0 max-w-[55%] shrink-0">
-                      <FolderPathBar folders={folderStructure} selectedFolder={selectedFolder} onFolderSelect={handleFolderSelect} onBack={history.back} onForward={history.forward} />
-                    </div>
-                  )}
-                  {usbSection && (
+                  <div className="min-w-0 max-w-[55%] shrink-0">
+                    <FolderPathBar folders={usbSection ? deviceFolders : folderStructure} selectedFolder={place} onFolderSelect={goTo} onBack={history.back} onForward={history.forward} />
+                  </div>
+                  {usbSection && !devicesHome && (
                     <Segments<DevicePlace>
                       value={device.place}
                       onChange={device.setPlace}
                       className="shrink-0 [&>button]:flex-auto"
-                      label={t("library:sections.usb")}
+                      label={t("library:sections.devices")}
                       items={[
                         { value: "all", label: t("common:fields.all") },
                         { value: "inside", label: t("library:usb.inLibrary") },
@@ -684,7 +706,7 @@ function LibraryContent() {
                       ]}
                     />
                   )}
-                  <LibraryFilterBar
+                  {!devicesHome && <LibraryFilterBar
                     sort={sort}
                     onSortChange={setSort}
                     fileType={fileTypeFilter}
@@ -692,10 +714,12 @@ function LibraryContent() {
                     statuses={usbSection ? undefined : { value: visibleStatuses, onChange: setVisibleStatuses }}
                     counts={usbSection ? undefined : overview}
                     facets={!usbSection && catalog.available ? { catalog, value: facets, onChange: setFacets, onAskName: setNameRequest } : undefined}
-                  />
+                  />}
                 </div>
 
-                {loading ? (
+                {devicesHome ? (
+                  devicesLoaded && <DevicesHome devices={devices} actions={deviceActions} onOpen={openDevice} onMenu={openDeviceMenu("page")} />
+                ) : loading ? (
                   <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-foreground-subtle" role="status">
                     <RefreshCw size={16} className="animate-spin" aria-hidden />
                     {t("library:page.loading")}
@@ -771,8 +795,8 @@ function LibraryContent() {
               selectedHashes={selectedHashes}
               onToggleFile={(file) => selection.selectFile(selectedBook, file)}
               onClose={() => setDetailsOpen(false)}
-              onOpenReader={(book = selectedBook) => openBook(book)}
-              onOpenPreview={(book = selectedBook) => void handleOpenPreview(book)}
+              onOpenReader={(book = selectedBook) => (away ? handleOpen(book.filePath) : openBook(book))}
+              onOpenPreview={(book = selectedBook) => (away ? handleOpen(book.filePath) : void handleOpenPreview(book))}
               onOpenLearning={onDevice ? undefined : (book = selectedBook) => openForLearning(book)}
               onConvert={openConversion}
               onSendToKindle={openKindlePanel}
@@ -781,6 +805,7 @@ function LibraryContent() {
               onRefresh={actions.refreshSelectedBook}
               onFilterFacet={catalog.available && !onDevice && booksOnScreen ? filterFacet : undefined}
               readOnly={onDevice}
+              away={away}
               previewOpen={readingPreviewOpen}
               readingTotals={selectedTotals}
               libraryFile={usbSection ? device.matches.get(selectedBook.fileHash) : undefined}
@@ -791,11 +816,12 @@ function LibraryContent() {
             <SelectionDetails files={selectedFiles} actions={menuActions} readOnly={onDevice} busy={actions.busy} onPick={selectBook} onClose={() => setDetailsOpen(false)} />
           ) : selectedLogged ? (
             <LoggedBookPanel entry={selectedLogged} actions={logged} onClose={() => setSelectedLoggedId(null)} />
+          ) : openedDevice ? (
+            <DeviceDetails device={openedDevice} actions={deviceActions} onClose={() => setDetailsOpen(false)} />
           ) : usbSection ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-foreground-subtle">
-              <Usb size={28} aria-hidden />
-              <p className="text-sm text-foreground">{t("library:sections.usb")}</p>
-              <p className="text-xs tabular-nums">{t("library:menu.books", { count: counts.usb })}</p>
+              <MonitorSmartphone size={28} aria-hidden />
+              <p className="text-sm text-foreground">{t("library:sections.devices")}</p>
             </div>
           ) : loggedOpen ? null : (
             <FolderDetails
@@ -864,8 +890,9 @@ function LibraryContent() {
       {cover.dialog}
       {transfer.dialog}
       {bookMenu && (
-        <BookContextMenu target={bookMenu} folders={libraryFolders} readOnly={usbSection || bookMenu.files.some((file) => isDeviceBook(file.fileHash))} busy={actions.busy || sendingToDevices} actions={menuActions} onClose={() => setBookMenu(null)} />
+        <BookContextMenu target={bookMenu} folders={libraryFolders} readOnly={usbSection || bookMenu.files.some((file) => isDeviceBook(file.fileHash))} away={away} devices={devices} busy={actions.busy} actions={menuActions} onClose={() => setBookMenu(null)} />
       )}
+      {deviceMenu && <DeviceMenu target={deviceMenu} actions={deviceActions} onOpen={openDevice} onClose={() => setDeviceMenu(null)} />}
       {backgroundMenu && (
         <LibraryBackgroundMenu
           at={backgroundMenu}

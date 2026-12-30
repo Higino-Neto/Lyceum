@@ -14,6 +14,8 @@ export interface LibraryQueryInput {
   includeSubfolders: boolean;
   visibleStatuses?: readonly string[] | null;
   facets?: BookFacets;
+  /** The open device; without one, the books of all that are plugged in. */
+  deviceId?: string | null;
 }
 
 export interface BuiltLibraryQuery {
@@ -25,6 +27,7 @@ export interface BuiltLibraryQuery {
   includeSubfolders: boolean;
   readingStatuses?: string[] | null;
   facets?: BookFacets;
+  deviceId?: string;
 }
 
 /** Builds the transport query without leaking view-state rules into the page. */
@@ -42,5 +45,6 @@ export function buildLibraryQuery(input: LibraryQueryInput): BuiltLibraryQuery {
     includeSubfolders: input.includeSubfolders,
     readingStatuses,
     ...(input.facets && Object.keys(input.facets).length > 0 ? { facets: input.facets } : {}),
+    ...(input.section === "usb" && input.deviceId ? { deviceId: input.deviceId } : {}),
   };
 }

@@ -446,8 +446,8 @@
   "devices": {
     "transfer": {
       "title": "Transfer",
-      "drag": "When dragging books",
-      "dragHint": "Between folders and a USB device, both ways.",
+      "drag": "When sending or bringing books",
+      "dragHint": "From the menu and when dragging, both ways.",
       "ask": "Ask",
       "copy": "Copy",
       "move": "Move",

@@ -40,7 +40,7 @@ function VirtualizedList({
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: (index) => ({ section: 34, usb: 56 }[items[index]?.kind as string] ?? 36),
+    estimateSize: (index) => ({ section: 34, devices: 56 }[items[index]?.kind as string] ?? 36),
     overscan: 8,
   });
 
@@ -71,7 +71,8 @@ function itemKey(item: FolderTreeListItem, index: number) {
   if (item.kind === "folder") return `folder:${item.node.folder.path}`;
   if (item.kind === "watch") return `watch:${item.folder.id}`;
   if (item.kind === "create") return `create:${item.parentPath ?? "root"}`;
+  if (item.kind === "device") return `device:${item.device.id}`;
   if (item.kind === "section") return `section:${item.id}`;
-  if (item.kind === "drive" || item.kind === "external" || item.kind === "usb") return item.kind;
+  if (item.kind === "drive" || item.kind === "external" || item.kind === "devices") return item.kind;
   return `root:${index}`;
 }

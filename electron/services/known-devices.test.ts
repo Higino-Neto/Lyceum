@@ -91,11 +91,24 @@ describe("known devices", () => {
     const [device] = await look();
     expect(memory.forgetDevice(device!.id)).toBe(true);
     expect(await look()).toEqual([]);
+    // Other parts of the app look too, and must not bring it back.
+    expect(usb.scanUsbDevices()).toEqual([]);
+    expect(await look()).toEqual([]);
     expect(fs.readdirSync(path.join(volumes, "Kindle", "documents"))).toHaveLength(1);
     unplug("Kindle");
     expect(await look()).toEqual([]);
     plug("Kindle", "one", ["Dom Casmurro"]);
     expect(await look()).toMatchObject([{ name: "Kindle", connected: true }]);
+  });
+
+  it("come back when they were forgotten while unplugged", async () => {
+    plug("Kindle", "one", ["Dom Casmurro"]);
+    const [device] = await look();
+    unplug("Kindle");
+    await look();
+    memory.forgetDevice(device!.id);
+    plug("Kindle", "one", ["Dom Casmurro"]);
+    expect(await look()).toMatchObject([{ id: device!.id, connected: true }]);
   });
 
   it("survive a damaged file, and refuse names and ids that are not theirs", async () => {

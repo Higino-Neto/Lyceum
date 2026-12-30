@@ -88,7 +88,7 @@ export function scanUsbDevices(): UsbDeviceInfo[] {
     const time = (times.get(device.id) ?? 0) + 1;
     times.set(device.id, time);
     return time === 1 ? device : { ...device, id: deviceIdFrom(`${device.id}#${time}`) };
-  }));
+  }), "disk");
   const now = new Set(plugged.map((device) => device.id));
   const gone = [...pluggedIds].filter((id) => !now.has(id));
   pluggedIds = now;
@@ -663,7 +663,7 @@ interface UsbShelf {
   /** Paths found, to tell whether a new look found something else. */
   paths: string;
   total: number;
-  devices: Array<{ id: string; sendId: string | null; bookCount: number }>;
+  devices: Array<Pick<LibraryDevice, "id" | "sendId" | "storage"> & { bookCount: number }>;
   records: Promise<DocumentRecord[]>;
   readAt: number;
 }
@@ -694,6 +694,15 @@ export const windowsMtpDeviceId = (devicePath: string) => deviceIdFrom(`mtp:${de
 export const windowsMtpSendId = (device: { devicePath: string; storageName: string }) =>
   `mtp:${crypto.createHash("sha1").update(`${device.devicePath}|${device.storageName}`).digest("hex")}`;
 
+function storageOf(rootPath: string): LibraryDevice["storage"] {
+  try {
+    const { bsize, blocks, bavail } = fs.statfsSync(rootPath);
+    return blocks > 0 ? { free: bavail * bsize, total: blocks * bsize } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readShelf(): Promise<UsbShelf> {
   await ensureLinuxMtpEreadersMounted();
   const allEntries = await getWindowsMtpBooks();
@@ -708,14 +717,14 @@ async function readShelf(): Promise<UsbShelf> {
   const mtp = withoutForgotten([...new Map([
     ...allEntries.map((entry) => ({ devicePath: entry.devicePath, name: entry.deviceName, kind: "ereader" as DeviceKind, sendId: null as string | null })),
     ...readers.map((device) => ({ devicePath: device.devicePath, name: device.name, kind: device.kind, sendId: windowsMtpSendId(device) })),
-  ].map((device) => [device.devicePath, { ...device, id: windowsMtpDeviceId(device.devicePath) }])).values()]);
+  ].map((device) => [device.devicePath, { ...device, id: windowsMtpDeviceId(device.devicePath) }])).values()], "mtp");
   for (const device of mtp) rememberDevice(device.id, device.kind, device.name);
   const mtpIds = new Set(mtp.map((device) => device.id));
   const mtpEntries = allEntries.filter((entry) => mtpIds.has(windowsMtpDeviceId(entry.devicePath)));
 
   const devices = [
-    ...mounted.map((device) => ({ id: device.id, sendId: `fs:${device.id}`, bookCount: files.filter((file) => file.device.id === device.id).length })),
-    ...mtp.map((device) => ({ id: device.id, sendId: device.sendId, bookCount: mtpEntries.filter((entry) => windowsMtpDeviceId(entry.devicePath) === device.id).length })),
+    ...mounted.map((device) => ({ id: device.id, sendId: `fs:${device.id}`, bookCount: files.filter((file) => file.device.id === device.id).length, storage: storageOf(device.rootPath) })),
+    ...mtp.map((device) => ({ id: device.id, sendId: device.sendId, bookCount: mtpEntries.filter((entry) => windowsMtpDeviceId(entry.devicePath) === device.id).length, storage: null })),
   ];
 
   const records = Promise.all(files.map(async ({ filePath, device }, index) => ({ device, entry: await recordOf(filePath, device, index) }))).then((found) => {
@@ -747,7 +756,7 @@ export async function listDevices(): Promise<LibraryDevice[]> {
   return knownDevices()
     .map((device): LibraryDevice => {
       const now = plugged.get(device.id);
-      return { ...device, sendId: now?.sendId ?? null, connected: Boolean(now), bookCount: now?.bookCount ?? device.bookCount };
+      return { ...device, sendId: now?.sendId ?? null, connected: Boolean(now), bookCount: now?.bookCount ?? device.bookCount, storage: now?.storage ?? null };
     })
     .sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
 }

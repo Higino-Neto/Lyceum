@@ -54,6 +54,8 @@ interface BookDetailPanelProps {
   /** Shows the books that share this tag, author or series. */
   onFilterFacet?: (facet: Facet, value: string) => void;
   readOnly?: boolean;
+  /** Its device is not plugged in: what is known of the book is shown, and its file is out of reach. */
+  away?: boolean;
   previewOpen?: boolean;
   /** What the reading log holds about this book. */
   readingTotals?: ReadingTotals;
@@ -85,7 +87,7 @@ function readingTime(minutes: number): string {
 /** Everything about one book. Its formats are buttons that select them; status and rating belong to the whole book. */
 export default function BookDetailPanel({
   book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenLearning, onConvert, onSendToKindle, onDelete, onSeparate,
-  onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals, logIds, libraryFile, onShowLibraryFile,
+  onRefresh, onFilterFacet, readOnly = false, away = false, previewOpen = false, readingTotals, logIds, libraryFile, onShowLibraryFile,
 }: BookDetailPanelProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
@@ -95,7 +97,7 @@ export default function BookDetailPanel({
   const bookKey = bookKeyOf(book);
 
   /** Of a device only the file can be changed; status, stars and the rest are of the library. */
-  const canEdit = !readOnly || isEditableBook(book.fileHash);
+  const canEdit = !away && (!readOnly || isEditableBook(book.fileHash));
   /** The formats the actions are for. */
   const selected = files.filter((item) => selectedHashes?.has(item.fileHash));
   const chosen = selected.length > 0 ? selected : files;
@@ -301,13 +303,13 @@ export default function BookDetailPanel({
   };
 
   const menu = [
-    onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(chosen) },
+    !away && onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(chosen) },
     !readOnly && onSendToKindle && { id: "kindle", title: t("library:details.sendToKindle"), icon: <Send size={14} />, onClick: () => onSendToKindle(chosen) },
     !readOnly && file.fileType === "epub" && {
       id: "vocabulary", title: t(words ? "library:detail.updateVocabulary" : "library:detail.extractVocabulary"), disabled: extracting,
       icon: extracting ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />, onClick: () => void extractVocabulary(),
     },
-    { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
+    !away && { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
     !readOnly && { id: "not-a-book", title: t(READING_STATUS_LABEL_KEYS.not_a_book), icon: <Ban size={14} />, checked: status === "not_a_book", onClick: () => void changeStatus(status === "not_a_book" ? "unknown" : "not_a_book") },
     !readOnly && files.length > 1 && onSeparate && {
       id: "separate", icon: <Unlink size={14} />, onClick: () => void onSeparate(chosen),

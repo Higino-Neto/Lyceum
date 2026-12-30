@@ -4,8 +4,25 @@ import type {
   LibraryRootInfo,
   WatchFolderInfo,
 } from "../../../../types/LibraryTypes";
+import type { MouseEvent } from "react";
+import type { LibraryDevice } from "../../../../types/DeviceTypes";
 import type { DocumentRecord } from "../../../../types/ReadingTypes";
 import type { TranslationKey } from "../../../../i18n";
+
+/** "Devices" in the sidebar, with the ones it has inside. */
+export interface DeviceFolder {
+  list: LibraryDevice[];
+  /** The open one; null is the folder itself, and undefined another place. */
+  selected: string | null | undefined;
+  onSelect: (id: string | null) => void;
+  /** Books of the library dropped on a device, or on the folder when it is null. */
+  onDrop: (fileHashes: string[], id: string | null) => void;
+  onMenu: (event: MouseEvent, device: LibraryDevice) => void;
+  /** The one whose name is being changed here. */
+  renaming: string | null;
+  onStartRename: (id: string) => void;
+  onFinishRename: (device: LibraryDevice, name: string | null) => void;
+}
 
 export interface FolderTreeProps {
   selectedFolder: string | null;
@@ -21,12 +38,8 @@ export interface FolderTreeProps {
   draggingBookHash?: string | null;
   draggingBookHashes?: string[];
   onImportBook?: (targetFolder: string | null) => Promise<void>;
-  /** Books on connected readers and drives. */
-  usbCount?: number;
-  usbSelected?: boolean;
-  onUsbSelect?: () => void;
-  /** Books of the library dropped on the devices. */
-  onUsbDrop?: (fileHashes: string[]) => void;
+  /** Left out where there are no devices to show. */
+  devices?: DeviceFolder;
   /** Google Drive row under "Source folders" (desktop only). */
   driveSelected?: boolean;
   onDriveSelect?: () => void;
@@ -63,7 +76,8 @@ export type FolderTreeListItem =
     }
   | { kind: "watch"; folder: WatchFolderInfo; count: number | string }
   | { kind: "drive" }
-  | { kind: "usb" }
+  | { kind: "devices" }
+  | { kind: "device"; device: LibraryDevice }
   | { kind: "external" };
 
 export interface FolderTreeData {

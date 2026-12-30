@@ -24,6 +24,8 @@ export interface KnownDevice {
 let known: Map<string, KnownDevice> | null = null;
 /** Forgotten while plugged in: out of the list until it is plugged in again. */
 const forgotten = new Set<string>();
+/** The devices plugged in now, by how they were found. */
+const pluggedBy = new Map<string, "disk" | "mtp">();
 
 const listFile = () => path.join(app.getPath("userData"), "known-devices.json");
 const booksFile = (id: string) => path.join(app.getPath("userData"), "device-books", `${id}.json`);
@@ -102,16 +104,26 @@ export function renameDevice(id: string, name: string): boolean {
 /** Only what is remembered goes away; the books of the device stay on it. */
 export function forgetDevice(id: string): boolean {
   if (!isId(id) || !all().delete(id)) return false;
-  forgotten.add(id);
+  if (pluggedBy.has(id)) forgotten.add(id);
   save();
   fs.rmSync(booksFile(id), { force: true });
   return true;
 }
 
-/** Leaves out the forgotten ones, until they are unplugged. */
-export function withoutForgotten<T extends { id: string }>(plugged: T[]): T[] {
+export const isForgotten = (id: string) => forgotten.has(id);
+
+/**
+ * Leaves out the forgotten ones, until they are unplugged. Each way of looking
+ * only knows of its own devices: one that it does not find may be in the other.
+ */
+export function withoutForgotten<T extends { id: string }>(plugged: T[], way: "disk" | "mtp"): T[] {
   const ids = new Set(plugged.map((device) => device.id));
-  for (const id of forgotten) if (!ids.has(id)) forgotten.delete(id);
+  for (const [id, from] of pluggedBy) {
+    if (from !== way || ids.has(id)) continue;
+    pluggedBy.delete(id);
+    forgotten.delete(id);
+  }
+  for (const id of ids) pluggedBy.set(id, way);
   return plugged.filter((device) => !forgotten.has(device.id));
 }
 

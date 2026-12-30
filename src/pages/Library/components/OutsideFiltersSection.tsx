@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { EyeOff, Usb } from "lucide-react";
+import { EyeOff, MonitorSmartphone } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import type { BookWithThumbnail, LibrarySortOption } from "../../../types/LibraryTypes";
 import { buildDisplayBooks, type MergedBookCacheEntry } from "../../../features/library/model/libraryView";
@@ -85,7 +85,7 @@ export default function OutsideFiltersSection({ search, sort, shown, showBooks, 
   return (
     <>
       <Group icon={<EyeOff size={14} aria-hidden />} title={t("library:list.outsideFilters")} books={books}>{showBooks(books)}</Group>
-      <Group icon={<Usb size={14} aria-hidden />} title={t("library:sections.usb")} books={onDevices}>{showBooks(onDevices)}</Group>
+      <Group icon={<MonitorSmartphone size={14} aria-hidden />} title={t("library:sections.devices")} books={onDevices}>{showBooks(onDevices)}</Group>
     </>
   );
 }

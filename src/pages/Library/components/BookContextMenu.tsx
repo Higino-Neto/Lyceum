@@ -1,6 +1,6 @@
 import {
-  BookOpen, CircleDot, ClipboardCopy, Copy, FolderInput, FolderOpen, GitMerge, Image, Languages, NotebookPen,
-  PanelRight, Pencil, RefreshCw, Send, Shuffle, Smartphone, SquareArrowOutUpRight, Star, Tablet, Trash2, Unlink,
+  BookOpen, CircleDot, ClipboardCopy, Copy, FolderInput, FolderOpen, GitMerge, Image, Languages, Mail, NotebookPen,
+  PanelRight, Pencil, RefreshCw, Send, Shuffle, SquareArrowOutUpRight, Star, Trash2, Unlink,
 } from "lucide-react";
 import { isLearningSourceFormat } from "../../../core/language-learning/learningFormats";
 import ContextMenu, { type ContextMenuEntry } from "../../../components/ui/ContextMenu";
@@ -10,6 +10,8 @@ import { isReaderSupported } from "../../../features/library/model/readerFormats
 import { useTranslation } from "../../../i18n";
 import { bookKeyOf } from "../../../core/library/library-books";
 import { getEffectiveReadingStatus, isMergedGroup, LIBRARY_STATUS_SELECT_OPTIONS } from "../../../lib/readingStatus";
+import DeviceIcon from "../../../features/devices/DeviceIcon";
+import type { LibraryDevice } from "../../../types/DeviceTypes";
 import type { BookWithThumbnail, ReadingStatus } from "../../../types/LibraryTypes";
 import { getFileTypeLabel, getTitleWithoutExtension } from "../utils";
 import { getBookFiles } from "./BookGrid/bookFiles";
@@ -29,7 +31,7 @@ export interface BookMenuActions {
   openLearning: (file: BookWithThumbnail) => void;
   showDetails: () => void;
   /** Copies or moves books of a device into the library. */
-  bring: (files: BookWithThumbnail[]) => void;
+  bring: (files: BookWithThumbnail[], folder: string | null) => void;
   /** Brings files of watched folders into the library. */
   addToLibrary: (files: BookWithThumbnail[], action: "move" | "copy") => void;
   setStatus: (files: BookWithThumbnail[], status: ReadingStatus) => void;
@@ -39,7 +41,7 @@ export interface BookMenuActions {
   restoreCovers: (files: BookWithThumbnail[]) => void;
   convert: (files: BookWithThumbnail[]) => void;
   sendToKindle: (files: BookWithThumbnail[]) => void;
-  sendToDevices: (files: BookWithThumbnail[]) => void;
+  sendToDevice: (files: BookWithThumbnail[], device: LibraryDevice) => void;
   move: (files: BookWithThumbnail[], folder: string | null) => void;
   moveToNewFolder: (files: BookWithThumbnail[]) => void;
   copyFiles: (files: BookWithThumbnail[]) => void;
@@ -55,6 +57,9 @@ interface BookContextMenuProps {
   folders: string[];
   /** Books of a USB device cannot be changed. */
   readOnly: boolean;
+  /** Their device is not plugged in: there is nothing to do with them now. */
+  away?: boolean;
+  devices?: LibraryDevice[];
   busy: boolean;
   actions: BookMenuActions;
   onClose: () => void;
@@ -64,7 +69,7 @@ const SIZE = 14;
 const same = <T,>(values: T[]): T | undefined => (values.every((value) => value === values[0]) ? values[0] : undefined);
 
 /** Menu of the right button on a book, or on all the selected ones. */
-export default function BookContextMenu({ target, folders, readOnly, busy, actions, onClose }: BookContextMenuProps) {
+export default function BookContextMenu({ target, folders, readOnly, away = false, devices = [], busy, actions, onClose }: BookContextMenuProps) {
   const { t } = useTranslation();
   const { book, files } = target;
   // A merged book is one book with many files.
@@ -117,8 +122,13 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
     !readOnly && {
       id: "send", label: t("library:menu.sendTo"), icon: <Send size={SIZE} />,
       items: [
-        { id: "kindle", label: "Kindle", icon: <Tablet size={SIZE} />, onSelect: () => actions.sendToKindle(files) },
-        { id: "devices", label: t("sync:send.short"), icon: <Smartphone size={SIZE} />, onSelect: () => actions.sendToDevices(files) },
+        ...devices.map((device) => ({
+          id: device.id, label: device.name, icon: <DeviceIcon kind={device.kind} size={SIZE} />,
+          disabled: busy || device.sendId === null, hint: device.connected ? undefined : t("library:devices.plugToSend"),
+          onSelect: () => actions.sendToDevice(files, device),
+        })),
+        ...(devices.length > 0 ? ["separator" as const] : []),
+        { id: "options", label: t("library:devices.sendOptions"), icon: <Mail size={SIZE} />, onSelect: () => actions.sendToKindle(files) },
       ],
     },
     "separator",
@@ -131,7 +141,13 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
         ...folders.map((folder) => ({ id: `folder:${folder}`, label: folder.replace(/[\\/]+/g, " / "), onSelect: () => actions.move(files, folder) })),
       ],
     },
-    readOnly && { id: "bring", label: t("library:transfer.bring"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.bring(files) },
+    readOnly && {
+      id: "bring", label: t("library:transfer.bringTo"), icon: <FolderInput size={SIZE} />, disabled: busy,
+      items: [
+        { id: "root", label: t("library:folders.root"), onSelect: () => actions.bring(files, null) },
+        ...folders.map((folder) => ({ id: `folder:${folder}`, label: folder.replace(/[\\/]+/g, " / "), onSelect: () => actions.bring(files, folder) })),
+      ],
+    },
     outside.length > 0 && { id: "to-library", label: t("library:list.moveToLibrary"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "move") },
     outside.length > 0 && { id: "copy-to-library", label: t("library:list.copyToLibrary"), icon: <Copy size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "copy") },
     one && { id: "folder", label: t("library:menu.showInFolder"), icon: <FolderOpen size={SIZE} />, onSelect: () => actions.showInFolder(main) },
@@ -141,7 +157,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
     "separator",
     !readOnly && { id: "remove", label: t("library:menu.remove"), icon: <Trash2 size={SIZE} />, keys: "Del", danger: true, disabled: busy, onSelect: () => actions.remove(files) },
   ];
-  const shown = entries.filter((entry): entry is ContextMenuEntry => entry !== false)
+  const shown = entries.filter((entry): entry is ContextMenuEntry => entry !== false && (!away || (entry !== "separator" && entry.id === "details")))
     .filter((entry, index, list) => entry !== "separator" || (index > 0 && index < list.length - 1 && list[index - 1] !== "separator"));
 
   return (

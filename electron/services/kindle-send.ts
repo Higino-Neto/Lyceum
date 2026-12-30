@@ -38,7 +38,7 @@ import {
   windowsMtpDeviceId,
   windowsMtpSendId,
 } from "./usb-devices";
-import { rememberDevice } from "./known-devices";
+import { isForgotten, rememberDevice } from "./known-devices";
 import { getLyceumPackageRoot, loadLyceumConversionModule } from "./conversion-service";
 import { getUniquePathInDir, isPathWithin, safeReadDir } from "./file-service";
 
@@ -56,8 +56,9 @@ export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
     destinationLabel: path.join(device.rootPath, ...booksFolderOf(device)),
   } satisfies KindleSendDevice));
 
-  const mtpDevices = (await getWindowsMtpEreaderDevices()).map((device) => {
-    return {
+  const mtpDevices = (await getWindowsMtpEreaderDevices())
+    .filter((device) => !isForgotten(windowsMtpDeviceId(device.devicePath)))
+    .map((device) => ({
       id: windowsMtpSendId(device),
       name: rememberDevice(windowsMtpDeviceId(device.devicePath), device.kind, device.name).name,
       kind: device.kind,
@@ -65,8 +66,7 @@ export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
       devicePath: device.devicePath,
       storageName: device.storageName,
       destinationLabel: `${device.name}/${device.storageName}/${booksFolderOf(device).join("/")}`,
-    } satisfies KindleSendDevice;
-  });
+    } satisfies KindleSendDevice));
 
   return [...mtpDevices, ...fsDevices];
 }

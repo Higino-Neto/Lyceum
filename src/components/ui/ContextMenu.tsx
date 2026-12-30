@@ -9,6 +9,8 @@ export interface ContextMenuItem {
   /** Keys that do the same, shown at the right. */
   keys?: string;
   disabled?: boolean;
+  /** Why it is disabled, or more of what it does. */
+  hint?: string;
   danger?: boolean;
   /** Makes it a choice that is on or off. */
   checked?: boolean;
@@ -108,6 +110,7 @@ function MenuList({ entries, label, title, focusFirst, onClose, onBack, place }:
             aria-haspopup={entry.items ? "menu" : undefined}
             aria-expanded={entry.items ? open?.id === entry.id : undefined}
             disabled={entry.disabled}
+            title={entry.hint}
             onPointerEnter={(event) => {
               if (event.pointerType === "touch") return;
               event.currentTarget.focus({ preventScroll: true });

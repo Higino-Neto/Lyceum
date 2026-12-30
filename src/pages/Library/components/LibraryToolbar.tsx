@@ -1,6 +1,6 @@
 import {
   CopyCheck, FolderOpen, FolderSearch, ListChecks, ListX, PanelLeft, PanelLeftClose,
-  PanelRight, PanelRightClose, RefreshCw, SquareSplitHorizontal, Usb,
+  PanelRight, PanelRightClose, RefreshCw, SquareSplitHorizontal,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import MoreMenu, { type MoreMenuAction } from "../../../components/ui/MoreMenu";
@@ -17,7 +17,7 @@ interface LibraryToolbarProps {
   onToggleSidebar: () => void;
   /** Left out where there is nothing to show details of. */
   details?: { open: boolean; onToggle: () => void };
-  /** Opens the library folder, or scans USB devices in the USB section. */
+  /** Opens the library folder, or looks at the devices again. */
   onOpenFolder: () => void;
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
@@ -96,8 +96,8 @@ export default function LibraryToolbar(props: LibraryToolbarProps) {
     }]),
     ...(usb ? [{
       id: "scan", width: 40,
-      inline: <IconButton key="scan" label={t("library:page.scanUsb")} onClick={props.onOpenFolder}><Usb size={16} /></IconButton>,
-      menu: [{ id: "scan", title: t("library:page.scanUsb"), icon: <Usb size={14} />, onClick: props.onOpenFolder }],
+      inline: <IconButton key="scan" label={t("library:kindle.refreshDevices")} onClick={props.onOpenFolder}><RefreshCw size={16} /></IconButton>,
+      menu: [{ id: "scan", title: t("library:kindle.refreshDevices"), icon: <RefreshCw size={14} />, onClick: props.onOpenFolder }],
     }] : []),
   ];
   let room = width === 0 ? Number.MAX_SAFE_INTEGER : width - RESERVED_PX;

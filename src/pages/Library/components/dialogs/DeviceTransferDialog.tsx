@@ -17,7 +17,7 @@ export interface ConnectedDevice {
 export interface TransferRequest {
   files: BookWithThumbnail[];
   /** Where the books go: the devices to choose from, or a folder of the library. */
-  to: { devices: ConnectedDevice[] } | { folder: string | null };
+  to: { devices: ConnectedDevice[]; chosen?: string } | { folder: string | null };
 }
 
 interface DeviceTransferDialogProps {
@@ -43,7 +43,7 @@ function plansOf(files: BookWithThumbnail[], device: ConnectedDevice | undefined
   return [...lines.values()];
 }
 
-/** Copy or move, for books dragged between the computer and an e-reader. */
+/** Copy or move, for books going between the computer and an e-reader. */
 export default function DeviceTransferDialog({ request, folders, convertToAzw3, onConfirm, onClose }: DeviceTransferDialogProps) {
   const { t } = useTranslation();
   const [target, setTarget] = useState("");
@@ -52,7 +52,7 @@ export default function DeviceTransferDialog({ request, folders, convertToAzw3, 
 
   useEffect(() => {
     if (!request) return;
-    setTarget("devices" in request.to ? request.to.devices[0]?.id ?? "" : request.to.folder ?? "");
+    setTarget("devices" in request.to ? request.to.chosen ?? request.to.devices[0]?.id ?? "" : request.to.folder ?? "");
     setRemember(false);
   }, [request]);
 

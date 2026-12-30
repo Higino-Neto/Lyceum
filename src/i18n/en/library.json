@@ -79,7 +79,7 @@
     "addTo": "Add {{label}}",
     "synced": "Synced",
     "unsynced": "Not synced",
-    "usb": "USB devices",
+    "devices": "Devices",
     "titleWithCount": "{{label}}: {{count}}"
   },
   "folders": {
@@ -680,7 +680,6 @@
     "closeFoldersPanel": "Close folders panel",
     "hideFoldersPanel": "Hide folders panel",
     "showFoldersPanel": "Show folders panel",
-    "scanUsb": "Scan USB devices",
     "openLibraryFolder": "Open library folder",
     "viewGrid": "Grid",
     "viewTiles": "Tiles",
@@ -1099,7 +1098,7 @@
     "unsupported": "not supported",
     "remember": "Don’t ask again",
     "rememberHint": "You can change it in Settings › Devices.",
-    "bring": "Bring to the library…",
+    "bringTo": "Bring to",
     "movedTo_one": "{{count}} book moved to {{place}}",
     "movedTo_other": "{{count}} books moved to {{place}}",
     "copiedTo_one": "{{count}} book copied to {{place}}",
@@ -1115,5 +1114,23 @@
   "usb": {
     "inLibrary": "In the library",
     "onlyDevice": "Only on the device"
+  },
+  "devices": {
+    "connected": "Connected",
+    "lastSeen": "Last seen {{date}}",
+    "name": "Device name",
+    "settings": "Device settings",
+    "forget": "Forget device",
+    "forgotten": "{{name}} forgotten. Its books are still on it.",
+    "plugToSend": "Plug it in to send",
+    "plugToOpen": "Plug in {{name}} to open its books",
+    "sendOptions": "E-mail and options…",
+    "empty": "Plug in a Kindle, a Kobo or another e-reader",
+    "collapse": "Hide devices",
+    "expand": "Show devices",
+    "storage": "Storage",
+    "free": "{{free}} free of {{total}}",
+    "connection": "Connection",
+    "formats": "Opens without converting"
   }
 }

@@ -446,8 +446,8 @@
   "devices": {
     "transfer": {
       "title": "Transfert",
-      "drag": "En faisant glisser des livres",
-      "dragHint": "Entre les dossiers et un appareil USB, dans les deux sens.",
+      "drag": "À l’envoi ou à l’importation de livres",
+      "dragHint": "Depuis le menu et par glisser-déposer, dans les deux sens.",
       "ask": "Demander",
       "copy": "Copier",
       "move": "Déplacer",

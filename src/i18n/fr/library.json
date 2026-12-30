@@ -79,7 +79,7 @@
     "addTo": "Ajouter {{label}}",
     "synced": "Synchronisé",
     "unsynced": "Non synchronisé",
-    "usb": "Périphériques USB",
+    "devices": "Appareils",
     "titleWithCount": "{{label}} : {{count}}"
   },
   "folders": {
@@ -680,7 +680,6 @@
     "closeFoldersPanel": "Fermer le panneau des dossiers",
     "hideFoldersPanel": "Masquer le panneau des dossiers",
     "showFoldersPanel": "Afficher le panneau des dossiers",
-    "scanUsb": "Rechercher des périphériques USB",
     "openLibraryFolder": "Ouvrir le dossier de la bibliothèque",
     "viewGrid": "Grille",
     "viewTiles": "Fiches",
@@ -1099,7 +1098,7 @@
     "unsupported": "non pris en charge",
     "remember": "Ne plus demander",
     "rememberHint": "Modifiable dans Paramètres › Appareils.",
-    "bring": "Importer dans la bibliothèque…",
+    "bringTo": "Importer dans",
     "movedTo_one": "{{count}} livre déplacé vers {{place}}",
     "movedTo_other": "{{count}} livres déplacés vers {{place}}",
     "copiedTo_one": "{{count}} livre copié vers {{place}}",
@@ -1115,5 +1114,23 @@
   "usb": {
     "inLibrary": "Dans la bibliothèque",
     "onlyDevice": "Uniquement sur l’appareil"
+  },
+  "devices": {
+    "connected": "Connecté",
+    "lastSeen": "Vu pour la dernière fois : {{date}}",
+    "name": "Nom de l’appareil",
+    "settings": "Paramètres des appareils",
+    "forget": "Oublier l’appareil",
+    "forgotten": "{{name}} oublié. Ses livres y sont toujours.",
+    "plugToSend": "Branchez-le pour envoyer",
+    "plugToOpen": "Branchez {{name}} pour ouvrir ses livres",
+    "sendOptions": "E-mail et options…",
+    "empty": "Branchez une Kindle, une Kobo ou une autre liseuse",
+    "collapse": "Masquer les appareils",
+    "expand": "Afficher les appareils",
+    "storage": "Stockage",
+    "free": "{{free}} libres sur {{total}}",
+    "connection": "Connexion",
+    "formats": "Ouvre sans conversion"
   }
 }

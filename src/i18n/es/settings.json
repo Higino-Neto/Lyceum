@@ -446,8 +446,8 @@
   "devices": {
     "transfer": {
       "title": "Transferencia",
-      "drag": "Al arrastrar libros",
-      "dragHint": "Entre las carpetas y un dispositivo USB, en ambos sentidos.",
+      "drag": "Al enviar o traer libros",
+      "dragHint": "Desde el menú y al arrastrar, en ambos sentidos.",
       "ask": "Preguntar",
       "copy": "Copiar",
       "move": "Mover",

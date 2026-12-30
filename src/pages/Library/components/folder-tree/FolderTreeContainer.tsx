@@ -1,8 +1,8 @@
 import { dragLeft } from "../../../../utils/dragLeave";
 import { isDeviceBook } from "../../../../features/kindle/deviceSending";
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookMarked, Cloud, Folder, FolderPlus, RefreshCw, Usb, X } from "lucide-react";
+import { BookMarked, Cloud, ChevronDown, ChevronRight, Folder, FolderPlus, MonitorSmartphone, RefreshCw, X } from "lucide-react";
 import toast from "react-hot-toast";
 import type { FolderInfo } from "../../../../types/LibraryTypes";
 import { useOptionalLibraryContext } from "../../../../contexts/LibraryContext";
@@ -10,6 +10,8 @@ import {
   folderChildrenQueryKey,
   useFolderChildrenQuery,
 } from "../../../../hooks/useFolderTreeQuery";
+import { useLocalStorage } from "../../../../hooks/useLocalStorage";
+import DeviceRow from "../devices/DeviceRow";
 import FolderContextMenu from "../FolderContextMenu";
 import FolderInlineCreate from "./FolderInlineCreate";
 import FolderTreeDeleteDialog, { type FolderDeleteMode } from "./FolderTreeDeleteDialog";
@@ -63,8 +65,11 @@ function readExpandedPaths() {
   }
 }
 
-/** Marks the devices as what is under a drag. */
-const USB_DROP = "usb:devices";
+/** Marks a device as what is under a drag; alone, it is the folder of all of them. */
+const DEVICE_DROP = "usb:";
+const DEVICES_OPEN_KEY = "library_devicesOpen";
+/** A drag that stays over the closed folder opens it. */
+const OPEN_UNDER_DRAG_MS = 450;
 
 export default function FolderTree(props: FolderTreeProps) {
   const libraryContext = useOptionalLibraryContext();
@@ -166,10 +171,7 @@ function FolderTreeContainer({
   draggingBookHash,
   draggingBookHashes = [],
   onImportBook,
-  usbCount = 0,
-  usbSelected = false,
-  onUsbSelect,
-  onUsbDrop,
+  devices,
   driveSelected = false,
   onDriveSelect,
   externalBookCount = 0,
@@ -202,6 +204,10 @@ function FolderTreeContainer({
   const selectionAnchorRef = useRef<string | null>(null);
   const loadingPathsRef = useRef<Set<string>>(new Set());
   const [smartSearchOpen, setSmartSearchOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useLocalStorage(DEVICES_OPEN_KEY, true);
+  const openDevicesTimerRef = useRef(0);
+  useEffect(() => () => window.clearTimeout(openDevicesTimerRef.current), []);
+  const devicesSelected = devices !== undefined && devices.selected !== undefined;
   const draggingBooks = draggingBookHashes.length > 0 ? draggingBookHashes : draggingBookHash ? [draggingBookHash] : [];
   const sourceRoots = useMemo(() => data.libraryRoots.filter((root) => root.type === "source"), [data.libraryRoots]);
   const sourceRootPaths = useMemo(
@@ -450,9 +456,10 @@ function FolderTreeContainer({
         labelKey: "library:sections.watchFolders",
       });
     items.push(...data.watchFolders.map((folder) => ({ kind: "watch" as const, folder, count: data.watchFolderCounts[folder.id] ?? "?" })));
-    if (onUsbSelect) items.push({ kind: "usb" });
+    if (devices) items.push({ kind: "devices" });
+    if (devices && devicesOpen) items.push(...devices.list.map((device) => ({ kind: "device" as const, device })));
     return items;
-  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, onDriveSelect, onUsbSelect, externalBookCount]);
+  }, [libraryFolders, expandedPaths, sourceRootPaths, creatingFolderAt, sourceFolders, totalBooks, dragOver, data.watchFolders, data.watchFolderCounts, onDriveSelect, devices, devicesOpen, externalBookCount]);
 
   async function handleResync() {
     setSyncing(true);
@@ -626,36 +633,21 @@ function FolderTreeContainer({
         </button>
       );
     }
-    if (item.kind === "usb") {
+    if (item.kind === "devices") return renderDevicesRow();
+    if (item.kind === "device") {
+      const { device } = item;
       return (
-        <div className="mt-3 border-t border-border pt-2">
-          <button
-            type="button"
-            onClick={onUsbSelect}
-            aria-current={usbSelected ? "page" : undefined}
-            className={`flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-              dragOver === USB_DROP
-                ? "bg-primary-muted text-primary ring-1 ring-focus-ring"
-                : usbSelected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
-            }`}
-            onDragOver={(event) => {
-              if (!onUsbDrop || !draggingBooks.some((hash) => !isDeviceBook(hash))) return;
-              event.preventDefault();
-              event.dataTransfer.dropEffect = "move";
-              setDragOver(USB_DROP);
-            }}
-            onDragLeave={(event) => { if (dragLeft(event)) setDragOver(null); }}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragOver(null);
-              onUsbDrop?.(draggingBooks.filter((hash) => !isDeviceBook(hash)));
-            }}
-          >
-            <Usb size={15} className="text-foreground-subtle" />
-            <span className="flex-1 truncate text-left">{t("library:sections.usb")}</span>
-            {usbCount > 0 && <span className="mr-5 rounded-sm bg-surface-muted px-1.5 py-0.5 text-xs text-foreground-subtle">{usbCount}</span>}
-          </button>
-        </div>
+        <DeviceRow
+          device={device}
+          selected={devices?.selected === device.id}
+          dropTarget={dragOver === DEVICE_DROP + device.id}
+          renaming={devices?.renaming === device.id}
+          onSelect={() => devices?.onSelect(device.id)}
+          onStartRename={() => devices?.onStartRename(device.id)}
+          onFinishRename={(name) => devices?.onFinishRename(device, name)}
+          onContextMenu={(event) => { event.preventDefault(); devices?.onMenu(event, device); }}
+          drop={deviceDrop(device.id, device.sendId !== null)}
+        />
       );
     }
     if (item.kind === "external") {
@@ -680,7 +672,7 @@ function FolderTreeContainer({
     return (
       <FolderTreeNode
         node={item.node}
-        selectedPath={multiSelection.size > 0 || driveSelected || externalSelected || usbSelected ? null : selectedFolder}
+        selectedPath={multiSelection.size > 0 || driveSelected || externalSelected || devicesSelected ? null : selectedFolder}
         isMultiSelected={multiSelection.has(item.node.folder.path)}
         searchTerm={searchTerm}
         isRenaming={renamingFolder === item.node.folder.fullPath}
@@ -759,7 +751,12 @@ function FolderTreeContainer({
               canAddSource={Boolean(window.api?.addSourceFolder)}
               onAddSource={handleAddSourceFolder}
             />
-            {onUsbSelect && <div className="px-1 pb-2">{renderItem({ kind: "usb" })}</div>}
+            {devices && (
+              <div className="px-1 pb-2">
+                {renderItem({ kind: "devices" })}
+                {devicesOpen && devices.list.map((device) => <div key={device.id} className="mt-0.5">{renderItem({ kind: "device", device })}</div>)}
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -819,12 +816,69 @@ function FolderTreeContainer({
     </FolderTreeDragProvider>
   );
 
+  /** Books of the library can be dropped on a device that is plugged in, or on the folder of all of them. */
+  function deviceDrop(id: string | null, usable: boolean) {
+    const mark = DEVICE_DROP + (id ?? "");
+    const books = draggingBooks.filter((hash) => !isDeviceBook(hash));
+    const leave = () => {
+      window.clearTimeout(openDevicesTimerRef.current);
+      setDragOver(null);
+    };
+    return {
+      onDragEnter: () => {
+        if (id !== null || devicesOpen || books.length === 0) return;
+        window.clearTimeout(openDevicesTimerRef.current);
+        openDevicesTimerRef.current = window.setTimeout(() => setDevicesOpen(true), OPEN_UNDER_DRAG_MS);
+      },
+      onDragOver: (event: DragEvent) => {
+        if (!usable || books.length === 0) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setDragOver(mark);
+      },
+      onDragLeave: (event: DragEvent) => { if (dragLeft(event)) leave(); },
+      onDrop: (event: DragEvent) => {
+        event.preventDefault();
+        leave();
+        if (usable && books.length > 0) devices?.onDrop(books, id);
+      },
+    };
+  }
+
+  function renderDevicesRow() {
+    if (!devices) return null;
+    const Chevron = devicesOpen ? ChevronDown : ChevronRight;
+    const selected = devices.selected === null;
+    return (
+      <div className="mt-3 border-t border-border pt-2">
+        <div
+          {...deviceDrop(null, devices.list.some((device) => device.sendId !== null))}
+          className={`flex items-center gap-1 rounded-sm px-1 text-sm transition-colors ${
+            dragOver === DEVICE_DROP
+              ? "bg-primary-muted text-primary ring-1 ring-focus-ring"
+              : selected ? "bg-surface-muted text-foreground" : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
+          }`}
+        >
+          {devices.list.length > 0 ? (
+            <button type="button" onClick={() => setDevicesOpen(!devicesOpen)} aria-expanded={devicesOpen} aria-label={t(devicesOpen ? "library:devices.collapse" : "library:devices.expand")} className="cursor-pointer rounded-sm p-0.5 hover:bg-border-strong">
+              <Chevron size={14} />
+            </button>
+          ) : <span className="w-[18px]" />}
+          <button type="button" onClick={() => devices.onSelect(null)} aria-current={selected ? "page" : undefined} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 text-left">
+            <MonitorSmartphone size={15} className="shrink-0 text-foreground-subtle" />
+            <span className="flex-1 truncate">{t("library:sections.devices")}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function renderRootItem(item: Extract<FolderTreeListItem, { kind: "root" }>) {
     return (
       <button
         onClick={() => onFolderSelect(null)}
         className={`mb-1 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-sm transition-colors ${
-          selectedFolder === null && !driveSelected && !externalSelected && !usbSelected
+          selectedFolder === null && !driveSelected && !externalSelected && !devicesSelected
             ? "bg-surface-muted text-foreground"
             : "text-foreground-muted hover:bg-surface-muted/50 hover:text-foreground"
         } ${item.dropTarget ? "bg-primary-muted text-primary ring-1 ring-focus-ring" : ""}`}

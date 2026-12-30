@@ -4,7 +4,9 @@ import { Square } from "lucide-react";
 import { loadSendPrefs, loadTransferMode, saveTransferMode, usbSendOptions } from "../../../features/kindle/deviceSending";
 import { toKindleSendPayload } from "../../../features/kindle/kindleConversion";
 import { describeKindleError, type KindleErrorLike } from "../../../features/kindle/kindleSendMessages";
+import { bestFileOfEachBook } from "../../../features/kindle/kindleSendPlan";
 import { useTranslation } from "../../../i18n";
+import type { LibraryDevice } from "../../../types/DeviceTypes";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import DeviceTransferDialog, { type ConnectedDevice, type TransferRequest } from "../components/dialogs/DeviceTransferDialog";
 import { getTitleWithoutExtension } from "../utils";
@@ -96,21 +98,28 @@ export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
     }
   }, [onDone, t]);
 
-  /** Books of the library, dropped on the devices. */
-  const sendToDevice = useCallback(async (files: BookWithThumbnail[]) => {
-    if (files.length === 0) return;
+  /** Books of the library for a device: the one asked for, or the one chosen then. */
+  const sendToDevice = useCallback(async (chosen: BookWithThumbnail[], wanted?: LibraryDevice) => {
+    if (chosen.length === 0) return;
     const devices = (await window.api.listKindleDevices()) as ConnectedDevice[];
     if (devices.length === 0) {
       toast.error(t("library:kindle.errors.no-device"));
       return;
     }
+    const target = wanted ? devices.find((device) => device.id === wanted.sendId) : devices.length === 1 ? devices[0] : undefined;
+    if (wanted && !target) {
+      toast.error(t("library:kindle.errors.no-device"));
+      return;
+    }
+    // A book with several formats goes in the one the device reads best.
+    const files = bestFileOfEachBook(chosen, (target ?? devices[0]!).kind === "kindle");
     const mode = loadTransferMode();
-    if (mode === "ask" || devices.length > 1) setRequest({ files, to: { devices } });
-    else await run(() => send(files, devices[0]!, mode));
+    if (mode === "ask" || !target) setRequest({ files, to: { devices, chosen: target?.id } });
+    else await run(() => send(files, target, mode));
   }, [run, send, t]);
 
   /** Books of a device, for a folder of the library. */
-  const bringToFolder = useCallback((files: BookWithThumbnail[], folder: string | null, action?: Action | "ask") => {
+  const bringToFolder = useCallback((files: BookWithThumbnail[], folder: string | null, action?: Action) => {
     if (files.length === 0) return;
     const mode = action ?? loadTransferMode();
     if (mode === "ask") setRequest({ files, to: { folder } });

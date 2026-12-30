@@ -24,27 +24,12 @@ interface UseBooksOptions {
   includeSubfolders: boolean;
   readingStatuses?: string[] | null;
   facets?: BookFacets;
+  deviceId?: string;
 }
 
 interface SectionCounts {
   synced: number;
   unsynced: number;
-  usb: number;
-}
-
-interface UsbBooksApi {
-  listUsbBooks: (query: {
-    search?: string;
-    sort?: LibrarySortOption;
-    fileType?: string;
-    limit?: number;
-    offset?: number;
-    countOnly?: boolean;
-  }) => Promise<LibraryListResult>;
-}
-
-function getUsbApi(): UsbBooksApi {
-  return window.api as unknown as UsbBooksApi;
 }
 
 function hasLibraryApi(): boolean {
@@ -53,7 +38,8 @@ function hasLibraryApi(): boolean {
 
 async function loadPage(options: UseBooksOptions, offset: number): Promise<LibraryListResult> {
   if (options.section === "usb") {
-    return getUsbApi().listUsbBooks({
+    return window.api.listUsbBooks({
+      deviceId: options.deviceId,
       search: options.search,
       sort: options.sort,
       fileType: options.fileType,
@@ -76,7 +62,7 @@ async function loadPage(options: UseBooksOptions, offset: number): Promise<Libra
   });
 }
 
-async function loadCounts(options: UseBooksOptions): Promise<Omit<SectionCounts, "usb">> {
+async function loadCounts(options: UseBooksOptions): Promise<SectionCounts> {
   const base = {
     search: options.search,
     sort: options.sort,
@@ -114,7 +100,7 @@ export default function useBooks(options: UseBooksOptions) {
     // The books on screen wait for the ones of the next letter; those of another folder do not.
     placeholderData: (previous, query) => {
       const before = query?.queryKey[1];
-      return before?.section === options.section && before.folderPath === options.folderPath ? previous : undefined;
+      return before?.section === options.section && before.folderPath === options.folderPath && before.deviceId === options.deviceId ? previous : undefined;
     },
     enabled: apiAvailable,
   });
@@ -122,14 +108,6 @@ export default function useBooks(options: UseBooksOptions) {
   const countsQuery = useQuery({
     queryKey: ["book-counts", options],
     queryFn: () => loadCounts(options),
-    staleTime: 30_000,
-    enabled: apiAvailable,
-  });
-
-  // On its own: a device may take long to answer, and has the same books whatever is searched.
-  const usbCountQuery = useQuery({
-    queryKey: ["book-counts", "usb"],
-    queryFn: () => getUsbApi().listUsbBooks({ limit: 1, offset: 0, countOnly: true }).then((result) => result.total),
     staleTime: 30_000,
     enabled: apiAvailable,
   });
@@ -153,8 +131,8 @@ export default function useBooks(options: UseBooksOptions) {
   const loading = booksQuery.isLoading;
   const loadingMore = booksQuery.isFetchingNextPage;
   const counts = useMemo(
-    () => ({ synced: 0, unsynced: 0, ...countsQuery.data, usb: usbCountQuery.data ?? 0 }),
-    [countsQuery.data, usbCountQuery.data],
+    () => ({ synced: 0, unsynced: 0, ...countsQuery.data }),
+    [countsQuery.data],
   );
   const categories = useMemo(
     () => categoriesQuery.data ?? [],
