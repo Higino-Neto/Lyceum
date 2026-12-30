@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { BookOpen } from "lucide-react";
 import { anchorsForSource, isHighlightOnly, type Note, type NoteAnchor } from "../../../../core/notes";
 import { useTranslation } from "../../../../i18n";
 import { NOTE_SWATCHES } from "../../noteColors";
@@ -71,9 +72,10 @@ function NoteCardImpl({ note, sourceKey, selected, sourceTitle, linkCount, onSel
               onReveal(note, first);
             }}
             title={t("notes:card.reveal")}
+            aria-label={t("notes:card.reveal")}
             className="flex-shrink-0 rounded-sm hover:text-primary"
           >
-            {anchorShortLabel(first)}
+            {anchorShortLabel(first) || <BookOpen size={12} aria-hidden />}
           </button>
         )}
         {sourceTitle && <span className="min-w-0 truncate">{sourceTitle}</span>}

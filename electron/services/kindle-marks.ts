@@ -6,7 +6,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { getAllDocuments } from "../local-database";
 import { deviceMatches, type DeviceBookLike } from "../../src/features/library/model/deviceMatches";
-import { parseClippings, type KindlePassage } from "../../src/features/kindle/clippings";
+import { cleanHeading, parseClippings, type KindlePassage } from "../../src/features/kindle/clippings";
 import type { ImportedNote, NoteSourceInput } from "../../src/core/notes/model";
 import type { KindleMarks, KindleWord } from "../../src/features/kindle/kindleMarks";
 import { copyFileFromVolume, ensureLinuxMtpEreadersMounted } from "./linux-mtp";
@@ -63,12 +63,13 @@ export function readVocabulary(file: string): VocabularyRow[] {
     `).all();
     return rows.filter(({ word }) => word?.trim()).map((row) => ({
       word: row.word.trim(),
-      lemma: (row.stem || row.word).trim(),
+      // "matte (1)" is the first of the words written so in the dictionary.
+      lemma: (row.stem || row.word).replace(/\s*\(\d+\)$/, "").trim(),
       language: (row.lang || "und").split(/[-_]/)[0]!.toLowerCase(),
       sentence: row.usage?.replace(/\s+/g, " ").trim() ?? "",
       learned: row.category === 100,
       addedAt: new Date(row.timestamp || Date.now()).toISOString(),
-      book: { title: row.title?.trim() || "Kindle", author: row.authors?.trim() || null, asin: row.asin },
+      book: { ...cleanHeading(row.title?.trim() || "Kindle", row.authors?.trim() || null), asin: row.asin },
     }));
   } finally {
     db.close();
@@ -80,9 +81,10 @@ const shortHash = (...parts: unknown[]) => crypto.createHash("sha1").update(JSON
 /** Each book of the marks, as a source of notes: the one of the library when it has it. */
 function sourcesOf(books: MarkedBook[]): (book: MarkedBook) => NoteSourceInput {
   const keyOf = ({ title, author }: MarkedBook) => `kindle:${shortHash(title.toLowerCase(), author?.toLowerCase() ?? "")}`;
-  const files = getAllDocuments() as Array<DocumentRecord & DeviceBookLike>;
-  const unique = new Map(books.map((book) => [keyOf(book), book]));
-  const matches = deviceMatches([...unique].map(([fileHash, book]) => ({ fileHash, ...book })), files);
+  const files = (getAllDocuments() as Array<DocumentRecord & DeviceBookLike>).sort((a, b) => Number(a.fileType === "pdf") - Number(b.fileType === "pdf"));
+  const unique = [...new Map(books.map((book) => [keyOf(book), book]))].map(([fileHash, book]) => ({ fileHash, ...book }));
+  // The EPUB first, even when another file has the very name the Kindle gives.
+  const matches = new Map([...deviceMatches(unique, files), ...deviceMatches(unique, files.filter(({ fileType }) => fileType === "epub"))]);
   return (book) => {
     const key = keyOf(book);
     const file = matches.get(key);
@@ -95,7 +97,7 @@ function sourcesOf(books: MarkedBook[]): (book: MarkedBook) => NoteSourceInput {
 export function noteOfPassage(passage: KindlePassage, source: NoteSourceInput, last: number): ImportedNote {
   const place = passage.start ?? passage.page ?? 0;
   return {
-    id: `kindle-${shortHash(passage.title, passage.author, passage.text || passage.note)}`,
+    id: `kindle-${shortHash(passage.title, passage.author, passage.text || passage.note, place)}`,
     source,
     body: passage.note,
     tags: ["kindle"],

@@ -718,7 +718,8 @@ export default function PdfJsViewer({
     devRestoreStateRef.current = null;
     setDocumentReady(false);
     setCurrentPage(1);
-    pendingRevealRef.current = null;
+    // One for this book was asked for before the reader opened.
+    if (pendingRevealRef.current?.sourceKey !== fileHash) pendingRevealRef.current = null;
     setLoadError(null);
   }, [fileHash, sourceUrl]);
 

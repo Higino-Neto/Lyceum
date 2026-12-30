@@ -10,7 +10,7 @@ function Sentence({ text, word }: { text: string; word: string }) {
   return <>{text.slice(0, at)}<strong className="font-semibold text-foreground">{text.slice(at, at + word.length)}</strong>{text.slice(at + word.length)}</>;
 }
 
-/** The words looked up in each book, with the sentence where they were met. */
+/** The words looked up in each book, with the sentence where they were met. The last ones come first. */
 export default function BookWords({ words, query, titleOf, onKnown, onOpenBook }: {
   words: BookWord[];
   query: string;
@@ -30,7 +30,7 @@ export default function BookWords({ words, query, titleOf, onKnown, onOpenBook }
       if (book) book.words.push(word);
       else found.set(word.bookKey, { title, words: [word] });
     }
-    return [...found].sort(([, a], [, b]) => a.title.localeCompare(b.title));
+    return [...found];
   }, [query, titleOf, words]);
 
   return (
@@ -48,7 +48,7 @@ export default function BookWords({ words, query, titleOf, onKnown, onOpenBook }
               const known = word.state === "known";
               const label = known ? t("notes:page.known") : t("notes:page.markKnown");
               return (
-                <li key={word.id} className="flex items-start gap-4 py-2.5">
+                <li key={word.id} className="flex items-baseline gap-4 py-2.5">
                   <span className={`w-36 shrink-0 truncate text-sm font-medium ${known ? "text-foreground-subtle" : "text-foreground"}`} title={word.word}>{word.word}</span>
                   <p lang={word.language} className="min-w-0 flex-1 text-sm leading-6 text-foreground-muted"><Sentence text={word.sentence} word={word.word} /></p>
                   {word.language !== "und" && (
@@ -58,7 +58,7 @@ export default function BookWords({ words, query, titleOf, onKnown, onOpenBook }
                       aria-label={label}
                       title={label}
                       onClick={() => onKnown(word)}
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${known ? "border-success bg-success-muted text-success" : "border-border text-foreground-subtle hover:border-border-strong hover:text-foreground"}`}
+                      className={`flex h-7 w-7 shrink-0 self-center items-center justify-center rounded-md border ${known ? "border-success bg-success-muted text-success" : "border-border text-foreground-subtle hover:border-border-strong hover:text-foreground"}`}
                     >
                       <Check size={14} aria-hidden />
                     </button>

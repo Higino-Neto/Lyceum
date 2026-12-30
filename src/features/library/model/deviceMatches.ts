@@ -1,4 +1,5 @@
 import { externalBooks, type LibraryFile } from "../../reading-log/externalBooks";
+import { authorsCompatible } from "./duplicates";
 import { getTitleWithoutExtension } from "./folders";
 import { normalizeText } from "./search";
 
@@ -14,6 +15,36 @@ export interface DeviceBookLike extends LibraryFile {
   asin?: string | null;
   fileName?: string | null;
   fileSize?: number;
+  filePath?: string | null;
+}
+
+const wordsOf = (title: string) => normalizeText(title.replace(/['’]/g, "")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const stemOf = (file: DeviceBookLike) => (file.filePath ?? file.fileName ?? file.title).split(/[/\\]/).pop()!.replace(/\.[a-z0-9]{2,5}$/i, "");
+/** They say that a number follows, each publisher in its way. */
+const VOLUME = new Set(["tome", "vol", "volume", "book", "livro"]);
+const LONG_SUBTITLE = 3;
+const SAME_WORDS = 0.7;
+
+/** Whether two titles of the same author are one book, told with a subtitle, or in another order. */
+function sameWords(left: readonly string[], right: readonly string[]): boolean {
+  const numbers = (words: readonly string[]) => words.filter((word) => /\d/.test(word)).sort().join(" ");
+  if (numbers(left) !== numbers(right)) return false;
+  const [short, long] = left.length <= right.length ? [left, right] : [right, left];
+  if (short.length >= 2 && long.length - short.length >= LONG_SUBTITLE && short.every((word, index) => word === long[index])) return true;
+  const [a, b] = [short, long].map((words) => new Set(words.filter((word) => !VOLUME.has(word)))) as [Set<string>, Set<string>];
+  const shared = [...a].filter((word) => b.has(word)).length;
+  return shared >= LONG_SUBTITLE && shared / (a.size + b.size - shared) >= SAME_WORDS;
+}
+
+/** For the books that no title is the same as: by the name of the file, or by their words. */
+function looseMatch<F extends DeviceBookLike>(book: DeviceBookLike, files: ReadonlyArray<{ file: F; stem: string[]; title: string[] }>): F | null {
+  const title = wordsOf(withoutAuthor(book.title, book.author));
+  if (title.length < 2) return null;
+  const key = title.join(" ");
+  const possible = files.filter(({ file }) => authorsCompatible(book.author, file.author));
+  const named = possible.find(({ stem }) => stem.join(" ") === key);
+  if (named) return named.file;
+  return book.author ? possible.find(({ file, title: other }) => file.author && sameWords(title, other))?.file ?? null : null;
 }
 
 const nameOf = (file: DeviceBookLike) => (file.fileName && file.fileSize ? `${file.fileName.toLowerCase()}|${file.fileSize}` : null);
@@ -44,5 +75,13 @@ export function deviceMatches<F extends DeviceBookLike>(deviceBooks: readonly De
     files.map(({ fileHash, title, author, isbn, fileType }) => ({ fileHash, title: withoutAuthor(title, author), author, isbn, fileType })),
   );
   for (const { book, match } of looked) if (match) found.set(book.id, byHash.get(match.fileHash)!);
+  const left = others.filter(({ fileHash }) => !found.has(fileHash));
+  if (left.length > 0) {
+    const named = files.map((file) => ({ file, stem: wordsOf(stemOf(file)), title: wordsOf(withoutAuthor(file.title, file.author)) }));
+    for (const book of left) {
+      const match = looseMatch(book, named);
+      if (match) found.set(book.fileHash, match);
+    }
+  }
   return found;
 }

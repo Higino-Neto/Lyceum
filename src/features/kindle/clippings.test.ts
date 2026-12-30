@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseClippings, parseClippingDate } from "./clippings";
+import { cleanHeading, parseClippings, parseClippingDate } from "./clippings";
 
 const file = (...entries: string[]) => `\uFEFF${entries.join("\r\n==========\r\n")}\r\n==========\r\n`;
 
@@ -36,5 +36,14 @@ describe("parseClippings", () => {
 
   it("says nothing of a date it cannot read", () => {
     expect(parseClippingDate("2025")).toBeNull();
+  });
+});
+
+describe("names of the books", () => {
+  it("keeps the title and the author, without what the file name adds", () => {
+    expect(cleanHeading("Aristotles Revenge (Edward Feser) (z-library.sk, 1lib.sk, z-lib.sk)", "Edward Feser")).toEqual({ title: "Aristotles Revenge", author: "Edward Feser" });
+    expect(cleanHeading("O império final (Brandon Sanderson) (z-library.sk, 1lib.sk, z-lib", null)).toEqual({ title: "O império final", author: "Brandon Sanderson" });
+    expect(cleanHeading("Qadehar le Sorcier (Le livre des étoiles 1) (Erik LHomme) (Z-Library)", "L'Homme, Erik")).toEqual({ title: "Qadehar le Sorcier (Le livre des étoiles 1)", author: "L'Homme, Erik" });
+    expect(cleanHeading("Dune (Dune Chronicles, Book 1)", "Unknown")).toEqual({ title: "Dune (Dune Chronicles, Book 1)", author: null });
   });
 });

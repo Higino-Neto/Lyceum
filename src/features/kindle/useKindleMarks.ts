@@ -38,7 +38,8 @@ export function useKindleMarks() {
     queryKey: [...WORDS_KEY, userId],
     enabled: Boolean(window.api?.languageLearningListAnnotations),
     queryFn: async (): Promise<BookWord[]> => {
-      const found = (await client.listAnnotations()).filter(({ category }) => category === BOOK_WORD).map(wordOf);
+      const found = (await client.listAnnotations()).filter(({ category }) => category === BOOK_WORD)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(wordOf);
       const languages = [...new Set(found.map(({ language }) => language))].filter((language) => language !== "und");
       const states = new Map(await Promise.all(languages.map(async (language) => [language, (await client.loadKnowledge(language)).lemmas] as const)));
       return found.map((word) => ({ ...word, state: states.get(word.language)?.[word.key]?.state ?? "unknown" }));

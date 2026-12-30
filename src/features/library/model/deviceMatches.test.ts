@@ -21,6 +21,20 @@ describe("deviceMatches", () => {
     expect(match(book("usb:4", "No title", { fileName: "SCAN_0001.pdf", fileSize: 1200 }))).toBe("c");
   });
 
+  it("knows a book by the name of its file, or by a longer title", () => {
+    const shelf = [
+      book("f", "Filho Dourado", { author: "Pierce Brown", fileType: "epub", filePath: "/b/Red Rising Vol 2.epub" }),
+      book("g", "Aristotle's Revenge", { author: "Edward Feser", fileType: "epub" }),
+      book("h", "Le Livre Des étoiles Tome 1 : Qadehar Le Sorcier", { author: "L'Homme, Erik", fileType: "epub" }),
+    ];
+    const on = (title: string, author: string) => deviceMatches([book("usb", title, { author })], shelf).get("usb")?.fileHash;
+    expect(on("Red Rising Vol 2", "Pierce Brown")).toBe("f");
+    expect(on("Red Rising Vol 3", "Pierce Brown")).toBeUndefined();
+    expect(on("Aristotles Revenge The Metaphysical Foundations of Physical and Biological Science", "Edward Feser")).toBe("g");
+    expect(on("Qadehar le Sorcier (Le livre des étoiles 1)", "L'Homme, Erik")).toBe("h");
+    expect(on("Qadehar le Sorcier (Le livre des étoiles 2)", "L'Homme, Erik")).toBeUndefined();
+  });
+
   it("does not take another volume, or another author, for it", () => {
     expect(match(book("usb:5", "Harry Potter 2", { author: "J. K. Rowling" }))).toBeUndefined();
     expect(match(book("usb:6", "Dune", { author: "Somebody Else" }))).toBeUndefined();

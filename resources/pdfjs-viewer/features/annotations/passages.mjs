@@ -24,6 +24,57 @@ function lettersOf(text) {
   return letters;
 }
 
+const LETTER = /[\p{L}\p{N}]/u;
+
+/**
+ * Whether the words of a passage are at a match, all of them: without spaces,
+ * "in" is also inside "being". `at` gives the text a letter of the page is in,
+ * and where in it.
+ */
+export function isWhole({ start, end, until }, passage, at) {
+  const [first, last] = [at(start), at(end - 1)];
+  return until === passage.length
+    && !(first && LETTER.test(first.text[first.index - 1] ?? ""))
+    && !(last && LETTER.test(last.text[last.index + 1] ?? ""));
+}
+
+/** The places with whole words, or all when none has them. */
+const wholeFirst = places => {
+  const whole = places.filter(place => place.whole);
+  return whole.length > 0 ? whole : places;
+};
+
+/** What `isWhole` asks for, for the pieces of text of a page. */
+export function letterFinder(starts, offsets, textOf) {
+  return letter => {
+    const piece = starts.findLastIndex(from => from <= letter);
+    const index = offsets[piece]?.[letter - starts[piece]];
+    return index === undefined ? null : { text: textOf(piece), index };
+  };
+}
+
+/**
+ * Which of its places in the book each passage is at. How far in the book it
+ * was said to be may be of another edition: the passages with one place only
+ * tell how far that is in these pages.
+ */
+export function choosePlaces(found) {
+  const passages = found.map(({ near, places }) => ({ near, places: wholeFirst(places) }));
+  const pins = passages.filter(({ places }) => places.length === 1).map(({ near, places }) => [near, places[0].at]).sort((a, b) => a[0] - b[0]);
+  const expected = near => {
+    const after = pins.findIndex(([from]) => from >= near);
+    const [x0, y0] = after === 0 ? [0, 0] : pins.at(after - 1) ?? [0, 0];
+    const [x1, y1] = after < 0 ? [1, Math.max(y0, 1)] : pins[after];
+    // Past the last one known, at the pace there was until it.
+    if (after < 0 && pins.length > 0) return x0 > 0 ? near * y0 / x0 : near;
+    return x1 > x0 ? y0 + (y1 - y0) * (near - x0) / (x1 - x0) : y1;
+  };
+  return passages.map(({ near, places }) => {
+    const wanted = pins.length > 0 ? expected(near) : near;
+    return places.reduce((best, place) => !best || Math.abs(place.at - wanted) < Math.abs(best.at - wanted) ? place : best, null);
+  });
+}
+
 /** The letters of a drawn page and the text node each one is in. */
 function readPage(page) {
   const pageElement = document.querySelector(`.page[data-page-number="${page}"]`);
@@ -109,7 +160,9 @@ export function findPassageRects({ id, find }, pageAt = readPage) {
     if (!found) {
       const height = first.pageElement.offsetHeight || 1;
       const expected = (find.top * first.scale + first.pageElement.clientTop) / height;
-      const options = findPassage(first.text, passage).map(match => ({ match, rects: boxes(first, find.page, match) }));
+      const at = letterFinder(first.starts, first.offsets, index => first.nodes[index].nodeValue);
+      const options = wholeFirst(findPassage(first.text, passage).map(match => ({ match, whole: isWhole(match, passage, at) })))
+        .map(({ match }) => ({ match, rects: boxes(first, find.page, match) }));
       const distance = option => Math.abs((option.rects[0]?.top ?? 1) - expected);
       options.sort((a, b) => distance(a) - distance(b));
       found = { rects: options[0]?.rects ?? [], until: options[0]?.match.until ?? 0 };
@@ -151,7 +204,7 @@ export async function layPage(pdfDocument, number, scale = 1.5) {
 export function installPassageSearch({ bus, app }) {
   bus.onCommand(CMD_LOCATE_PASSAGES, async data => {
     const wanted = (Array.isArray(data.passages) ? data.passages : [])
-      .map(({ id, text, near }) => ({ id, near: Number(near) || 0, letters: pageLetters(String(text)).text, best: null }))
+      .map(({ id, text, near }) => ({ id, near: Number(near) || 0, letters: pageLetters(String(text)).text, places: [] }))
       .filter(({ letters }) => letters.length > 0);
     const { pdfDocument } = app;
     if (!pdfDocument || wanted.length === 0) return;
@@ -163,18 +216,20 @@ export function installPassageSearch({ bus, app }) {
         const lines = items.filter(item => item.str?.trim());
         if (lines.length > 1 && /^\s*\d+\s*$/.test(lines.at(-1).str)) lines.pop();
         const starts = [];
+        const offsets = [];
         let text = "";
         for (const line of lines) {
+          const letters = pageLetters(line.str);
           starts.push(text.length);
-          text += pageLetters(line.str).text;
+          offsets.push(letters.offsets);
+          text += letters.text;
         }
+        const at = letterFinder(starts, offsets, index => lines[index].str);
+        const height = page.view[3] - page.view[1];
         for (const passage of wanted) {
-          for (const { start } of findPassage(text, passage.letters)) {
-            const distance = Math.abs(number / pdfDocument.numPages - passage.near);
-            if (passage.best && passage.best.distance <= distance) continue;
-            const line = lines[Math.max(0, starts.findLastIndex(from => from <= start))];
-            const height = page.view[3] - page.view[1];
-            passage.best = { distance, page: number, top: Math.max(0, height - line.transform[5] - (line.height || 10) / 2) };
+          for (const match of findPassage(text, passage.letters)) {
+            const line = lines[Math.max(0, starts.findLastIndex(from => from <= match.start))];
+            passage.places.push({ whole: isWhole(match, passage.letters, at), at: number / pdfDocument.numPages, page: number, top: Math.max(0, height - line.transform[5] - (line.height || 10) / 2) });
           }
         }
         if (!app.pdfViewer.getCachedPageViews?.().has(app.pdfViewer.getPageView(number - 1))) page.cleanup();
@@ -183,9 +238,10 @@ export function installPassageSearch({ bus, app }) {
       console.warn("[lyceum-pages] the passages were not all looked for:", error);
       return;
     }
+    const chosen = choosePlaces(wanted);
     bus.emit(EVT_PASSAGES_LOCATED, {
       url: String(data.url ?? ""),
-      found: wanted.filter(({ best }) => best).map(({ id, best }) => ({ id, page: best.page, top: best.top })),
+      found: wanted.flatMap(({ id }, index) => chosen[index] ? [{ id, page: chosen[index].page, top: chosen[index].top }] : []),
     });
   });
 }

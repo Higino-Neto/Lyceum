@@ -53,10 +53,30 @@ export function parseClippingDate(text: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/** Where a file came from, that its name still says; long names are cut before the end of it. */
+const ORIGIN = /\s*[([](?:[^()[\]]*\b(?:z-?lib(?:rary)?|1lib|libgen|anna.?s archive)\b[^()[\]]*|converted|convertido|converti)(?:[)\]]|$)/gi;
+const lettersOf = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f'’.]/g, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The title and the author alone: files are often named "Title (Author) (site)". */
+export function cleanHeading(title: string, author: string | null): { title: string; author: string | null } {
+  const known = author && !/^(unknown|desconhecido|inconnu|unbekannt)$/i.test(author.trim()) ? author.trim() : null;
+  const bare = title.replace(ORIGIN, "").replace(/\s+/g, " ").trim() || title.trim();
+  const match = /^(.*\S)\s*\(((?:[^()]|\([^()]*\))+)\)$/.exec(bare);
+  if (!match) return { title: bare, author: known };
+  const inside = lettersOf(match[2]!);
+  if (known) {
+    const names = new Set(lettersOf(known));
+    return { title: inside.length > 0 && inside.every((word) => names.has(word)) ? match[1]! : bare, author: known };
+  }
+  // Two or three words without a number are a name; "(Livro 1)" is not.
+  return bare !== title.trim() && inside.length > 1 && inside.length < 5 && !/\d/.test(match[2]!) ? { title: match[1]!, author: match[2]!.trim() } : { title: bare, author: null };
+}
+
 /** "Title (Series) (Author)": the author is what the last parentheses hold. */
 function splitHeading(heading: string): { title: string; author: string | null } {
   const match = /^(.*\S)\s*\(((?:[^()]|\([^()]*\))+)\)\s*$/.exec(heading);
-  return match ? { title: match[1]!, author: match[2]!.trim() } : { title: heading, author: null };
+  // The last parentheses may be of the site, or cut by the device.
+  return match && !new RegExp(ORIGIN.source, "i").test(`(${match[2]!})`) ? cleanHeading(match[1]!, match[2]!) : cleanHeading(heading, null);
 }
 
 function parseEntry(raw: string): Entry | null {
