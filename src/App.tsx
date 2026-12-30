@@ -21,6 +21,7 @@ import {
   type NavigationRouteId,
 } from "./navigation/routes";
 import { usePeriodicBackup } from "./features/backup/usePeriodicBackup";
+import { useAccountDeviceQueue } from "./features/devices/account/useAccountDevices";
 import { useDesktopDeviceSync } from "./features/device-sync/useDesktopDeviceSync";
 import { useNavigationBootstrap } from "./features/navigation/useNavigationBootstrap";
 import { useTranslation } from "./i18n";
@@ -141,6 +142,7 @@ function AppShell() {
   const showDelayTimerRef = useRef<number | null>(null);
   usePeriodicBackup(settings);
   useDesktopDeviceSync(isLoggedIn ? user?.id : null);
+  useAccountDeviceQueue(isLoggedIn ? user?.id : null);
   useNavigationBootstrap({
     isLoggedIn,
     pathname: location.pathname,

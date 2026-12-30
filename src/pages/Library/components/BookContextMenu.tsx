@@ -124,7 +124,7 @@ export default function BookContextMenu({ target, folders, readOnly, away = fals
       items: [
         ...devices.map((device) => ({
           id: device.id, label: device.name, icon: <DeviceIcon kind={device.kind} size={SIZE} />,
-          disabled: busy || device.sendId === null, hint: device.connected ? undefined : t("library:devices.plugToSend"),
+          disabled: busy || device.sendId === null, hint: device.sendId === null ? t("library:devices.plugToSend") : device.connected ? undefined : t("library:devices.queue.whenOpened"),
           onSelect: () => actions.sendToDevice(files, device),
         })),
         ...(devices.length > 0 ? ["separator" as const] : []),

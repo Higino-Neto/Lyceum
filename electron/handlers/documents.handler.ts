@@ -38,6 +38,8 @@ const MAX_IMAGE_DATA_URL_BYTES = 25 * 1024 * 1024;
 // Device sync: the renderer uploads/downloads through Supabase Storage; the main
 // process only reads library files by hash and files received books.
 const DEVICE_SYNC_MAX_BYTES = 500 * 1024 * 1024;
+/** What the account takes: see migration 025. */
+const DEVICE_SEND_MAX_BYTES = 50 * 1024 * 1024;
 const DEVICE_SYNC_RECEIVABLE = new Set([".pdf", ".epub", ".cbz", ".mobi", ".azw", ".azw3", ".kfx"]);
 
 const MAX_DROPPED_FILES = 2000;
@@ -220,12 +222,20 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
       return { success: false as const, error: "FILE_NOT_FOUND" };
     }
     const stats = fs.statSync(document.filePath);
-    if (stats.size > DEVICE_SYNC_MAX_BYTES) return { success: false as const, error: "FILE_TOO_LARGE" };
+    if (stats.size > DEVICE_SEND_MAX_BYTES) return { success: false as const, error: "FILE_TOO_LARGE" };
     return {
       success: true as const,
       fileName: path.basename(document.filePath),
       bytes: new Uint8Array(await fs.promises.readFile(document.filePath)),
     };
+  });
+
+  /** A book moved to another device of the account, once that device has it. */
+  ipcMain.handle("device-sync:trash-book", async (_, rawFileHash: unknown) => {
+    if (typeof rawFileHash !== "string" || !/^[a-f0-9]{16,128}$/i.test(rawFileHash)) return false;
+    const filePath = getDocumentByHash(rawFileHash)?.filePath;
+    if (!filePath || !fs.existsSync(filePath)) return false;
+    return electron.shell.trashItem(filePath).then(() => true, () => false);
   });
 
   ipcMain.handle("device-sync:save-book", async (_, rawFileName: unknown, rawBytes: unknown) => {

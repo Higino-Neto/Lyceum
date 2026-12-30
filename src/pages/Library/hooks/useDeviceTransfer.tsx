@@ -8,13 +8,24 @@ import { bestFileOfEachBook } from "../../../features/kindle/kindleSendPlan";
 import { useTranslation } from "../../../i18n";
 import type { LibraryDevice } from "../../../types/DeviceTypes";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
-import DeviceTransferDialog, { type ConnectedDevice, type TransferRequest } from "../components/dialogs/DeviceTransferDialog";
+import { accountDevices, toastOf } from "../../../features/devices/account/useAccountDevices";
+import { QueueError, type QueueErrorCode } from "../../../features/devices/account/model";
+import DeviceTransferDialog, { goesByAccount, type ConnectedDevice, type TransferRequest } from "../components/dialogs/DeviceTransferDialog";
 import { getTitleWithoutExtension } from "../utils";
 
 type Action = "copy" | "move";
+const ERRORS = {
+  offline: "library:devices.queue.offline",
+  "queue-full": "library:devices.queue.full",
+  "too-large": "library:devices.queue.tooLarge",
+  "file-not-found": "library:devices.queue.fileGone",
+  server: "library:devices.queue.failed",
+} as const satisfies Record<QueueErrorCode, string>;
 type SendResult = KindleErrorLike & { fileHash: string; success: boolean; sourceRemoved?: boolean };
 
 interface DeviceTransferOptions {
+  /** The ones reached by the account; the plugged ones are asked for at each send. */
+  devices: LibraryDevice[];
   folders: string[];
   /** `moved`: some of the books are no longer where they were. */
   onDone: (moved: boolean) => void;
@@ -24,7 +35,7 @@ interface DeviceTransferOptions {
  * Books going from the library to an e-reader, and back, with the choices kept
  * in the settings: the send panel is only for who wants to change them.
  */
-export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
+export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTransferOptions) {
   const { t, i18n } = useTranslation();
   const [request, setRequest] = useState<TransferRequest | null>(null);
   const runningRef = useRef(false);
@@ -69,6 +80,29 @@ export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
     }
   }, [i18n.language, t]);
 
+  /** To the queue of a device of the account; it takes them when its app is open. */
+  const enqueue = useCallback(async (files: BookWithThumbnail[], device: ConnectedDevice, action: Action) => {
+    const id = toastOf(device.id);
+    const errors = new Map<string, number>();
+    let queued = 0;
+    for (const [index, file] of files.entries()) {
+      const title = getTitleWithoutExtension(file.title, file.fileType);
+      toast.loading(t("library:devices.queue.sending", { title, place: device.name, current: index + 1, total: files.length }), { id });
+      try {
+        await accountDevices.send(device.id, { fileHash: file.fileHash, title }, action);
+        queued += 1;
+      } catch (error) {
+        const code = error instanceof QueueError ? error.code : "server";
+        errors.set(code, (errors.get(code) ?? 0) + 1);
+        // Without a connection, or without room, the next ones would fail too.
+        if (code === "offline" || code === "queue-full") break;
+      }
+    }
+    if (queued > 0) toast.success(t("library:devices.queue.queued", { count: queued, place: device.name }), { id });
+    else toast.dismiss(id);
+    for (const code of errors.keys()) toast.error(t(ERRORS[code as QueueErrorCode]));
+  }, [t]);
+
   const bring = useCallback(async (files: BookWithThumbnail[], folder: string | null, action: Action) => {
     const id = toast.loading(t("library:transfer.bringing", { count: files.length }));
     const result = await window.api.bringUsbBooks(files.map((file) => file.fileHash), folder, action);
@@ -101,7 +135,8 @@ export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
   /** Books of the library for a device: the one asked for, or the one chosen then. */
   const sendToDevice = useCallback(async (chosen: BookWithThumbnail[], wanted?: LibraryDevice) => {
     if (chosen.length === 0) return;
-    const devices = (await window.api.listKindleDevices()) as ConnectedDevice[];
+    const account = known.filter((device) => device.link === "account").map(({ id, name, kind, accepts = [] }) => ({ id, name, kind, accepts }));
+    const devices = [...(await window.api.listKindleDevices()) as ConnectedDevice[], ...account];
     if (devices.length === 0) {
       toast.error(t("library:kindle.errors.no-device"));
       return;
@@ -112,11 +147,14 @@ export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
       return;
     }
     // A book with several formats goes in the one the device reads best.
-    const files = bestFileOfEachBook(chosen, (target ?? devices[0]!).kind === "kindle");
+    const best = target ?? devices[0]!;
+    const fits = best.accepts ? chosen.filter((file) => goesByAccount(file, best)) : chosen;
+    const files = bestFileOfEachBook(fits.length > 0 ? fits : chosen, best.kind === "kindle");
     const mode = loadTransferMode();
-    if (mode === "ask" || !target) setRequest({ files, to: { devices, chosen: target?.id } });
+    if (mode === "ask" || !target || (target.accepts && fits.length === 0)) setRequest({ files, to: { devices, chosen: target?.id } });
+    else if (target.accepts) await enqueue(files, target, mode);
     else await run(() => send(files, target, mode));
-  }, [run, send, t]);
+  }, [enqueue, known, run, send, t]);
 
   /** Books of a device, for a folder of the library. */
   const bringToFolder = useCallback((files: BookWithThumbnail[], folder: string | null, action?: Action) => {
@@ -138,7 +176,8 @@ export function useDeviceTransfer({ folders, onDone }: DeviceTransferOptions) {
         if (!("devices" in to)) void run(() => bring(files, target || null, action));
         else {
           const device = to.devices.find((item) => item.id === target);
-          if (device) void run(() => send(files, device, action));
+          if (device?.accepts) void enqueue(files.filter((file) => goesByAccount(file, device)), device, action);
+          else if (device) void run(() => send(files, device, action));
         }
       }}
     />

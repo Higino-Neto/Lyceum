@@ -3,7 +3,7 @@ import { Tip } from "../../../../components/ui/Tip";
 import DeviceIcon from "../../../../features/devices/DeviceIcon";
 import { READER_DIRECT_FORMATS, USB_DIRECT_FORMATS } from "../../../../features/kindle/kindleSendPlan";
 import { useTranslation } from "../../../../i18n";
-import type { LibraryDevice } from "../../../../types/DeviceTypes";
+import type { LibraryDevice, ReaderKind } from "../../../../types/DeviceTypes";
 import type { DeviceActions } from "../../hooks/useDeviceActions";
 import { formatFileSize } from "../../utils";
 import Facts from "../details/Facts";
@@ -16,7 +16,8 @@ export default function DeviceDetails({ device, actions, onClose }: { device: Li
   const { t } = useTranslation();
   const seen = useSeen();
   const { storage } = device;
-  const formats = [...(device.kind === "kindle" ? USB_DIRECT_FORMATS : READER_DIRECT_FORMATS[device.kind])].map((format) => format.toUpperCase()).join(" · ");
+  const reads = device.accepts ?? (device.kind === "kindle" ? USB_DIRECT_FORMATS : READER_DIRECT_FORMATS[device.kind as Exclude<ReaderKind, "kindle">]);
+  const formats = [...reads].map((format) => format.toUpperCase()).join(" · ");
   const buttons = [
     { label: t("library:folders.rename"), icon: <Pencil size={16} />, run: () => actions.startRename(device.id, "details") },
     { label: t("library:kindle.refreshDevices"), icon: <RefreshCw size={16} />, run: actions.refresh },
@@ -53,7 +54,7 @@ export default function DeviceDetails({ device, actions, onClose }: { device: Li
         </section>
       )}
       <Facts facts={[
-        { label: t("library:devices.connection"), value: "USB" },
+        { label: t("library:devices.connection"), value: device.link === "usb" ? "USB" : t("library:devices.account") },
         { label: t("library:devices.formats"), value: formats, wide: true },
       ]} />
     </DetailsPanel>

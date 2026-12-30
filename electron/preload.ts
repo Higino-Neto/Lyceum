@@ -208,6 +208,8 @@ const api = {
 
   listDevices: () => invoke<LibraryDevice[]>("devices:list"),
 
+  getThisDevice: () => invoke<{ name: string; platform: string; version: string }>("devices:this"),
+
   renameDevice: (id: string, name: string) => invoke<boolean>("devices:rename", id, name),
 
   /** Takes a device out of the list; its books stay on it. */
@@ -976,6 +978,9 @@ openInNewWindow: (data: {
 
   deviceSyncReadBook: (fileHash: string) =>
     invoke<{ success: true; fileName: string; bytes: Uint8Array } | { success: false; error: string }>("device-sync:read-book", fileHash),
+
+  /** To the bin, after another device of the account has it. */
+  trashSentBook: (fileHash: string) => invoke<boolean>("device-sync:trash-book", fileHash),
 
   deviceSyncSaveBook: (fileName: string, bytes: Uint8Array) =>
     invoke<{ success: true; duplicate: boolean; fileName?: string; title?: string } | { success: false; error: string }>("device-sync:save-book", fileName, bytes),

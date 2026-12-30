@@ -2,7 +2,8 @@ import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-forma
 import { forgetDevice, renameDevice } from "../services/known-devices";
 import { bringBooksFromDevice } from "../services/usb-transfer";
 import { filePathString } from "../ipc/validation";
-import type { IpcMain } from "electron";
+import os from "node:os";
+import electron, { type IpcMain } from "electron";
 import {
   type UsbBookListQuery,
   announceDevices,
@@ -16,8 +17,17 @@ import {
 import { openReadableFile } from "../services/library-files";
 import { say } from "../main-text";
 
+const { app } = electron;
+
 export function registerUsbHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("devices:list", () => listDevices());
+
+  /** How this computer is called in the other devices of the account. */
+  ipcMain.handle("devices:this", () => ({
+    name: app.isPackaged ? os.hostname() || "Lyceum" : "Lyceum Dev",
+    platform: process.platform,
+    version: app.getVersion(),
+  }));
 
   ipcMain.handle("devices:rename", (_, id: unknown, name: unknown) => {
     const renamed = typeof id === "string" && typeof name === "string" && renameDevice(id, name);

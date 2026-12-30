@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import electron from "electron";
-import type { DeviceKind } from "../../src/types/DeviceTypes";
+import type { ReaderKind } from "../../src/types/DeviceTypes";
 import type { DocumentRecord } from "../../src/types/LibraryTypes";
 import { say } from "../main-text";
 
@@ -16,7 +16,7 @@ const MAX_NAME = 60;
 export interface KnownDevice {
   id: string;
   name: string;
-  kind: DeviceKind;
+  kind: ReaderKind;
   lastSeen: number;
   bookCount: number | null;
 }
@@ -67,10 +67,10 @@ function freeName(wanted: string): string {
   return name;
 }
 
-const usualName = (kind: DeviceKind) => (kind === "kindle" ? "Kindle" : kind === "kobo" ? "Kobo" : say("E-reader", "Leitor"));
+const usualName = (kind: ReaderKind) => (kind === "kindle" ? "Kindle" : kind === "kobo" ? "Kobo" : say("E-reader", "Leitor"));
 
 /** The device as it is remembered, from its first plug on. */
-export function rememberDevice(id: string, kind: DeviceKind, ownName?: string): KnownDevice {
+export function rememberDevice(id: string, kind: ReaderKind, ownName?: string): KnownDevice {
   const before = all().get(id);
   if (before) return before;
   const device: KnownDevice = { id, kind, name: freeName(ownName?.trim().slice(0, MAX_NAME) || usualName(kind)), lastSeen: Date.now(), bookCount: null };

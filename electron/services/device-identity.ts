@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { DeviceKind } from "../../src/types/DeviceTypes";
+import type { ReaderKind } from "../../src/types/DeviceTypes";
 
 interface Places {
   mountInfo: string;
@@ -61,7 +61,7 @@ function windowsVolumeKey(rootPath: string): string | null {
   }
 }
 
-function keyOf(rootPath: string, kind: DeviceKind): string {
+function keyOf(rootPath: string, kind: ReaderKind): string {
   if (process.env.LYCEUM_VOLUMES) {
     const simulated = readText(path.join(rootPath, ".lyceum-device"));
     if (simulated) return `simulated:${simulated}`;
@@ -79,4 +79,4 @@ function keyOf(rootPath: string, kind: DeviceKind): string {
 /** Only a digest leaves here: a serial number identifies its owner. */
 export const deviceIdFrom = (key: string) => crypto.createHash("sha1").update(key).digest("hex");
 
-export const identifyDevice = (rootPath: string, kind: DeviceKind) => deviceIdFrom(keyOf(rootPath, kind));
+export const identifyDevice = (rootPath: string, kind: ReaderKind) => deviceIdFrom(keyOf(rootPath, kind));

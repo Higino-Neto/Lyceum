@@ -4,14 +4,18 @@ import Dialog from "../../../../components/ui/Dialog";
 import Select from "../../../../components/ui/Select";
 import { InfoHint } from "../../../../components/ui/Tip";
 import { getKindleBookFormat } from "../../../../features/kindle/kindleConversion";
-import { planUsbBook, type EreaderKind } from "../../../../features/kindle/kindleSendPlan";
+import { MAX_ACCOUNT_FILE } from "../../../../features/devices/account/model";
+import type { DeviceKind, ReaderKind } from "../../../../types/DeviceTypes";
+import { planUsbBook } from "../../../../features/kindle/kindleSendPlan";
 import { useTranslation } from "../../../../i18n";
 import type { BookWithThumbnail } from "../../../../types/LibraryTypes";
 
 export interface ConnectedDevice {
   id: string;
   name: string;
-  kind: EreaderKind;
+  kind: DeviceKind;
+  /** What a device of the account opens: its books go as they are. */
+  accepts?: string[];
 }
 
 export interface TransferRequest {
@@ -30,15 +34,29 @@ interface DeviceTransferDialogProps {
   onClose: () => void;
 }
 
+type Plan = { from: string; to: string | null; tooLarge?: boolean };
+
+function planFor(file: BookWithThumbnail, device: ConnectedDevice | undefined, convertToAzw3: boolean): Plan {
+  const from = getKindleBookFormat(file).toUpperCase();
+  if (device?.accepts) {
+    const tooLarge = (file.fileSize ?? 0) > MAX_ACCOUNT_FILE;
+    return { from, to: !tooLarge && device.accepts.includes(from.toLowerCase()) ? from : null, tooLarge };
+  }
+  const plan = planUsbBook(from, { convertToAzw3, device: device?.kind as ReaderKind | undefined });
+  return { from, to: plan.action === "unsupported" ? null : plan.target.toUpperCase() };
+}
+
+/** Whether a device of the account takes this book. */
+// eslint-disable-next-line react-refresh/only-export-components -- the rule this dialog shows
+export const goesByAccount = (file: BookWithThumbnail, device: ConnectedDevice) => planFor(file, device, false).to !== null;
+
 /** What each book becomes on the device, counted: "2 EPUB → AZW3". */
 function plansOf(files: BookWithThumbnail[], device: ConnectedDevice | undefined, convertToAzw3: boolean) {
-  const lines = new Map<string, { from: string; to: string | null; count: number }>();
+  const lines = new Map<string, Plan & { count: number }>();
   for (const file of files) {
-    const from = getKindleBookFormat(file).toUpperCase();
-    const plan = planUsbBook(from, { convertToAzw3, device: device?.kind });
-    const to = plan.action === "unsupported" ? null : plan.target.toUpperCase();
-    const line = lines.get(`${from}:${to}`) ?? { from, to, count: 0 };
-    lines.set(`${from}:${to}`, { ...line, count: line.count + 1 });
+    const plan = planFor(file, device, convertToAzw3);
+    const key = `${plan.from}:${plan.to}:${plan.tooLarge ?? false}`;
+    lines.set(key, { ...plan, count: (lines.get(key)?.count ?? 0) + 1 });
   }
   return [...lines.values()];
 }
@@ -103,11 +121,11 @@ export default function DeviceTransferDialog({ request, folders, convertToAzw3, 
         </div>
         {plans.length > 0 && (
           <ul className="space-y-1 text-sm text-foreground-muted">
-            {plans.map(({ from, to, count }) => (
-              <li key={`${from}:${to}`} className="flex items-center gap-2">
+            {plans.map(({ from, to, count, tooLarge }) => (
+              <li key={`${from}:${to}:${tooLarge}`} className="flex items-center gap-2">
                 <span className="w-8 text-right tabular-nums text-foreground">{count}</span>
                 {from}
-                {to === null ? <span className="text-destructive">{t("library:transfer.unsupported")}</span> : to !== from && (
+                {to === null ? <span className="text-destructive">{t(tooLarge ? "library:devices.queue.tooLarge" : "library:transfer.unsupported")}</span> : to !== from && (
                   <><ArrowRight size={13} className="text-foreground-subtle" aria-hidden />{to}</>
                 )}
               </li>

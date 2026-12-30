@@ -47,6 +47,8 @@ import { Segments } from "../../components/ui/Segments";
 import { useDevices } from "../../features/devices/useDevices";
 import DeviceDetails from "./components/devices/DeviceDetails";
 import DeviceMenu, { type DeviceMenuTarget } from "./components/devices/DeviceMenu";
+import { accountDevices } from "../../features/devices/account/useAccountDevices";
+import DeviceQueueView from "./components/devices/DeviceQueueView";
 import DevicesHome from "./components/devices/DevicesHome";
 import { useDeviceActions, type DeviceNamePlace } from "./hooks/useDeviceActions";
 import { useDeviceTransfer } from "./hooks/useDeviceTransfer";
@@ -117,7 +119,7 @@ function LibraryContent() {
   const [visibleStatuses, setVisibleStatuses] = useLocalStorage<ReadingStatus[]>("library_statusFilter", []);
   const [storedSection, setActiveSection] = useLocalStorage<LibrarySection>("library_activeSection", "all");
   const usbSection = storedSection === "usb";
-  const { devices, loaded: devicesLoaded } = useDevices();
+  const { devices, loaded: devicesLoaded, queueOf, sources } = useDevices();
   const [storedDevice, setStoredDevice] = useLocalStorage<string | null>("library_activeDevice", null);
   /** The open device; none is the folder with all of them. */
   const openedDevice = usbSection ? devices.find((item) => item.id === storedDevice) ?? null : null;
@@ -262,7 +264,7 @@ function LibraryContent() {
     selection.updateFiles(files.filter(Boolean) as BookWithThumbnail[]);
   };
   const actions = useBookActions({ findFile, refreshLibraryState, selectedBook, setSelectedBook, refreshSelection });
-  const transfer = useDeviceTransfer({ folders: libraryFolders, onDone: (moved) => {
+  const transfer = useDeviceTransfer({ devices, folders: libraryFolders, onDone: (moved) => {
     if (moved) clearSelection();
     void refreshLibraryState();
   } });
@@ -446,6 +448,7 @@ function LibraryContent() {
   const openLibraryFolder = () => {
     if (usbSection) {
       void usbLibraryApi().scanUsbBooks?.();
+      void accountDevices.look();
       return;
     }
     // The main process already surfaces open failures.
@@ -532,7 +535,7 @@ function LibraryContent() {
       drawerTimerRef.current = window.setTimeout(() => setDrawerOpen(true), DOUBLE_CLICK_MS);
     }
   }, [rightPanelsAreDrawer, selectBook]);
-  const awayName = openedDevice?.connected === false ? openedDevice.name : null;
+  const awayName = openedDevice?.link === "usb" && !openedDevice.connected ? openedDevice.name : null;
   const handleOpen = useCallback((filePath: string, fileHash?: string) => {
     window.clearTimeout(drawerTimerRef.current);
     if (awayName) toast(t("library:devices.plugToOpen", { name: awayName }));
@@ -547,6 +550,7 @@ function LibraryContent() {
 
   /** The books on screen are the last ones seen on a device that is not plugged in. */
   const away = awayName !== null;
+  const accountDevice = openedDevice?.link === "account" && !deferredSearch.trim() ? openedDevice : null;
   const devicesHome = usbSection && !deviceId && !deferredSearch.trim();
   /** What is selected is on a device: only its data and cover can be changed there. */
   const onDevice = usbSection || selectedFiles.some((file) => isDeviceBook(file.fileHash));
@@ -693,7 +697,7 @@ function LibraryContent() {
                   <div className="min-w-0 max-w-[55%] shrink-0">
                     <FolderPathBar folders={usbSection ? deviceFolders : folderStructure} selectedFolder={place} onFolderSelect={goTo} onBack={history.back} onForward={history.forward} />
                   </div>
-                  {usbSection && !devicesHome && (
+                  {usbSection && !devicesHome && !accountDevice && (
                     <Segments<DevicePlace>
                       value={device.place}
                       onChange={device.setPlace}
@@ -706,7 +710,7 @@ function LibraryContent() {
                       ]}
                     />
                   )}
-                  {!devicesHome && <LibraryFilterBar
+                  {!devicesHome && !accountDevice && <LibraryFilterBar
                     sort={sort}
                     onSortChange={setSort}
                     fileType={fileTypeFilter}
@@ -719,6 +723,8 @@ function LibraryContent() {
 
                 {devicesHome ? (
                   devicesLoaded && <DevicesHome devices={devices} actions={deviceActions} onOpen={openDevice} onMenu={openDeviceMenu("page")} />
+                ) : accountDevice ? (
+                  <DeviceQueueView device={accountDevice} queue={queueOf(accountDevice.id)} sources={sources} />
                 ) : loading ? (
                   <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-foreground-subtle" role="status">
                     <RefreshCw size={16} className="animate-spin" aria-hidden />

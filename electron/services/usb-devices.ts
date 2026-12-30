@@ -13,7 +13,7 @@ import { stripKindleFileNameSuffix, type KindleBookDetails } from "./kindle-book
 import { sendToMainWindow } from "../app/main-window";
 import { deviceIdFrom, identifyDevice } from "./device-identity";
 import { keepBooks, knownDevices, lastBooks, markSeen, rememberDevice, withoutForgotten } from "./known-devices";
-import type { DeviceKind, LibraryDevice } from "../../src/types/DeviceTypes";
+import type { ReaderKind, LibraryDevice } from "../../src/types/DeviceTypes";
 import crypto from "crypto";
 import fs from "fs";
 import type { DocumentRecord, LibraryListResult } from "../../src/types/LibraryTypes";
@@ -67,7 +67,7 @@ function recognizeEreaderRoot(rootPath: string): Omit<UsbDeviceInfo, "name"> | n
     return null;
   }
 
-  const kind: DeviceKind = hasKoboShape
+  const kind: ReaderKind = hasKoboShape
     ? "kobo"
     : hasKindleShape
       ? "kindle"
@@ -715,7 +715,7 @@ async function readShelf(): Promise<UsbShelf> {
   )).values());
 
   const mtp = withoutForgotten([...new Map([
-    ...allEntries.map((entry) => ({ devicePath: entry.devicePath, name: entry.deviceName, kind: "ereader" as DeviceKind, sendId: null as string | null })),
+    ...allEntries.map((entry) => ({ devicePath: entry.devicePath, name: entry.deviceName, kind: "ereader" as ReaderKind, sendId: null as string | null })),
     ...readers.map((device) => ({ devicePath: device.devicePath, name: device.name, kind: device.kind, sendId: windowsMtpSendId(device) })),
   ].map((device) => [device.devicePath, { ...device, id: windowsMtpDeviceId(device.devicePath) }])).values()], "mtp");
   for (const device of mtp) rememberDevice(device.id, device.kind, device.name);
@@ -756,7 +756,7 @@ export async function listDevices(): Promise<LibraryDevice[]> {
   return knownDevices()
     .map((device): LibraryDevice => {
       const now = plugged.get(device.id);
-      return { ...device, sendId: now?.sendId ?? null, connected: Boolean(now), bookCount: now?.bookCount ?? device.bookCount, storage: now?.storage ?? null };
+      return { ...device, link: "usb", sendId: now?.sendId ?? null, connected: Boolean(now), bookCount: now?.bookCount ?? device.bookCount, storage: now?.storage ?? null };
     })
     .sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
 }
@@ -892,7 +892,7 @@ interface UsbDeviceInfo {
   id: string;
   name: string;
   rootPath: string;
-  kind: DeviceKind;
+  kind: ReaderKind;
 }
 
 export interface UsbBookListQuery {

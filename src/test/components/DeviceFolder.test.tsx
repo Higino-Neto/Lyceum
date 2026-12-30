@@ -6,7 +6,7 @@ import type { DeviceFolder } from "../../pages/Library/components/folder-tree/ty
 import type { LibraryDevice } from "../../types/DeviceTypes";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
-const plugged: LibraryDevice = { id: "a", sendId: "fs:a", name: "Paperwhite", kind: "kindle", connected: true, lastSeen: 0, bookCount: 12, storage: null };
+const plugged: LibraryDevice = { id: "a", sendId: "fs:a", name: "Paperwhite", kind: "kindle", link: "usb", connected: true, lastSeen: 0, bookCount: 12, storage: null };
 const absent: LibraryDevice = { ...plugged, id: "b", sendId: null, name: "Libra", kind: "kobo", connected: false, bookCount: 3 };
 
 function showTree(change: Partial<DeviceFolder> = {}, dragging: string[] = []) {

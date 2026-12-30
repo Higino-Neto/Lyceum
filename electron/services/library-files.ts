@@ -98,6 +98,13 @@ export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array,
   const libraryPath = LIBRARY_PATH();
   fs.mkdirSync(libraryPath, { recursive: true });
   const destination = getUniqueFilePath(libraryPath, fileName);
-  await fs.promises.writeFile(destination, bytes);
+  // Whole or not at all: the folder watcher never sees half a book.
+  const partial = path.join(libraryPath, `.${path.basename(destination)}.part`);
+  try {
+    await fs.promises.writeFile(partial, bytes);
+    await fs.promises.rename(partial, destination);
+  } finally {
+    await fs.promises.rm(partial, { force: true });
+  }
   return { success: true as const, duplicate: false, fileName: path.basename(destination) };
 }

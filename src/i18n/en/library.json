@@ -1131,6 +1131,31 @@
     "storage": "Storage",
     "free": "{{free}} free of {{total}}",
     "connection": "Connection",
-    "formats": "Opens without converting"
+    "formats": "Opens without converting",
+    "account": "Account",
+    "emptyAccount": "Or sign in to the same account on your phone",
+    "queue": {
+      "sending": "{{place}} · {{current}}/{{total}} · {{title}}",
+      "queued_one": "{{count}} book in the queue of {{place}}",
+      "queued_other": "{{count}} books in the queue of {{place}}",
+      "delivered": "{{title}} is on {{place}}",
+      "arrived": "{{title}} came from {{place}}",
+      "alreadyHere": "{{title}} came from {{place}}, and was already here",
+      "refused": "{{title}}, from {{place}}, could not be received",
+      "waiting_one": "{{count}} in the queue",
+      "waiting_other": "{{count}} in the queue",
+      "whenOpened": "Arrives when Lyceum is opened there",
+      "inQueue": "In the queue",
+      "uploading": "Sending",
+      "refusedState": "Not received",
+      "retry": "Try again",
+      "cancel": "Take out of the queue",
+      "empty": "Nothing in the queue",
+      "offline": "No connection to your account",
+      "full": "The queue is full: 200 MB. Open Lyceum on the other device to empty it.",
+      "tooLarge": "over 50 MB: send it by cable",
+      "fileGone": "The file was not found",
+      "failed": "Your account did not take the book. Try again later."
+    }
   }
 }

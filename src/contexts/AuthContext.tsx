@@ -1,3 +1,4 @@
+import { leaveAccountDevices } from "../features/devices/account/useAccountDevices";
 import {
   createContext,
   useCallback,
@@ -148,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applySession, storedUser]);
 
   const handleSignOut = useCallback(async () => {
+    await leaveAccountDevices();
     await supabase.auth.signOut();
     applySession(null);
   }, [applySession]);
