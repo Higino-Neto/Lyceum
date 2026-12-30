@@ -8,7 +8,7 @@ describe("global release workflow", () => {
     expect(workflow).toContain("android-app:");
     expect(workflow).toContain("publish-release:");
     expect(workflow).toContain("scripts/release/validate-android-app.mjs");
-    expect(workflow).toContain("scripts/prepare-mobile-ota.mjs");
+    expect(workflow).not.toContain("mobile-ota");
     expect(workflow).toContain('tags:\n      - "v*"');
     expect(workflow).not.toContain("mobile-v");
     expect(workflow).not.toContain("--publish always");

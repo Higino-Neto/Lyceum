@@ -27,7 +27,7 @@ for (const file of sourceFiles) {
 
 for (const file of walk("src/core").filter((entry) => /\.(ts|tsx)$/.test(entry))) {
   const contents = read(file);
-  if (/from\s+["'](?:react|electron|@supabase\/|@capacitor\/)/.test(contents)) {
+  if (/from\s+["'](?:react|electron|@supabase\/)/.test(contents)) {
     failures.push(`${file}: core modules must remain framework-independent`);
   }
 }

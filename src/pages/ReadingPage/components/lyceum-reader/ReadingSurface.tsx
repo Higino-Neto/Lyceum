@@ -42,22 +42,10 @@ interface ReadingSurfaceProps {
   onRangeSelect(startOrdinal: number, endOrdinal: number, x: number, y: number): void;
   onBackgroundClick(): void;
   onPosition(blockId: string | null, chapterProgress: number): void;
-  /**
-   * Touch screens: a double tap on a word acts like Ctrl+click (marks it
-   * Known), so a single tap waits a moment before inspecting; long-press
-   * selection (native handles) reports a range when the selection settles.
-   */
-  touch?: boolean;
-  /** Rendered after the chapter text, inside the scroller (e.g. end-of-chapter actions). */
-  footer?: React.ReactNode;
-  /** CSS length of chrome floating over the top of the text (touch layout). */
-  topInset?: string;
-  /** Raw scroll offset, for chrome that hides while reading forward. */
-  onScrollOffset?(scrollTop: number): void;
 }
 
-const DOUBLE_TAP_MS = 260;
-const SELECTION_SETTLE_MS = 450;
+/** Padding of `.lx-content`, each side. */
+const SIDE_PADDING = 32;
 
 /**
  * Ordinals of the words a selection touches. Only the subtree that contains
@@ -104,29 +92,21 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
   formStatesRef.current = formStates;
   const decorationsRef = useRef(decorations);
   decorationsRef.current = decorations;
-  const horizontalMargin = props.touch ? settings.horizontalMargin : 32;
-  const layoutRef = useRef({ fontSize: settings.fontSize, lineHeight: settings.lineHeight, contentWidth: settings.contentWidth, margin: horizontalMargin });
-  layoutRef.current = { fontSize: settings.fontSize, lineHeight: settings.lineHeight, contentWidth: settings.contentWidth, margin: horizontalMargin };
-  /** Layout for height estimates: on a phone the column is the screen, not the max width. */
+  const layoutRef = useRef({ fontSize: settings.fontSize, lineHeight: settings.lineHeight, contentWidth: settings.contentWidth });
+  layoutRef.current = { fontSize: settings.fontSize, lineHeight: settings.lineHeight, contentWidth: settings.contentWidth };
+  /** Layout for height estimates: in a narrow window the column is the window, not the max width. */
   const effectiveLayout = useCallback(() => {
     const layout = layoutRef.current;
     const viewport = scrollRef.current?.clientWidth ?? 0;
     // estimateSegmentHeight subtracts 64px of desktop padding; feed it the real text width.
-    const textWidth = viewport > 0 ? Math.min(layout.contentWidth - 64, viewport - layout.margin * 2) : layout.contentWidth - 64;
+    const textWidth = viewport > 0 ? Math.min(layout.contentWidth - 64, viewport - SIDE_PADDING * 2) : layout.contentWidth - 64;
     return { fontSize: layout.fontSize, lineHeight: layout.lineHeight, contentWidth: textWidth + 64 };
-  }, []);
-  /** Pixels of floating chrome over the top of the scroller. */
-  const insetTop = useCallback(() => {
-    const scroller = scrollRef.current;
-    if (!scroller || !callbacks.current.topInset) return 0;
-    return Number.parseFloat(window.getComputedStyle(scroller).scrollPaddingTop) || 0;
   }, []);
   const decorated = useRef<Set<Element>>(new Set());
   const anchorRef = useRef<{ blockId: string; offset: number } | null>(null);
   const runtimeRef = useRef<SegmentRuntime | null>(null);
   const callbacks = useRef(props);
   callbacks.current = props;
-  const pendingTap = useRef<{ ordinal: number; timer: number } | null>(null);
 
   const chapter = document.chapters[chapterIndex];
   const firstOrdinal = index.chapterRange(chapterIndex)?.[0] ?? 0;
@@ -233,7 +213,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
       for (let offset = -1; offset <= 1; offset += 1) mountSegment(startSegment + offset);
     }
     const target = initialBlockId ? content.querySelector<HTMLElement>(`[data-b="${attr(initialBlockId)}"]`) : null;
-    scroller.scrollTop = target ? Math.max(0, target.offsetTop - 24 - insetTop()) : 0;
+    scroller.scrollTop = target ? Math.max(0, target.offsetTop - 24) : 0;
     decorate();
 
     if (!observerAvailable) return;
@@ -267,7 +247,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
 
   useEffect(() => {
     reestimateHiddenSegments();
-  }, [reestimateHiddenSegments, settings.fontSize, settings.lineHeight, settings.contentWidth, horizontalMargin]);
+  }, [reestimateHiddenSegments, settings.fontSize, settings.lineHeight, settings.contentWidth]);
 
   // Knowledge changes patch classes in place (only rendered segments exist in the DOM).
   useEffect(() => {
@@ -306,7 +286,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
     const scroller = scrollRef.current;
     const content = contentRef.current;
     if (!scroller || !content) return;
-    const top = scroller.scrollTop + insetTop();
+    const top = scroller.scrollTop;
     const firstBelow = (children: HTMLCollection) => {
       let low = 0;
       let high = children.length - 1;
@@ -334,14 +314,13 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
     anchorRef.current = block?.dataset.b ? { blockId: block.dataset.b, offset: top - block.offsetTop } : null;
     const max = scroller.scrollHeight - scroller.clientHeight;
     callbacks.current.onPosition(blockId, max > 0 ? scroller.scrollTop / max : 1);
-  }, [chapter, insetTop]);
+  }, [chapter]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
     let frame = 0;
     const onScroll = () => {
-      callbacks.current.onScrollOffset?.(scroller.scrollTop);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(reportPosition);
     };
@@ -355,7 +334,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
       reestimateHiddenSegments();
       const anchor = anchorRef.current;
       const element = anchor ? contentRef.current?.querySelector<HTMLElement>(`[data-b="${attr(anchor.blockId)}"]`) : null;
-      if (anchor && element) scroller.scrollTop = element.offsetTop + Math.min(anchor.offset, element.offsetHeight) - insetTop();
+      if (anchor && element) scroller.scrollTop = element.offsetTop + Math.min(anchor.offset, element.offsetHeight);
     });
     observer?.observe(scroller);
     return () => {
@@ -363,56 +342,7 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };
-  }, [insetTop, reestimateHiddenSegments, reportPosition, segments]);
-
-  // Touch: report the settled native selection (long press + drag handles) as a range.
-  useEffect(() => {
-    if (!props.touch) return;
-    let timer = 0;
-    const onSelectionChange = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const selection = window.getSelection();
-        const content = contentRef.current;
-        if (!selection || selection.isCollapsed || !content || selection.rangeCount === 0) return;
-        const range = selection.getRangeAt(0);
-        if (!content.contains(range.commonAncestorContainer)) return;
-        const words = wordOrdinalsInRange(content, range);
-        if (words.length < 2) return;
-        const rect = range.getBoundingClientRect();
-        callbacks.current.onRangeSelect(Math.min(...words), Math.max(...words), rect.left + rect.width / 2, rect.bottom);
-      }, SELECTION_SETTLE_MS);
-    };
-    window.document.addEventListener("selectionchange", onSelectionChange);
-    return () => {
-      window.clearTimeout(timer);
-      window.document.removeEventListener("selectionchange", onSelectionChange);
-    };
-  }, [props.touch]);
-
-  useEffect(() => () => {
-    if (pendingTap.current) window.clearTimeout(pendingTap.current.timer);
-  }, []);
-
-  const handleTouchWord = (ordinal: number) => {
-    const pending = pendingTap.current;
-    if (pending) {
-      window.clearTimeout(pending.timer);
-      pendingTap.current = null;
-      if (pending.ordinal === ordinal) {
-        callbacks.current.onWordClick(ordinal, { alt: false, ctrl: true });
-        return;
-      }
-      callbacks.current.onWordClick(pending.ordinal, { alt: false, ctrl: false });
-    }
-    pendingTap.current = {
-      ordinal,
-      timer: window.setTimeout(() => {
-        pendingTap.current = null;
-        callbacks.current.onWordClick(ordinal, { alt: false, ctrl: false });
-      }, DOUBLE_TAP_MS),
-    };
-  };
+  }, [reestimateHiddenSegments, reportPosition, segments]);
 
   const handleClick = (event: React.MouseEvent) => {
     const selection = window.getSelection();
@@ -421,10 +351,6 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
     const wordElement = target.closest<HTMLElement>(".lx-w");
     if (wordElement?.dataset.o) {
       const ordinal = Number(wordElement.dataset.o);
-      if (props.touch) {
-        handleTouchWord(ordinal);
-        return;
-      }
       if (event.altKey) {
         const sentence = wordElement.closest<HTMLElement>(".lx-s");
         if (sentence?.dataset.s) props.onSentenceClick(sentence.dataset.s);
@@ -467,7 +393,6 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
       data-highlights={settings.showHighlights ? "on" : "off"}
       data-known={settings.highlightKnown ? "on" : "off"}
       data-theme={settings.theme}
-      data-touch={props.touch ? "on" : undefined}
       style={{
         ["--lx-font-size" as string]: `${settings.fontSize}px`,
         ["--lx-line-height" as string]: String(settings.lineHeight),
@@ -475,8 +400,6 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
         // and fractional line heights leave hairline gaps between them.
         ["--lx-line-height-px" as string]: `${Math.round(settings.fontSize * settings.lineHeight)}px`,
         ["--lx-width" as string]: `${settings.contentWidth}px`,
-        ...(props.touch ? { ["--lx-margin-x" as string]: `${settings.horizontalMargin}px` } : {}),
-        ...(props.topInset ? { ["--lx-inset-top" as string]: props.topInset } : {}),
       }}
     >
       <div className="lx-content" lang={document.language}>
@@ -487,7 +410,6 @@ function ReadingSurfaceComponent(props: ReadingSurfaceProps) {
           onContextMenu={handleContextMenu}
           onMouseUp={handleMouseUp}
         />
-        {props.footer}
       </div>
     </div>
   );

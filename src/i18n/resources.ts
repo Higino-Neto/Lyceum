@@ -6,7 +6,6 @@ import enCommon from "./en/common.json";
 import enConversion from "./en/conversion.json";
 import enEpub from "./en/epub.json";
 import enPdf from "./en/pdf.json";
-import enMobile from "./en/mobile.json";
 import enDashboard from "./en/dashboard.json";
 import enFriends from "./en/friends.json";
 import enNavigation from "./en/navigation.json";
@@ -26,7 +25,6 @@ const en = {
   conversion: enConversion,
   epub: enEpub,
   pdf: enPdf,
-  mobile: enMobile,
   auth: enAuth,
   dashboard: enDashboard,
   dialogs: enDialogs,

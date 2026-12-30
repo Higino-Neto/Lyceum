@@ -19,9 +19,8 @@ import {
  *
  * It mirrors the semantics of the desktop SQLite adapter
  * (`electron/infrastructure/sqlite-language-learning-repository.ts`) rule by
- * rule, and both run the same contract tests. Platforms without SQLite (the
- * Capacitor app) keep the rows here and persist every change reported through
- * `onChange` (write-behind), so the repository stays synchronous like the port.
+ * rule, and both run the same contract tests. Every change is reported through
+ * `onChange`, so a caller can persist it (write-behind).
  */
 
 export type LearningStoreName = "knowledge" | "forms" | "reviewItems" | "reviewLog" | "annotations" | "readingStates";

@@ -260,47 +260,9 @@ jobs:
           retention-days: 3
           path: android-app
 
-  build-previous-android:
-    # The app before 2.0 updates its pages from here: this bundle tells its users about the new app.
-    name: Previous Android app (OTA)
-    needs: validate-release
-    runs-on: ubuntu-22.04
-    env:
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
-      VITE_AUTH_REDIRECT_BASE_URL: ${{ vars.VITE_AUTH_REDIRECT_BASE_URL || secrets.VITE_AUTH_REDIRECT_BASE_URL }}
-      MOBILE_RELEASE_VERSION: ${{ needs.validate-release.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.validate-release.outputs.ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - name: Verify public runtime configuration
-        run: |
-          test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY" || {
-            echo "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY" >&2
-            exit 1
-          }
-      - run: npm run test:mobile
-      - run: npm run build:mobile
-      - name: Bundle and sign the mobile OTA update
-        env:
-          MOBILE_OTA_SIGNING_KEY: ${{ secrets.MOBILE_OTA_SIGNING_KEY }}
-        run: node scripts/prepare-mobile-ota.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-previous-android
-          if-no-files-found: error
-          retention-days: 3
-          path: release-mobile
-
   publish-release:
     name: Publish one atomic GitHub Release (validate only on a dry run)
-    needs: [validate-release, build-windows, build-windows-legacy, build-linux, android-app, build-previous-android]
+    needs: [validate-release, build-windows, build-windows-legacy, build-linux, android-app]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

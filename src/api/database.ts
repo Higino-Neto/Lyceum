@@ -1,10 +1,9 @@
 import { getSupabaseConfigError, isSupabaseConfigured, supabase } from "../lib/supabase";
 import { translate } from "../i18n";
-import { isMobilePlatform } from "../platform";
 
 /**
- * Account API shared by the desktop and mobile apps. Every Supabase RPC the
- * clients use lives here; screens must not call `supabase.rpc` directly.
+ * Account API. Every Supabase RPC the app
+ * uses lives here; screens must not call `supabase.rpc` directly.
  */
 
 /** Account-backed queries can run: Supabase is configured and someone is signed in. */
@@ -12,26 +11,10 @@ export function isAccountQueryEnabled(sessionEmail: string | null | undefined) {
   return isSupabaseConfigured && getSupabaseConfigError() === null && Boolean(sessionEmail);
 }
 
-/**
- * Desktop routes are already behind `ProtectedRoute`. The mobile app keeps
- * account screens reachable while signed out, so it fails fast with a message
- * the user can act on instead of an opaque RLS/RPC error.
- */
-async function ensureSignedIn() {
-  if (!isMobilePlatform()) return;
-  if (getSupabaseConfigError()) throw new Error(translate("mobile:errors.supabaseNotConfigured"));
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  if (!data.session?.user) throw new Error(translate("mobile:errors.signInToSync"));
-  return data.session.user;
-}
-
 async function currentUserId(): Promise<string> {
-  const signedIn = await ensureSignedIn();
-  if (signedIn) return signedIn.id;
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
-  if (!data.user) throw new Error(translate("mobile:errors.signInToSync"));
+  if (!data.user) throw new Error(translate("auth:errors.signInToSync"));
   return data.user.id;
 }
 
@@ -138,7 +121,6 @@ export interface FriendProfile {
 }
 
 export async function getUserReadings(): Promise<ReadingEntry[]> {
-  await ensureSignedIn();
   // The API returns at most 1000 rows per request: read every page, or a long
   // history silently loses its oldest entries.
   const pageSize = 1000;
@@ -162,7 +144,6 @@ export async function createReadingEntry(
   categoryId: string,
   bookId?: string | null
 ): Promise<string> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("create_reading_entry", {
     p_source_name: sourceName,
     p_pages: pages,
@@ -176,7 +157,6 @@ export async function createReadingEntry(
 }
 
 export async function deleteReadingEntry(readingId: string): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("delete_reading_entry", {
     p_reading_id: readingId,
   });
@@ -191,7 +171,6 @@ export async function updateReadingEntry(
   readingTime: number,
   categoryId?: string | null
 ): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("update_reading_entry", {
     p_reading_id: readingId,
     p_source_name: sourceName,
@@ -214,7 +193,6 @@ export interface BookRecordInput {
 
 /** Finds or creates the account-level book record that readings point to. */
 export async function getOrCreateBookRecord(input: BookRecordInput): Promise<string> {
-  await ensureSignedIn();
   return getOrCreateBook(
     input.title,
     input.author || undefined,
@@ -274,14 +252,12 @@ export async function getOrCreateBook(
 }
 
 export async function getCategories(): Promise<Category[]> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("get_categories");
   if (error) throw error;
   return data || [];
 }
 
 export async function getUserProfile(): Promise<Profile | null> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("get_user_profile");
   if (error) throw error;
   return data?.[0] || null;
@@ -299,7 +275,6 @@ export async function updateUserProfile(
 }
 
 export async function updateProfileNickname(nickname: string): Promise<string> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("update_profile_nickname", {
     p_nickname: nickname,
   });
@@ -321,7 +296,6 @@ export async function createUserProfile(
 export async function findUserByNickname(
   nickname: string
 ): Promise<FriendSearchResult | null> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("find_user_by_nickname", {
     p_nickname: nickname,
   });
@@ -330,7 +304,6 @@ export async function findUserByNickname(
 }
 
 export async function sendFriendRequest(nickname: string): Promise<string> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("send_friend_request", {
     p_nickname: nickname,
   });
@@ -339,7 +312,6 @@ export async function sendFriendRequest(nickname: string): Promise<string> {
 }
 
 export async function acceptFriendRequest(requestId: string): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("accept_friend_request", {
     p_request_id: requestId,
   });
@@ -347,7 +319,6 @@ export async function acceptFriendRequest(requestId: string): Promise<void> {
 }
 
 export async function declineFriendRequest(requestId: string): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("decline_friend_request", {
     p_request_id: requestId,
   });
@@ -355,7 +326,6 @@ export async function declineFriendRequest(requestId: string): Promise<void> {
 }
 
 export async function cancelFriendRequest(requestId: string): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("cancel_friend_request", {
     p_request_id: requestId,
   });
@@ -363,7 +333,6 @@ export async function cancelFriendRequest(requestId: string): Promise<void> {
 }
 
 export async function removeFriend(friendId: string): Promise<void> {
-  await ensureSignedIn();
   const { error } = await supabase.rpc("remove_friend", {
     p_friend_id: friendId,
   });
@@ -371,14 +340,12 @@ export async function removeFriend(friendId: string): Promise<void> {
 }
 
 export async function getFriendRequests(): Promise<FriendRequest[]> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("get_friend_requests");
   if (error) throw error;
   return data || [];
 }
 
 export async function getFriends(): Promise<FriendSummary[]> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("get_friends");
   if (error) throw error;
   return data || [];
@@ -395,7 +362,6 @@ export async function getFriendProfile(
 }
 
 export async function getFriendReadings(userId: string): Promise<ReadingEntry[]> {
-  await ensureSignedIn();
   const { data, error } = await supabase.rpc("get_friend_readings", { p_user_id: userId });
   if (error) throw error;
   return data || [];
@@ -443,7 +409,7 @@ interface RankingRow {
 export function mapRankingRow(row: RankingRow): RankingUser {
   return {
     user_id: String(row.user_id),
-    username: row.username || row.name || row.nickname || translate("mobile:leaderboard.unknownUser"),
+    username: row.username || row.name || row.nickname || translate("friends:unknownUser"),
     nickname: row.nickname || null,
     avatar_url: row.avatar_url || "",
     total_pages: Number(row.total_pages || 0),
@@ -459,7 +425,6 @@ export async function getRanking(
   categoryId?: string | null,
   period: RankingPeriod = "all_time",
 ): Promise<RankingUser[]> {
-  await ensureSignedIn();
   const { data, error } = categoryId
     ? await supabase.rpc("get_friend_category_ranking", { p_category_id: categoryId, p_period: period })
     : await supabase.rpc("get_friend_ranking", { p_period: period });

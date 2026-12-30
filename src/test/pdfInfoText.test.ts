@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanPdfMetadata, decodePdfInfoString, isJunkPdfAuthor, isUnhelpfulPdfTitle, titleFromFileName } from "../../core/metadata/pdfInfoText";
+import { cleanPdfMetadata, decodePdfInfoString, isJunkPdfAuthor, isUnhelpfulPdfTitle, titleFromFileName } from "../core/metadata/pdfInfoText";
 
 describe("PDF info strings", () => {
   it("decodes literal strings with octal escapes", () => {

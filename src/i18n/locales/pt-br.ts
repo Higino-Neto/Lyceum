@@ -4,7 +4,6 @@ import common from "../pt-br/common.json";
 import conversion from "../pt-br/conversion.json";
 import epub from "../pt-br/epub.json";
 import pdf from "../pt-br/pdf.json";
-import mobile from "../pt-br/mobile.json";
 import auth from "../pt-br/auth.json";
 import dashboard from "../pt-br/dashboard.json";
 import dialogs from "../pt-br/dialogs.json";
@@ -27,7 +26,6 @@ const resources: TranslationResources = {
   conversion,
   epub,
   pdf,
-  mobile,
   auth,
   dashboard,
   dialogs,

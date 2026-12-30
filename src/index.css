@@ -1,8 +1,4 @@
 @import "tailwindcss";
-/* The mobile build's Vite root is src/mobile; shared UI it reuses must be scanned explicitly. */
-@source "./pages/ReadingPage/components/lyceum-reader";
-@source "./features";
-@source "./components/ui";
 
 /*
  * Semantic color utilities for Tailwind v4.

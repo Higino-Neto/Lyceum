@@ -9,8 +9,6 @@ updates:
     groups:
       # Packages that only work at matching versions move in one PR, majors
       # included; a lone major of one of them can never install (ERESOLVE).
-      capacitor:
-        patterns: ["@capacitor/*", "@capacitor-community/*", "@capgo/*"]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "@testing-library/react"]
       # Other minor and patch updates arrive as one PR; other majors stay

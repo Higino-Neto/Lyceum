@@ -57,22 +57,4 @@ describe("supabase configuration", () => {
       },
     });
   });
-
-  it("wires the registered mobile platform into the client", async () => {
-    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
-    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon-key");
-    createClientMock.mockReturnValue(configuredClient);
-    const storage = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() };
-
-    const { registerPlatform } = await import("../platform");
-    const { supabase } = await import("../lib/supabase");
-    registerPlatform({ target: "mobile", authStorage: storage, authFlowType: "pkce", clientInfo: "lyceum-mobile/test" });
-    await supabase.auth.getUser();
-
-    expect(createClientMock).toHaveBeenCalledWith("https://example.supabase.co", "anon-key", {
-      auth: { detectSessionInUrl: false, storage, persistSession: true, autoRefreshToken: true, flowType: "pkce" },
-      global: { headers: { "X-Client-Info": "lyceum-mobile/test" } },
-    });
-    expect(configuredClient.auth.getUser).toHaveBeenCalled();
-  });
 });

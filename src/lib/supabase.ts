@@ -1,6 +1,5 @@
-import { createClient, type SupabaseClient, type SupabaseClientOptions } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { translate } from "../i18n";
-import { getPlatform, onPlatformChange } from "../platform";
 
 const missingConfigError = new Error(
   "Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY before building Lyceum.",
@@ -79,46 +78,26 @@ function createDisabledSupabaseClient(): SupabaseClient {
  * is unavailable. Returns `null` when the build carries a usable configuration.
  */
 export function getSupabaseConfigError(): string | null {
-  if (!supabaseUrl || !supabaseAnonKey) return translate("mobile:auth.connectionMissing");
+  if (!supabaseUrl || !supabaseAnonKey) return translate("auth:config.missing");
   try {
     const parsed = new URL(supabaseUrl);
     const localDevelopment = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-    if (parsed.protocol !== "https:" && !localDevelopment) return translate("mobile:auth.supabaseUrlHttps");
+    if (parsed.protocol !== "https:" && !localDevelopment) return translate("auth:config.urlHttps");
   } catch {
-    return translate("mobile:auth.supabaseUrlInvalid");
+    return translate("auth:config.urlInvalid");
   }
-  if (supabaseAnonKey.length < 20) return translate("mobile:auth.supabaseKeyInvalid");
+  if (supabaseAnonKey.length < 20) return translate("auth:config.keyInvalid");
   return null;
 }
 
 let client: SupabaseClient | null = null;
 
-// A platform registered after a client was created (tests, hot reload) must not
-// keep a client wired to the previous session storage.
-onPlatformChange(() => {
-  client = null;
-});
-
-function buildClientOptions(): SupabaseClientOptions<"public"> {
-  const platform = getPlatform();
-  const auth: NonNullable<SupabaseClientOptions<"public">["auth"]> = { detectSessionInUrl: false };
-  if (platform.authStorage) {
-    auth.storage = platform.authStorage;
-    auth.persistSession = true;
-    auth.autoRefreshToken = true;
-  }
-  if (platform.authFlowType) auth.flowType = platform.authFlowType;
-  const options: SupabaseClientOptions<"public"> = { auth };
-  if (platform.clientInfo) options.global = { headers: { "X-Client-Info": platform.clientInfo } };
-  return options;
-}
-
-/** The shared client, created on first use with the registered platform's options. */
+/** The shared client, created on first use. */
 export function getSupabaseClient(): SupabaseClient {
   if (!client) {
     const config = getSupabaseConfig();
     client = config
-      ? createClient(config.url, config.anonKey, buildClientOptions())
+      ? createClient(config.url, config.anonKey, { auth: { detectSessionInUrl: false } })
       : createDisabledSupabaseClient();
   }
   return client;
@@ -126,7 +105,7 @@ export function getSupabaseClient(): SupabaseClient {
 
 /**
  * Lazy facade over `getSupabaseClient()`, so importing this module never creates
- * the client before the entry point has registered its platform services.
+ * the client.
  */
 export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
   get(_target, property) {

@@ -52,5 +52,6 @@
       "week": "Semaine",
       "month": "Mois"
     }
-  }
+  },
+  "unknownUser": "Utilisateur"
 }

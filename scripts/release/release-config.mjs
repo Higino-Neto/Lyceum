@@ -40,11 +40,8 @@ export function expectedArtifacts(version) {
     `Lyceum-${version}-Linux-x86_64.rpm`,
     ANDROID_APK,
     ANDROID_FEED,
-    // Of the app before 2.0.
-    `Lyceum-${version}-Android-OTA.zip`,
     "latest.yml",
     "latest-arm64.yml",
     "latest-linux.yml",
-    "lyceum-mobile-ota.json",
   ];
 }
