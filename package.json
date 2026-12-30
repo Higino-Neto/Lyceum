@@ -54,7 +54,7 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:pdf:electron": "electron scripts/smoke-pdfjs-electron.cjs",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "prepare": "git config core.hooksPath >/dev/null 2>&1 || git config core.hooksPath .githooks 2>/dev/null || true",
     "perf:bench": "node scripts/perf/bench.mjs",
     "perf:compare": "node scripts/perf/compare.mjs"
   },
