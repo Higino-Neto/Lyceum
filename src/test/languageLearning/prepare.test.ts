@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { extractBlocksFromXhtml, prepareLearningDocument, readLinguisticIndex } from "../../lib/lyceum/linguistic";
+import { extractBlocksFromXhtml } from "../../lib/lyceum/linguistic/blocks";
+import { prepareLearningDocument } from "../../lib/lyceum/linguistic/prepare";
+import { readLinguisticIndex } from "../../lib/lyceum/linguistic/store";
 
 let root: string;
 

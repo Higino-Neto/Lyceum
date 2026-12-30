@@ -6,5 +6,3 @@ export { readDocxMetadata, readDocxThumbnail, writeDocxCoreMetadata, isPlacehold
 export type { DocxMetadata } from "./metadata";
 export type { SectionLayout } from "./context";
 export { buildDocxPrintDocument } from "./print";
-export { buildDocxEpub } from "./epub";
-export type { DocxEpubOptions } from "./epub";

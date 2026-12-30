@@ -79,16 +79,13 @@
     "!**/node_modules/better-sqlite3/{deps,src}/**",
     "!**/node_modules/sharp/{src,install}/**",
     "!**/node_modules/better-sqlite3/prebuilds/{darwin,linuxmusl}-*.node",
-    // Desktop never loads these: mobile-only (Capacitor SQLite runs sql.js on
-    // the web), renderer-only packages already bundled by Vite, and README /
-    // website screenshots copied from public/. They only made the install
-    // bigger and the first launch read more from disk.
-    "!**/node_modules/{sql.js,jeep-sqlite,@stencil,@capacitor,@capacitor-community,@capgo,@codemirror,@lezer,sigma}/**",
+    // The packaged app never loads these: renderer-only packages already bundled
+    // by Vite, and the README screenshots copied from public/. They only made the
+    // install bigger and the first launch read more from disk.
+    "!**/node_modules/sigma/**",
     "!**/node_modules/graphology*/**",
     "!**/node_modules/@rollup/**",
-    "!dist/images/**",
-    "!dist/*.{png,mp4,gif}",
-    "!dist/{react.svg,electron-vite.svg,electron-vite.animate.svg}"
+    "!dist/images/**"
   ],
   "win": {
     "target": ["nsis"],
