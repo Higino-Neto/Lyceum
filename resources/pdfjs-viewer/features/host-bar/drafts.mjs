@@ -4,7 +4,7 @@ import { CMD_FORGET_EDITS } from "../../lyceum-core.mjs";
 
 const DATABASE = "lyceum-pdf-edits";
 const STORE = "drafts";
-const WRITE_AFTER_MS = 400;
+const WRITE_AFTER_MS = 150;
 /** PDF.js saves in the file what the storage has under this prefix. */
 const STORED = "pdfjs_internal_editor_draft_";
 /** AnnotationEditorType. */
@@ -38,6 +38,7 @@ function writtenText(editor) {
 
 /** The record of one object: `copy` makes it again, `raw` is what goes in the file. */
 const images = new WeakMap();
+const names = new WeakMap();
 function recordOf(editor) {
   const writing = editor.isInEditMode?.() === true && editor.editorDiv;
   const { width, height } = editor;
@@ -63,12 +64,18 @@ function recordOf(editor) {
       return { raw, copy: { ...raw, bitmapId: undefined, bitmapUrl: image.bitmapUrl, accessibilityData: image.accessibilityData } };
     }
     const copy = editor.serialize(true);
+    if (!names.has(editor)) names.set(editor, crypto.randomUUID());
     if (writing) copy.value = raw.value;
-    return raw.annotationType === TEXT && !raw.value ? null : { raw, copy };
+    // PDF.js leaves the padding of a text out of its place, which would move it at each opening.
+    if (raw.annotationType === TEXT) copy.rect = editor.getRect(0, 0);
+    return raw.annotationType === TEXT && !raw.value ? null : { raw, copy, own: names.get(editor) };
   } finally {
     if (writing) Object.assign(editor, { width, height });
   }
 }
+
+/** The text being written, kept at each key: a closing page has no time for the database. */
+const LAST = "lyceum-pdf-last-text:";
 
 const signatureOf = ({ objects, deleted }) => JSON.stringify([objects.map(({ raw }) => raw), deleted]);
 
@@ -83,6 +90,13 @@ export function installDrafts({ bus, app }) {
   let waitingDeleted = [];
   const forgotten = new Set();
 
+  /** The text being written: PDF.js no longer knows it once the keys are in another window. */
+  function writing() {
+    const id = document.querySelector('.freeTextEditor .internal[contenteditable="true"]')?.closest(".freeTextEditor").id;
+    const editor = id ? uiManager?.getEditor(id) : null;
+    return editor?.isInEditMode() ? editor : null;
+  }
+
   const storage = () => app.pdfDocument?.annotationStorage;
 
   function collect() {
@@ -90,8 +104,8 @@ export function installDrafts({ bus, app }) {
     const deleted = [...waitingDeleted];
     const values = new Set(Object.values(storage()?.getAll() ?? {}));
     // A new text is only put in the storage when it is finished.
-    const active = uiManager.getActive();
-    if (active?.isInEditMode?.() && !active.isEmpty()) values.add(active);
+    const active = writing();
+    if (active && !active.isEmpty()) values.add(active);
     for (const value of values) {
       if (typeof value?.serialize !== "function") continue;
       if (value.annotationElementId) {
@@ -108,6 +122,18 @@ export function installDrafts({ bus, app }) {
     return { objects, deleted };
   }
 
+  function keepText() {
+    const active = writing();
+    if (!key || forgotten.has(key) || !active || active.annotationElementId) return;
+    try {
+      const record = recordOf(active);
+      if (record) localStorage.setItem(LAST + key, JSON.stringify(record));
+      else localStorage.removeItem(LAST + key);
+    } catch (error) {
+      console.warn("[lyceum-edits] text not kept:", error);
+    }
+  }
+
   async function write() {
     window.clearTimeout(timer);
     timer = 0;
@@ -118,8 +144,11 @@ export function installDrafts({ bus, app }) {
       if (signature === written) return;
       written = signature;
       const target = key;
+      const last = localStorage.getItem(LAST + target);
       if (draft.objects.length === 0 && draft.deleted.length === 0) await run("readwrite", store => store.delete(target));
       else await run("readwrite", store => store.put({ ...draft, at: Date.now() }, target));
+      // Now the database has it, unless more was written meanwhile.
+      if (last && localStorage.getItem(LAST + target) === last) localStorage.removeItem(LAST + target);
     } catch (error) {
       written = "";
       console.warn("[lyceum-edits] not kept:", error);
@@ -182,6 +211,12 @@ export function installDrafts({ bus, app }) {
       storage().remove(`${STORED}${item.id}`);
       takeOut(layer, item);
     }
+    if (gone.length > 0) {
+      // The page was drawn with them: again, now without what was taken out.
+      storage().resetModifiedIds();
+      app.pdfViewer.getPageView(pageIndex)?.toggleEditingMode(manager.getMode() !== 0);
+      app.pdfViewer.update();
+    }
     for (const [name, record] of [...waiting]) {
       if (record.raw.pageIndex !== pageIndex) continue;
       const data = { ...record.copy };
@@ -194,6 +229,13 @@ export function installDrafts({ bus, app }) {
       if (data.annotationType === TEXT || data.annotationType === STAMP) {
         // PDF.js puts a copy beside the original.
         Object.assign(editor, { x, y });
+        if (data.annotationType === TEXT && editor.rotation === 0) {
+          // Rounding would move it a little at each opening.
+          const [left, , , top] = editor.getRect(0, 0);
+          const [pageWidth, pageHeight] = editor.pageDimensions;
+          editor.x += (data.rect[0] - left) / pageWidth;
+          editor.y -= (data.rect[3] - top) / pageHeight;
+        }
         editor.fixAndSetPosition();
       }
       waiting.delete(name);
@@ -207,7 +249,12 @@ export function installDrafts({ bus, app }) {
 
   async function read() {
     const target = key;
-    const draft = await run("readonly", store => store.get(target)).catch(() => null);
+    let draft = await run("readonly", store => store.get(target)).catch(() => null);
+    const last = localStorage.getItem(LAST + target);
+    if (last) {
+      const record = JSON.parse(last);
+      draft = { deleted: [], ...draft, objects: [...(draft?.objects ?? []).filter(({ own }) => own !== record.own), record] };
+    }
     if (!draft || target !== key || forgotten.has(target) || !storage()) return;
     waiting = new Map(draft.objects.map((record, index) => [`${STORED}${index}`, record]));
     waitingDeleted = draft.deleted;
@@ -224,12 +271,17 @@ export function installDrafts({ bus, app }) {
   app.eventBus.on("annotationeditorstateschanged", later);
   app.eventBus.on("annotationeditorparamschanged", later);
   for (const name of ["input", "pointerup", "keyup"]) window.addEventListener(name, later, { capture: true, passive: true });
+  window.addEventListener("input", keepText, { passive: true });
   window.addEventListener("pagehide", () => void write());
+  // Nothing is lost by leaving: PDF.js would hold the window with a question that is never seen.
+  window.addEventListener("beforeunload", event => event.stopImmediatePropagation());
+  window.addEventListener("blur", () => void write());
   document.addEventListener("visibilitychange", () => { if (document.hidden) void write(); });
 
   bus.onCommand(CMD_FORGET_EDITS, data => {
     if (typeof data?.fileHash !== "string") return;
     forgotten.add(data.fileHash);
+    localStorage.removeItem(LAST + data.fileHash);
     void run("readwrite", store => store.delete(data.fileHash)).catch(() => {});
   });
 
@@ -250,6 +302,10 @@ export function installDrafts({ bus, app }) {
     },
     changed: later,
     /** Before PDF.js takes what is in the storage, to save it or to draw it. */
-    prepare: renewImages,
+    async prepare() {
+      // A text still being written goes too.
+      writing()?.commitOrRemove();
+      await renewImages();
+    },
   };
 }

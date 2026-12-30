@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Check, Download, ImagePlus, MousePointer2, PenLine, Redo2, Trash2, Type, Undo2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../../../i18n";
@@ -16,12 +16,18 @@ interface EditBarProps {
   send: (command: EditCommand) => void;
   onSave: () => void;
   onDone: () => void;
+  /** The keys go back to the page: writing goes on, and Ctrl+Z works. */
+  onRelease: () => void;
 }
+
+const HOLD_MS = 400;
+/** A field to type in, or what opens one, keeps the keys. */
+const KEEPS_KEYS = "input:not([type=range]), [aria-haspopup]";
 
 const Divider = () => <span className="mx-1.5 h-4 w-px flex-shrink-0 bg-border-strong" />;
 
 /** The tools that write and draw on a PDF, under the reader bar. */
-export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps) {
+export function EditBar({ state, modified, send, onSave, onDone, onRelease }: EditBarProps) {
   const { t } = useTranslation();
   const [color, setColor] = useState(COLORS[0]!);
   const [textSize, setTextSize] = useState(14);
@@ -30,7 +36,16 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
   // The tool in the hand, or else what is selected on the page.
   const active = tool === "text" || tool === "draw" ? tool : kind === "text" || kind === "draw" ? kind : null;
   const shown = kind === active && state.color ? state.color : color;
-  const sizeOf = (own: number) => (kind === active && state.size !== null ? Math.round(state.size) : own);
+  // What the hand is choosing, until the page has answered: the bar would jump back under it.
+  const [held, setHeld] = useState<number | null>(null);
+  const letGo = useRef(0);
+  const hold = (value: number) => {
+    setHeld(value);
+    window.clearTimeout(letGo.current);
+    letGo.current = window.setTimeout(() => setHeld(null), HOLD_MS);
+  };
+  useEffect(() => () => window.clearTimeout(letGo.current), []);
+  const sizeOf = (own: number) => held ?? (kind === active && state.size !== null ? Math.round(state.size) : own);
   useEffect(() => {
     // PDF.js would start from the ink of the interface: white, on white paper.
     if (tool === "text" || tool === "draw") send({ color, textSize, thickness });
@@ -38,6 +53,11 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool, send]);
 
+  const release = (event: PointerEvent<HTMLElement>) => {
+    if ((event.target as Element).closest(KEEPS_KEYS)) return;
+    // On the window: the size may be let go outside the bar.
+    window.addEventListener("pointerup", () => setTimeout(onRelease), { once: true });
+  };
   const pickImage = async () => {
     const path = await window.api.openImageDialog();
     if (!path) return;
@@ -63,11 +83,11 @@ export function EditBar({ state, modified, send, onSave, onDone }: EditBarProps)
   );
   const own = !COLORS.includes(shown);
   const size = active === "draw"
-    ? { value: sizeOf(thickness), min: 1, max: 20, change: (value: number) => { setThickness(value); send({ thickness: value }); } }
-    : { value: sizeOf(textSize), min: 6, max: 200, change: (value: number) => { setTextSize(value); send({ textSize: value }); } };
+    ? { value: sizeOf(thickness), min: 1, max: 20, change: (value: number) => { hold(value); setThickness(value); send({ thickness: value }); } }
+    : { value: sizeOf(textSize), min: 6, max: 200, change: (value: number) => { hold(value); setTextSize(value); send({ textSize: value }); } };
 
   return (
-    <div role="toolbar" aria-label={t("pdf:bar.edit")} className="@container relative border-b border-border bg-surface">
+    <div role="toolbar" aria-label={t("pdf:bar.edit")} className="@container relative border-b border-border bg-surface" onPointerDown={release}>
       <div className="flex h-11 items-center gap-0.5 overflow-x-auto px-2">
         {toolButton("select", <MousePointer2 size={16} />)}
         {toolButton("text", <Type size={16} />)}

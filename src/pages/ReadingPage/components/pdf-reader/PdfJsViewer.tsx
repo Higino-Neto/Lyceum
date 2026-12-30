@@ -241,6 +241,13 @@ export default function PdfJsViewer({
   useEffect(() => {
     if (readerBar.saveRequest > 0) setSaving(true);
   }, [readerBar.saveRequest]);
+  const editingPdf = readerBar.editing.active;
+  useEffect(() => {
+    if (!editingPdf) return undefined;
+    // The menu it was opened from closes and leaves the keys nowhere.
+    const timer = window.setTimeout(() => iframeRef.current?.contentWindow?.focus(), 100);
+    return () => window.clearTimeout(timer);
+  }, [editingPdf]);
   const [printing, setPrinting] = useState(false);
   const closePrint = useCallback(() => setPrinting(false), []);
   useEffect(() => {
@@ -809,6 +816,7 @@ export default function PdfJsViewer({
             send={readerBar.editing.send}
             onSave={() => setSaving(true)}
             onDone={() => readerBar.editing.onChange(false)}
+            onRelease={() => iframeRef.current?.contentWindow?.focus()}
           />
         )}
         </div>

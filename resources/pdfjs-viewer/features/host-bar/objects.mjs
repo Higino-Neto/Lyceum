@@ -18,7 +18,26 @@ function cornerOf(rect, corner) {
   return { x: corner.endsWith("Left") ? rect.left : rect.right, y: corner.startsWith("top") ? rect.top : rect.bottom };
 }
 
+let leaving = null;
+
 export function installObjects(uiManager) {
+  leaving?.abort();
+  leaving = new AbortController();
+  /** The text that was being written when the keys left this page. */
+  let writing = null;
+  // Back from the bar or from another window: the writing goes on where it was.
+  window.addEventListener("focus", () => {
+    const editor = writing;
+    writing = null;
+    if (!editor?.div?.isConnected || !editor.isInEditMode() || editor.div.contains(document.activeElement)) return;
+    const selection = getSelection();
+    const range = selection?.rangeCount && editor.editorDiv.contains(selection.focusNode) ? selection.getRangeAt(0).cloneRange() : null;
+    editor.editorDiv.focus({ preventScroll: true });
+    if (!range) return;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }, { signal: leaving.signal });
+
   // A text has no way to be resized without an entry in the history: here the
   // steps of one drag are run without it, and the whole drag is one entry.
   const { addCommands } = uiManager;
@@ -51,6 +70,8 @@ export function installObjects(uiManager) {
     if (down.button !== 0) return;
     down.preventDefault();
     down.stopPropagation();
+    // Without it the keys, as Ctrl+Z, would still go to the bar.
+    editor.div.focus({ preventScroll: true });
     const across = CORNERS[(CORNERS.indexOf(corner) + 2) % CORNERS.length];
     const start = editor.div.getBoundingClientRect();
     const anchor = cornerOf(start, across);
@@ -63,7 +84,9 @@ export function installObjects(uiManager) {
       event.stopPropagation();
       const along = ((event.clientX - anchor.x) * diagonal.x + (event.clientY - anchor.y) * diagonal.y) / length;
       const size = Math.round(Math.min(MAX_TEXT, Math.max(MIN_TEXT, before.size * along)) * 2) / 2;
-      if (size !== textSizeOf(editor)) setText(editor, size, anchor, across);
+      if (size === textSizeOf(editor)) return;
+      setText(editor, size, anchor, across);
+      uiManager.updateUI(editor);
     };
     const end = event => {
       event.stopPropagation();
@@ -109,6 +132,16 @@ export function installObjects(uiManager) {
   function addClickToWrite(editor) {
     if (editor.editorType !== TEXT || !editor.div || editor.div.dataset.lyceumWrites) return;
     editor.div.dataset.lyceumWrites = "true";
+    // The keys leaving for the bar, or for another window, do not end the writing.
+    // Only after this event is it known whether they are still in this page.
+    editor.div.addEventListener("focusout", event => {
+      if (event.relatedTarget || !editor.isInEditMode()) return;
+      event.stopImmediatePropagation();
+      setTimeout(() => {
+        if (!document.hasFocus()) writing = editor;
+        else if (!editor.div?.contains(document.activeElement)) editor.focusout(event);
+      });
+    }, true);
     let down = null;
     const write = event => {
       if (!editor.isInEditMode()) {

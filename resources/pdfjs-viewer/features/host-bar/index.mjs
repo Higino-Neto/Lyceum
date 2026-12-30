@@ -269,6 +269,18 @@ export function installHostBarFeature({ bus, facade, app }) {
     uiManager = event.uiManager;
     if (!uiManager) return;
     drafts.attach(uiManager);
+    // PDF.js says that nothing is selected when a text stops being written, and
+    // then nothing at all when that changes: the selection itself is what is read.
+    for (const name of ["setSelected", "toggleSelected", "unselect", "unselectAll"]) {
+      const method = uiManager[name];
+      uiManager[name] = (...args) => {
+        // PDF.js gives the keys to the page being seen, which may not be drawn yet.
+        if (!uiManager.currentLayer && document.activeElement?.closest?.(".annotationEditorLayer")) document.activeElement.blur();
+        const result = method.apply(uiManager, args);
+        syncSelected();
+        return result;
+      };
+    }
     const objects = installObjects(uiManager);
     // PDF.js 4.10 selects and focuses a stroke while its drawing session is still
     // open, which ends the session a second time and removes the stroke.
@@ -306,13 +318,20 @@ export function installHostBarFeature({ bus, facade, app }) {
   app.eventBus.on("annotationeditorstateschanged", ({ details }) => {
     edit.canUndo = Boolean(details.hasSomethingToUndo);
     edit.canRedo = Boolean(details.hasSomethingToRedo);
-    edit.selected = Boolean(details.hasSelectedEditor);
-    readSelected();
-    sendEdit();
+    syncSelected(true);
   });
+  let toldEdit = "";
+  function syncSelected(force = false) {
+    readSelected();
+    const now = JSON.stringify(edit);
+    if (!force && now === toldEdit) return;
+    toldEdit = now;
+    sendEdit();
+  }
   /** What the first of the selected ones is, for the bar to show its colour and size. */
   function readSelected() {
-    const editor = edit.selected ? uiManager?.firstSelectedEditor : null;
+    const editor = uiManager?.firstSelectedEditor ?? null;
+    edit.selected = editor !== null;
     const values = new Map(editor?.propertiesToUpdate ?? []);
     edit.kind = KINDS[editor?.editorType] ?? null;
     const color = COLOR_PARAMS.map(type => values.get(type)).find(Boolean);
@@ -320,9 +339,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     edit.size = values.get(TEXT_SIZE_PARAM) ?? values.get(THICKNESS_PARAM) ?? null;
   }
   app.eventBus.on("annotationeditorparamschanged", () => {
-    if (!edit.selected) return;
-    readSelected();
-    sendEdit();
+    syncSelected();
   });
   const setMode = mode => app.eventBus.dispatch("switchannotationeditormode", { source: app, mode });
   const setParam = (type, value) => app.eventBus.dispatch("switchannotationeditorparams", { source: app, type, value });
@@ -334,8 +351,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     if (data.thickness) setParam(THICKNESS_PARAM, data.thickness);
     if (edit.selected && (data.color || data.textSize || data.thickness)) {
       // PDF.js only tells of the changes made by undoing.
-      readSelected();
-      sendEdit();
+      syncSelected();
       drafts.changed();
     }
     if (data.run) app.eventBus.dispatch("editingaction", { source: app, name: data.run });
@@ -386,6 +402,8 @@ export function installHostBarFeature({ bus, facade, app }) {
     else if (command && event.altKey && key === "g") name = "page";
     else if (command && !event.altKey && key === "s") name = "save";
     else if (key === "escape" && !document.querySelector("dialog[open]")) name = "escape";
+    // While editing, a letter is always meant as text: in PDF.js "r" would turn the page, and a space add an image.
+    if (!name && edit.tool && !command && !event.altKey && (/^\S$/u.test(event.key) || (!edit.selected && (key === " " || key === "enter"))) && !event.target.closest?.("input, textarea, [contenteditable=true]")) event.stopImmediatePropagation();
     if (!name) return;
     if (name !== "escape") {
       event.preventDefault();
