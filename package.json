@@ -79,7 +79,7 @@
     "react-i18next": "^17.0.15",
     "sharp": "^0.35.6",
     "sigma": "^3.0.3",
-    "tar": "^8.2.1",
+    "tar": "^8.2.3",
     "xz-decompress": "^0.2.3"
   },
   "devDependencies": {
