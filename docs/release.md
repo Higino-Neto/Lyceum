@@ -75,7 +75,7 @@ Local packages are written below `release/<version>/`. Electron Builder must alw
 
 ## Dry run before a risky release
 
-To build and validate every package (Windows x64/ARM64, Windows Legacy, Linux, Android, artifact set and mobile OTA signature) from a branch without publishing anything:
+To build and validate every package (Windows x64/ARM64, Windows Legacy, Linux, Android and the artifact set) from a branch without publishing anything:
 
 ```bash
 gh workflow run Release --ref <branch> -f dry_run=true

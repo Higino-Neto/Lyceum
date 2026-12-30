@@ -29,8 +29,8 @@ jobs:
       - run: npm run lint
       - run: npm run check:architecture
       - run: npm run check:tokens
+      - run: npm run check:docs
       - run: npm run test:run
-      - run: npm run build:mobile
       # Desktop renderer + main build (tsc, vite, import/worker checks).
       - run: npm run build
 

@@ -10,21 +10,18 @@ lerna-debug.log*
 secrets
 node_modules
 dist
-dist-mobile
 dist-ssr
 .env
 .env.*
 !.env.example
 *.local
 release
-release-mobile
 !scripts/release/
 !scripts/release/**
 dist-electron
 dist-cli
 /supabase
 coverage
-AGENTS.md
 .tmp/
 /public/pdfjs/
 
@@ -46,8 +43,6 @@ AGENTS.md
 
 nul
 
-FEATURES.md
-graphify-out
 # Frozen app snapshot used by npm run start:last / start:fresh
 .lyceum-run/
 
@@ -64,3 +59,19 @@ electron-builder.signed.json
 
 # Native page engine, built by scripts/sync-page-engine.mjs
 /resources/page-engine/
+
+# Working notes, specs and AI tooling: local only, never published
+/FEATURES*.md
+/docs/*-spec.md
+/docs/*-plan.md
+/docs/*-checklist.md
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.mcp.json
+.claude/
+.codex/
+.cursor/
+.playwright-mcp/
+graphify-out/

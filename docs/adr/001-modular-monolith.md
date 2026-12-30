@@ -7,7 +7,7 @@ Accepted and being introduced incrementally.
 ## Context
 
 Lyceum serves desktop and mobile clients and integrates SQLite, the filesystem,
-Electron, Capacitor, Supabase, PDF.js and conversion workers. Several historical
+Electron, Supabase, PDF.js and conversion workers. Several historical
 entry points accumulated business rules and infrastructure concerns, making a
 small feature require coordinated edits across unrelated files.
 

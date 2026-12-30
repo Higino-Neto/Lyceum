@@ -18,9 +18,3 @@ defaults:
 # published on the public site.
 exclude:
   - book-edge.md
-  - dashboard-2-plan.md
-  - mobile-ui-improvement-plan.md
-  - mobile-library-checklist.md
-  - kfx-kindle-previewer-checklist.md
-  - pdf-to-epub-checklist.md
-  - reader-browser-tabs-checklist.md

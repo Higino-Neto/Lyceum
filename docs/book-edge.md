@@ -22,7 +22,7 @@ Bookmarks are stored locally by PDF fingerprint with a versioned key; they are
 not part of cloud sync or backup. Existing concepts supply note/highlight marks
 through an additive, validated bridge command. Images and tables are visible in
 the previews but are not automatically classified as landmarks in this MVP.
-EPUB and the separate native mobile reader are outside this experiment.
+EPUB is outside this experiment.
 
 ## Validation
 
@@ -30,7 +30,7 @@ EPUB and the separate native mobile reader are outside this experiment.
   cancellation, bookmark persistence and stale asynchronous previews.
 - Electron smoke: real worker, 20 pages including a landscape page, multiple
   previews, original scroll/zoom preservation, cancellation and navigation.
-- `npm run check`, `npm run build`, `npm run build:mobile`,
+- `npm run check`, `npm run build`,
   `npm run test:pdf:electron`.
 
 The browser check rendered all 12 thumbnails and Close Look, kept page 1 on
@@ -38,8 +38,3 @@ cancel, and navigated to page 30 only on confirmation. The Electron smoke test
 could not complete in this environment (Chromium shared-memory errors); rerun
 it on the desktop before release. All 562 tests, types, architecture, desktop
 and mobile builds passed.
-
-Checkpoint before this experiment: `be3f442`. The experiment belongs on branch
-`codex/bookedge-mvp`; switching back to `main` after saving changes restores the
-checkpoint. Packaged Windows validation and subjective usability on real large
-books remain manual release checks.

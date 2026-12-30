@@ -16,7 +16,6 @@ Local records include:
 - Favorite state
 - Rating and notes
 - Local categories
-- Habits
 - Word indexes and vocabulary data
 
 SQLite lets the library and reader work quickly and mostly offline.
@@ -64,7 +63,7 @@ Filesystem operations should:
 
 ## Backups
 
-Backup handlers in Electron can send local documents, habits, and categories to Supabase after a valid Supabase session is registered with the main process.
+Backup handlers in Electron can send local documents and categories to Supabase after a valid Supabase session is registered with the main process.
 
 
 ## Device Sync

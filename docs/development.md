@@ -31,10 +31,9 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 ```bash
 npm run dev
-npm run dev:mobile
 ```
 
-The desktop command prepares PDF.js and temporarily installs the `better-sqlite3`
+The command prepares PDF.js and temporarily installs the `better-sqlite3`
 binary matching Electron's ABI. When the development server exits, it restores the
 host Node.js binary used by Vitest and other CLI tools. If a previous process was
 terminated forcefully, `npm run dev` and the test scripts repair the expected ABI

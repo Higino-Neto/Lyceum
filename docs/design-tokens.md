@@ -293,23 +293,18 @@ excludes only:
 
 Migrated areas include:
 
-- **Shell and navigation:** `App`, `TitleBar`, `Sidebar`, `SidebarItem`,
-  `tabs/TabBar`, `tabs/TabItem`.
-- **Shared surfaces:** `Skeleton`, `StatCard`, `Logo`, `ui/AnimatedModal`,
+- **Shell and navigation:** `App`, `TitleBar`, `Sidebar`, `SidebarItem`
+  and the reader's `TabStrip`.
+- **Shared surfaces:** `Skeleton`, `ui/AnimatedModal`,
   `ui/Select`, all `components/skeletons/*`.
 - **Dialogs and forms:** `ConfirmDialog`, `EditReadingDialog`,
-  `ImportBookDialog`, `SetThumbnailDialog`, `BookSearchInput`,
+  `ImportBookDialog`, `SetThumbnailDialog`,
   `settings/SettingsDialog`, all of `settings/SettingsPanels`, and the auth
   components/pages.
 - **Pages:** Dashboard (charts, heatmap, ranking, streak, stat cards), Library
-  (grid, list, folders, filter bar, detail panel, metadata search), Atlas
-  (status board and concept views), Conversion, Habit Tracker, Reading Page
-  (session timer/modal, EPUB chrome, PDF annotation panels and chapter
+  (grid, list, folders, filter bar, detail panel, metadata search),
+  Conversion, Notes, Reading Page (EPUB chrome, PDF annotation panels and chapter
   sidebar), and the auth/error/not-found routes.
-- **Mobile app:** every screen plus `mobile.css` and `PdfPane.css` chrome.
-  `src/mobile/main.tsx` imports `src/theme/boot.ts`, so the mobile build
-  receives the same pre-React semantic variables even though it does not mount
-  `AppSettingsProvider`.
 - **Host-side integrations:** toaster styling, chart palettes, drag previews,
   Sigma concept graphs, and the reading heatmap now read tokens (or resolved
   `getComputedStyle` values where a canvas/SVG library cannot use CSS
@@ -320,11 +315,11 @@ Migrated areas include:
 Some colors describe content rather than chrome and must stay literal:
 
 - PDF page previews and page rendering filters (`paper`, `sepia`, `night`) in
-  `src/mobile/PdfPane.tsx`, `PdfPane.css`, and the isolated PDF viewer.
+  the isolated PDF viewer.
 - EPUB chapter themes (`src/pages/ReadingPage/components/epub-reader/theme.ts`)
   because chapter documents do not inherit host variables.
-- Annotation/highlight palettes and their persisted colors, including text
-  highlighting in `src/mobile/TextPane.tsx` and thumbnail extraction.
+- Annotation/highlight palettes and their persisted colors, including
+  thumbnail extraction.
 - PDF viewer first-paint fallbacks in `resources/pdfjs-viewer/lyceum-pdfjs.css`.
 
 These are data or book-page colors, not UI roles. They are documented here so a
@@ -391,7 +386,7 @@ npm run check:tokens
   follows the OS, not an explicit in-app preference. The page itself is correct
   pre-paint; only the OS-drawn backing color can differ briefly.
 - **Color function support**: tokens use `color-mix(...)`. Supported Chromium
-  versions (Electron 45 and current mobile WebViews) handle it; very old
+  versions (Electron 45) handle it; very old
   embedders would need fallbacks.
 - **PDF viewer snapshot**: the viewer receives resolved values, not palette
   ids. A future theme change must always re-send `CMD_SET_THEME`; there is no

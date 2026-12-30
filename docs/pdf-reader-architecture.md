@@ -48,7 +48,7 @@
 Do not edit generated `public/pdfjs/`, `resources/pdfjs-viewer/lyceum-core.mjs`,
 or a compiled `viewer.mjs`; the core bundle is produced by
 `scripts/build-lyceum-core.mjs` from `src/core/pdf-reader-core/`. Keep
-`pdfjs-dist` pinned to the same release as the vendored source; its mobile,
+`pdfjs-dist` pinned to the same release as the vendored source; its
 thumbnail and conversion consumers must be checked during any upgrade.
 
 ## Foundation checklist
@@ -77,8 +77,7 @@ thumbnail and conversion consumers must be checked during any upgrade.
 
 ## Release checks for reader changes
 
-Run `npm run test:run`, `npm run build`, `npm run test:pdf:electron`, and
-`npm run build:mobile`. Open a
+Run `npm run test:run`, `npm run build`, and `npm run test:pdf:electron`. Open a
 packaged app on both desktop platforms with a normal text PDF, a scanned PDF,
 a rotated/mixed-size PDF, and a large PDF. Check first-page rendering, worker
 loading, selection, concepts, outline, navigation, state restoration after

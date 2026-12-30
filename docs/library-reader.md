@@ -135,8 +135,7 @@ Main files:
 
 - `src/pages/ReadingPage/ReadingPage.tsx`
 - `src/contexts/TabContext.tsx`
-- `src/components/tabs/TabBar.tsx`
-- `src/components/tabs/TabItem.tsx`
+- `src/pages/ReadingPage/components/browser/TabStrip.tsx`
 - `src/pages/ReadingPage/components/pdf-reader/`
 - `src/pages/ReadingPage/components/epub-reader/`
 

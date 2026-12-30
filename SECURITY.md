@@ -26,6 +26,6 @@ You will get an acknowledgement within 3 business days and an update on the fix 
 
 ## Scope
 
-In scope: the desktop and Android apps, the update channels (GitHub Releases and mobile OTA bundles), and the Supabase database rules in `config/supabase/migrations`.
+In scope: the desktop and Android apps, the update channel (GitHub Releases), and the Supabase database rules in `config/supabase/migrations`.
 
 Out of scope: vulnerabilities in third-party services Lyceum talks to (Google, Supabase, Open Library and others), which should be reported to those vendors, and issues that require an already-compromised device.

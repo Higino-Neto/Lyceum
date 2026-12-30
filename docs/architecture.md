@@ -46,7 +46,7 @@ Key files:
 - `electron/backup.ts`
 - `electron/dictionary-manager.ts`
 
-The main process registers IPC handlers for document operations, library management, reader state, categories, habits, backup, dictionary lookup, and native window controls.
+The main process registers IPC handlers for document operations, library management, reader state, categories, backup, dictionary lookup, and native window controls.
 The document-query adapter owns library filtering, FTS search, sorting, folder
 counts, pagination, identity lookups, and legacy status queries. A separate adapter maintains the FTS index as document
 metadata changes; `local-database.ts` retains compatibility exports while
@@ -62,8 +62,8 @@ repository with SQLite as the desktop adapter.
 File-open dialogs are registered by `electron/handlers/file-dialogs.handler.ts`;
 file processing and the native dialog are injected, keeping IPC orchestration
 testable without starting Electron.
-Habits and categories use SQLite repository instances created after database
-startup and injected into their IPC handlers and backup. Compatibility exports
+Categories use a SQLite repository instance created after database startup and
+injected into its IPC handlers and backup. Compatibility exports
 in `local-database.ts` delegate to the categories repository; the adapters no
 longer depend on the legacy database facade.
 Backup IPC receives document snapshots through an injected data source; its
@@ -83,7 +83,7 @@ Important responsibilities:
 - Initialize local SQLite.
 - Ensure the managed `library` folder exists in Electron user data.
 - Watch the library folder with Chokidar.
-- Process PDF and EPUB files.
+- Process book files (metadata, covers, page counts).
 - Generate and cache thumbnails.
 - Move, copy, rename, and delete local documents.
 - Bridge local data to the renderer through IPC.
@@ -98,8 +98,8 @@ Key areas:
 - The library display projection (special folders, variant grouping, and cache
   reuse) lives in that model and is covered without rendering the page.
 - `src/pages/ReadingPage/`: PDF and EPUB readers, tabs, persistence, session tools.
-- `src/pages/DashboardPage/`: statistics and visualizations.
-- `src/pages/AddReadingPage.tsx`: manual reading entries and book history tools.
+- `src/pages/DashboardPage/`: reading log, statistics and ranking.
+- `src/pages/DashboardPage/components/RegisterReading/`: manual reading entries.
 
 The renderer should not access Node APIs directly. All native behavior should go through `window.api`.
 Feature modules must not import page components; pages compose feature behavior,
@@ -131,3 +131,25 @@ Moving or copying an unsynced document into a library folder should call the syn
 ## Error Handling
 
 The app generally returns `{ success, error }` objects across IPC boundaries. Renderer code is responsible for showing actionable toasts and refreshing local state after successful native operations.
+
+## Platform differences
+
+The same code runs on Windows and Linux; `process.platform` checks stay inside
+`electron/services`.
+
+- **Copying files to the clipboard.** `windows-file-clipboard.ts` goes through
+  PowerShell; `linux-file-clipboard.ts` writes `text/uri-list` or
+  `x-special/gnome-copied-files`, depending on the desktop environment.
+- **E-readers.** `removable-volumes.ts` looks for mounted volumes (drive letters
+  on Windows; `/media`, `/run/media`, `/mnt` and GVFS on Linux). Devices that only
+  speak MTP go through `usb-devices.ts`, with `linux-mtp.ts` on Linux.
+- **Packaging.** `scripts/electron-after-pack.cjs` checks the worker bundle and
+  the native modules (`better-sqlite3`, `sharp`, `@napi-rs/canvas`) of every
+  package. Build Linux packages on Linux.
+- **macOS** paths exist in the code, but macOS is not a release target.
+- **Windows 7 to 8.1** use a separate Electron 22 build: see the
+  [release guide](release.md#windows-legacy-compatibility).
+
+The Android app is another code base, in the private `lyceum-mobile` repository.
+It shares the account and the release with the desktop app: see
+[Android releases](mobile-release.md).

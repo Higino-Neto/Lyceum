@@ -12,20 +12,21 @@ This documentation explains Lyceum from end to end: product behavior, architectu
 - [Command Line](cli.md)
 - [Development Guide](development.md)
 - [Release Guide](release.md)
+- [Android Releases](mobile-release.md)
 
 ## Product Overview
 
 Lyceum is an Electron desktop app for people who read long-form material and want a durable record of that work. It is organized around four main areas:
 
-- Dashboard: statistics, heatmaps, streaks, charts, and ranking.
-- Register Reading: manual reading entries and book-level history.
-- Library: local document management for PDF and EPUB files.
+- Dashboard: the reading log, statistics, charts, and ranking.
+- Library: local management of books in every supported format.
+- Notes: notes linked to books and to each other.
 - Reader: tabbed embedded reading with persistent document state.
 
 ## Core Workflows
 
 1. A user signs in with Supabase Auth.
-2. The user imports, opens, or discovers local PDF and EPUB documents.
+2. The user imports, opens, or discovers local books.
 3. Documents are stored in local SQLite with metadata, thumbnails, reader state, and sync status.
 4. The reader opens documents in tabs and restores state when possible.
 5. Reading sessions can be registered and synchronized to Supabase.
