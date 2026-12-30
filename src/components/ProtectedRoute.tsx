@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Loader2 } from "lucide-react";
 import { Navigate, useLocation } from "react-router-dom";
 
@@ -5,7 +6,7 @@ interface ProtectedRouteProps {
   isLoggedIn: boolean | null;
   /** Where the app starts for who has no account, when this is the page it starts on. */
   startWithoutAccount?: string;
-  children: JSX.Element;
+  children: ReactElement;
 }
 
 export default function ProtectedRoute({
