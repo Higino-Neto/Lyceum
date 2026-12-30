@@ -3,7 +3,8 @@ name: Quality
 on:
   pull_request:
   push:
-    branches: [main, "feature/**"]
+    # Every branch: main only takes commits whose "gate" already passed.
+    branches: ["**", "!dependabot/**"]
 
 permissions:
   contents: read
@@ -30,6 +31,8 @@ jobs:
       - run: npm run check:architecture
       - run: npm run check:tokens
       - run: npm run check:docs
+      # The converter and page engines are not versioned; their tests need them.
+      - run: node scripts/ensure-engines.mjs
       - run: npm run test:run
       # Desktop renderer + main build (tsc, vite, import/worker checks).
       - run: npm run build
@@ -45,3 +48,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vitest run electron/library-books-migration.test.ts electron/database-migrations.test.ts
+
+  # The only check main requires, so jobs can change without touching the
+  # branch protection. The Release workflow also looks for it, by this name.
+  gate:
+    if: always()
+    needs: [verify, migrations-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$JOBS"

@@ -210,6 +210,10 @@ export default defineConfig({
     // `// @vitest-environment jsdom` comment on its first line.
     setupFiles: ["./src/test/setup.ts"],
     pool: "forks",
+    // On CI a skipped test fails the run unless its file is on the reporter's list.
+    ...(process.env.CI
+      ? { reporters: ["default", ...(process.env.GITHUB_ACTIONS ? ["github-actions"] : []), "./scripts/vitest-no-silent-skips.mjs"] }
+      : {}),
     projects: [
       {
         extends: true,

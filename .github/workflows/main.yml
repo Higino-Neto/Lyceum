@@ -34,6 +34,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
       ref: ${{ steps.ref.outputs.ref }}
+      commit: ${{ steps.commit.outputs.commit }}
       android_version_code: ${{ steps.version.outputs.android_version_code }}
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +60,23 @@ jobs:
       - id: ref
         name: Choose the commit every package is built from
         run: echo "ref=${{ inputs.dry_run && github.sha || steps.version.outputs.tag }}" >> "$GITHUB_OUTPUT"
+      - id: commit
+        name: Commit the checks are looked up for
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  quality:
+    name: Quality passed on this commit
+    needs: validate-release
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the gate of the Quality workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release/require-quality.mjs "${{ needs.validate-release.outputs.commit }}" --wait 10
 
   build-windows:
     name: Windows 10/11 (x64 + ARM64)
@@ -105,6 +123,8 @@ jobs:
         run: node scripts/fetch-engines.mjs
       - name: Package x64 without publishing
         run: npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --x64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-x64
+      - name: Open the packaged app (smoke test)
+        run: node scripts/release/smoke-packaged.mjs release/${{ needs.validate-release.outputs.version }}/windows-x64/win-unpacked/Lyceum.exe
       - name: Package ARM64 with an architecture-specific update feed
         shell: pwsh
         run: |
@@ -174,7 +194,7 @@ jobs:
         shell: powershell
         run: |
           $installer = (Get-ChildItem "release/legacy/${{ needs.validate-release.outputs.version }}/*-Windows-Legacy-x64-Setup.exe").FullName
-          ./scripts/release/test-windows-legacy.ps1 -Installer $installer
+          ./scripts/release/test-windows-legacy.ps1 -Installer $installer -RunInteractiveSmoke
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows-legacy
@@ -211,12 +231,14 @@ jobs:
             echo "Missing VITE_GOOGLE_OAUTH_CLIENT_ID (Sign in with Google for Send to Kindle)" >&2
             exit 1
           }
-      - run: npm run test:run
-      - run: npm run build
       - name: Fetch the converter and page engines
         run: node scripts/fetch-engines.mjs
+      - run: npm run test:run
+      - run: npm run build
       - name: Package without publishing
         run: npx electron-builder --config electron-builder.json5 --linux AppImage deb rpm --x64 -c.compression=normal --publish never
+      - name: Open the packaged app (smoke test)
+        run: node scripts/release/smoke-packaged.mjs release/${{ needs.validate-release.outputs.version }}/linux-unpacked/lyceum
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
@@ -262,7 +284,7 @@ jobs:
 
   publish-release:
     name: Publish one atomic GitHub Release (validate only on a dry run)
-    needs: [validate-release, build-windows, build-windows-legacy, build-linux, android-app]
+    needs: [validate-release, quality, build-windows, build-windows-legacy, build-linux, android-app]
     runs-on: ubuntu-22.04
     permissions:
       contents: write

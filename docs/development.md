@@ -90,6 +90,14 @@ runs the same commands, in the same order, as GitHub. The `pre-push` hook in
 and `check` for other branches. Skip it only in an emergency with
 `git push --no-verify`.
 
+`main` only takes commits whose `gate` check passed on GitHub, for everybody.
+No pull request is needed: push the commit to a branch, wait for `gate`, then
+push the same commit to `main` (`git push origin <branch>:main`).
+
+On CI a skipped test fails the run unless its file is listed in
+`scripts/vitest-no-silent-skips.mjs`. If the converter or page tests skip, the
+engines are missing: `node scripts/ensure-engines.mjs`.
+
 ## Common Development Notes
 
 - Renderer code should call native functionality through `window.api`.

@@ -84,10 +84,27 @@ function mixedLibrary(db: Database.Database, count: number) {
   })();
 }
 
+/** What people wrote; tables this version did not have yet are left out. */
+function writings(db: Database.Database): string[] {
+  const at = "2026-01-02T03:04:05.000Z";
+  const rows: Record<string, Record<string, string>> = {
+    notes: { id: "note-1", title: "Título", body: "Uma nota", createdAt: at, updatedAt: at },
+    ll_annotations: { userId: "u", id: "a", documentId: "hash-1", targetType: "word", targetId: "t", chapterId: "c", quote: "trecho", createdAt: at, updatedAt: at },
+  };
+  const tables = shapeOf(db).map(([table]) => table).filter((table) => table in rows);
+  for (const table of tables) {
+    const columns = Object.keys(rows[table]!);
+    db.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).run(...Object.values(rows[table]!));
+  }
+  return tables;
+}
+
 describe("migration to library books", () => {
   it.each([4, 5, 6] as const)("keeps every value of a library with schema %i", (version) => {
     const db = library(version);
     mixedLibrary(db, 300);
+    if (version === 6) expect(writings(db)).toEqual(["ll_annotations", "notes"]);
+    else writings(db);
     // Migration 6 fills these from the documents: an index, and not data of the user.
     const index = version < 6 ? ["authors", "document_authors", "tags", "document_tags"] : [];
     const shape = shapeOf(db).filter(([table]) => !index.includes(table));

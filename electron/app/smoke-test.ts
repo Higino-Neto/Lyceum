@@ -8,6 +8,8 @@ import electron from "electron";
 import { createRequire } from "node:module";
 import { runStartupStage } from "./startup";
 import { ensureLibraryFolder } from "../services/file-service";
+import { findPageEngine } from "../services/page-reader";
+import { findNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 
 const { app } = electron;
 const require = createRequire(import.meta.url);
@@ -63,6 +65,18 @@ export async function runPackagedSmokeTest() {
       canvas.createCanvas(1, 1).getContext("2d").fillRect(0, 0, 1, 1);
     });
     report.canvas = "loaded";
+
+    // Without them the app falls back, silently, to its older reader and converter.
+    // Windows Legacy does not carry them.
+    if (Number(process.versions.electron.split(".")[0]) > 22) {
+      await runSmokeStage("engines", () => {
+        const converter = findNextEngine();
+        if (!converter) throw new Error("The converter engine is not in the package");
+        if (!findPageEngine()) throw new Error("The page engine is not in the package");
+        const { formats } = require(path.join(converter, "lyceum_wasm.cjs")) as { formats(): string };
+        report.convertsFrom = (JSON.parse(formats()) as { read: string[] }).read.length;
+      });
+    }
 
     await runSmokeStage("processing worker health check", () => checkProcessingWorkers());
     const smokePdfPath = path.join(app.getPath("userData"), "compatibility-smoke.pdf");
