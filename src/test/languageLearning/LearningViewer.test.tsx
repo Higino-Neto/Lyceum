@@ -117,6 +117,24 @@ function word(surface: HTMLElement, text: string, nth = 0) {
 }
 
 describe("Language-learning reader", () => {
+  it("keeps a click made the moment the text appears", async () => {
+    // First in the file on purpose: once React is warm the race no longer shows.
+    // Restoring the position cleared the selection just after the text was shown.
+    const clicked = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const target = document.querySelector(".lx-w");
+        if (!target) return;
+        observer.disconnect();
+        fireEvent.click(target);
+        resolve();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    await renderViewer();
+    await clicked;
+    expect(await screen.findByRole("complementary", { name: "Contexto" }, { timeout: 1000 })).toBeInTheDocument();
+  });
+
   it("opens the book through the .lyceum preparation API and renders the original text verbatim", async () => {
     const { surface } = await renderViewer();
     expect(api.languageLearningOpen).toHaveBeenCalledWith({ filePath: "/books/testbuch.epub", fileHash: "hash-1", language: undefined });

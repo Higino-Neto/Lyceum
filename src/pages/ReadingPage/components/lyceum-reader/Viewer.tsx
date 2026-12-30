@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
   dueItems,
@@ -96,9 +96,10 @@ export default function LyceumLearningViewer({ fileHash, filePath, chromeless = 
     return () => observer.disconnect();
   }, []);
 
-  // Restore reading position once the document is ready.
+  // Restore reading position once the document is ready. Before the text is
+  // shown: later, it would undo a click already made on a word.
   const restoredFor = useRef<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (status !== "ready" || !document || !index || restoredFor.current === document.documentId) return;
     restoredFor.current = document.documentId;
     const state = session.readingState;
