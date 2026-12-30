@@ -60,6 +60,9 @@
     "perf:compare": "node scripts/perf/compare.mjs"
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@mozilla/readability": "^0.6.0",
     "@napi-rs/canvas": "^0.1.100",
     "@supabase/supabase-js": "^2.120.0",

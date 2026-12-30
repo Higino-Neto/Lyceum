@@ -1,0 +1,34 @@
+/* The text of a note while it is written. The paper around it gives the colours. */
+.note-editor .cm-editor { background: none; color: inherit; }
+.note-editor .cm-editor.cm-focused { outline: none; }
+.note-editor .cm-scroller { overflow: visible; font: inherit; line-height: inherit; }
+.note-editor .cm-content { padding: 0; min-height: var(--editor-room, 0); caret-color: currentColor; }
+.note-editor .cm-line { padding: 0 0 0.3em; }
+.note-editor .cm-placeholder { color: inherit; opacity: 0.66; }
+.note-editor .cm-cursor { border-left-color: currentColor; border-left-width: 2px; }
+.note-editor .cm-selectionBackground,
+.note-editor .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: color-mix(in srgb, currentColor 26%, transparent) !important; }
+/* The app's own selection colour would hide what is under it. */
+.note-editor .cm-content ::selection { background: transparent; }
+
+.note-bold { font-weight: 750; }
+.note-italic { font-style: italic; }
+.note-code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 0.88em; }
+.note-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.note-heading { font-weight: 700; font-size: 1.12em; }
+.note-heading-1 { font-size: 1.3em; }
+.note-heading-2 { font-size: 1.2em; }
+.note-editor .cm-line.note-bullet,
+.note-editor .cm-line.note-number { padding-left: calc(1.3em + var(--indent, 0) * 1.2em); text-indent: -1.1em; }
+.note-editor .cm-line .note-bullet { display: inline-block; width: 1.1em; padding: 0; text-indent: 0; }
+.note-editor .cm-line.note-quote { padding-left: 0.9em; border-left: 3px solid color-mix(in srgb, currentColor 40%, transparent); }
+
+.note-quote-room { padding: 0.5em 0 0.8em; }
+blockquote.note-quote { margin: 0; padding: 13px 10px 8px 17px; background: rgb(0 0 0 / 0.22); font: 16px/1.5 var(--book-serif, serif); user-select: none; }
+.lyceum-theme-light blockquote.note-quote { background: rgb(255 255 255 / 0.5); }
+.note-quote p { margin: 0; white-space: pre-line; }
+.note-quote footer { display: flex; align-items: center; margin-top: 4px; font: 500 13.5px/1.4 var(--default-font-family, system-ui, sans-serif); }
+.note-quote footer span { flex: 1; opacity: 0.85; }
+.note-quote button { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 8px; cursor: pointer; }
+.note-quote button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+.note-quote svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
