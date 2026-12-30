@@ -43,7 +43,6 @@ export class DictionaryManager {
   private index: DictionaryIndex;
   private metadataFile = "metadata.json";
   private downloadProgress: Map<string, number> = new Map();
-  private fetchCallback?: (dictId: string, progress: number) => void;
 
   constructor() {
     this.dictionariesPath = path.join(app.getPath("userData"), "dictionaries");

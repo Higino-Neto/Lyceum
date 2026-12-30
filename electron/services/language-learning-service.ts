@@ -9,10 +9,6 @@ export function learningSourceFormat(filePath: string): BookFormat | null {
   return learningFormatOfPath(filePath);
 }
 
-export function canOpenForLearning(filePath: string) {
-  return learningSourceFormat(filePath) !== null;
-}
-
 export interface LanguageLearningServiceOptions {
   cacheRoot: string;
   emitProgress?: (payload: { fileHash: string; progress: number; stage: string }) => void;

@@ -2,16 +2,13 @@
 import path from "node:path";
 import { placeLeftByEpubReader } from "../services/epub-progress";
 import {
-  addDocument,
   getAllDocuments,
   getDocumentByHash,
   getDocumentByPath,
-  getLastDocument,
   updateLastOpened,
   updateReadingState,
 } from "../local-database";
-import { hashFile } from "../workers/processingClient";
-import { filePathString, safePathSegment } from "../ipc/validation";
+import { filePathString } from "../ipc/validation";
 import { sendToMainWindow, showOpenDialogSafe } from "../app/main-window";
 import fs from "fs";
 import electron, { type IpcMain } from "electron";
@@ -21,7 +18,7 @@ import { importableExtensions, importableType } from "../services/catalog-format
 import { getUniqueFilePath, moveFileAcrossDevices } from "../services/file-service";
 import { say } from "../main-text";
 
-const { app } = electron;
+
 
 const IMAGE_DATA_URL_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -99,15 +96,6 @@ function pageFromEpubReader(fileHash: string, annotations: unknown): number | nu
 }
 
 export function registerDocumentHandlers(ipcMain: IpcMain): void {
-  ipcMain.handle("add-document", async (_, data) => {
-    const { fileHash } = await hashFile(data.filePath);
-
-    const existing = getDocumentByHash(fileHash);
-    if (existing) return existing;
-
-    return addDocument(data.title, data.filePath, fileHash, undefined, 1, "pdf");
-  });
-
   ipcMain.handle("get-documents", () => {
     return getAllDocuments();
   });
@@ -130,22 +118,6 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
 
   ipcMain.handle("reading:get", (_, fileHash) => {
     return getDocumentByHash(fileHash);
-  });
-
-  ipcMain.handle("temp:get-pdf-file", async (_, fileBuffer: unknown, rawHash: unknown) => {
-    try {
-      if (!(fileBuffer instanceof ArrayBuffer) && !ArrayBuffer.isView(fileBuffer)) return null;
-      // The hash becomes a file name: keep it to one safe segment inside temp.
-      const tempFilePath = path.join(app.getPath("temp"), `${safePathSegment(rawHash, "fileHash")}.pdf`);
-      await fs.promises.writeFile(
-        tempFilePath,
-        fileBuffer instanceof ArrayBuffer ? Buffer.from(fileBuffer) : Buffer.from(fileBuffer.buffer, fileBuffer.byteOffset, fileBuffer.byteLength),
-      );
-      return tempFilePath;
-    } catch (error) {
-      console.error("[temp:get-pdf-file] Error:", error);
-      return null;
-    }
   });
 
   ipcMain.handle("read-image-data-url", async (_, rawPath: unknown) => {
@@ -182,10 +154,6 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
       return { success: false, errors: ["INVALID_FILES"] };
     }
     return importFiles(rawPaths.map((rawPath) => filePathString(rawPath, "filePath")), targetFolder, "copy");
-  });
-
-  ipcMain.handle("app:get-last-document", () => {
-    return getLastDocument();
   });
 
   ipcMain.handle("thumbnail:get", async (_, thumbnailPath: string) => {

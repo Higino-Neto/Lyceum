@@ -10,8 +10,5 @@ declare namespace NodeJS {
 }
 
 interface Window {
-  electronAPI: {
-    getFilePath: () => Promise<string>;
-  };
   api: LyceumApi;
 }

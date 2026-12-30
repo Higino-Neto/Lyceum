@@ -939,14 +939,6 @@ export function getFolderStats(folderPath: string | null = null): FolderStats {
   };
 }
 
-export function folderExists(folderPath: string | null = null): boolean {
-  try {
-    return safeStat(resolveManagedFolderPath(folderPath).targetDir)?.isDirectory() ?? false;
-  } catch {
-    return false;
-  }
-}
-
 function findWatchedRootForPath(changedPath?: string): string | undefined {
   if (!changedPath) return undefined;
   return getLibraryRoots()
@@ -1038,24 +1030,6 @@ export function watchLibraryPath() {
 
 export function refreshLibraryPathWatcher() {
   watchLibraryPath();
-}
-
-export function getAllFoldersFlat(libraryPath: string): string[] {
-  const folders: string[] = [];
-  const scan = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    const items = fs.readdirSync(dir, { withFileTypes: true });
-    for (const item of items) {
-      if (item.isDirectory() && !item.name.startsWith(".")) {
-        const fullPath = path.join(dir, item.name);
-        const relativePath = path.relative(libraryPath, fullPath);
-        folders.push(relativePath);
-        scan(fullPath);
-      }
-    }
-  };
-  scan(libraryPath);
-  return folders.sort((a, b) => a.localeCompare(b));
 }
 
 async function getAllBookFilesAsync(dir: string): Promise<string[]> {
@@ -1195,17 +1169,4 @@ export async function getFolderStatsAsync(folderPath: string | null = null): Pro
     lastModified: newestMtime > 0 ? new Date(newestMtime).toISOString() : null,
     formatBreakdown,
   };
-}
-
-export function getBooksInFolder(folderPath: string | null): DocumentRecord[] {
-  const target = resolveManagedFolderPath(folderPath);
-  const allDocs = getAllDocuments();
-  if (folderPath === null) {
-    return allDocs.filter((doc) => doc.filePath && isWithinRoot(target.rootPath, doc.filePath));
-  }
-  return allDocs.filter(d => {
-    if (!d.filePath) return false;
-    const docDir = path.dirname(d.filePath);
-    return docDir === target.targetDir || docDir.startsWith(target.targetDir + path.sep);
-  });
 }

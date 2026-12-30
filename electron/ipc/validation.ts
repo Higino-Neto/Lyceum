@@ -48,21 +48,6 @@ export function stringArray(value: unknown, field: string, maxItems = 256): stri
   return value.map((item, index) => nonEmptyString(item, `${field}[${index}]`));
 }
 
-export function positiveIntegerArray(value: unknown, field: string, maxItems = 256): number[] {
-  if (!Array.isArray(value) || value.length > maxItems) {
-    throw new IpcValidationError(field, `must be an array with at most ${maxItems} items`);
-  }
-  return value.map((item, index) => positiveInteger(item, `${field}[${index}]`));
-}
-
-export function dateKey(value: unknown, field: string): string {
-  const normalized = nonEmptyString(value, field, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
-    throw new IpcValidationError(field, "must use YYYY-MM-DD format");
-  }
-  return normalized;
-}
-
 /** An absolute or relative filesystem path coming from the renderer. */
 export function filePathString(value: unknown, field: string, maxLength = 4096): string {
   const path = nonEmptyString(value, field, maxLength);

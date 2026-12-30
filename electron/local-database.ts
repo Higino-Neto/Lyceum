@@ -251,61 +251,8 @@ export function getDocumentMetadataRepository(): DocumentMetadataRepository {
   return documentMetadata;
 }
 
-export function createCategory(name: string, color?: string): BookCategory | null {
-  return categories.create(name, color);
-}
-
-export function updateCategory(id: number, name: string, color: string): boolean {
-  return categories.update(id, name, color);
-}
-
-export function deleteCategory(id: number): boolean {
-  return categories.remove(id);
-}
-
-export function getAllCategories(): BookCategory[] {
-  return categories.list();
-}
-
-export function getCategoryById(id: number): BookCategory | null {
-  return categories.find(id);
-}
-
 export function getCategoriesForDocument(documentId: number): BookCategory[] {
   return categories.listForDocument(documentId);
-}
-
-export function getCategoriesForDocumentByHash(fileHash: string): BookCategory[] {
-  return categories.listForDocumentHash(fileHash);
-}
-
-export function setDocumentCategories(documentId: number, categoryIds: number[]): boolean {
-  return categories.setForDocument(documentId, categoryIds);
-}
-
-export function addCategoryToDocument(documentId: number, categoryId: number): boolean {
-  return categories.addToDocument(documentId, categoryId);
-}
-
-export function removeCategoryFromDocument(documentId: number, categoryId: number): boolean {
-  return categories.removeFromDocument(documentId, categoryId);
-}
-
-export function getDocumentsByCategory(categoryId: number): DocumentRecord[] {
-  return db.prepare<[number], DocumentRecord>(
-    `SELECT d.* FROM documents d
-     INNER JOIN document_categories dc ON d.id = dc.documentId
-     WHERE dc.categoryId = ?
-     ORDER BY d.title`
-  ).all(categoryId);
-}
-
-export function getCategoryColors(): string[] {
-  return categories.listColors();
-}
-
-export function importCategoriesFromFolders(): number {
-  return categories.importFromFolders();
 }
 
 export function updateLastOpened(fileHash: string) {
@@ -381,10 +328,6 @@ export function getDocumentByFilePath(
   filePath: string,
 ): DocumentRecord | undefined {
   return documentQueries.byFilePath(filePath);
-}
-
-export function getLastDocument(): DocumentRecord | undefined {
-  return documentQueries.lastOpened();
 }
 
 export function getDocumentsOfBook(libraryBookId: string): DocumentRecord[] {
@@ -472,10 +415,6 @@ export function updateThumbnailPath(fileHash: string, thumbnailPath: string) {
   coverListener?.(thumbnailPath);
 }
 
-export function getDocumentsBySyncStatus(synced: boolean): DocumentRecord[] {
-  return documentQueries.bySyncStatus(synced);
-}
-
 export function getCategories(): string[] {
   return documentQueries.legacyCategories();
 }
@@ -523,10 +462,6 @@ export function updateProcessingStatus(
   documentFiles.updateProcessingStatus(fileHash, status);
 }
 
-export function getDocumentsPendingProcessing(): DocumentRecord[] {
-  return documentQueries.pendingProcessing();
-}
-
 export function updateFileSize(fileHash: string, fileSize: number): void {
   documentFiles.updateFileSize(fileHash, fileSize);
 }
@@ -554,18 +489,6 @@ export function deleteDocument(fileHash: string): { success: boolean; error?: st
 
 export function getDocumentById(id: number): DocumentRecord | undefined {
   return documentQueries.byId(id);
-}
-
-export function getFavoriteDocuments(): DocumentRecord[] {
-  return documentMetadata.getFavorites();
-}
-
-export function getAllDocumentsWithCategories(): (DocumentRecord & { categories: BookCategory[] })[] {
-  const docs = getAllDocuments();
-  return docs.map(doc => ({
-    ...doc,
-    categories: getCategoriesForDocument(doc.id),
-  }));
 }
 
 export function getDocumentsForBackup(): {
@@ -629,24 +552,12 @@ export function saveWordIndex(fileHash: string, words: WordIndexEntry[]): void {
   wordIndex.save(fileHash, words);
 }
 
-export function getWordIndex(fileHash: string): WordIndexEntry[] {
-  return wordIndex.list(fileHash);
-}
-
 export function getWordCount(fileHash: string, word: string): number {
   return wordIndex.count(fileHash, word);
 }
 
 export function getBookStats(fileHash: string): { totalWords: number; uniqueWords: number } | null {
   return wordIndex.stats(fileHash);
-}
-
-export function hasWordIndex(fileHash: string): boolean {
-  return wordIndex.has(fileHash);
-}
-
-export function deleteWordIndex(fileHash: string): void {
-  wordIndex.remove(fileHash);
 }
 
 export type { WatchFolderRecord } from "./infrastructure/sqlite-watch-folder-repository";
@@ -657,10 +568,6 @@ export function getWatchFolders(type: "watch" | "source" = "watch"): WatchFolder
 
 function addTypedWatchFolder(folderPath: string, label: string | undefined, type: "watch" | "source"): WatchFolderRecord {
   return watchFolders.add(folderPath, label, type);
-}
-
-export function addWatchFolder(folderPath: string, label?: string): WatchFolderRecord {
-  return addTypedWatchFolder(folderPath, label, "watch");
 }
 
 export function getSourceFolders(): WatchFolderRecord[] {
@@ -693,14 +600,6 @@ export function deleteDocumentsUnderPath(rootPath: string): number {
   }
 
   return docs.length;
-}
-
-export function getWatchFolderBooks(folderPath: string): DocumentRecord[] {
-  return watchFolders.books(folderPath);
-}
-
-export function getUnsyncedFolderPaths(): string[] {
-  return watchFolders.unsyncedPaths();
 }
 
 export function getUnsyncedBookCount(folderPath: string): number {

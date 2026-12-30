@@ -165,7 +165,7 @@ export default function NotebookView({ tabId }: { tabId: string }) {
     return counts;
   }, [snapshot.links]);
 
-  const reveal = useCallback((note: Note, anchor: NoteAnchor) => {
+  const reveal = useCallback((_note: Note, anchor: NoteAnchor) => {
     revealAnchor(anchor, sourcesByKey.get(anchor.sourceKey));
   }, [revealAnchor, sourcesByKey]);
 

@@ -9,7 +9,6 @@ import {
   getDocumentByHash,
   getDocumentByPath,
   getDocumentById,
-  getDocumentsPendingProcessing,
   updateReadingStatus,
   getDocumentsByLog,
   getDocumentsOfBook,
@@ -21,7 +20,6 @@ import {
   saveWordIndex,
   getWordCount,
   getBookStats,
-  deleteWordIndex,
 } from "../local-database";
 import { reopenDocument, renameBook, renameBookFile, deleteBook } from "../services/document-service";
 import { cachePdfBuffer } from "../services/pdfCache";
@@ -30,10 +28,9 @@ import { movePageSessions } from "../services/page-reader";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { downloadHttpBuffer } from "../services/http-download";
 import { generateThumbnailInWorker as generateThumbnail, runPdfToolInWorker } from "../workers/processingClient";
-import { USER_DATA_PATH, THUMBNAILS_DIR } from "../services/file-service";
+import { THUMBNAILS_DIR } from "../services/file-service";
 import { importableType } from "../services/catalog-formats";
 import { newThumbnailName, type BookFileType } from "../services/book-file-basics";
-import { processFile as processLibraryFile } from "../services/library-service";
 import { announceReplacedFile, type CatalogServices } from "../app/catalog-services";
 import { cleanPatch, metadataForFile } from "../services/metadata-service";
 import {
@@ -53,7 +50,6 @@ import { buildLinuxFileClipboardPayload, writeLinuxFileClipboard } from "../serv
 import { sendToMainWindow } from "../app/main-window";
 import { say } from "../main-text";
 
-
 function resolveDraggedDocuments(fileHashes: string[]) {
   return Array.from(new Set(fileHashes))
     .map((fileHash) => getDocumentByHash(fileHash) ?? getUsbBook(fileHash))
@@ -64,16 +60,6 @@ function resolveDraggedDocuments(fileHashes: string[]) {
 
 const coverScope = (value: unknown) => (value === "book" || value === "file" ? value : undefined);
 const hashesOf = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
-
-function getAnnotationsDirectory() {
-  return path.join(USER_DATA_PATH(), "annotations");
-}
-
-function getAnnotationPageThumbnailPath(bookId: string, page: number) {
-  const safeBookId = bookId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 96) || "book";
-  const pageFile = `p-${String(page).padStart(5, "0")}.png`;
-  return path.join(getAnnotationsDirectory(), "page-thumbnails", safeBookId, pageFile);
-}
 
 export function registerBookHandlers(documentMetadata: DocumentMetadataRepository, catalog: CatalogServices) {
   /** A cover of several files gets a name of its own: the one of a file is drawn again with it. */
@@ -186,35 +172,6 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   ipcMain.handle("book:update-reading-status", (_, fileHash: string, status) => {
     try {
       return { success: updateReadingStatus(fileHash, status) };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
-    }
-  });
-
-  ipcMain.handle("notes:page-thumbnail", async (_, bookId: string, page: number) => {
-    try {
-      const cleanPage = Math.max(1, Math.round(Number(page) || 1));
-      const doc = getDocumentByHash(bookId);
-      if (!doc?.filePath || doc.fileType !== "pdf") {
-        return { success: false, error: "Thumbnail de pagina disponivel apenas para PDFs da biblioteca" };
-      }
-      if (!fs.existsSync(doc.filePath)) {
-        return { success: false, error: "Arquivo PDF nao encontrado" };
-      }
-
-      const thumbnailPath = getAnnotationPageThumbnailPath(bookId, cleanPage);
-      if (!fs.existsSync(thumbnailPath)) {
-        fs.mkdirSync(path.dirname(thumbnailPath), { recursive: true });
-        const { renderPdfPageToPng } = await import("../../src/lib/lyceum/pdf/pageRenderer");
-        const rendered = await renderPdfPageToPng(doc.filePath, cleanPage, {
-          scale: 0.4,
-          maxDimension: 320,
-        });
-        fs.writeFileSync(thumbnailPath, rendered.data);
-      }
-
-      const data = fs.readFileSync(thumbnailPath).toString("base64");
-      return { success: true, payload: `data:image/png;base64,${data}` };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     }
@@ -337,14 +294,6 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     return documentMetadata.getFavorites();
   });
 
-  ipcMain.handle("book:process-pending", async () => {
-    const pending = getDocumentsPendingProcessing();
-    for (const doc of pending) {
-      await processLibraryFile(doc.filePath);
-    }
-    return { processed: pending.length };
-  });
-
   ipcMain.handle("book:regenerate-thumbnail", async (_, fileHash: string, scope: unknown) => {
     if (isWritableDeviceBook(fileHash)) {
       return catalog.deviceBooks.restoreCover(fileHash).catch((error: unknown) => ({ success: false, error: String(error) }));
@@ -444,11 +393,6 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   ipcMain.handle("book:get-word-count", (_, fileHash: string, word: string) => {
     const count = getWordCount(fileHash, word);
     return { word: word.toLowerCase(), count };
-  });
-
-  ipcMain.handle("book:delete-vocabulary", (_, fileHash: string) => {
-    deleteWordIndex(fileHash);
-    return { success: true };
   });
 
   ipcMain.handle("pdf:reopen", async (_, filePath?: string, fileHash?: string, metadataOnly = false) => {

@@ -92,10 +92,6 @@ export function getLookupEngine(dictId: string): LookupEngine {
   return engine;
 }
 
-export function closeAllEngines(): void {
-  engineCache.clear();
-}
-
 export async function quickLookup(
   word: string,
   dictId: string = "eng-por"

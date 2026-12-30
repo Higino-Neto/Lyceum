@@ -1,4 +1,4 @@
-import { BrowserWindow, shell, type IpcMain } from "electron";
+import { BrowserWindow, type IpcMain } from "electron";
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 3;
@@ -17,10 +17,6 @@ function updateZoom(transform: (current: number) => number) {
 }
 
 export function registerPlatformHandlers(ipcMain: IpcMain) {
-  ipcMain.handle("settings:open-default-apps", async () => {
-    await shell.openExternal("ms-settings:defaultapps");
-    return { success: true };
-  });
   ipcMain.handle("zoom:in", () => updateZoom((current) => current + ZOOM_STEP));
   ipcMain.handle("zoom:out", () => updateZoom((current) => current - ZOOM_STEP));
   ipcMain.handle("zoom:reset", () => updateZoom(() => 1));

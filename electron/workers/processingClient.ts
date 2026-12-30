@@ -429,10 +429,6 @@ export async function convertPdfToEpubInWorker(payload: WorkerTaskPayloads["conv
   return runProcessingTask("convert-pdf-to-epub", payload, { timeoutMs: CONVERSION_TIMEOUT_MS, ...options });
 }
 
-export async function convertEpubToPdfInWorker(payload: WorkerTaskPayloads["convert-epub-to-pdf"], options?: RunOptions) {
-  return runProcessingTask("convert-epub-to-pdf", payload, { timeoutMs: CONVERSION_TIMEOUT_MS, ...options });
-}
-
 export async function extractVocabularyInWorker(filePath: string) {
   return (await runProcessingTask("extract-vocabulary", { filePath })).words;
 }

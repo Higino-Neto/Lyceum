@@ -49,8 +49,7 @@ import type {
 import type { KindleSendErrorCode, KindleSendStage } from "../src/features/kindle/kindleSendPlan";
 
 type KindleSendProgressPayload = { fileHash: string; progress: number; stage: KindleSendStage; detail?: string };
-import type { BookCategory } from "../src/core/library/category";
-import type { LanguageSummary, LibrarySummary } from "../src/types/StatsTypes";
+import type { LibrarySummary } from "../src/types/StatsTypes";
 import type { WebResolveResult, WebSaveResult } from "./handlers/web.handler";
 import type { WebLiveCommand, WebLiveHostEvent } from "../src/features/reader-tabs/web/liveHostEvents";
 import type { GoogleTranslation } from "../src/features/language-learning/googleTranslate";
@@ -76,20 +75,6 @@ function invoke<Result>(channel: string, ...args: unknown[]): Promise<Result> {
   return ipcRenderer.invoke(channel, ...args);
 }
 
-contextBridge.exposeInMainWorld("electronAPI", {
-  getFilePath: () => {
-    return new Promise((resolve) => {
-      ipcRenderer.once("file-opened", (_, filePath) => resolve(filePath));
-      ipcRenderer.send("open-file-dialog");
-    });
-  },
-});
-
-interface DocumentData {
-  title: string;
-  filePath: string;
-  fileHash: string;
-}
 
 interface ReadingState {
   fileHash: string;
@@ -124,7 +109,6 @@ interface MetadataUpdate {
 
 
 const api = {
-  openExternalFile: (filePath: string) => ipcRenderer.invoke("file:open-external", filePath),
 
   onFileOpened: (callback: (data: DocumentRecord & { fileType: "pdf" | "epub"; fileBuffer?: ArrayBuffer }) => void) => {
     const listener = (_: Electron.IpcRendererEvent, data: DocumentRecord & { fileType: "pdf" | "epub"; fileBuffer?: ArrayBuffer }) => callback(data);
@@ -177,7 +161,6 @@ const api = {
     return () => { ipcRenderer.removeListener("updates:status-changed", listener); };
   },
 
-  openDefaultAppsSettings: () => ipcRenderer.invoke("settings:open-default-apps"),
   signInWithBrowser: (request: { provider: "google" | "github"; serverUrl: string; done: string; failed: string }) =>
     invoke<{ success: true; code: string; verifier: string } | { success: false; error: string }>("auth:browser-sign-in", request),
   cancelBrowserSignIn: () => invoke<void>("auth:cancel-browser-sign-in"),
@@ -192,8 +175,6 @@ const api = {
     ipcRenderer.on("auth:deep-link", listener);
     return () => { ipcRenderer.removeListener("auth:deep-link", listener); };
   },
-
-  addDocument: (data: DocumentData) => ipcRenderer.invoke("add-document", data),
 
   getDocuments: () => ipcRenderer.invoke("get-documents"),
 
@@ -430,9 +411,6 @@ const api = {
 
   openReadableFile: () => ipcRenderer.invoke("dialog:open-readable-file"),
 
-  getTempPdfFile: (fileBuffer: ArrayBuffer, fileHash: string) =>
-    ipcRenderer.invoke("temp:get-pdf-file", fileBuffer, fileHash),
-
   convertPdfToEpub: (fileHash: string) =>
     ipcRenderer.invoke("pdf:convert-to-epub", fileHash),
 
@@ -509,8 +487,6 @@ const api = {
   readImageDataUrl: (filePath: string) => ipcRenderer.invoke("read-image-data-url", filePath),
   selectFolder: () => ipcRenderer.invoke("dialog:select-folder"),
 
-  getLastDocument: () => ipcRenderer.invoke("app:get-last-document"),
-
   reopenPdf: (filePath?: string, fileHash?: string, metadataOnly = false) =>
     ipcRenderer.invoke("pdf:reopen", filePath, fileHash, metadataOnly),
   openDocumentByHash: (fileHash: string, filePath?: string, metadataOnly = false) =>
@@ -527,12 +503,7 @@ const api = {
 
   getLibraryPath: () => ipcRenderer.invoke("library:get-path"),
 
-  scanLibrary: () => ipcRenderer.invoke("library:scan"),
-
   resyncLibrary: () => ipcRenderer.invoke("library:resync"),
-
-  getDocumentsBySyncStatus: (synced: boolean) =>
-    ipcRenderer.invoke("library:get-sync-status", synced),
 
   getCategories: () => ipcRenderer.invoke("library:get-categories"),
 
@@ -550,8 +521,6 @@ const api = {
   windowIsMaximized: () => ipcRenderer.invoke("window:isMaximized"),
 
   windowSetFullScreen: (enabled: boolean) => invoke<boolean>("window:set-fullscreen", enabled),
-
-  windowIsFullScreen: () => invoke<boolean>("window:is-fullscreen"),
 
   onFullScreenChanged: (callback: (fullScreen: boolean) => void) => {
     const listener = (_: Electron.IpcRendererEvent, fullScreen: boolean) => callback(fullScreen);
@@ -590,9 +559,6 @@ const api = {
 
   updateReadingStatus: (fileHash: string, status: ReadingStatus) =>
     ipcRenderer.invoke("book:update-reading-status", fileHash, status),
-
-  getNotePageThumbnail: (sourceKey: string, page: number) =>
-    ipcRenderer.invoke("notes:page-thumbnail", sourceKey, page) as Promise<{ success: boolean; payload?: string; error?: string }>,
 
   notes: {
     snapshot: () => ipcRenderer.invoke("notes:snapshot") as Promise<NotesResult<NotesSnapshot>>,
@@ -670,9 +636,6 @@ const api = {
 
   getFavorites: () =>
     ipcRenderer.invoke("book:get-favorites"),
-
-  processPendingBooks: () =>
-    ipcRenderer.invoke("book:process-pending"),
 
   regenerateThumbnail: (fileHash: string, scope?: "book" | "file") =>
     ipcRenderer.invoke("book:regenerate-thumbnail", fileHash, scope),
@@ -758,42 +721,6 @@ const api = {
     return () => { ipcRenderer.removeListener("usb:devices-updated", listener); };
   },
 
-  categoryCreate: (name: string, color?: string) =>
-    invoke<BookCategory | null>("category:create", name, color),
-
-  categoryUpdate: (id: number, name: string, color: string) =>
-    invoke<boolean>("category:update", id, name, color),
-
-  categoryDelete: (id: number) =>
-    invoke<boolean>("category:delete", id),
-
-  categoryGetAll: () =>
-    invoke<BookCategory[]>("category:get-all"),
-
-  categoryGetById: (id: number) =>
-    invoke<BookCategory | null>("category:get-by-id", id),
-
-  categoryGetForDocument: (documentId: number) =>
-    invoke<BookCategory[]>("category:get-for-document", documentId),
-
-  categoryGetForDocumentByHash: (fileHash: string) =>
-    invoke<BookCategory[]>("category:get-for-document-by-hash", fileHash),
-
-  categorySetForDocument: (documentId: number, categoryIds: number[]) =>
-    invoke<boolean>("category:set-for-document", documentId, categoryIds),
-
-  categoryAddToDocument: (documentId: number, categoryId: number) =>
-    invoke<boolean>("category:add-to-document", documentId, categoryId),
-
-  categoryRemoveFromDocument: (documentId: number, categoryId: number) =>
-    invoke<boolean>("category:remove-from-document", documentId, categoryId),
-
-  categoryGetColors: () =>
-    invoke<string[]>("category:get-colors"),
-
-  categoryImportFromFolders: () =>
-    invoke<{ imported: number }>("category:import-from-folders"),
-
   getFolderStructure: (rootPath?: string | null) =>
     ipcRenderer.invoke("library:get-folder-structure", rootPath),
 
@@ -806,9 +733,6 @@ const api = {
   getFolderStats: (folderPath?: string | null) =>
     ipcRenderer.invoke("library:get-folder-stats", folderPath ?? null),
 
-  folderExists: (folderPath?: string | null) =>
-    ipcRenderer.invoke("library:folder-exists", folderPath ?? null),
-
   onFolderChanged: (callback: (payload: FolderChangedPayload) => void) => {
     const listener = (_: Electron.IpcRendererEvent, payload: FolderChangedPayload) => callback(payload);
     ipcRenderer.on("folder:changed", listener);
@@ -820,9 +744,6 @@ const api = {
 
   getAllFolders: () =>
     ipcRenderer.invoke("library:get-all-folders"),
-
-  getBooksInFolder: (folderPath: string | null) =>
-    ipcRenderer.invoke("library:get-books-in-folder", folderPath),
 
    createFolder: (folderName: string, parentPath: string | null = null) =>
      ipcRenderer.invoke("library:create-folder", folderName, parentPath),
@@ -844,9 +765,6 @@ const api = {
 
   getWatchFolders: () =>
     ipcRenderer.invoke("library:get-watch-folders"),
-
-  addWatchFolder: (folderPath: string, label?: string) =>
-    ipcRenderer.invoke("library:add-watch-folder", folderPath, label),
 
   removeWatchFolder: (id: number) =>
     ipcRenderer.invoke("library:remove-watch-folder", id),
@@ -877,12 +795,6 @@ const api = {
   removeSourceFolder: (id: number) =>
     ipcRenderer.invoke("library:remove-source-folder", id),
 
-  resyncSourceFolder: (id: number) =>
-    ipcRenderer.invoke("library:resync-source-folder", id),
-
-  getWatchFolderBooks: (folderPath: string) =>
-    ipcRenderer.invoke("library:get-watch-folder-books", folderPath),
-
   getWatchFolderBookCount: (folderPath: string) =>
     ipcRenderer.invoke("library:get-watch-folder-book-count", folderPath),
 
@@ -910,9 +822,6 @@ const api = {
   getWordCount: (fileHash: string, word: string) =>
     ipcRenderer.invoke("book:get-word-count", fileHash, word),
 
-  deleteVocabulary: (fileHash: string) =>
-    ipcRenderer.invoke("book:delete-vocabulary", fileHash),
-
 openInNewWindow: (data: {
     fileHash: string;
     fileName: string;
@@ -934,8 +843,6 @@ openInNewWindow: (data: {
 
   dictionaryLookup: (word: string, dictId?: string) =>
     ipcRenderer.invoke("dictionary:lookup", word, dictId),
-
-  dictionaryGetInfo: (dictId: string) => ipcRenderer.invoke("dictionary:get-info", dictId),
 
   dictionaryPackLookup: (word: string, lang: string, target: string, lemmaHint?: string | null) =>
     ipcRenderer.invoke("dictionary:pack-lookup", word, lang, target, lemmaHint ?? null),
@@ -1008,7 +915,6 @@ openInNewWindow: (data: {
     invoke<{ success: boolean; error?: string }>("language-learning:open-backups-folder", userId),
 
   statsLibrarySummary: () => invoke<LibrarySummary>("stats:library-summary"),
-  statsLanguageSummary: (userId: string) => invoke<LanguageSummary>("stats:language-summary", userId),
 
   languageLearningSetFormState: (userId: string, record: { language: string; key: string; form: string; state: KnowledgeState }) =>
     invoke<FormKnowledgeRecord>("language-learning:set-form-state", userId, record),

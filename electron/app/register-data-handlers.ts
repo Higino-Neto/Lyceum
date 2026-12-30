@@ -11,7 +11,6 @@ import {
 import { registerBackupHandlers } from "../handlers/backup.handler";
 import { registerCatalog } from "./catalog-services";
 import { registerBookHandlers } from "../handlers/books.handler";
-import { registerCategoryHandlers } from "../handlers/categories.handler";
 import { registerDictionaryHandlers } from "../handlers/dictionary.handler";
 import { registerDiagnosticsHandlers } from "../handlers/diagnostics.handler";
 import { registerLanguageLearningHandlers } from "../handlers/language-learning.handler";
@@ -58,7 +57,6 @@ export function registerDataHandlers(ipcMain: IpcMain, database: Database.Databa
     listDocuments: getDocumentsForBackup,
     listDocumentCategories: getAllDocumentCategories,
   });
-  registerCategoryHandlers(ipcMain, categories);
   registerDictionaryHandlers(ipcMain, getMainWindow);
   registerNotes(ipcMain, database);
   const learningBackups = registerLanguageLearning(ipcMain, database);

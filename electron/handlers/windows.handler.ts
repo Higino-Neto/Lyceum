@@ -47,9 +47,6 @@ export function registerWindowHandlers(ipcMain: IpcMain, dependencies: WindowHan
     return targetWindow.isFullScreen();
   });
 
-  ipcMain.handle("window:is-fullscreen", (event) =>
-    dependencies.resolveWindow(event)?.isFullScreen() ?? false);
-
   ipcMain.handle("window:open-new", async (_, data: DetachedReadingWindowData) => {
     dependencies.openReadingWindow(data);
   });

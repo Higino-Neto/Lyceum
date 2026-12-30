@@ -74,6 +74,18 @@ for (const channel of invokedChannels) {
     failures.push(`IPC channel ${channel} is exposed by preload but has no handler`);
   }
 }
+// Every handler is one more thing the page may ask of the main process: none stays without a caller.
+for (const channel of handlerChannels) {
+  if (!preload.includes(`"${channel}"`)) {
+    failures.push(`IPC channel ${channel} has a handler but the bridge never calls it`);
+  }
+}
+const isTest = (file) => /\.test\.|[\\/]test[\\/]/.test(file);
+const rendererWords = new Set(sourceFiles.filter((file) => !isTest(file)).flatMap((file) => read(file).match(/\w+/g) ?? []));
+const bridge = preload.slice(preload.indexOf("const api = "));
+for (const [, method] of bridge.matchAll(/^ {2}(\w+)(?::|\()/gm)) {
+  if (!rendererWords.has(method)) failures.push(`window.api.${method} is not used by the interface`);
+}
 
 if (failures.length > 0) {
   console.error("Architecture checks failed:\n" + failures.map((failure) => `- ${failure}`).join("\n"));

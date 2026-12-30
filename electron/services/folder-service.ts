@@ -2,13 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   addSourceFolder,
-  addWatchFolder,
   deleteDocumentsUnderPath,
   getAllDocuments,
   getDocumentByHash,
   getSourceFolders,
   getUnsyncedBookCount,
-  getWatchFolderBooks,
   getWatchFolders,
   removeSourceFolder,
   removeWatchFolder,
@@ -377,17 +375,9 @@ export function listManagedWatchFolders() {
   return getWatchFolders();
 }
 
-export function addManagedWatchFolder(folderPath: string, label?: string) {
-  return addWatchFolder(folderPath, label);
-}
-
 export function removeManagedWatchFolder(id: number): FolderOperationResult {
   removeWatchFolder(id);
   return { success: true };
-}
-
-export function listManagedWatchFolderBooks(folderPath: string) {
-  return getWatchFolderBooks(folderPath);
 }
 
 export function getManagedWatchFolderBookCount(folderPath: string) {
@@ -421,20 +411,4 @@ export function removeManagedSourceFolder(id: number) {
 
   const removedDocuments = deleteDocumentsUnderPath(record.path);
   return { success: true, removedDocuments };
-}
-
-export async function resyncManagedSourceFolder(id: number) {
-  const folder = getSourceFolders().find((candidate) => candidate.id === id);
-  if (!folder) {
-    return { success: false, error: "Pasta fonte nao encontrada" };
-  }
-  if (!fs.existsSync(folder.path)) {
-    return { success: false, error: "Pasta fonte indisponivel" };
-  }
-
-  const files = getAllBookFiles(folder.path);
-  for (const filePath of files) {
-    await processFile(filePath, { rootPath: folder.path, isSynced: true });
-  }
-  return { success: true, scanned: files.length };
 }

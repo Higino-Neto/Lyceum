@@ -93,7 +93,4 @@ export function registerDictionaryHandlers(
       return { found: false, query: validWord, lang: validLang, target: "", entries: [], error: String(error) };
     }
   });
-
-  ipcMain.handle("dictionary:get-info", (_, dictId: string) =>
-    dictionaryManager.getDictionaryInfo(nonEmptyString(dictId, "dictId", 80)) ?? null);
 }

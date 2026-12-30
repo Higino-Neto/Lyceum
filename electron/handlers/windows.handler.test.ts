@@ -34,7 +34,7 @@ function createHarness() {
 describe("window IPC handlers", () => {
   it("registers and routes window controls to the sender window", () => {
     const { handlers, invoke, window, resolveWindow } = createHarness();
-    expect(handlers.size).toBe(7);
+    expect(handlers.size).toBe(6);
     invoke("window:minimize");
     invoke("window:maximize");
     expect(window.minimize).toHaveBeenCalledOnce();
@@ -55,7 +55,6 @@ describe("window IPC handlers", () => {
     expect(window.setFullScreen).toHaveBeenLastCalledWith(true);
     invoke("window:set-fullscreen", "yes");
     expect(window.setFullScreen).toHaveBeenLastCalledWith(false);
-    expect(invoke("window:is-fullscreen")).toBe(true);
   });
 
   it("forwards detached-reader data without modifying it", async () => {

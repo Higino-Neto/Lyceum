@@ -13,10 +13,6 @@ export function initBackupClient(url: string, anonKey: string): SupabaseClient {
   return supabase;
 }
 
-export function getBackupClient(): SupabaseClient | null {
-  return supabase;
-}
-
 export async function setBackupSession(accessToken: string, refreshToken: string) {
   if (!supabase) {
     return { success: false, error: "Supabase client not initialized" };

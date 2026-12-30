@@ -5,7 +5,6 @@ import {
   listDocuments,
   getDocumentFolderCounts,
   getLibraryOverview,
-  getDocumentsBySyncStatus,
   getDocumentByHash,
   getCategories,
   updateDocumentPath,
@@ -17,7 +16,6 @@ import {
   setCoverListener,
 } from "../local-database";
 import {
-  scanLibrary,
   resyncLibrary,
   queueThumbnailGeneration,
   queueAllThumbnailRegeneration,
@@ -25,11 +23,9 @@ import {
   setNotificationEmitter,
   getFolderStructureAsync,
   getAllFoldersFlatAsync,
-  getBooksInFolder,
   getLibraryRoots,
   getFolderChildrenAsync,
   getFolderStatsAsync,
-  folderExists,
   notifyFolderChanged,
   refreshLibraryPathWatcher,
   setFolderChangeEmitter,
@@ -48,26 +44,19 @@ import {
 } from "../services/file-service";
 import type { BookFileType } from "../services/book-file-basics";
 import { generateThumbnailInWorker as generateThumbnail } from "../workers/processingClient";
-import { openReadableFile } from "../services/document-service";
-import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-format-service";
-import { registerPdfSource } from "../services/pdfSourceRegistry";
-import { registerEpubSource } from "../services/epubStreamSource";
 import {
   addManagedSourceFolder,
-  addManagedWatchFolder,
   copyManagedBooks,
   createManagedFolder,
   deleteManagedFolder,
   deleteManagedFolders,
   getManagedWatchFolderBookCount,
-  listManagedWatchFolderBooks,
   listManagedWatchFolders,
   moveManagedBook,
   moveManagedFolder,
   renameManagedFolder,
   removeManagedSourceFolder,
   removeManagedWatchFolder,
-  resyncManagedSourceFolder,
 } from "../services/folder-service";
 import fs from "node:fs";
 import path from "node:path";
@@ -114,10 +103,6 @@ export function registerLibraryHandlers() {
     return LIBRARY_PATH();
   });
 
-  ipcMain.handle("library:scan", async () => {
-    return scanLibrary();
-  });
-
   ipcMain.handle("thumbnail:ensure-many", async (_, requests) => {
     return queueThumbnailGeneration(Array.isArray(requests) ? requests.slice(0, 96) : []);
   });
@@ -131,10 +116,6 @@ export function registerLibraryHandlers() {
     notifyFolderChanged();
     sendToMainWindow("library:updated");
     return result;
-  });
-
-  ipcMain.handle("library:get-sync-status", (_, synced: boolean) => {
-    return getDocumentsBySyncStatus(synced);
   });
 
   ipcMain.handle("library:get-categories", () => {
@@ -243,20 +224,12 @@ export function registerLibraryHandlers() {
     return getFolderStatsAsync(folderPath);
   });
 
-  ipcMain.handle("library:folder-exists", (_, folderPath: string | null = null) => {
-    return folderExists(folderPath);
-  });
-
   ipcMain.handle("library:get-library-roots", () => {
     return getLibraryRoots();
   });
 
   ipcMain.handle("library:get-all-folders", () => {
     return getAllFoldersFlatAsync(LIBRARY_PATH());
-  });
-
-  ipcMain.handle("library:get-books-in-folder", (_, folderPath: string | null) => {
-    return getBooksInFolder(folderPath);
   });
 
   ipcMain.handle("library:create-folder", async (_, folderName: string, parentPath: string | null = null) => {
@@ -308,33 +281,8 @@ export function registerLibraryHandlers() {
     return result;
   });
 
-  ipcMain.handle("file:open-external", async (_, filePath: string) => {
-    try {
-      if (!isReaderSupportedPath(filePath)) {
-        return { success: false, error: "Invalid file type" };
-      }
-      const document = await openReadableFile(filePath);
-      if (!document) return { success: false, error: "Failed to add document" };
-      if (document.fileType === "pdf") registerPdfSource(document.fileHash, document.readerPath);
-      if (document.fileType === "epub") registerEpubSource(document.fileHash, document.readerPath);
-      return { success: true, ...document };
-    } catch (error) {
-      if (error instanceof ReaderOpenError) {
-        return { success: false, error: error.message, readerErrorCode: error.code };
-      }
-      return { success: false, error: String(error) };
-    }
-  });
-
   ipcMain.handle("library:get-watch-folders", () => {
     return listManagedWatchFolders();
-  });
-
-  ipcMain.handle("library:add-watch-folder", (_, folderPath: string, label?: string) => {
-    const record = addManagedWatchFolder(folderPath, label);
-    notifyFolderChanged();
-    sendToMainWindow("library:updated");
-    return record;
   });
 
   ipcMain.handle("library:remove-watch-folder", (_, id: number) => {
@@ -384,16 +332,6 @@ export function registerLibraryHandlers() {
     }
     emitLibraryUpdated(result);
     return result;
-  });
-
-  ipcMain.handle("library:resync-source-folder", async (_, id: number) => {
-    const result = await resyncManagedSourceFolder(id);
-    emitLibraryUpdated(result);
-    return result;
-  });
-
-  ipcMain.handle("library:get-watch-folder-books", (_, folderPath: string) => {
-    return listManagedWatchFolderBooks(folderPath);
   });
 
   ipcMain.handle("library:get-watch-folder-book-count", (_, folderPath: string) => {
