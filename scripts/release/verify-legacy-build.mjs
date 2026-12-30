@@ -25,7 +25,7 @@ if (legacyConfig.electronVersion !== "22.3.27") {
 }
 
 const afterPackSource = readFileSync("scripts/electron-after-pack.cjs", "utf8");
-if (!afterPackSource.includes('legacySharp: context.packager.config.electronVersion === "22.3.27"')) {
+if (!/legacy = context\.packager\.config\.electronVersion === "22\.3\.27";[\s\S]*legacySharp: legacy\b/.test(afterPackSource)) {
   throw new Error("Legacy package must validate sharp's Electron 22 native layout separately from modern @img packages");
 }
 
