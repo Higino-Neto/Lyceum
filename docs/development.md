@@ -44,6 +44,17 @@ host Node.js binary used by Vitest and other CLI tools. If a previous process wa
 terminated forcefully, `npm run dev` and the test scripts repair the expected ABI
 automatically; `npm run native:node` is also available as a manual recovery command.
 
+Everything that runs from the source keeps its data in its own profile
+(`~/.config/lyceum-dev` on Linux), never in the one of the installed Lyceum: a
+database changed by code under development may not open in the released version.
+`LYCEUM_DEV_USER_DATA=/tmp/x` picks another folder for a throwaway test.
+
+On Linux, `bash scripts/lyceum-dev.sh instalar` adds **Lyceum Dev** to the
+application menu, beside the installed app, and the `lyceum-dev` command:
+
+- `lyceum-dev` opens the current code, and builds it only when it changed;
+- `lyceum-dev copiar` replaces its library with a copy of the installed one's.
+
 ## Build
 
 ```bash

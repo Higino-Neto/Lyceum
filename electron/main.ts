@@ -33,6 +33,7 @@ import {
   runStartupStage,
   warnAboutMissingEngines,
 } from "./app/startup";
+import { developmentProfile } from "./app/development-profile";
 import { rendererDist } from "./app/runtime-paths";
 import { createWindow, getWindowBackgroundColor } from "./app/windows";
 import {
@@ -95,11 +96,15 @@ function startDesktopApp() {
     ? path.join(process.env.APP_ROOT, "public")
     : rendererDist();
 
+  const profile = developmentProfile({
+    packaged: app.isPackaged,
+    appData: app.getPath("appData"),
+    override: process.env.LYCEUM_DEV_USER_DATA,
+    chosen: app.commandLine.hasSwitch("user-data-dir"),
+  });
+  if (profile) app.setPath("userData", profile);
+
   if (VITE_DEV_SERVER_URL) {
-    // Dev-only: a throwaway profile for manual tests, so they never touch the
-    // real library, vocabulary or tabs. Usage: LYCEUM_DEV_USER_DATA=/tmp/x npm run dev
-    const devUserData = process.env.LYCEUM_DEV_USER_DATA;
-    if (devUserData && path.isAbsolute(devUserData)) app.setPath("userData", devUserData);
     app.commandLine.appendSwitch(
       "disk-cache-dir",
       path.join(os.tmpdir(), `lyceum-electron-dev-cache-${process.pid}`),

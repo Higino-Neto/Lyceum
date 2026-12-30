@@ -27,7 +27,7 @@ export function createAppWindow(
   const appWindow = new BrowserWindow({
     icon: process.platform === "win32"
       ? path.join(process.env.VITE_PUBLIC!, "logo.ico")
-      : path.join(process.env.APP_ROOT!, "resources", "icons", "icon_512.png"),
+      : path.join(process.env.APP_ROOT!, "resources", "icons", electron.app.isPackaged ? "icon_512.png" : "icon-dev_512.png"),
     title: "Lyceum",
     width: 1200,
     height: 800,

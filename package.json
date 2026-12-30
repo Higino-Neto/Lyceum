@@ -21,6 +21,7 @@
     "dev": "node scripts/dev-electron.mjs",
     "start:last": "node scripts/run-snapshot.mjs",
     "start:fresh": "node scripts/run-snapshot.mjs --fresh",
+    "start:dev-app": "bash scripts/lyceum-dev.sh",
     "clean:build": "node scripts/clean-build.mjs",
     "size:audit": "node scripts/size-audit.mjs",
     "prebuild": "node scripts/clean-build.mjs",
