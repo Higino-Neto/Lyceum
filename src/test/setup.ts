@@ -34,3 +34,9 @@ if (typeof window !== "undefined") {
 }
 
 export {};
+
+// jsdom refuses to capture a pointer that only exists in a simulated event.
+if (typeof Element !== "undefined") {
+  Element.prototype.setPointerCapture = () => undefined;
+  Element.prototype.releasePointerCapture = () => undefined;
+}
