@@ -31,6 +31,7 @@ import {
   logStartupEnvironment,
   runBackgroundStartupStage,
   runStartupStage,
+  warnAboutMissingEngines,
 } from "./app/startup";
 import { rendererDist } from "./app/runtime-paths";
 import { createWindow, getWindowBackgroundColor } from "./app/windows";
@@ -209,6 +210,7 @@ function startDesktopApp() {
     setMainTextLanguage(app.getLocale());
     logPerf("app-ready");
     logStartupEnvironment(__dirname);
+    warnAboutMissingEngines();
 
     void registerLinuxRecommendedApp();
     void cleanupStaleOutputPreviews(app.getPath("temp"));

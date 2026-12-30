@@ -17,6 +17,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 try {
   run(process.execPath, ["scripts/prepare-pdfjs.mjs"]);
   run(process.execPath, ["scripts/verify-pdfjs-assets.mjs"]);
+  run(process.execPath, ["scripts/ensure-engines.mjs"]);
   ensureNodeNative();
 
   child = spawn(localBin("vite"), [], { cwd: root, stdio: "inherit" });

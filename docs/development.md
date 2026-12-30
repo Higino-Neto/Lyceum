@@ -33,8 +33,13 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 npm run dev
 ```
 
-The command prepares PDF.js and temporarily installs the `better-sqlite3`
-binary matching Electron's ABI. When the development server exits, it restores the
+The command brings the converter and page engines, which are not in the
+repository, from another worktree or from the release pinned in
+`scripts/engines.json`. Without them books open in the older EPUB reader and the
+conversion screen offers fewer formats.
+
+It also prepares PDF.js and temporarily installs the `better-sqlite3` binary
+matching Electron's ABI. When the development server exits, it restores the
 host Node.js binary used by Vitest and other CLI tools. If a previous process was
 terminated forcefully, `npm run dev` and the test scripts repair the expected ABI
 automatically; `npm run native:node` is also available as a manual recovery command.

@@ -24,6 +24,7 @@ function buildCurrentCode() {
   console.log("[run-snapshot] Building the current code (no type checks)...");
   run(process.execPath, ["scripts/prepare-pdfjs.mjs"]);
   run(process.execPath, ["scripts/verify-pdfjs-assets.mjs"]);
+  run(process.execPath, ["scripts/ensure-engines.mjs"]);
   run(localBin("vite"), ["build"]);
 }
 

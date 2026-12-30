@@ -85,6 +85,18 @@ function verifyPackagedRuntime(appOutDir, { legacySharp = false } = {}) {
   );
 }
 
+/** Without its engines the app falls back, silently, to the older reader and converter. */
+function verifyEngines(appOutDir, platform) {
+  const reader = platform === "win32" ? "lyceum-reader.exe" : "lyceum-reader";
+  const missing = [`page-engine/${reader}`, "convert-engine/lyceum_wasm_bg.wasm", "convert-engine/capabilities.json"]
+    .filter((file) => !fs.existsSync(path.join(appOutDir, "resources", file)));
+  if (missing.length === 0) return;
+  const message = `[afterPack] engines missing: ${missing.join(", ")} (node scripts/fetch-engines.mjs)`;
+  // A release never goes out like this; an offline or local package may.
+  if (process.env.GITHUB_ACTIONS) throw new Error(message);
+  console.warn(message);
+}
+
 exports.default = async function afterPack(context) {
   const appOutDir = context.appOutDir;
   const platform = context.electronPlatformName;
@@ -130,7 +142,7 @@ exports.default = async function afterPack(context) {
     console.log(`[afterPack] pruned ${removed.length} packaging artifact(s)`);
   }
 
-  verifyPackagedRuntime(appOutDir, {
-    legacySharp: context.packager.config.electronVersion === "22.3.27",
-  });
+  const legacy = context.packager.config.electronVersion === "22.3.27";
+  verifyPackagedRuntime(appOutDir, { legacySharp: legacy });
+  if (!legacy && platform !== "darwin") verifyEngines(appOutDir, platform);
 };

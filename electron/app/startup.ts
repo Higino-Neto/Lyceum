@@ -3,6 +3,8 @@ import path from "node:path";
 import { getProcessingWorkerDiagnostics } from "../workers/processingClient";
 import { NewerSchemaError } from "../database-migrations";
 import { say } from "../main-text";
+import { findPageEngine } from "../services/page-reader";
+import { findNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 import { LibraryUpdateError } from "../infrastructure/database-backup";
 
 const { app, dialog } = electron;
@@ -21,6 +23,12 @@ export function logStartupEnvironment(mainDirectory: string) {
     insideAsar: mainDirectory.includes("app.asar"),
     worker,
   });
+}
+
+/** The app opens without its engines, but reads and converts in the older way: leave a trace of why. */
+export function warnAboutMissingEngines() {
+  if (!findPageEngine()) console.warn("[Startup] The page engine is missing: books open in the older EPUB reader");
+  if (!findNextEngine()) console.warn("[Startup] The converter engine is missing: fewer formats, older converter");
 }
 
 /** Main-process milestone (ms since process start), parsed by scripts/perf/bench.mjs. */

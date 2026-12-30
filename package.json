@@ -24,7 +24,7 @@
     "clean:build": "node scripts/clean-build.mjs",
     "size:audit": "node scripts/size-audit.mjs",
     "prebuild": "node scripts/clean-build.mjs",
-    "build": "node scripts/prepare-pdfjs.mjs && node scripts/verify-pdfjs-assets.mjs && tsc && vite build && node scripts/verify-electron-imports.mjs && node scripts/verify-electron-workers.mjs && npm run build:cli",
+    "build": "node scripts/ensure-engines.mjs --local && node scripts/prepare-pdfjs.mjs && node scripts/verify-pdfjs-assets.mjs && tsc && vite build && node scripts/verify-electron-imports.mjs && node scripts/verify-electron-workers.mjs && npm run build:cli",
     "build:cli": "vite build --config vite.cli.config.ts && node dist-cli/lyceum.js manpage --output-dir dist-cli/man && node scripts/cli-completions.mjs",
     "cli": "node dist-cli/lyceum.js",
     "dist": "npm run build && electron-builder",
