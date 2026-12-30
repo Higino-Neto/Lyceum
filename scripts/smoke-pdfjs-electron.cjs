@@ -51,15 +51,16 @@ async function main() {
   const win = new BrowserWindow({
     show: false,
     width: 1440, height: 1000,
-    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true },
+    // Offscreen: PDF.js draws on animation frames, and a hidden window has none.
+    webPreferences: { offscreen: true, backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true },
   });
   const errors = [];
   const watchdog = setTimeout(() => {
     console.error(`[smoke-pdfjs] Electron did not finish within 45 seconds. Console: ${errors.slice(-8).join(" | ")}`);
     process.exit(1);
   }, 45000);
-  win.webContents.on("console-message", (_event, level, message) => {
-    if (level >= 3) errors.push(message);
+  win.webContents.on("console-message", ({ level, message }) => {
+    if (level === "error") errors.push(message);
   });
   win.webContents.on("render-process-gone", (_event, details) => {
     errors.push(`Renderer exited: ${details.reason}`);
