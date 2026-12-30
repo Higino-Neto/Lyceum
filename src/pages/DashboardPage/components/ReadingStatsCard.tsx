@@ -95,9 +95,9 @@ interface LocalFile { numPages: number; thumbnailPath: string | null }
 /** Library file behind each quick-log book: gives its cover and, when no total was typed, its page count. */
 async function loadLocalFiles(books: Array<{ key: string; title: string; bookId?: string }>): Promise<Record<string, LocalFile>> {
   const api = window.api;
-  if (!api?.getDocumentsByBookId) return {};
+  if (!api?.getDocumentsByLog) return {};
   const found = await Promise.all(books.map(async (book) => {
-    const linked = book.bookId ? await api.getDocumentsByBookId(book.bookId).catch(() => []) : [];
+    const linked = book.bookId ? await api.getDocumentsByLog(book.bookId).catch(() => []) : [];
     const file = linked[0] ?? await api.getDocumentByTitle(book.title).catch(() => null);
     return file ? [[book.key, { numPages: Number(file.numPages) || 0, thumbnailPath: file.thumbnailPath ?? null }] as const] : [];
   }));
@@ -185,7 +185,7 @@ export default function ReadingStatsCard() {
   const { data: localFiles } = useQuery({
     queryKey: ["books", "quick-log-files", quickBooks.map((book) => book.key)],
     queryFn: () => loadLocalFiles(quickBooks),
-    enabled: quickBooks.length > 0 && Boolean(window.api?.getDocumentsByBookId),
+    enabled: quickBooks.length > 0 && Boolean(window.api?.getDocumentsByLog),
     staleTime: 60_000,
   });
   const thumbnails = useThumbnails(Object.values(localFiles ?? {}).map((file) => file.thumbnailPath));

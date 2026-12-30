@@ -8,7 +8,8 @@ import { isEditableBook } from "../../../features/kindle/deviceSending";
 import type { MoreMenuAction } from "../../../components/ui/MoreMenu";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
 import { useTranslation } from "../../../i18n";
-import { getEffectiveReadingStatus, LIBRARY_STATUS_SELECT_OPTIONS } from "../../../lib/readingStatus";
+import { bookKeyOf } from "../../../core/library/library-books";
+import { getEffectiveReadingStatus, isMergedGroup, LIBRARY_STATUS_SELECT_OPTIONS } from "../../../lib/readingStatus";
 import type { BookWithThumbnail, ReadingStatus } from "../../../types/LibraryTypes";
 import { getFileTypeLabel, getTitleWithoutExtension } from "../utils";
 import { getBookFiles } from "./BookGrid/bookFiles";
@@ -67,7 +68,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
   const { t } = useTranslation();
   const { book, files } = target;
   // A merged book is one book with many files.
-  const books = new Set(files.map((file) => file.bookId || file.fileHash)).size;
+  const books = new Set(files.map((file) => bookKeyOf(file))).size;
   const one = books === 1;
   const main = files.find((file) => file.fileHash === book.fileHash) ?? files[0]!;
   const readable = files.filter((file) => file.fileType === "lyceum" || isReaderSupported(file.filePath, file.fileType));
@@ -75,7 +76,7 @@ export default function BookContextMenu({ target, folders, readOnly, busy, actio
   const learning = files.find((file) => isLearningSourceFormat(String(file.fileType)));
   const status = same(files.map(getEffectiveReadingStatus));
   const rating = same(files.map((file) => Math.round((file.rating || 0) / 2)));
-  const merged = files.some((file) => file.bookId);
+  const merged = files.some(isMergedGroup);
   const formats = one ? getBookFiles(book).filter((file) => readable.includes(file)) : [];
   const canEdit = !readOnly || files.every((file) => isEditableBook(file.fileHash));
   const outside = readOnly ? [] : files.filter((file) => file.isSynced !== 1);

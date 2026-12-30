@@ -1,4 +1,5 @@
 import path from "node:path";
+import { shell } from "electron";
 import { addDocument, getDocumentByHash, getDocumentByPath } from "../local-database";
 import { deleteBook } from "../services/document-service";
 import { convertPdfToEpubInWorker } from "../workers/processingClient";
@@ -107,10 +108,10 @@ export function registerConversionHandlers(ipcMain: IpcMain): void {
       }
       const documentAtPath = getDocumentByPath(resolvedPath);
       if (documentAtPath?.fileHash) {
-        const deleted = deleteBook(documentAtPath.fileHash, true);
+        const deleted = await deleteBook(documentAtPath.fileHash, true);
         if (!deleted.success) return deleted;
       } else {
-        await fs.promises.rm(resolvedPath, { force: true });
+        await shell.trashItem(resolvedPath);
       }
       forgetConversionOutput(resolvedPath);
       sendToMainWindow("library:updated");

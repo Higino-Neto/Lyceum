@@ -1,6 +1,6 @@
+import type { ReadingStatus } from "../../src/types/LibraryTypes";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ReadingStatus } from "../../src/types/LibraryTypes";
 import { CURRENT_SQLITE_SCHEMA_VERSION, runDatabaseMigrations } from "../database-migrations";
 import { ensureApplicationSchema, ensureBootstrapSchema } from "./sqlite-schema";
 import { createSqliteReaderProgressRepository } from "./sqlite-reader-progress-repository";
@@ -33,6 +33,8 @@ function current() {
     .get()!;
 }
 
+const setStatus = (status: string) => db.prepare("UPDATE documents SET readingStatus = ? WHERE fileHash = 'book'").run(status);
+
 describe("SQLite reader progress repository", () => {
   it("infers reading and completion only when no explicit status exists", () => {
     const repository = createSqliteReaderProgressRepository(db);
@@ -45,13 +47,9 @@ describe("SQLite reader progress repository", () => {
       readingStatus: "reading",
       completedAt: null,
     });
-    repository.updateStatus("book", "paused");
+    setStatus("paused");
     repository.savePosition("book", { currentPage: 10, currentZoom: 2, currentScroll: 100, annotations: "[1]" });
     expect(current()).toMatchObject({ readingStatus: "paused", completedAt: null });
-    repository.updateStatus("book", "read");
-    expect(current().completedAt).not.toBeNull();
-    repository.updateStatus("book", "reading");
-    expect(current().completedAt).toBeNull();
 
     db.prepare("INSERT INTO documents (title, fileHash, numPages) VALUES (?, ?, ?)")
       .run("Second", "second", 5);
@@ -66,13 +64,11 @@ describe("SQLite reader progress repository", () => {
     ).get()).toMatchObject({ readingStatus: "read", completedAt: expect.any(String) });
   });
 
-  it("marks last opening and rejects invalid explicit statuses", () => {
+  it("marks last opening", () => {
     const repository = createSqliteReaderProgressRepository(db);
     db.prepare("UPDATE documents SET lastOpenedAt = '2000-01-01'").run();
     repository.markOpened("book");
     expect(db.prepare<[], { lastOpenedAt: string }>("SELECT lastOpenedAt FROM documents").get()?.lastOpenedAt)
       .not.toBe("2000-01-01");
-    expect(repository.updateStatus("missing", "read")).toBe(false);
-    expect(() => repository.updateStatus("book", "invalid" as ReadingStatus)).toThrow("Invalid reading status");
   });
 });

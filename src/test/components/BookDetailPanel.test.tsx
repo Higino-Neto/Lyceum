@@ -56,16 +56,16 @@ function createBook(overrides: Partial<BookWithThumbnail> = {}): BookWithThumbna
 describe("BookDetailPanel", () => {
   const props = { onClose: vi.fn(), onOpenReader: vi.fn() };
 
-  it("writes the status and the stars of a merged book to all its files", async () => {
+  it("writes the status and the stars of a merged book once", async () => {
     window.api.updateReadingStatus = vi.fn().mockResolvedValue({ success: true });
     window.api.updateRating = vi.fn().mockResolvedValue({ success: true });
-    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    const files = [createBook({ libraryBookId: "group", bookFiles: 2 }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", libraryBookId: "group", bookFiles: 2 })];
     render(<BookDetailPanel {...props} book={{ ...files[0]!, mergedBooks: files }} onRefresh={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Lendo" }));
-    await waitFor(() => expect(window.api.updateReadingStatus).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(window.api.updateReadingStatus).toHaveBeenCalledTimes(1));
     fireEvent.keyDown(screen.getByRole("slider", { name: "Nota" }), { key: "ArrowRight" });
-    await waitFor(() => expect(window.api.updateRating).toHaveBeenCalledWith("hash-pdf", 1));
+    await waitFor(() => expect(window.api.updateRating).toHaveBeenCalledWith("hash-epub", 1));
   });
 
   it("shows the synopsis as text, and filters by a tag", () => {
@@ -77,14 +77,14 @@ describe("BookDetailPanel", () => {
   });
 
   it("follows the formats selected in the library", () => {
-    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    const files = [createBook({ libraryBookId: "group", bookFiles: 2 }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", libraryBookId: "group", bookFiles: 2 })];
     render(<BookDetailPanel {...props} selectedHashes={new Set(["hash-pdf"])} onRefresh={vi.fn()} book={{ ...files[0]!, mergedBooks: files }} />);
     expect(screen.getByRole("button", { name: /^PDF/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /^EPUB/ })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("acts on every format selected, and leaves out the ones taken off", () => {
-    const files = [createBook({ bookId: "group" }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", bookId: "group" })];
+    const files = [createBook({ libraryBookId: "group", bookFiles: 2 }), createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", libraryBookId: "group", bookFiles: 2 })];
     const onSendToKindle = vi.fn();
     render(<BookDetailPanel {...props} onRefresh={vi.fn()} onSendToKindle={onSendToKindle} book={{ ...files[0]!, mergedBooks: files }} />);
     const send = () => {
@@ -175,7 +175,7 @@ describe("BookDetailPanel", () => {
       <BookDetailPanel
         book={{
           ...epubVariant,
-          bookId: "preview",
+          libraryBookId: "preview", bookFiles: 2,
           mergedBooks: [epubVariant, pdfVariant],
         }}
         onClose={vi.fn()}
@@ -208,27 +208,24 @@ describe("BookDetailPanel", () => {
     });
     const mergedBook = {
       ...epubVariant,
-      bookId: "preview",
+      libraryBookId: "preview", bookFiles: 2,
       mergedBooks: [epubVariant, pdfVariant],
     };
-    const onDissolve = vi.fn();
+    const onSeparate = vi.fn().mockResolvedValue(true);
 
     render(
       <BookDetailPanel
         book={mergedBook}
         onClose={vi.fn()}
         onOpenReader={vi.fn()}
-        onDissolve={onDissolve}
+        onSeparate={onSeparate}
         onRefresh={vi.fn()}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Desagrupar todos os formatos" }));
-    expect(screen.getByText(/continuarão na biblioteca como livros independentes/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Desmesclar" }));
-
-    await waitFor(() => expect(onDissolve).toHaveBeenCalledWith(mergedBook));
+    expect(onSeparate).toHaveBeenCalledWith([epubVariant, pdfVariant]);
   });
 
   it("writes title metadata and renames the physical file", async () => {
@@ -251,9 +248,9 @@ describe("BookDetailPanel", () => {
   });
 
   it("separates one format from a merged book without deleting its file", async () => {
-    const first = createBook({ bookId: "group" });
-    const second = createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", title: "Preview Book.pdf", bookId: "group" });
-    const onRemoveVariant = vi.fn().mockResolvedValue(true);
+    const first = createBook({ libraryBookId: "group", bookFiles: 2 });
+    const second = createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", title: "Preview Book.pdf", libraryBookId: "group", bookFiles: 2 });
+    const onSeparate = vi.fn().mockResolvedValue(true);
     const onDelete = vi.fn();
     render(
       <BookDetailPanel
@@ -262,21 +259,21 @@ describe("BookDetailPanel", () => {
         onOpenReader={vi.fn()}
         onRefresh={vi.fn()}
         onDelete={onDelete}
-        onRemoveVariant={onRemoveVariant}
+        onSeparate={onSeparate}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^PDF: / }));
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Separar EPUB deste livro" }));
-    await waitFor(() => expect(onRemoveVariant).toHaveBeenCalledWith(first));
-    expect(onDelete).toHaveBeenCalledWith("hash-epub");
+    await waitFor(() => expect(onSeparate).toHaveBeenCalledWith([first]));
+    expect(onDelete).not.toHaveBeenCalled();
   });
 
   it("removing a format of a merged book really removes that file, never silently ungroups it", async () => {
-    const first = createBook({ bookId: "group" });
-    const second = createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", title: "Preview Book.pdf", bookId: "group" });
-    const onRemoveVariant = vi.fn();
+    const first = createBook({ libraryBookId: "group", bookFiles: 2 });
+    const second = createBook({ id: 2, fileHash: "hash-pdf", fileType: "pdf", title: "Preview Book.pdf", libraryBookId: "group", bookFiles: 2 });
+    const onSeparate = vi.fn();
     window.api.deleteBook = vi.fn().mockResolvedValue({ success: true });
     render(
       <BookDetailPanel
@@ -285,17 +282,17 @@ describe("BookDetailPanel", () => {
         onOpenReader={vi.fn()}
         onRefresh={vi.fn()}
         onDelete={vi.fn()}
-        onRemoveVariant={onRemoveVariant}
+        onSeparate={onSeparate}
       />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /^PDF: / }));
     fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Remover EPUB" }));
-    expect(screen.getByText(/também excluir arquivo do disco/i)).toBeInTheDocument();
+    expect(screen.getByText(/mandar o arquivo para a lixeira/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
 
     await waitFor(() => expect(window.api.deleteBook).toHaveBeenCalledWith("hash-epub", false));
-    expect(onRemoveVariant).not.toHaveBeenCalled();
+    expect(onSeparate).not.toHaveBeenCalled();
   });
 });

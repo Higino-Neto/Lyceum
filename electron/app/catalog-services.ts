@@ -4,7 +4,7 @@ import electron, { type IpcMain } from "electron";
 import { registerCatalogHandlers } from "../handlers/catalog.handler";
 import { createSqliteCatalogRepository } from "../infrastructure/sqlite-catalog-repository";
 import { createSqliteMetadataHistory } from "../infrastructure/sqlite-metadata-history";
-import { getDocumentByHash, getDocumentById, getDocumentsByBookId, updateDocumentFileIdentity, updateMetadata } from "../local-database";
+import { getDocumentByHash, getDocumentById, getLibraryBooks, updateDocumentFileIdentity } from "../local-database";
 import { registerEpubSource } from "../services/epubStreamSource";
 import { createMetadataService, type MetadataService } from "../services/metadata-service";
 import { createDeviceBooks, type DeviceBooks } from "../services/device-books";
@@ -40,9 +40,9 @@ export function registerCatalog(ipcMain: IpcMain, database: Database.Database): 
   const metadata = createMetadataService({
     byHash: getDocumentByHash,
     byId: getDocumentById,
-    byBookId: getDocumentsByBookId,
     pending: state.pending,
-    updateLibrary: updateMetadata,
+    save: (changes) => getLibraryBooks().save(changes),
+    restore: (before) => getLibraryBooks().restoreMetadata(before),
     setFileState: state.setFileState,
     history: state.history,
     writeFile: (input) => writeBookMetadataInWorker(input),

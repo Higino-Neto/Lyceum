@@ -3,6 +3,8 @@ import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
 import { isDeviceBook } from "../../../features/kindle/deviceSending";
 import { useLibraryContext } from "../../../contexts/LibraryContext";
+import { bookKeyOf } from "../../../core/library/library-books";
+import { showUndoJoin } from "../../../features/library/catalog/undoToast";
 import type { BookWithThumbnail, ReadingStatus } from "../../../types/LibraryTypes";
 import { isAbsoluteFolderPath, pickRepresentativeBook } from "../../../features/library/model/libraryView";
 
@@ -18,11 +20,11 @@ interface BookActionsOptions {
   refreshSelection: () => Promise<void>;
 }
 
-const identity = (book: BookWithThumbnail | null) => (book ? book.bookId || String(book.id) : null);
+const identity = (book: BookWithThumbnail | null) => (book ? bookKeyOf(book) : null);
 
-/** Re-reads a merged book's files and picks the card to show for them. */
-async function loadMergedBook(bookId: string, preferredFileHash?: string, excludeFileHash?: string) {
-  const variants = ((await window.api.getDocumentsByBookId(bookId)) as BookWithThumbnail[])
+/** Reads the files of a book again, and picks the one to show for them. */
+async function loadBook(libraryBookId: string, preferredFileHash?: string, excludeFileHash?: string) {
+  const variants = ((await window.api.getFilesOfBook(libraryBookId)) as BookWithThumbnail[])
     .filter((variant) => variant.fileHash !== excludeFileHash);
   if (variants.length === 0) return null;
   const representative = variants.find((variant) => variant.fileHash === preferredFileHash) ||
@@ -58,36 +60,15 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
       show(await window.api.getUsbBook(preferredFileHash ?? selectedBook.fileHash) as BookWithThumbnail | null);
       return;
     }
-    if (selectedBook.bookId) {
-      show(await loadMergedBook(selectedBook.bookId, preferredFileHash));
-      return;
-    }
-    const updatedBook = await window.api.getBookById(selectedBook.id);
-    if (!updatedBook) {
-      show(null);
-      return;
-    }
-    show(updatedBook as BookWithThumbnail);
+    show(await loadBook(bookKeyOf(selectedBook), preferredFileHash));
   }, [refreshLibraryState, refreshSelection, selectedBook, setSelectedBook]);
 
   /** The detail panel deleted one file: keep showing the rest of a merged book. */
   const handleBookDeleted = useCallback(async (deletedFileHash: string) => {
-    const remaining = selectedBook?.bookId
-      ? await loadMergedBook(selectedBook.bookId, undefined, deletedFileHash)
-      : null;
+    const remaining = selectedBook ? await loadBook(bookKeyOf(selectedBook), undefined, deletedFileHash) : null;
     setSelectedBook(remaining);
     await refreshLibraryState();
   }, [refreshLibraryState, selectedBook, setSelectedBook]);
-
-  const removeVariant = useCallback(async (variant: BookWithThumbnail): Promise<boolean> => {
-    const result = await window.api.removeBookFromGroup(variant.fileHash);
-    if (!result.success) {
-      toast.error(result.error || t("library:toasts.removeFromGroupFailed"));
-      return false;
-    }
-    await refreshLibraryState();
-    return true;
-  }, [refreshLibraryState, t]);
 
   /** Moves exactly one file. Unsynced files are first copied into the library. */
   const moveBook = useCallback(async (fileHash: string, targetFolder: string | null): Promise<boolean> => {
@@ -120,44 +101,6 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     if (failed > 0) toast.error(t("library:toasts.itemsNotMoved", { count: failed }));
     return failed === 0;
   }, [moveBook, refreshLibraryState, t]);
-
-  const mergeFiles = useCallback(async (fileHashes: string[]): Promise<boolean> => {
-    const uniqueHashes = Array.from(new Set(fileHashes.filter(Boolean)));
-    if (uniqueHashes.length < 2) return false;
-    setBusy(true);
-    try {
-      const result = await window.api.mergeBooks(uniqueHashes);
-      if (!result.success) {
-        toast.error(result.error || t("library:toasts.mergeBooksFailed"));
-        return false;
-      }
-      toast.success(t("library:toasts.filesMerged", { count: result.mergedCount || uniqueHashes.length }));
-      await refreshLibraryState();
-      return true;
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("library:toasts.mergeBooksFailed"));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [refreshLibraryState, t]);
-
-  /** Dissolves a merged book; returns true when it was undone. */
-  const unmergeBook = useCallback(async (book: BookWithThumbnail): Promise<boolean> => {
-    if (!book.bookId) {
-      toast.error(t("library:toasts.mergeWithoutId"));
-      return false;
-    }
-    const result = await window.api.unmergeBooks(book.bookId);
-    if (!result.success) {
-      toast.error(result.error || t("library:toasts.undoMergeFailed"));
-      return false;
-    }
-    toast.success(t("library:toasts.filesKept", { count: result.documents?.length || 0 }));
-    setSelectedBook(null);
-    await refreshLibraryState();
-    return true;
-  }, [refreshLibraryState, setSelectedBook, t]);
 
   /** Runs `action` once per file with the busy flag set; returns the counts. */
   const runForEach = useCallback(async (
@@ -207,16 +150,19 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     }
   }, [refreshSelectedBook, runForEach, t]);
 
-  /** Detaches files from their merged books; files stay where they are. */
-  const separateFiles = useCallback(async (files: BookWithThumbnail[]) => {
-    const grouped = files.filter((file) => file.bookId).map((file) => file.fileHash);
-    if (grouped.length === 0) return;
-    const { failed } = await runForEach(grouped, async (fileHash) =>
-      (await window.api.removeBookFromGroup(fileHash)).success);
-    await refreshSelectedBook();
-    if (failed > 0) toast.error(t("library:toasts.removeFromGroupFailed"));
-    else toast.success(t("library:toasts.filesSeparated", { count: grouped.length }));
-  }, [refreshSelectedBook, runForEach, t]);
+  /** Each file becomes a book of its own, as it was before it was joined. */
+  const separateFiles = useCallback(async (files: BookWithThumbnail[]): Promise<boolean> => {
+    try {
+      const { undoId, count } = await window.api.separateFiles(files.map((file) => file.fileHash));
+      if (!undoId) return false;
+      await refreshSelectedBook();
+      showUndoJoin(t("library:toasts.filesSeparated", { count }), undoId, refreshLibraryState);
+      return true;
+    } catch {
+      toast.error(t("library:toasts.separateFailed"));
+      return false;
+    }
+  }, [refreshLibraryState, refreshSelectedBook, t]);
 
   const regenerateThumbnails = useCallback(async (fileHashes: string[]) => {
     if (fileHashes.length === 0) return;
@@ -244,11 +190,8 @@ export function useBookActions({ findFile, refreshLibraryState, selectedBook, se
     busy,
     refreshSelectedBook,
     handleBookDeleted,
-    removeVariant,
     moveBook,
     moveBooks,
-    mergeFiles,
-    unmergeBook,
     setStatusForFiles,
     setRatingForFiles,
     separateFiles,

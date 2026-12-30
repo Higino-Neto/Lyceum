@@ -3,19 +3,19 @@ import { getUsbBook } from "../services/usb-devices";
 import { COVER_FRAME, isCoverCrop, type CoverCrop, type CoverMode } from "../../src/core/library/coverCrop";
 import { showInFolder } from "../services/show-in-folder";
 import { app, ipcMain, clipboard, ClipboardItem, nativeImage } from "electron";
+import type { JoinCover, JoinGroup, JoinRequest, JoinResult } from "../../src/core/library/library-books";
 import type { DocumentMetadataRepository } from "../../src/core/library/document-metadata";
 import {
   getDocumentByHash,
   getDocumentByPath,
   getDocumentById,
   getDocumentsPendingProcessing,
-  updateThumbnailPath,
   updateReadingStatus,
-  mergeDocuments,
-  unmergeDocuments,
-  updateDocumentBookId,
+  getDocumentsByLog,
+  getDocumentsOfBook,
+  getLibraryBooks,
+  setBookCover,
   updateDocumentFileIdentity,
-  getDocumentsByBookId,
   getDocumentByTitle,
   updateDocumentNumPages,
   saveWordIndex,
@@ -32,7 +32,7 @@ import { downloadHttpBuffer } from "../services/http-download";
 import { generateThumbnailInWorker as generateThumbnail, runPdfToolInWorker } from "../workers/processingClient";
 import { USER_DATA_PATH, THUMBNAILS_DIR } from "../services/file-service";
 import { importableType } from "../services/catalog-formats";
-import type { BookFileType } from "../services/book-file-basics";
+import { newThumbnailName, type BookFileType } from "../services/book-file-basics";
 import { processFile as processLibraryFile } from "../services/library-service";
 import { announceReplacedFile, type CatalogServices } from "../app/catalog-services";
 import { cleanPatch, metadataForFile } from "../services/metadata-service";
@@ -62,15 +62,8 @@ function resolveDraggedDocuments(fileHashes: string[]) {
     );
 }
 
-function dissolveDegenerateLogicalGroup(bookId: string | null | undefined) {
-  if (!bookId) return;
-  const remaining = getDocumentsByBookId(bookId);
-  if (remaining.length <= 1) {
-    for (const document of remaining) {
-      updateDocumentBookId(document.fileHash, null);
-    }
-  }
-}
+const coverScope = (value: unknown) => (value === "book" || value === "file" ? value : undefined);
+const hashesOf = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 
 function getAnnotationsDirectory() {
   return path.join(USER_DATA_PATH(), "annotations");
@@ -83,17 +76,15 @@ function getAnnotationPageThumbnailPath(bookId: string, page: number) {
 }
 
 export function registerBookHandlers(documentMetadata: DocumentMetadataRepository, catalog: CatalogServices) {
-  function syncMergedBookThumbnail(bookId: string | null | undefined, primaryHash: string, thumbnailPath: string | undefined | null) {
-    if (!bookId || !thumbnailPath) return;
-    const groupDocs = getDocumentsByBookId(bookId);
-    for (const groupDoc of groupDocs) {
-      if (groupDoc.fileHash !== primaryHash) {
-        updateThumbnailPath(groupDoc.fileHash, thumbnailPath);
-      }
-    }
+  /** A cover of several files gets a name of its own: the one of a file is drawn again with it. */
+  async function coverForBook(thumbnailPath: string, several: boolean): Promise<string> {
+    if (!several) return thumbnailPath;
+    const shared = path.join(THUMBNAILS_DIR(), newThumbnailName());
+    await fs.promises.copyFile(thumbnailPath, shared);
+    return shared;
   }
 
-  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) {
+  async function applyBookThumbnail(fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop, scope?: "book" | "file") {
     if (isWritableDeviceBook(fileHash)) return catalog.deviceBooks.setCover(fileHash, imagePath, mode, crop);
     const doc = getDocumentByHash(fileHash);
     if (!doc || !doc.filePath) return { success: false, error: "Livro nao encontrado" };
@@ -116,8 +107,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       announceReplacedFile(fileHash, mutationHash, doc.filePath);
     }
     if (mutation.thumbnailPath) {
-      updateThumbnailPath(mutationHash, mutation.thumbnailPath);
-      syncMergedBookThumbnail(doc.bookId, mutationHash, mutation.thumbnailPath);
+      setBookCover(mutationHash, await coverForBook(mutation.thumbnailPath, (doc.bookFiles ?? 1) > 1 && scope !== "file"), scope);
     }
     if (mutation.numPages) updateDocumentNumPages(mutationHash, mutation.numPages);
     sendToMainWindow("library:updated");
@@ -153,6 +143,29 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     await fs.promises.writeFile(rawPath, buffer);
     await prepareCoverImageInWorker(rawPath, coverPath);
     return { workspace, coverPath };
+  }
+
+  /** The cover chosen for files that are being joined: only the library gets it. */
+  async function joinedCover(fileHash: string, cover: JoinCover): Promise<string | undefined> {
+    if (cover.kind === "stored") {
+      // A cover that some file of the library already has.
+      return getDocumentByHash(cover.fileHash)?.thumbnailPath ?? undefined;
+    }
+    const doc = getDocumentByHash(fileHash);
+    if (!doc?.filePath) return undefined;
+    const workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-join-cover-"));
+    let downloaded: Awaited<ReturnType<typeof downloadCoverImage>> | undefined;
+    try {
+      if (cover.kind === "web") downloaded = await downloadCoverImage(cover.url);
+      const imagePath = cover.kind === "web" ? downloaded!.coverPath : cover.path;
+      const { thumbnailPath } = await applyBookCoverInWorker({
+        filePath: doc.filePath, fileType: doc.fileType, imagePath, mode: "library", metadata: metadataForFile(doc), thumbnailsDir: workspace, currentFileHash: fileHash,
+        crop: cover.kind === "image" && isCoverCrop(cover.crop) ? cover.crop : undefined,
+      });
+      return thumbnailPath && await coverForBook(thumbnailPath, true);
+    } finally {
+      for (const folder of [workspace, downloaded?.workspace]) if (folder) await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 
   ipcMain.handle("book:toggle-favorite", (_, fileHash: string) => {
@@ -313,10 +326,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   });
 
   ipcMain.handle("book:delete", (_, fileHash: string, deleteFile?: boolean) => {
-    const previousBookId = getDocumentByHash(fileHash)?.bookId;
-    const result = deleteBook(fileHash, deleteFile);
-    if (result.success) dissolveDegenerateLogicalGroup(previousBookId);
-    return result;
+    return deleteBook(fileHash, deleteFile);
   });
 
   ipcMain.handle("book:get-by-id", (_, id: number) => {
@@ -335,7 +345,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     return { processed: pending.length };
   });
 
-  ipcMain.handle("book:regenerate-thumbnail", async (_, fileHash: string) => {
+  ipcMain.handle("book:regenerate-thumbnail", async (_, fileHash: string, scope: unknown) => {
     if (isWritableDeviceBook(fileHash)) {
       return catalog.deviceBooks.restoreCover(fileHash).catch((error: unknown) => ({ success: false, error: String(error) }));
     }
@@ -347,8 +357,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
         thumbnailsDir: THUMBNAILS_DIR(), force: true, firstPage: true, fileType, logPrefix: "[BooksHandler]",
       });
       if (thumbnailPath) {
-        updateThumbnailPath(fileHash, thumbnailPath);
-        syncMergedBookThumbnail(doc.bookId, fileHash, thumbnailPath);
+        setBookCover(fileHash, thumbnailPath, coverScope(scope));
         return { success: true, thumbnailPath };
       }
       return { success: false, error: "Failed to generate thumbnail" };
@@ -357,46 +366,48 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("book:update-book-id", (_, fileHash: string, bookId: string) => {
-    updateDocumentBookId(fileHash, bookId);
+  /** The readings of a logged book of the account count for this one too. */
+  ipcMain.handle("book:link-log", (_, fileHash: string, logId: string) => {
+    getLibraryBooks().linkLog(fileHash, String(logId));
     return { success: true };
   });
 
-  ipcMain.handle("book:remove-from-group", (_, fileHash: string) => {
-    const doc = getDocumentByHash(fileHash);
-    if (!doc) return { success: false, error: "Livro nao encontrado" };
-    const previousBookId = doc.bookId;
-    updateDocumentBookId(fileHash, null);
-    dissolveDegenerateLogicalGroup(previousBookId);
-    sendToMainWindow("library:updated");
-    return { success: true };
-  });
+  ipcMain.handle("book:get-files", (_, libraryBookId: string) => getDocumentsOfBook(libraryBookId));
+  ipcMain.handle("book:get-by-log", (_, logId: string) => getDocumentsByLog(logId));
+  /** The values of the book itself, and the fields each file has as its own. */
+  ipcMain.handle("book:get-library-book", (_, fileHash: string) => getLibraryBooks().get(fileHash) ?? null);
 
-  ipcMain.handle("book:get-by-book-id", (_, bookId: string) => {
-    return getDocumentsByBookId(bookId);
+  /** Joins files into books, without writing in any of them. */
+  ipcMain.handle("book:join", async (_, raw: unknown): Promise<JoinResult> => {
+    const asked = (Array.isArray(raw) ? raw.slice(0, 5000) : []).filter((group): group is JoinRequest => Boolean(group) && typeof group === "object");
+    const groups: JoinGroup[] = [];
+    let coversFailed = 0;
+    for (const { fileHashes, patch, cover } of asked) {
+      const hashes = hashesOf(fileHashes);
+      const thumbnailPath = cover && await joinedCover(hashes[0] ?? "", cover).catch((error: unknown) => {
+        console.warn("[Books] The chosen cover was not used:", error);
+        coversFailed += 1;
+        return undefined;
+      });
+      groups.push({ fileHashes: hashes, patch: patch ? cleanPatch(patch) : undefined, ...(thumbnailPath ? { thumbnailPath } : {}) });
+    }
+    const result = getLibraryBooks().join(groups);
+    if (result.joined.length > 0) sendToMainWindow("library:updated");
+    return { ...result, coversFailed };
   });
-
-  ipcMain.handle("book:merge", (_, fileHashes: string[]) => {
-    const docsByHash = new Map<string, NonNullable<ReturnType<typeof getDocumentByHash>>>();
-    for (const fileHash of new Set(fileHashes)) {
-      const document = getDocumentByHash(fileHash);
-      if (!document) continue;
-      docsByHash.set(document.fileHash, document);
-      if (document.bookId) {
-        for (const groupedDocument of getDocumentsByBookId(document.bookId)) {
-          docsByHash.set(groupedDocument.fileHash, groupedDocument);
-        }
-      }
-    }
-    const docs = Array.from(docsByHash.values());
-    const existingBookId = docs.find((doc) => doc.bookId)?.bookId;
-    const bookId = existingBookId || `local-${randomUUID()}`;
-    const result = mergeDocuments(docs.map((doc) => doc.fileHash), bookId);
-    if (result.success) {
-      sendToMainWindow("library:updated");
-    }
+  ipcMain.handle("book:separate", (_, fileHashes: unknown) => {
+    const result = getLibraryBooks().separate(hashesOf(fileHashes));
+    if (result.count > 0) sendToMainWindow("library:updated");
     return result;
   });
+  ipcMain.handle("book:undo-join", (_, undoId: unknown) => {
+    const success = getLibraryBooks().undo(String(undoId));
+    if (success) sendToMainWindow("library:updated");
+    return success;
+  });
+  ipcMain.handle("book:distinct-pairs", () => getLibraryBooks().distinctPairs());
+  ipcMain.handle("book:set-distinct", (_, groups: unknown, distinct: unknown) =>
+    getLibraryBooks().setDistinct(Array.isArray(groups) ? groups.map(hashesOf) : [], distinct !== false));
 
   ipcMain.handle("book:get-by-title", (_, title: string) => {
     return getDocumentByTitle(title);
@@ -408,16 +419,6 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     if (!resolvedPath || !fs.existsSync(resolvedPath)) return false;
     void showInFolder(resolvedPath);
     return true;
-  });
-
-  ipcMain.handle("book:unmerge", (_, bookId: string) => {
-    if (!bookId) return { success: false, documents: [], error: "Identificador da mesclagem ausente" };
-    const documents = unmergeDocuments(bookId);
-    if (documents.length === 0) {
-      return { success: false, documents: [], error: "Mesclagem nao encontrada" };
-    }
-    sendToMainWindow("library:updated");
-    return { success: true, documents };
   });
 
   ipcMain.handle("book:extract-vocabulary", async (_, fileHash: string) => {
@@ -513,20 +514,20 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     }
   });
 
-  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: CoverMode, crop: unknown) => {
+  ipcMain.handle("pdf:set-thumbnail", async (_, fileHash: string, imagePath: string, mode: CoverMode, crop: unknown, scope: unknown) => {
     try {
-      return await applyBookThumbnail(fileHash, imagePath, mode, isCoverCrop(crop) ? crop : undefined);
+      return await applyBookThumbnail(fileHash, imagePath, mode, isCoverCrop(crop) ? crop : undefined, coverScope(scope));
     } catch (error: unknown) {
       return { success: false, error: (error as Error).message || say("The PDF could not be changed", "Erro ao modificar PDF") };
     }
   });
 
-  ipcMain.handle("book:set-thumbnail-from-url", async (_, fileHash: string, imageUrl: string, mode: CoverMode) => {
+  ipcMain.handle("book:set-thumbnail-from-url", async (_, fileHash: string, imageUrl: string, mode: CoverMode, scope: unknown) => {
     let workspace: string | undefined;
     try {
       const downloaded = await downloadCoverImage(imageUrl);
       workspace = downloaded.workspace;
-      return await applyBookThumbnail(fileHash, downloaded.coverPath, mode);
+      return await applyBookThumbnail(fileHash, downloaded.coverPath, mode, undefined, coverScope(scope));
     } catch (error: unknown) {
       return { success: false, error: (error as Error).message || say("The cover could not be downloaded", "Erro ao baixar capa") };
     } finally {

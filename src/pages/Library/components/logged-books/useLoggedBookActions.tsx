@@ -29,7 +29,7 @@ function searchFor(title: string, files: BookWithThumbnail[]): string {
 export function useLoggedBookActions({ enabled, onMerged, onDeleted }: { enabled: boolean; onMerged: (file: DocumentRecord) => void; onDeleted: () => void }) {
   const { t } = useTranslation();
   const logged = useLoggedBooks(enabled);
-  const { books, files, external, refresh } = logged;
+  const { files, external, refresh } = logged;
   // Shared with the duplicate finder: a suggestion turned down there stays away here too.
   const [dismissedKeys, setDismissedKeys] = useLocalStorage<string[]>("library_duplicateDismissed", []);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function useLoggedBookActions({ enabled, onMerged, onDeleted }: { enabled
   const merge = async () => {
     if (!merging) return;
     const { entry, file } = merging;
-    if (!await run(entry.book.id, () => linkExternalBook(entry.book, file, books))) return;
+    if (!await run(entry.book.id, () => linkExternalBook(entry.book, file))) return;
     setMerging(null);
     toast.success(t("library:external.linked"));
     onMerged(file);

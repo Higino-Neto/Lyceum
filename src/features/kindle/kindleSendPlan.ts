@@ -5,6 +5,7 @@
  * anything runs, and the main process uses the same rules to execute it, so
  * the preview and the real send can never disagree.
  */
+import { bookKeyOf } from "../../core/library/library-books";
 
 /** Read by the Kindle as-is when copied over USB. */
 export const USB_DIRECT_FORMATS = new Set(["azw3", "azw", "mobi", "prc", "kfx", "pdf", "txt"]);
@@ -73,7 +74,7 @@ const KINDLE_FIRST = ["azw3", "kfx", "azw", "mobi", "prc", "epub", "docx", "fb2"
 const EPUB_FIRST = ["epub", "azw3", "azw", "mobi", "prc", "docx", "fb2", "html", "txt", "pdf"];
 
 /** A device wants each book once: of its formats, the one that arrives best. */
-export function bestFileOfEachBook<T extends { fileHash: string; bookId?: string | null; fileType?: string | null }>(files: readonly T[], toKindleByUsb: boolean): T[] {
+export function bestFileOfEachBook<T extends { fileHash: string; libraryBookId?: string | null; fileType?: string | null }>(files: readonly T[], toKindleByUsb: boolean): T[] {
   const order = toKindleByUsb ? KINDLE_FIRST : EPUB_FIRST;
   const rank = (file: T) => {
     const at = order.indexOf(normalizeBookFormat(file.fileType));
@@ -81,7 +82,7 @@ export function bestFileOfEachBook<T extends { fileHash: string; bookId?: string
   };
   const best = new Map<string, T>();
   for (const file of files) {
-    const key = file.bookId || file.fileHash;
+    const key = bookKeyOf(file);
     const other = best.get(key);
     if (!other || rank(file) < rank(other)) best.set(key, file);
   }

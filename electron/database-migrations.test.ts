@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   CURRENT_SQLITE_SCHEMA_VERSION,
   getSqliteSchemaVersion,
-  getTableColumns,
   runDatabaseMigrations,
 } from "./database-migrations";
+import { getTableColumns } from "./infrastructure/sqlite-columns";
 
 const databases: Database.Database[] = [];
 

@@ -14,6 +14,13 @@ export interface ReadingTotals {
   last: string;
 }
 
+/** What several logged books hold together: the readings of one book may be in more than one. */
+export function sumTotals(totals: ReadonlyMap<string, ReadingTotals>, ids: readonly string[] = []): ReadingTotals | undefined {
+  return ids.flatMap((id) => totals.get(id) ?? []).reduce<ReadingTotals | undefined>((sum, item) => (sum ? {
+    pages: sum.pages + item.pages, minutes: sum.minutes + item.minutes, sessions: sum.sessions + item.sessions, last: item.last > sum.last ? item.last : sum.last,
+  } : item), undefined);
+}
+
 /** Logged books, the library files they may belong to, and pages read per book. */
 export function useLoggedBooks(enabled = true) {
   const queryClient = useQueryClient();
@@ -47,7 +54,6 @@ export function useLoggedBooks(enabled = true) {
     [books.data, files.data],
   );
   const linked = useMemo(
-    // Files get a book id without being read too (merged formats): only logged ones count.
     () => linkedBooks(books.data ?? [], files.data ?? []).filter(({ book }) => totals.has(book.id)),
     [books.data, files.data, totals],
   );

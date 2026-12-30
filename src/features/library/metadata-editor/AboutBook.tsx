@@ -8,10 +8,12 @@ import { fileNameFor } from "../../../core/library/naming";
 import { isHighlightOnly, noteDisplayTitle, type Note, type NoteColor } from "../../../core/notes";
 import { formatDate, formatDuration, formatNumber, useTranslation } from "../../../i18n";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
+import { formatBytes } from "../model/fileLabels";
 import { NOTE_SWATCHES } from "../../notes/noteColors";
 import { useSourceNotes } from "../../notes/useNotes";
-import { useLoggedBooks } from "../../reading-log/useLoggedBooks";
+import { sumTotals, useLoggedBooks } from "../../reading-log/useLoggedBooks";
 import { RareFields } from "./fields";
+import { fileHashOf, isGeneral } from "./openBooks";
 import { useEditorContext } from "./useEditor";
 
 const RECENT_DAYS = 14;
@@ -61,8 +63,8 @@ const localDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()
 function Reading({ book, page, total, chapter }: { book: BookWithThumbnail; page: number; total: number; chapter: string | null }) {
   const { t, i18n } = useTranslation();
   const { totals } = useLoggedBooks();
-  const own = book.bookId ? totals.get(book.bookId) : undefined;
-  const readings = useQuery({ queryKey: ["readings", "book", book.bookId], queryFn: () => getBookReadings(book.bookId!), enabled: Boolean(own) });
+  const own = sumTotals(totals, book.logIds);
+  const readings = useQuery({ queryKey: ["readings", "book", book.logIds], queryFn: async () => (await Promise.all((book.logIds ?? []).map(getBookReadings))).flat(), enabled: Boolean(own) });
   const days = useMemo(() => {
     const now = Date.now();
     return Array.from({ length: RECENT_DAYS }, (_, index) => {
@@ -162,13 +164,6 @@ function Marks({ notes, pageOfNote, onOpenNote }: { notes: Note[]; pageOfNote: (
   );
 }
 
-function formatBytes(bytes: number, locale: string): string {
-  const megabytes = bytes / 1_048_576;
-  return megabytes >= 1
-    ? `${formatNumber(megabytes, locale, { maximumFractionDigits: 1 })} MB`
-    : `${formatNumber(Math.max(1, Math.round(bytes / 1024)), locale)} KB`;
-}
-
 const ROUND = "flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground";
 
 /** The file goes by the title; another name can be typed. */
@@ -238,8 +233,9 @@ function FileFacts({ book }: { book: BookWithThumbnail }) {
 /** What is not metadata, but is of this book: where it was left, what was marked, and its file. */
 export default function AboutBook({ book, place }: { book: BookWithThumbnail; place?: ReadingPlace }) {
   const { t } = useTranslation();
-  const notes = useSourceNotes(book.fileHash);
-  const pageOfNote = useMemo(() => place?.pageOfNote ?? ((note: Note) => note.anchors.find((anchor) => anchor.sourceKey === book.fileHash)?.page ?? null), [book.fileHash, place?.pageOfNote]);
+  const fileHash = fileHashOf(book);
+  const notes = useSourceNotes(fileHash);
+  const pageOfNote = useMemo(() => place?.pageOfNote ?? ((note: Note) => note.anchors.find((anchor) => anchor.sourceKey === fileHash)?.page ?? null), [fileHash, place?.pageOfNote]);
   const page = place?.page ?? book.currentPage;
   const total = place?.total ?? book.numPages;
   return (
@@ -250,7 +246,7 @@ export default function AboutBook({ book, place }: { book: BookWithThumbnail; pl
       {notes.length > 0 && (
         <Fold title={t("pdf:sheet.marks")} count={notes.length} open={Boolean(place)}><Marks notes={notes} pageOfNote={pageOfNote} onOpenNote={place?.onOpenNote} /></Fold>
       )}
-      {book.filePath && <Fold title={t("library:detail.file")} open><FileFacts book={book} /></Fold>}
+      {book.filePath && !isGeneral(book) && <Fold title={t("library:detail.file")} open><FileFacts book={book} /></Fold>}
       {!isDeviceBook(book.fileHash) && <Fold title={t("library:metadata.more")}><RareFields /></Fold>}
     </div>
   );

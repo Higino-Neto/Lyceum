@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CURRENT_SQLITE_SCHEMA_VERSION, runDatabaseMigrations } from "../database-migrations";
 import { ensureApplicationSchema, ensureBootstrapSchema, ensurePostMigrationSchema } from "./sqlite-schema";
 import { createSqliteDocumentFileRepository } from "./sqlite-document-file-repository";
+import { createSqliteLibraryBookRepository } from "./sqlite-library-book-repository";
 import { createSqliteDocumentSearchIndex } from "./sqlite-document-search-index";
 
 let db: Database.Database;
+const books = () => createSqliteLibraryBookRepository(db, createSqliteDocumentSearchIndex(db));
 
 beforeEach(() => {
   db = new Database(":memory:");
@@ -16,6 +18,7 @@ beforeEach(() => {
   ensurePostMigrationSchema(db);
   db.prepare("INSERT INTO documents (title, fileHash, filePath) VALUES (?, ?, ?)")
     .run("Book", "original", "/library/book.pdf");
+  books().repair();
 });
 
 afterEach(() => {
@@ -26,7 +29,7 @@ describe("SQLite document file repository", () => {
   it("updates location, identity and processing fields while refreshing FTS", () => {
     const index = createSqliteDocumentSearchIndex(db);
     index.rebuild();
-    const repository = createSqliteDocumentFileRepository(db, index);
+    const repository = createSqliteDocumentFileRepository(db, index, books());
     repository.updatePath("original", "/library/New/book.pdf");
     repository.updateFileType("original", "epub");
     repository.updateNumPages("original", 42);
@@ -70,7 +73,7 @@ describe("SQLite document file repository", () => {
   it("removes the document and its search entry, reporting missing documents", () => {
     const index = createSqliteDocumentSearchIndex(db);
     index.rebuild();
-    const repository = createSqliteDocumentFileRepository(db, index);
+    const repository = createSqliteDocumentFileRepository(db, index, books());
     expect(repository.remove("missing")).toEqual({ success: false, error: "Document not found" });
     expect(repository.remove("original")).toEqual({ success: true });
     expect(db.prepare("SELECT * FROM documents").all()).toEqual([]);

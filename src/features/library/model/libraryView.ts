@@ -4,6 +4,7 @@ import type {
   LibrarySection,
   LibrarySortOption,
 } from "../../../types/LibraryTypes";
+import { bookKeyOf } from "../../../core/library/library-books";
 import { getTitleWithoutExtension } from "./folders";
 import { calculateSimilarity } from "./search";
 import { fuzzyScore } from "../../../core/shared/fuzzySearch";
@@ -217,7 +218,7 @@ export function buildDisplayBooks(input: DisplayBooksInput): {
   const booksForGrouping = keepRelevanceOrder ? input.books : sortBooksForLibraryView(input.books, input.sort);
   const grouped = new Map<string, BookWithThumbnail[]>();
   for (const book of booksForGrouping) {
-    const groupKey = book.bookId || book.fileHash;
+    const groupKey = bookKeyOf(book);
     const group = grouped.get(groupKey) || [];
     group.push(book);
     grouped.set(groupKey, group);

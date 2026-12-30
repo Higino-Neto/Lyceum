@@ -18,6 +18,7 @@ import {
   updateDocumentFileIdentity,
   updateFileSize,
   updateMetadata,
+  readMetadataFromFile,
   setEmbeddedMetadata,
   updateProcessingStatus,
   updateReadingState,
@@ -547,7 +548,7 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
       if (thumbnailPath) updateThumbnailPath(fileHash, thumbnailPath);
       updateFileSize(fileHash, stats.size);
       if (metadata) {
-        updateMetadata(fileHash, toStoredMetadata(metadata));
+        readMetadataFromFile(fileHash, toStoredMetadata(metadata));
       }
       updateProcessingStatus(fileHash, pdfCorrupted ? "failed" : "completed");
       updateDocumentPath(fileHash, filePath);
@@ -555,12 +556,13 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
       emitLibraryChanged?.();
     } else {
       const title = titleFromFileName(filePath);
-      addDocument(title, filePath, fileHash, thumbnailPath || undefined, numPages || 1, fileType);
+      const { returned } = addDocument(title, filePath, fileHash, thumbnailPath || undefined, numPages || 1, fileType);
       const newDoc = getDocumentByHash(fileHash);
       if (newDoc) {
         updateFileSize(fileHash, stats.size);
-        if (metadata) {
-          updateMetadata(fileHash, toStoredMetadata(metadata));
+        // One that came back has what the user gave it.
+        if (metadata && !returned) {
+          readMetadataFromFile(fileHash, toStoredMetadata(metadata));
           setEmbeddedMetadata(fileHash, toStoredMetadata(metadata));
         }
         updateDocumentSyncStatus(fileHash, isSynced, category);

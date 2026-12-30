@@ -4,6 +4,7 @@
  * PDF, ZIP and image libraries stay in document-processing.ts, which the
  * workers load and the main process only imports as a fallback.
  */
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { BookFileType } from "../../src/types/LibraryTypes";
@@ -48,6 +49,9 @@ export function toStoredMetadata(metadata: EmbeddedBookMetadata): EditableBookMe
 export const THUMBNAIL_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 
 const KNOWN_THUMBNAIL_SUFFIXES = ["-thumb.webp", "-thumb.jpg", "-thumb.png", "-1.jpg", "-1.png"];
+
+/** A name for a cover no single file owns. It looks like the ones named by a file: covers are found by that shape. */
+export const newThumbnailName = (): string => `${randomBytes(32).toString("hex")}-thumb.webp`;
 
 export function findThumbnailByHash(thumbnailsDir: string, fileHash: string): string | null {
   // Fast path: this runs once per visible cover (thumb:// protocol), so avoid

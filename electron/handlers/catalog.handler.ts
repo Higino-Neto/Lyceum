@@ -37,7 +37,9 @@ export function registerCatalogHandlers(ipcMain: IpcMain, dependencies: CatalogH
   ipcMain.handle("metadata:save-many", (event, raw: unknown) => {
     const changes = (Array.isArray(raw) ? raw.slice(0, BATCH_LIMIT) : []).filter((change): change is MetadataChange =>
       Boolean(change) && typeof change.fileHash === "string" && Boolean(change.patch) && typeof change.patch === "object");
-    return save(changes, event.sender);
+    return save(changes.map(({ fileHash, patch, scope, attach }) => ({
+      fileHash, patch, scope: scope === "book" || scope === "file" ? scope : undefined, attach: Array.isArray(attach) ? attach : [],
+    })), event.sender);
   });
   ipcMain.handle("metadata:undo", async (_, batchId: unknown) => {
     const id = nonEmptyString(batchId, "batchId", 100);

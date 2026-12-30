@@ -148,7 +148,7 @@ export function getGroupRating(book: GroupReadingStatusSource): number {
   );
 }
 
-/** True when the book is a merged group whose formats share one status and score. */
-export function isMergedGroup(book: { bookId?: string | null }): boolean {
-  return Boolean(book.bookId);
+/** True when the book has more than one file. */
+export function isMergedGroup(book: { bookFiles?: number | null }): boolean {
+  return Number(book.bookFiles) > 1;
 }

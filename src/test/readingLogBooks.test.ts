@@ -3,7 +3,7 @@ import { categoryLabel, groupCategories } from "../features/reading-log/categori
 import { externalBooks, isSameBook, linkedBooks } from "../features/reading-log/externalBooks";
 
 const t = ((key: string) => ({ "reading:categories.names.math": "Matemática", "reading:categories.names.fiction": "Ficção" })[key] ?? key) as never;
-const file = (patch: object) => ({ fileHash: "h", title: "Dune", author: "Frank Herbert", fileType: "epub", bookId: null, ...patch });
+const file = (patch: object) => ({ fileHash: "h", title: "Dune", author: "Frank Herbert", fileType: "epub", logIds: [], ...patch });
 
 describe("reading-log categories", () => {
   it("translates known names and keeps unknown ones", () => {
@@ -23,7 +23,7 @@ describe("logged books outside the library", () => {
   it("leaves linked books out and suggests the matching file", () => {
     const result = externalBooks(
       [{ id: "a", title: "Dune", author: "Herbert" }, { id: "b", title: "Emma" }, { id: "c", title: "Ulysses" }],
-      [file({}), file({ fileHash: "e", title: "Emma", author: null, bookId: "b" })],
+      [file({}), file({ fileHash: "e", title: "Emma", author: null, logIds: ["b"] })],
     );
     expect(result.map(({ book, match }) => [book.id, match?.fileHash ?? null])).toEqual([["a", "h"], ["c", null]]);
   });
@@ -40,7 +40,7 @@ describe("logged books outside the library", () => {
     expect(suggested("History", [{ title: "A Brief History of Time" }])).toBeNull();
   });
   it("pairs linked books with their file", () => {
-    const files = [file({ fileHash: "e", bookId: "b" }), file({ fileHash: "x" })];
+    const files = [file({ fileHash: "e", logIds: ["b"] }), file({ fileHash: "x" })];
     expect(linkedBooks([{ id: "a", title: "Dune" }, { id: "b", title: "Emma" }], files).map(({ book, file: linked }) => [book.id, linked.fileHash])).toEqual([["b", "e"]]);
   });
   it("never joins two different authors or ISBNs", () => {

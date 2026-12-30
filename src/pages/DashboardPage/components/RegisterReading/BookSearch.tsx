@@ -87,7 +87,7 @@ export default function BookSearch({ value, onChange, onBookSelect }: BookSearch
         fileHash: doc.fileHash,
         thumbnailPath: doc.thumbnailPath,
         numPages: doc.numPages,
-        linked: Boolean(doc.bookId),
+        linked: Boolean(doc.logIds?.length),
         logged: match,
       };
     });

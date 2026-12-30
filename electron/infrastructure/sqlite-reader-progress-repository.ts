@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { assertReadingStatus, type ReaderProgressRepository } from "../../src/core/reader/progress";
+import type { ReaderProgressRepository } from "../../src/core/reader/progress";
 
 /** Persists the current position and status of a document, independent of reader format. */
 export function createSqliteReaderProgressRepository(db: Database.Database): ReaderProgressRepository {
@@ -32,13 +32,6 @@ export function createSqliteReaderProgressRepository(db: Database.Database): Rea
         position.currentPage,
         fileHash,
       );
-    },
-    updateStatus(fileHash, status) {
-      assertReadingStatus(status);
-      const result = db.prepare(`UPDATE documents SET readingStatus = ?,
-        completedAt = CASE WHEN ? = 'read' THEN COALESCE(completedAt, CURRENT_TIMESTAMP) ELSE NULL END,
-        updatedAt = CURRENT_TIMESTAMP WHERE fileHash = ?`).run(status, status, fileHash);
-      return result.changes > 0;
     },
   };
 }

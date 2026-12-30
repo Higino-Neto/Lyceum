@@ -17,9 +17,9 @@ function addDocument(
 ): void {
   const filePath = `${folderPath}/${hash}.${fileType}`;
   const result = db.prepare(
-    `INSERT INTO documents (title, filePath, fileName, folderPath, fileHash, fileType, isSynced, numPages)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(title, filePath, `${hash}.${fileType}`, folderPath, hash, fileType, isSynced, numPages);
+    `INSERT INTO documents (title, filePath, fileName, folderPath, fileHash, fileType, isSynced, numPages, libraryBookId)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(title, filePath, `${hash}.${fileType}`, folderPath, hash, fileType, isSynced, numPages, `book-${hash}`);
   db.prepare(
     "INSERT INTO documents_fts (documentId, title, author, folderPath, fileType) VALUES (?, ?, ?, ?, ?)",
   ).run(result.lastInsertRowid, title, "", folderPath, fileType);
@@ -117,8 +117,8 @@ describe("SQLite document query repository", () => {
   });
 
   it("adds up a folder, or the whole library, counting the formats of a book once", () => {
-    db.prepare("UPDATE documents SET bookId = 'one', numPages = 200, fileSize = 10, rating = 8 WHERE fileHash = 'a'").run();
-    db.prepare("UPDATE documents SET bookId = 'one', numPages = 180, currentPage = 90, fileSize = 5, fileType = 'epub' WHERE fileHash = 'b'").run();
+    db.prepare("UPDATE documents SET libraryBookId = 'one', numPages = 200, fileSize = 10, rating = 8 WHERE fileHash = 'a'").run();
+    db.prepare("UPDATE documents SET libraryBookId = 'one', numPages = 180, currentPage = 90, fileSize = 5, fileType = 'epub' WHERE fileHash = 'b'").run();
     db.prepare("UPDATE documents SET numPages = 40, readingStatus = 'read', fileSize = 1 WHERE fileHash = 'c'").run();
     const repository = createSqliteDocumentQueryRepository(db, libraryPath);
     const all = repository.overview(null, true);
@@ -134,7 +134,7 @@ describe("SQLite document query repository", () => {
   it("resolves document identities and legacy status queries", () => {
     db.prepare("UPDATE documents SET processingStatus = 'completed' WHERE fileHash IN ('a', 'c')").run();
     db.prepare(
-      "UPDATE documents SET bookId = ?, category = ?, processingStatus = ?, lastOpenedAt = ? WHERE fileHash = ?",
+      "UPDATE documents SET libraryBookId = ?, category = ?, processingStatus = ?, lastOpenedAt = ? WHERE fileHash = ?",
     ).run("logical-book", "Ensaios", "failed", "2030-01-01T00:00:00.000Z", "b");
     const repository = createSqliteDocumentQueryRepository(db, libraryPath);
     const document = repository.byHash("b")!;
@@ -142,7 +142,7 @@ describe("SQLite document query repository", () => {
     expect(repository.byFilePath(document.filePath)?.id).toBe(document.id);
     expect(repository.byTitle("Biografia")?.id).toBe(document.id);
     expect(repository.byId(document.id)?.fileHash).toBe("b");
-    expect(repository.byBookId("logical-book").map(({ fileHash }) => fileHash)).toEqual(["b"]);
+    expect(repository.byLibraryBook("logical-book").map(({ fileHash }) => fileHash)).toEqual(["b"]);
     expect(repository.lastOpened()?.fileHash).toBe("b");
     expect(repository.bySyncStatus(false).map(({ fileHash }) => fileHash)).toEqual(["c"]);
     expect(repository.legacyCategories()).toEqual(["Ensaios"]);

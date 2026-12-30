@@ -55,28 +55,37 @@ Folder actions:
 
 ## Book Formats
 
-One book can have several files (EPUB, PDF, AZW3, .lyceum...). They are grouped
-only in the database, by a shared `documents.bookId`; files are never moved or
-renamed by grouping, and folder names have no special meaning (the old `_Name`
-merge folders and `__Name` collection folders are ordinary folders now).
+Every file belongs to a book (`documents.libraryBookId` → `library_books`), even
+when it is the only one. Grouping happens only in the database: files are never
+moved, renamed or written by it, and folder names have no special meaning.
 
+- `library_books` has the general values. Each row of `documents` has a copy of
+  them, so queries read one table. A field listed in `detachedFields` is the
+  file's own; `originalMetadata` is what it said before it was grouped, and what
+  it gets back when it leaves.
+- `library_book_logs` lists the books of the reading log that count for a book:
+  there may be several, and screens sum them. Readings are never moved.
+- `library_departed_files` remembers files that vanished, to put them back in
+  their book; `library_distinct_files`, pairs that are not the same book.
+- All of it goes through `sqlite-library-book-repository.ts`: joining,
+  separating, editing, covers and undo. Nothing else writes the shared fields.
+- `documents.bookId` is from before schema 7 and is no longer read.
 - The card shows one chip per file. Clicking a chip selects only that file.
 - Selection always holds concrete files (`useLibrarySelection`):
   clicking a card selects all of its files, and every bulk action, Ctrl+C/X/V
   and drag reads the same file list, so no action treats grouped books
   differently.
-- Group: select two or more files and choose "Group formats", drop a book onto
-  another, or use the Duplicate Finder (`book:merge`).
-- Separate one file: the detail panel's "Separate <format>" or the bulk
-  "Separate" action (`book:remove-from-group`). "Ungroup all formats" clears
-  the whole group (`book:unmerge`). A group left with one file is dissolved.
+- Join: select two or more files, drop a book onto another, or use the Duplicate
+  Finder (`book:join`). A group is joined whole or not at all.
+- Separate one or more files: `book:separate`. `book:undo-join` takes back either.
+- Metadata changes say where they go: the whole book, or one file (`scope`).
 - Converting a library book attaches the output to the source book
   (`attachConversionOutput` in `electron/services/conversion-service.ts`).
-- Reading status and score are shared by the group (`updateReadingStatus`).
+- Reading status and score belong to the whole book.
 
 Main files: `src/pages/Library/components/BookGrid/FormatChips.tsx`,
 `BookGrid/bookFiles.ts`, `src/features/library/model/libraryView.ts`
-(`buildDisplayBooks`), `electron/local-database.ts` (`mergeDocuments`).
+(`buildDisplayBooks`), `src/core/library/library-books.ts`.
 
 ## List View
 
@@ -95,12 +104,15 @@ dropdown); author, series, rating, format and date-added sorts run in SQL
 
 The copy-check button in the library toolbar opens
 `DuplicateFinderDialog`. Files are exact-deduplicated by SHA-256 already, so
-it looks for the same book under different files: same ISBN (ISBN-10 is
-normalized to 13), same normalized title with compatible authors, or a very
-similar title by the same author (`src/features/library/model/duplicates.ts`).
-Each group can be merged as formats of one book (`book:merge`, no file moves),
-have selected copies removed (optionally deleting the files), or be dismissed;
-dismissed groups come back if their members change.
+it looks for the same book under different files
+(`src/features/library/model/duplicates.ts`). Groups with the same full title and
+author, or the same file name in the same folder, are certain and come chosen. The
+others say what to check: no author, different titles or another ISBN. Other
+volumes and authors are kept apart. All chosen groups are joined together, with
+one undo. A dismissed group is not suggested again.
+
+The dialog and the metadata editor share their state (`useEditor`), fields and
+covers; `src/features/library/join/JoinWorkspace.tsx` is the screen.
 
 ## Reader
 

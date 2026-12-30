@@ -41,7 +41,7 @@ describe("Kindle send plan", () => {
   });
 
   it("sends each book once, in the format that arrives best", () => {
-    const file = (fileHash: string, fileType: string, bookId?: string) => ({ fileHash, fileType, bookId });
+    const file = (fileHash: string, fileType: string, libraryBookId?: string) => ({ fileHash, fileType, libraryBookId });
     const files = [file("a", "pdf", "one"), file("b", "epub", "one"), file("c", "azw3", "one"), file("d", "pdf")];
     expect(bestFileOfEachBook(files, true).map((item) => item.fileHash)).toEqual(["c", "d"]);
     expect(bestFileOfEachBook(files, false).map((item) => item.fileHash)).toEqual(["b", "d"]);

@@ -65,7 +65,7 @@ export interface CatalogRepository {
 
 export function createSqliteCatalogRepository(db: Database.Database): CatalogRepository {
   // Formats of one book count once.
-  const BOOKS = "COUNT(DISTINCT COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id))";
+  const BOOKS = "COUNT(DISTINCT d.libraryBookId)";
   return {
     facetCounts() {
       const column = (expression: string) => db.prepare<[], FacetValue>(`

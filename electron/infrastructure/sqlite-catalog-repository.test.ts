@@ -4,6 +4,8 @@ import { CURRENT_SQLITE_SCHEMA_VERSION, runDatabaseMigrations } from "../databas
 import { createSqliteCatalogRepository } from "./sqlite-catalog-repository";
 import { createSqliteDocumentMetadataRepository } from "./sqlite-document-metadata-repository";
 import { createSqliteDocumentQueryRepository } from "./sqlite-document-query";
+import { createSqliteLibraryBookRepository } from "./sqlite-library-book-repository";
+import { createSqliteDocumentSearchIndex } from "./sqlite-document-search-index";
 import { ensureApplicationSchema, ensureBootstrapSchema, ensurePostMigrationSchema } from "./sqlite-schema";
 
 function open(version = CURRENT_SQLITE_SCHEMA_VERSION) {
@@ -22,12 +24,14 @@ const add = (db: Database.Database, hash: string, fields: Record<string, unknown
   db.prepare(`INSERT INTO documents (${names.join(",")}) VALUES (${names.map(() => "?").join(",")})`).run(...Object.values(row));
 };
 
+const booksOf = (db: Database.Database) => createSqliteLibraryBookRepository(db, createSqliteDocumentSearchIndex(db));
+
 describe("catalog", () => {
   let db: Database.Database;
   beforeEach(() => { db = open(); });
   const setup = () => ({
     catalog: createSqliteCatalogRepository(db),
-    metadata: createSqliteDocumentMetadataRepository(db, { refreshByHash: () => undefined }),
+    metadata: createSqliteDocumentMetadataRepository(db, booksOf(db)),
     list: createSqliteDocumentQueryRepository(db, "/books"),
   });
 
@@ -44,6 +48,7 @@ describe("catalog", () => {
     const { catalog, metadata, list } = setup();
     add(db, "a", { language: "pt-BR", publishDate: "1899" });
     add(db, "b", { language: "por", publishDate: "1984-05" });
+    booksOf(db).repair();
     metadata.updateMetadata("a", { subject: "Física/Óptica" });
     metadata.updateMetadata("b", { subject: "Física, Físico", author: "Ana & Beto" });
     const hashes = (facets: object) => list.list({ facets }).items.map((item) => item.fileHash).sort();
@@ -58,14 +63,17 @@ describe("catalog", () => {
 
   it("counts the formats of one book once", () => {
     const { catalog } = setup();
-    add(db, "a", { bookId: "book", mainSubject: "poetry" });
-    add(db, "b", { bookId: "book", mainSubject: "poetry" });
+    add(db, "a", { mainSubject: "poetry" });
+    add(db, "b", { mainSubject: "poetry" });
+    booksOf(db).repair();
+    booksOf(db).join([{ fileHashes: ["a", "b"] }]);
     expect(catalog.facetCounts().mainSubject).toEqual([{ value: "poetry", count: 1 }]);
   });
 
   it("renames a tag with the ones below it, and one author among several", () => {
     const { catalog, metadata } = setup();
     add(db, "a");
+    booksOf(db).repair();
     metadata.updateMetadata("a", { subject: "Fisica/Óptica, Fisicamente", author: "Assis, Machado de & Ana" });
     expect(catalog.tagRenames("Fisica", "Física")).toEqual([{ fileHash: "a", subject: "Física/Óptica, Fisicamente" }]);
     expect(catalog.tagRenames("Fisica", null)).toEqual([{ fileHash: "a", subject: "Fisicamente" }]);

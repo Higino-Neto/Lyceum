@@ -1,12 +1,14 @@
 import type Database from "better-sqlite3";
 import type { DocumentFileRepository } from "../../src/core/library/document-files";
 import { getFileMtime, getFileName, getFolderPath } from "./document-file-metadata";
+import type { LibraryBookRepository } from "./sqlite-library-book-repository";
 import type { DocumentSearchIndex } from "./sqlite-document-search-index";
 
 /** Persists document file identity, state, and location. */
 export function createSqliteDocumentFileRepository(
   db: Database.Database,
   searchIndex: Pick<DocumentSearchIndex, "refreshByHash">,
+  books: Pick<LibraryBookRepository, "depart" | "setDrawnCover">,
 ): DocumentFileRepository {
   return {
     updatePath(fileHash, newPath) {
@@ -28,8 +30,7 @@ export function createSqliteDocumentFileRepository(
         .run(isSynced ? 1 : 0, category || null, fileHash);
     },
     updateThumbnailPath(fileHash, thumbnailPath) {
-      db.prepare("UPDATE documents SET thumbnailPath = ?, updatedAt = CURRENT_TIMESTAMP WHERE fileHash = ?")
-        .run(thumbnailPath, fileHash);
+      books.setDrawnCover(fileHash, thumbnailPath);
     },
     updateProcessingStatus(fileHash, status) {
       db.prepare("UPDATE documents SET processingStatus = ?, updatedAt = CURRENT_TIMESTAMP WHERE fileHash = ?")
@@ -56,12 +57,7 @@ export function createSqliteDocumentFileRepository(
     },
     remove(fileHash) {
       try {
-        const document = db.prepare<[string], { id: number }>(
-          "SELECT id FROM documents WHERE fileHash = ?",
-        ).get(fileHash);
-        if (!document) return { success: false, error: "Document not found" };
-        db.prepare("DELETE FROM documents_fts WHERE documentId = ?").run(document.id);
-        db.prepare("DELETE FROM documents WHERE fileHash = ?").run(fileHash);
+        if (!books.depart(fileHash)) return { success: false, error: "Document not found" };
         return { success: true };
       } catch (error) {
         return { success: false, error: String(error) };

@@ -11,6 +11,13 @@ import { parseFacets } from "../../src/core/library/catalog";
 import type { LibraryOverview } from "../../src/core/library/overview";
 import { fuzzyRank } from "../../src/core/shared/fuzzySearch";
 
+/** A document with what is known about its book. */
+const DOCUMENT = `d.*,
+  (SELECT COUNT(*) FROM documents other WHERE other.libraryBookId = d.libraryBookId) AS bookFiles,
+  (SELECT json_group_array(l.logId) FROM library_book_logs l WHERE l.libraryBookId = d.libraryBookId) AS logIds`;
+type StoredDocument = Omit<DocumentRecord, "logIds"> & { logIds: string };
+const read = (row: StoredDocument): DocumentRecord => ({ ...row, logIds: JSON.parse(row.logIds) as string[] });
+
 const TITLE_ORDER = "LOWER(COALESCE(NULLIF(d.title, ''), d.fileName, d.filePath))";
 const AUTHOR_ORDER = "LOWER(COALESCE(NULLIF(d.authorSort, ''), NULLIF(d.author, '')))";
 const ADDED_ORDER = "datetime(COALESCE(d.importedAt, d.createdAt))";
@@ -67,7 +74,9 @@ export interface DocumentQueryRepository {
   byFilePath(filePath: string): DocumentRecord | undefined;
   byTitle(title: string): DocumentRecord | undefined;
   byId(id: number): DocumentRecord | undefined;
-  byBookId(bookId: string): DocumentRecord[];
+  byLibraryBook(libraryBookId: string): DocumentRecord[];
+  /** The files whose readings are in this logged book of the account. */
+  byLog(logId: string): DocumentRecord[];
   lastOpened(): DocumentRecord | undefined;
   bySyncStatus(synced: boolean): DocumentRecord[];
   legacyCategories(): string[];
@@ -92,9 +101,9 @@ export function createSqliteDocumentQueryRepository(
     offset: number,
   ): LibraryListResult {
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-    const candidates = db.prepare<unknown[], DocumentRecord>(
-      `SELECT d.* FROM documents d ${whereSql} LIMIT ${FUZZY_FALLBACK_SCAN_LIMIT}`,
-    ).all(...values);
+    const candidates = db.prepare<unknown[], StoredDocument>(
+      `SELECT ${DOCUMENT} FROM documents d ${whereSql} LIMIT ${FUZZY_FALLBACK_SCAN_LIMIT}`,
+    ).all(...values).map(read);
     const ranked = fuzzyRank(candidates, search, (document) => [
       { value: document.title, weight: 3 },
       { value: document.author, weight: 2 },
@@ -116,38 +125,28 @@ export function createSqliteDocumentQueryRepository(
       : { where: `(d.folderPath = ? OR (${filePath} LIKE ? AND ${filePath} NOT LIKE ?))`, values: [folder, `${folder}/%`, `${folder}/%/%`] };
   }
 
+  const many = <P extends unknown[]>(rest: string) => (...values: P) =>
+    db.prepare<P, StoredDocument>(`SELECT ${DOCUMENT} FROM documents d ${rest}`).all(...values).map(read);
+  const one = <P extends unknown[]>(rest: string) => (...values: P) => {
+    const row = db.prepare<P, StoredDocument>(`SELECT ${DOCUMENT} FROM documents d ${rest} LIMIT 1`).get(...values);
+    return row && read(row);
+  };
+
   return {
-    all: () => db.prepare<[], DocumentRecord>("SELECT * FROM documents").all(),
-    byHash: (fileHash) => db.prepare<[string], DocumentRecord>(
-      "SELECT * FROM documents WHERE fileHash = ?",
-    ).get(fileHash),
-    byFilePath: (filePath) => db.prepare<[string], DocumentRecord>(
-      "SELECT * FROM documents WHERE filePath = ?",
-    ).get(filePath),
-    byTitle: (title) => db.prepare<[string], DocumentRecord>(
-      "SELECT * FROM documents WHERE title = ? LIMIT 1",
-    ).get(title),
-    byId: (id) => db.prepare<[number], DocumentRecord>(
-      "SELECT * FROM documents WHERE id = ?",
-    ).get(id),
-    byBookId: (bookId) => db.prepare<[string], DocumentRecord>(
-      "SELECT * FROM documents WHERE bookId = ?",
-    ).all(bookId),
-    lastOpened: () => db.prepare<[], DocumentRecord>(
-      "SELECT * FROM documents ORDER BY lastOpenedAt DESC LIMIT 1",
-    ).get(),
-    bySyncStatus: (synced) => db.prepare<[number], DocumentRecord>(
-      "SELECT * FROM documents WHERE isSynced = ?",
-    ).all(synced ? 1 : 0),
+    all: many<[]>(""),
+    byHash: one<[string]>("WHERE d.fileHash = ?"),
+    byFilePath: one<[string]>("WHERE d.filePath = ?"),
+    byTitle: one<[string]>("WHERE d.title = ?"),
+    byId: one<[number]>("WHERE d.id = ?"),
+    byLibraryBook: many<[string]>("WHERE d.libraryBookId = ? ORDER BY d.id"),
+    byLog: many<[string]>("JOIN library_book_logs log ON log.libraryBookId = d.libraryBookId WHERE log.logId = ? ORDER BY d.id"),
+    lastOpened: one<[]>("ORDER BY d.lastOpenedAt DESC"),
+    bySyncStatus: (synced) => many<[number]>("WHERE d.isSynced = ?")(synced ? 1 : 0),
     legacyCategories: () => db.prepare<[], { category: string }>(
       "SELECT DISTINCT category FROM documents WHERE category IS NOT NULL",
     ).all().map((row) => row.category),
-    searchTitles: (query) => db.prepare<[string], DocumentRecord>(
-      "SELECT * FROM documents WHERE title LIKE ? LIMIT 10",
-    ).all(`%${query}%`),
-    pendingProcessing: () => db.prepare<[], DocumentRecord>(
-      "SELECT * FROM documents WHERE processingStatus = 'pending' OR processingStatus = 'failed'",
-    ).all(),
+    searchTitles: (query) => many<[string]>("WHERE d.title LIKE ? LIMIT 10")(`%${query}%`),
+    pendingProcessing: many<[]>("WHERE d.processingStatus = 'pending' OR d.processingStatus = 'failed'"),
     folderCounts() {
       const rows = db.prepare<[], { folderPath: string; count: number }>(`
         SELECT LOWER(RTRIM(REPLACE(folderPath, '\\', '/'), '/')) AS folderPath,
@@ -165,7 +164,7 @@ export function createSqliteDocumentQueryRepository(
     overview(folderPath, includeSubfolders) {
       const { where, values } = folderPath === null ? { where: "1 = 1", values: [] } : folderCondition(folderPath, includeSubfolders);
       const from = `FROM documents d WHERE ${where}`;
-      const BOOKS = "COUNT(DISTINCT COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id))";
+      const BOOKS = "COUNT(DISTINCT d.libraryBookId)";
       const totals = db.prepare<string[], Pick<LibraryOverview, "books" | "files" | "size" | "authors" | "lastAdded">>(`
         SELECT ${BOOKS} AS books, COUNT(*) AS files, COALESCE(SUM(d.fileSize), 0) AS size,
                COUNT(DISTINCT NULLIF(TRIM(LOWER(d.author)), '')) AS authors, MAX(COALESCE(d.importedAt, d.createdAt)) AS lastAdded ${from}
@@ -176,7 +175,7 @@ export function createSqliteDocumentQueryRepository(
         FROM (SELECT MAX(COALESCE(d.numPages, 0)) AS pages,
                      MAX(CASE WHEN ${EFFECTIVE_STATUS} = 'read' THEN COALESCE(d.numPages, 0) WHEN COALESCE(d.currentPage, 0) > 1 THEN d.currentPage ELSE 0 END) AS pagesRead,
                      MAX(COALESCE(d.rating, 0)) AS rating
-              ${from} GROUP BY COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id))
+              ${from} GROUP BY d.libraryBookId)
       `).get(...values)!;
       return {
         ...totals,
@@ -187,7 +186,7 @@ export function createSqliteDocumentQueryRepository(
         ).all(...values),
         latest: db.prepare<string[], LibraryOverview["latest"][number]>(
           `SELECT d.id, d.title, d.author, d.fileType, d.fileHash, d.thumbnailPath ${from}
-           GROUP BY COALESCE(NULLIF(d.bookId, ''), 'file:' || d.id) ORDER BY datetime(MAX(COALESCE(d.importedAt, d.createdAt))) DESC, d.id DESC LIMIT 5`,
+           GROUP BY d.libraryBookId ORDER BY datetime(MAX(COALESCE(d.importedAt, d.createdAt))) DESC, d.id DESC LIMIT 5`,
         ).all(...values),
       };
     },
@@ -274,11 +273,11 @@ export function createSqliteDocumentQueryRepository(
         return fuzzyFallback(query.search!, filterWhere, filterValues, limit, offset);
       }
 
-      const items = db.prepare<unknown[], DocumentRecord>(
-        `SELECT d.* ${baseSql}
+      const items = db.prepare<unknown[], StoredDocument>(
+        `SELECT ${DOCUMENT} ${baseSql}
          ORDER BY ${orderBy}
          LIMIT ? OFFSET ?`,
-      ).all(...values, limit, offset);
+      ).all(...values, limit, offset).map(read);
 
       return { items, total, limit, offset, hasMore: offset + items.length < total };
     },

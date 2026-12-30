@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Star, Undo2, X } from "lucide-react";
+import { Link2, Star, Undo2, Unlink, X } from "lucide-react";
 import { Tip } from "../../../components/ui/Tip";
 import { joinPeople, joinTags, splitPeople, splitTags } from "../../../core/library/valueLists";
 import { useTranslation } from "../../../i18n";
 import CategorySelect from "../../reading-log/CategorySelect";
 import type { Field as FieldName } from "./model";
+import { formatLabels } from "../model/fileLabels";
 import { useEditorContext } from "./useEditor";
 
 const INPUT = "w-full rounded-sm border bg-input px-3 text-sm text-foreground outline-none transition-colors placeholder:text-input-placeholder focus:border-primary";
@@ -148,13 +149,45 @@ function UndoField({ field }: { field: FieldName }) {
   );
 }
 
+/** Of a file: whether it follows the book here. Of the book: the files that do not. */
+function BookLink({ field }: { field: FieldName }) {
+  const { t } = useTranslation();
+  const editor = useEditorContext();
+  const differing = editor.differing(field);
+  if (differing.length > 0) {
+    const files = editor.books.filter(editor.isFile);
+    const labels = formatLabels(files);
+    return differing.map((file) => (
+      <Tip key={file.fileHash} content={editor.forms[file.fileHash]![field] || t("library:metadata.emptyValue")}>
+        <button type="button" onClick={() => editor.select(file.fileHash)} className="flex cursor-pointer items-center gap-1 text-xs text-foreground-muted hover:text-foreground">
+          <Unlink size={12} aria-hidden />
+          {labels[files.indexOf(file)]}
+        </button>
+      </Tip>
+    ));
+  }
+  if (!editor.canLink(field)) return null;
+  if (!editor.isOwn(field)) {
+    return <Tip content={t("library:metadata.followsGeneral")}><span tabIndex={-1} className="text-foreground-subtle"><Link2 size={12} aria-label={t("library:metadata.followsGeneral")} /></span></Tip>;
+  }
+  const general = editor.generalValue(field);
+  return (
+    <Tip content={t("library:metadata.backToGeneral")}>
+      <button type="button" aria-label={t("library:metadata.backToGeneral")} onClick={() => editor.link(field)} className="flex min-w-0 cursor-pointer items-center gap-1 text-xs text-primary hover:text-primary-hover">
+        <Unlink size={12} className="shrink-0" />
+        {(field === "title" || field === "author") && <span className="truncate">{general}</span>}
+      </button>
+    </Tip>
+  );
+}
+
 function Labelled({ field, span, children }: { field: FieldName; span: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className={`min-w-0 ${span}`}>
       <div className="mb-1 flex h-5 items-center justify-between gap-2">
         <label htmlFor={idOf(field)} className="shrink-0 text-xs text-foreground-subtle">{t(`library:metadata.fields.${field}`)}</label>
-        <UndoField field={field} />
+        <span className="flex min-w-0 items-center gap-2"><UndoField field={field} /><BookLink field={field} /></span>
       </div>
       {children}
     </div>
@@ -225,12 +258,12 @@ function Rating({ span }: { span: string }) {
   );
 }
 
-/** All the fields. For many books, only what they can have in common. */
-export default function Fields() {
+/** All the fields. For many books, only what they can have in common. `action` goes beside the title. */
+export default function Fields({ action }: { action: ReactNode }) {
   const all = !useEditorContext().one;
   return (
     <div className="grid grid-cols-6 content-start gap-3">
-      {!all && <Field field="title" span="col-span-6" />}
+      {!all && <TitleField action={action} />}
       <Field field="author" span={all ? "col-span-6" : "col-span-3"} limit={all ? 4 : 2} />
       {!all && <Field field="subtitle" span="col-span-3" />}
       <Field field="series" span="col-span-2" />
@@ -247,6 +280,61 @@ export default function Fields() {
           <Field field="description" span="col-span-6" limit={1} />
         </>
       )}
+    </div>
+  );
+}
+
+/** The name of the book, larger than all the rest. `action` goes beside it. */
+export function TitleField({ action }: { action: ReactNode }) {
+  const { t } = useTranslation();
+  const editor = useEditorContext();
+  return (
+    <div className="col-span-6 min-w-0">
+      <div className="flex items-center gap-2">
+        <input
+          id={idOf("title")}
+          value={editor.form.title}
+          readOnly={!editor.canEdit("title")}
+          aria-label={t("library:metadata.fields.title")}
+          placeholder={t("library:metadata.fields.title")}
+          onChange={(event) => editor.set("title", event.target.value)}
+          className={`${INPUT} ${edge(editor.isChanged("title"))} h-11 min-w-0 flex-1 text-lg font-semibold`}
+        />
+        {action}
+      </div>
+      <div className="flex items-start justify-between gap-2">
+        {editor.canEdit("title") && <Suggestions field="title" limit={2} />}
+        <span className="ml-auto mt-1.5 flex min-w-0 items-center gap-2 empty:hidden"><UndoField field="title" /><BookLink field="title" /></span>
+      </div>
+    </div>
+  );
+}
+
+/** Of files being joined: what tells which book it is. */
+export function MainFields({ action }: { action: ReactNode }) {
+  return (
+    <div className="grid grid-cols-6 content-start gap-x-3 gap-y-4">
+      <TitleField action={action} />
+      <Field field="author" span="col-span-3" />
+      <Field field="series" span="col-span-2" />
+      <Field field="seriesIndex" span="col-span-1" />
+    </div>
+  );
+}
+
+/** Of files being joined: what MainFields leaves out. */
+export function OtherFields() {
+  return (
+    <div className="grid grid-cols-6 content-start gap-3">
+      <Field field="subtitle" span="col-span-3" />
+      <Rating span="col-span-3" />
+      <Field field="mainSubject" span="col-span-2" />
+      <Field field="subject" span="col-span-4" limit={6} />
+      <Field field="publisher" span="col-span-2" />
+      <Field field="publishDate" span="col-span-1" />
+      <Field field="language" span="col-span-1" />
+      <Field field="isbn" span="col-span-2" />
+      <Field field="description" span="col-span-6" limit={1} />
     </div>
   );
 }

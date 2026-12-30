@@ -23,7 +23,7 @@ export function loggedAsBook(book: LoggedBook, totals: ReadingTotals | undefined
     title: book.title,
     author: book.author ?? null,
     isbn: book.isbn ?? null,
-    bookId: book.id,
+    logIds: [book.id],
     thumbnail: book.thumbnail_url ?? undefined,
     thumbnailPath: null,
     filePath: "",

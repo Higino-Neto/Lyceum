@@ -430,20 +430,20 @@ export async function renameBook(
   }
 }
 
-export function deleteBook(
+/** Takes a book out of the library, and its file to the trash of the system when asked to. */
+export async function deleteBook(
   fileHash: string,
   deleteFile: boolean = false,
-): { success: boolean; error?: string } {
+): Promise<{ success: boolean; error?: string }> {
   const doc = getDocumentByHash(fileHash);
   if (!doc) return { success: false, error: "Document not found" };
 
-  if (deleteFile && doc.filePath) {
+  if (deleteFile && doc.filePath && fs.existsSync(doc.filePath)) {
     try {
-      if (fs.existsSync(doc.filePath)) {
-        fs.unlinkSync(doc.filePath);
-      }
-    } catch {
-      return { success: false, error: say("The file could not be deleted from the disk", "Erro ao excluir arquivo do disco") };
+      await electron.shell.trashItem(doc.filePath);
+    } catch (error) {
+      console.warn("[DocumentService] The file could not go to the trash:", error);
+      return { success: false, error: say("The file could not be moved to the trash", "Não foi possível mandar o arquivo para a lixeira") };
     }
   }
 

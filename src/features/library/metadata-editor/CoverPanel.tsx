@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BookOpen, Check, Crop, FileImage, ImageUp, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookOpen, Check, Crop, FileImage, ImageUp, Link2, LoaderCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import CoverImage from "../../../components/CoverImage";
 import SetThumbnailDialog from "../../../components/SetThumbnailDialog";
@@ -8,6 +8,7 @@ import { Tip } from "../../../components/ui/Tip";
 import type { CoverCrop, CoverMode } from "../../../core/library/coverCrop";
 import { useTranslation } from "../../../i18n";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
+import { fileHashOf } from "./openBooks";
 import { useEditorContext } from "./useEditor";
 
 /** Catalogs answer with a dot when they have no cover. */
@@ -29,6 +30,19 @@ async function cut(source: string, crop: CoverCrop): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
+/** The covers of some files, by where they are. */
+function useStoredCovers(files: readonly BookWithThumbnail[]): Readonly<Record<string, string | null>> {
+  const [images, setImages] = useState<Record<string, string | null>>({});
+  const wanted = JSON.stringify([...new Set(files.flatMap((file) => file.thumbnailPath ?? []))]);
+  useEffect(() => {
+    let live = true;
+    const paths = JSON.parse(wanted) as string[];
+    if (paths.length > 0) void window.api.getThumbnails(paths).then((found: Record<string, string | null>) => { if (live) setImages(found); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [wanted]);
+  return images;
+}
+
 /** The cover the book will have, and the ones found for it. */
 export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
   const { t } = useTranslation();
@@ -37,11 +51,16 @@ export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
   /** The image being fitted, and where it came from. */
   const [fitting, setFitting] = useState<{ path: string; from: "image" | "own"; url?: string } | null>(null);
   const [busy, setBusy] = useState<"own" | "adjust" | null>(null);
-  const current = editor.thumbnails[book.fileHash];
+  const joining = editor.joining;
+  const fileCovers = joining?.covers[book.fileHash] ?? [];
+  const images = useStoredCovers(fileCovers);
+  const current = editor.coverOf(book);
+  const fileHash = fileHashOf(book);
   const choice = editor.covers[book.fileHash];
   const shown = choice?.preview ?? current;
-  const isPdf = book.fileType === "pdf";
-  const ownMode: CoverMode = isPdf ? "library" : "replace";
+  // In a book that is being joined, only the library gets the cover.
+  const isPdf = book.fileType === "pdf" && !joining;
+  const ownMode: CoverMode = isPdf || joining ? "library" : "replace";
   const web = editor.webCovers.filter(({ url }) => !broken.has(url));
   const drop = (url: string) => setBroken((old) => new Set(old).add(url));
 
@@ -61,14 +80,14 @@ export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
   /** Nothing changes until the book is saved, and the current cover stays among the choices. */
   const takeOwnCover = async () => {
     setBusy("own");
-    const path = await window.api.getOwnCover(book.fileHash).catch(() => null);
+    const path = await window.api.getOwnCover(fileHash).catch(() => null);
     const image = path ? await window.api.readImageDataUrl(path) : null;
     setBusy(null);
     if (path && image?.success) editor.setCover(book, { kind: "own", path, preview: image.data, mode: ownMode });
     else toast.error(t("library:metadata.noOwnCover"));
   };
   const adjust = async () => {
-    if (choice && choice.kind !== "web") {
+    if (choice?.kind === "image" || choice?.kind === "own") {
       setFitting({ path: choice.path, from: choice.kind, url: choice.kind === "image" ? choice.url : undefined });
       return;
     }
@@ -76,7 +95,7 @@ export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
     const url = choice?.kind === "web" ? choice.url : undefined;
     const path = url
       ? await window.api.getWebCover(url).catch(() => null)
-      : await window.api.getOwnCover(book.fileHash).catch(() => null) ?? book.thumbnailPath;
+      : await window.api.getOwnCover(fileHash).catch(() => null) ?? (choice?.kind === "stored" ? fileCovers.find((file) => file.fileHash === choice.fileHash) : book)?.thumbnailPath;
     setBusy(null);
     if (path) setFitting(url ? { path, from: "image", url } : { path, from: "own" });
     else toast.error(t("library:metadata.coverFailed"));
@@ -116,6 +135,11 @@ export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
           </button>
         </Tip>
       </div>
+      {editor.hasOwnCover(book) && (
+        <button type="button" onClick={() => editor.linkCover(book)} className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-border text-sm text-foreground hover:bg-surface-muted">
+          <Link2 size={14} aria-hidden />{t("library:metadata.backToGeneral")}
+        </button>
+      )}
       {isPdf && choice && choice.kind !== "own" && (
         <Segments<CoverMode>
           label={t("library:metadata.cover")}
@@ -127,20 +151,25 @@ export default function CoverPanel({ book }: { book: BookWithThumbnail }) {
           ]}
         />
       )}
-      {(web.length > 0 || choice) && (
+      {(web.length > 0 || choice || fileCovers.length > 1) && (
         <div className="grid grid-cols-4 gap-2">
           {current && tile("current", current, !choice, () => editor.setCover(book, undefined), t("library:metadata.currentCover"))}
+          {fileCovers.filter((file) => file.thumbnailPath !== book.thumbnailPath && images[file.thumbnailPath!]).map((file) => {
+            const image = images[file.thumbnailPath!]!;
+            return tile(file.fileHash, image, choice?.kind === "stored" && choice.fileHash === file.fileHash,
+              () => editor.setCover(book, { kind: "stored", fileHash: file.fileHash, preview: image, mode: "library" }), t("library:metadata.useCover"));
+          })}
           {choice?.kind === "own" && tile("own", choice.preview, true, () => undefined, t("library:metadata.ownCover"))}
           {choice?.kind === "image" && !choice.url && tile("image", choice.preview, true, () => undefined, t("library:metadata.useCover"))}
           {web.map(({ url }) => tile(url, url, (choice?.kind === "web" || choice?.kind === "image") && choice.url === url,
-            () => editor.setCover(book, { kind: "web", url, preview: url, mode: choice && choice.kind !== "own" ? choice.mode : "replace" }), t("library:metadata.useCover")))}
+            () => editor.setCover(book, { kind: "web", url, preview: url, mode: choice?.kind === "web" || choice?.kind === "image" ? choice.mode : "replace" }), t("library:metadata.useCover")))}
         </div>
       )}
       <SetThumbnailDialog
         isOpen={fitting !== null}
         imagePath={fitting?.path ?? ""}
         own={fitting?.from === "own"}
-        fileHash={book.fileHash}
+        fileHash={fileHash}
         canPrepend={isPdf}
         onSetThumbnail={(mode, crop) => void takeImage(mode, crop)}
         onClose={() => setFitting(null)}

@@ -10,10 +10,14 @@ import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import AboutBook, { type ReadingPlace } from "./AboutBook";
 import BookList from "./BookList";
 import CoverPanel from "./CoverPanel";
+import FileList from "./FileList";
 import Fields, { idOf } from "./fields";
 import type { Field } from "./model";
+import { isGeneral, openBooks, type EditorBooks } from "./openBooks";
 import { saveEditor } from "./save";
+import WebActions from "./WebActions";
 import { EditorContext, useEditor } from "./useEditor";
+import { useKeepFocus } from "./useKeepFocus";
 
 interface MetadataEditorProps {
   open: boolean;
@@ -38,18 +42,19 @@ export default function MetadataEditor({ open, ...props }: MetadataEditorProps) 
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const { t } = useTranslation();
+  const opened = useOpened(open, props.books);
   const close = () => { setAsking(false); setDirty(false); props.onClose(); };
   const askToClose = () => (dirty ? setAsking(true) : close());
   return (
     <>
       <AnimatedModal
-        open={open && props.books.length > 0}
+        open={open && opened !== null}
         ariaLabelledBy={titleId}
         onBackdropClick={saving ? undefined : askToClose}
         backdropClassName="p-4"
-        className={`flex h-[800px] max-h-full w-full flex-col overflow-hidden rounded-sm border border-border bg-background shadow-2xl ${props.books.length > 1 ? "max-w-[1240px]" : "max-w-[1060px]"}`}
+        className={`flex h-[800px] max-h-full w-full flex-col overflow-hidden rounded-sm border border-border bg-background shadow-2xl ${(opened?.entries.length ?? 0) > 1 ? "max-w-[1240px]" : "max-w-[1060px]"}`}
       >
-        <EditorBody {...props} titleId={titleId} onDirty={setDirty} saving={saving} setSaving={setSaving} onAskToClose={askToClose} onDone={close} />
+        {opened && <EditorBody {...props} opened={opened} titleId={titleId} onDirty={setDirty} saving={saving} setSaving={setSaving} onAskToClose={askToClose} onDone={close} />}
       </AnimatedModal>
       <ConfirmDialog
         isOpen={open && asking}
@@ -64,12 +69,31 @@ export default function MetadataEditor({ open, ...props }: MetadataEditorProps) 
   );
 }
 
-function EditorBody({ books, searchNow, startAt, place, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "onClose"> & {
-  titleId: string; onDirty: (dirty: boolean) => void; saving: boolean; setSaving: (saving: boolean) => void; onAskToClose: () => void; onDone: () => void;
+/** The books as they were when the editor opened. Those with many files are read first. */
+function useOpened(open: boolean, books: readonly BookWithThumbnail[]): EditorBooks | null {
+  const [opened, setOpened] = useState<EditorBooks | null>(null);
+  const latest = useRef(books);
+  latest.current = books;
+  const some = open && books.length > 0;
+  useEffect(() => {
+    if (!some) return;
+    let live = true;
+    const given = latest.current;
+    void openBooks(given).catch(() => ({ entries: given })).then((read) => { if (live) setOpened(read); });
+    return () => {
+      live = false;
+      setOpened(null);
+    };
+  }, [some]);
+  return opened;
+}
+
+function EditorBody({ opened, searchNow, startAt, place, onSaved, titleId, onDirty, saving, setSaving, onAskToClose, onDone }: Omit<MetadataEditorProps, "open" | "books" | "onClose"> & {
+  opened: EditorBooks;  titleId: string; onDirty: (dirty: boolean) => void; saving: boolean; setSaving: (saving: boolean) => void; onAskToClose: () => void; onDone: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const editor = useEditor(books);
+  const editor = useEditor(opened);
   const { one, changed, progress } = editor;
   const untitled = changed.find((book) => !editor.forms[book.fileHash]!.title.trim());
   const dirty = changed.length > 0;
@@ -80,18 +104,16 @@ function EditorBody({ books, searchNow, startAt, place, onSaved, titleId, onDirt
     searched.current = true;
     void editor.search();
   }, [editor, searchNow]);
+  const alone = editor.books.length === 1;
   useEffect(() => {
-    if (!startAt) return;
-    const field = document.getElementById(idOf(startAt));
-    field?.focus({ preventScroll: true });
-    field?.scrollIntoView({ block: "center" });
-  }, [startAt]);
-  // A button that disables itself drops the focus out of the dialog, and Escape with it.
-  const header = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    const focused = document.activeElement;
-    if (!focused || focused === document.body || focused.matches(":disabled")) header.current?.closest<HTMLElement>("[role=dialog]")?.focus({ preventScroll: true });
-  }, [dirty, editor.gaps, progress, saving]);
+    if (startAt) {
+      const field = document.getElementById(idOf(startAt));
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
+    } else if (alone) document.getElementById(idOf("title"))?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as it opens
+  }, []);
+  const header = useKeepFocus<HTMLDivElement>([dirty, editor.gaps, progress, saving]);
 
   const save = async () => {
     if (untitled) {
@@ -115,52 +137,39 @@ function EditorBody({ books, searchNow, startAt, place, onSaved, titleId, onDirt
 
   return (
     <EditorContext.Provider value={editor}>
-      <form
-        ref={header}
-        className="flex h-14 shrink-0 items-center gap-2 border-b border-border pl-4 pr-3"
-        onSubmit={(event) => { event.preventDefault(); void editor.search(); }}
-      >
+      <div ref={header} className="flex h-14 shrink-0 items-center gap-2 border-b border-border pl-4 pr-3">
         <h2 id={titleId} className="shrink-0 text-sm font-semibold text-foreground">{t("library:metadata.title")}</h2>
         <span className="ml-1 min-w-0 flex-1 truncate text-xs text-foreground-subtle">
-          {one ? one.fileName ?? one.filePath?.split(/[/\\]/).pop() : t("library:metadata.books", { count: editor.books.length })}
+          {!one ? t("library:metadata.books", { count: editor.books.length }) : !isGeneral(one) && (one.fileName ?? one.filePath?.split(/[/\\]/).pop())}
         </span>
-        {one && (
-          <input
-            key={one.fileHash}
-            autoFocus={editor.books.length === 1 && !startAt}
-            type="text"
-            value={editor.query}
-            onChange={(event) => editor.setQuery(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            placeholder={t("library:metadata.searchPlaceholder")}
-            aria-label={t("library:metadata.searchPlaceholder")}
-            className="h-9 w-72 min-w-0 rounded-sm border border-border bg-input px-3 text-sm text-foreground outline-none placeholder:text-input-placeholder focus:border-primary"
-          />
+        {!one && (
+          <>
+            <button type="button" disabled={Boolean(progress) || saving} onClick={() => void editor.search()} className={`${PRIMARY} min-w-28`}>
+              {progress ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <Search size={15} aria-hidden />}
+              {progress && progress.total > 1 ? `${progress.done}/${progress.total}` : t("library:metadata.searchAll")}
+            </button>
+            <Tip content={t("library:metadata.fillHint")}>
+              <button
+                type="button"
+                disabled={!editor.canFill || Boolean(progress) || saving}
+                onClick={() => void editor.fill()}
+                className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-border bg-surface px-3 text-sm text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <WandSparkles size={15} aria-hidden />
+                {t("library:metadata.fill")}
+                {editor.gaps > 0 && <span className="tabular-nums text-foreground-subtle">{editor.gaps}</span>}
+              </button>
+            </Tip>
+          </>
         )}
-        <button type="submit" disabled={Boolean(progress) || saving} className={`${PRIMARY} min-w-28`}>
-          {progress ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <Search size={15} aria-hidden />}
-          {progress && progress.total > 1 ? `${progress.done}/${progress.total}` : one ? t("library:metadata.search") : t("library:metadata.searchAll")}
-        </button>
-        <Tip content={t("library:metadata.fillHint")}>
-          <button
-            type="button"
-            disabled={!editor.canFill || Boolean(progress) || saving}
-            onClick={() => void editor.fill()}
-            className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-border bg-surface px-3 text-sm text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <WandSparkles size={15} aria-hidden />
-            {t("library:metadata.fill")}
-            {editor.gaps > 0 && <span className="tabular-nums text-foreground-subtle">{editor.gaps}</span>}
-          </button>
-        </Tip>
         <button type="button" data-dialog-close onClick={onAskToClose} disabled={saving} title={t("common:actions.close")} aria-label={t("common:actions.close")} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm text-foreground-muted hover:bg-surface-muted hover:text-foreground">
           <X size={16} />
         </button>
-      </form>
+      </div>
 
       <div className="flex min-h-0 flex-1" inert={saving}>
-        {editor.books.length > 1 && <div className="grid w-52 shrink-0 grid-cols-1 lg:w-[250px]"><BookList /></div>}
-        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4 [overflow-anchor:none]"><Fields />{one && <AboutBook book={one} place={place} />}</section>
+        {editor.books.length > 1 && <div className="grid w-52 shrink-0 grid-cols-1 lg:w-[250px]">{editor.general ? <FileList /> : <BookList />}</div>}
+        <section key={one?.fileHash ?? "all"} className="min-w-0 flex-1 overflow-y-auto px-5 py-4 [overflow-anchor:none]"><Fields action={<WebActions disabled={saving} fill />} />{one && <AboutBook book={one} place={place} />}</section>
         {one && <div className="grid w-48 shrink-0 grid-cols-1 lg:w-[230px]"><CoverPanel key={one.fileHash} book={one} /></div>}
       </div>
 
@@ -171,7 +180,7 @@ function EditorBody({ books, searchNow, startAt, place, onSaved, titleId, onDirt
         </button>
         <button type="button" disabled={changed.length === 0 || saving} onClick={() => void save()} className={PRIMARY}>
           {saving ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <Save size={15} aria-hidden />}
-          {editor.books.length > 1 && changed.length > 0 ? t("library:metadata.saveBooks", { count: changed.length }) : t("common:actions.save")}
+          {!editor.general && editor.books.length > 1 && changed.length > 0 ? t("library:metadata.saveBooks", { count: changed.length }) : t("common:actions.save")}
         </button>
       </div>
     </EditorContext.Provider>

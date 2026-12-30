@@ -170,7 +170,7 @@ export function renameManagedFolder(
 }
 
 export interface DeleteFolderOptions {
-  /** Moves the folder to the system trash; falls back to a permanent delete. */
+  /** Moves the folder to the system trash. When it cannot, nothing is deleted. */
   trash?: (folderPath: string) => Promise<void>;
 }
 
@@ -206,16 +206,14 @@ export async function deleteManagedFolder(
       }
     }
 
-    let trashed = false;
     if (options.trash) {
       try {
         await options.trash(safeFolderPath);
-        trashed = true;
       } catch (error) {
-        console.warn("[FolderService] Trash unavailable, deleting permanently:", error);
+        console.warn("[FolderService] Trash unavailable:", error);
+        return { success: false, error: say("The folder could not be moved to the trash", "Não foi possível mandar a pasta para a lixeira") };
       }
-    }
-    if (!trashed) {
+    } else {
       await fs.promises.rm(safeFolderPath, { recursive: true, force: true });
     }
     deleteDocumentsUnderPath(safeFolderPath);

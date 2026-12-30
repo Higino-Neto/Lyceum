@@ -3,6 +3,7 @@ import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./servic
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
 import type { LibraryOverview } from "../src/core/library/overview";
 import type { FacetCounts, UntidyPage } from "../src/core/library/catalog";
+import type { JoinRequest, JoinResult, LibraryBookRecord } from "../src/core/library/library-books";
 import type { MetadataChange, MetadataSaveResult } from "./services/metadata-service";
 import type { MetadataPreferences, MetadataPreferencesInput } from "./services/metadata-settings";
 import type { BookMetadataSearchResponse, MetadataSearchField, MetadataSearchScope } from "../src/api/bookMetadataSearch";
@@ -664,8 +665,8 @@ const api = {
   processPendingBooks: () =>
     ipcRenderer.invoke("book:process-pending"),
 
-  regenerateThumbnail: (fileHash: string) =>
-    ipcRenderer.invoke("book:regenerate-thumbnail", fileHash),
+  regenerateThumbnail: (fileHash: string, scope?: "book" | "file") =>
+    ipcRenderer.invoke("book:regenerate-thumbnail", fileHash, scope),
 
   /** Width over height of the page a cover goes on. */
   getCoverFrame: (fileHash: string) => invoke<number>("book:cover-frame", fileHash),
@@ -678,11 +679,11 @@ const api = {
   /** A cover of the web, as a file. */
   getWebCover: (imageUrl: string) => invoke<string | null>("book:web-cover", imageUrl),
 
-  setThumbnail: (fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) =>
-    ipcRenderer.invoke("pdf:set-thumbnail", fileHash, imagePath, mode, crop),
+  setThumbnail: (fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop, scope?: "book" | "file") =>
+    ipcRenderer.invoke("pdf:set-thumbnail", fileHash, imagePath, mode, crop, scope),
 
-  setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: CoverMode) =>
-    ipcRenderer.invoke("book:set-thumbnail-from-url", fileHash, imageUrl, mode),
+  setThumbnailFromUrl: (fileHash: string, imageUrl: string, mode: CoverMode, scope?: "book" | "file") =>
+    ipcRenderer.invoke("book:set-thumbnail-from-url", fileHash, imageUrl, mode, scope),
 
   /** Null when no folder was chosen. */
   pickCopyFolder: (near?: string) => invoke<string | null>("save-copy:pick-folder", near),
@@ -693,20 +694,21 @@ const api = {
   printBook: (request: PrintBookRequest) => invoke<PrintBookResult>("print:book", request),
   showSavedCopy: (filePath: string) => invoke<void>("save-copy:show", filePath),
 
-  updateBookId: (fileHash: string, bookId: string) =>
-    ipcRenderer.invoke("book:update-book-id", fileHash, bookId),
-
-  removeBookFromGroup: (fileHash: string) =>
-    ipcRenderer.invoke("book:remove-from-group", fileHash),
-
-  getDocumentsByBookId: (bookId: string) =>
-    ipcRenderer.invoke("book:get-by-book-id", bookId),
-
-  mergeBooks: (fileHashes: string[]) =>
-    ipcRenderer.invoke("book:merge", fileHashes),
-
-  unmergeBooks: (bookId: string) =>
-    ipcRenderer.invoke("book:unmerge", bookId),
+  /** The readings of a logged book of the account count for the book of this file. */
+  linkReadingLog: (fileHash: string, logId: string) => invoke<{ success: boolean }>("book:link-log", fileHash, logId),
+  /** Every file of a book. */
+  getFilesOfBook: (libraryBookId: string) => invoke<DocumentRecord[]>("book:get-files", libraryBookId),
+  /** The files whose readings are in a logged book of the account. */
+  getDocumentsByLog: (logId: string) => invoke<DocumentRecord[]>("book:get-by-log", logId),
+  getLibraryBook: (fileHash: string) => invoke<LibraryBookRecord | null>("book:get-library-book", fileHash),
+  joinBooks: (groups: JoinRequest[]) => invoke<JoinResult>("book:join", groups),
+  /** Each file becomes a book of its own again. */
+  separateFiles: (fileHashes: string[]) => invoke<{ undoId: string | null; count: number }>("book:separate", fileHashes),
+  /** Takes back a join or a separation; false when the books changed since. */
+  undoJoin: (undoId: string) => invoke<boolean>("book:undo-join", undoId),
+  /** Pairs of files, by id, that are not the same book. */
+  getDistinctFiles: () => invoke<Array<[number, number]>>("book:distinct-pairs"),
+  setDistinctFiles: (groups: string[][], distinct = true) => invoke<void>("book:set-distinct", groups, distinct),
 
   getDocumentByTitle: (title: string) =>
     ipcRenderer.invoke("book:get-by-title", title),

@@ -28,7 +28,7 @@ describe("document backup RPC contract", () => {
       publishDate: null,
       category: "Filosofia",
       processingStatus: "completed",
-      bookId: null,
+      logIds: null,
       categoryIds: [2, 9],
       fileType: "epub",
     };

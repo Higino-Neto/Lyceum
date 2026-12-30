@@ -19,7 +19,7 @@ export interface LibraryFile {
   author?: string | null;
   isbn?: string | null;
   fileType?: string | null;
-  bookId?: string | null;
+  logIds?: readonly string[];
   numPages?: number | null;
   thumbnailPath?: string | null;
 }
@@ -31,7 +31,7 @@ export interface ExternalBook<F extends LibraryFile = LibraryFile> {
 }
 
 export function isSameBook(book: LoggedBook, file: LibraryFile): boolean {
-  return file.bookId === book.id || sameBook(book, normalizeDuplicateTitle(book.title), file);
+  return Boolean(file.logIds?.includes(book.id)) || sameBook(book, normalizeDuplicateTitle(book.title), file);
 }
 
 function sameBook(book: LoggedBook, title: string, file: LibraryFile): boolean {
@@ -69,7 +69,7 @@ function likeness(title: string, short: string, full: string): number {
  * reader confirms before anything is joined.
  */
 export function externalBooks<F extends LibraryFile>(books: LoggedBook[], files: F[]): ExternalBook<F>[] {
-  const linked = new Set(files.map((file) => file.bookId).filter(Boolean));
+  const linked = new Set(files.flatMap((file) => file.logIds ?? []));
   const entries = files.map((file) => ({ file, short: normalizeDuplicateTitle(file.title, file.fileType), full: fullTitle(file) }));
   const byWord = new Map<string, Set<(typeof entries)[number]>>();
   for (const entry of entries) {
@@ -113,7 +113,7 @@ export interface LinkedBook<F extends LibraryFile = LibraryFile> {
 /** Logged books that belong to a library file. */
 export function linkedBooks<F extends LibraryFile>(books: LoggedBook[], files: F[]): LinkedBook<F>[] {
   const byBookId = new Map<string, F>();
-  for (const file of files) if (file.bookId && !byBookId.has(file.bookId)) byBookId.set(file.bookId, file);
+  for (const file of files) for (const id of file.logIds ?? []) if (!byBookId.has(id)) byBookId.set(id, file);
   return books.flatMap((book) => {
     const file = byBookId.get(book.id);
     return file ? [{ book, file }] : [];

@@ -1,11 +1,13 @@
 import Database from "better-sqlite3";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CURRENT_SQLITE_SCHEMA_VERSION, runDatabaseMigrations } from "../database-migrations";
 import { ensureApplicationSchema, ensureBootstrapSchema, ensurePostMigrationSchema } from "./sqlite-schema";
 import { createSqliteDocumentMetadataRepository } from "./sqlite-document-metadata-repository";
+import { createSqliteLibraryBookRepository } from "./sqlite-library-book-repository";
 import { createSqliteDocumentSearchIndex } from "./sqlite-document-search-index";
 
 let db: Database.Database;
+const books = () => createSqliteLibraryBookRepository(db, createSqliteDocumentSearchIndex(db));
 
 beforeEach(() => {
   db = new Database(":memory:");
@@ -16,6 +18,7 @@ beforeEach(() => {
   ensurePostMigrationSchema(db);
   db.prepare("INSERT INTO documents (title, fileHash, filePath) VALUES (?, ?, ?)")
     .run("Original", "book", "/library/book.pdf");
+  books().repair();
 });
 
 afterEach(() => {
@@ -26,7 +29,7 @@ describe("SQLite document metadata repository", () => {
   it("updates only provided fields and refreshes the full-text index", () => {
     const index = createSqliteDocumentSearchIndex(db);
     index.rebuild();
-    const repository = createSqliteDocumentMetadataRepository(db, index);
+    const repository = createSqliteDocumentMetadataRepository(db, books());
 
     const patch = { title: "Novo título", author: "Autor", notes: "ignored" };
     repository.updateMetadata("book", patch);
@@ -45,10 +48,8 @@ describe("SQLite document metadata repository", () => {
   });
 
   it("keeps empty patches inert and handles favorite, rating and notes", () => {
-    const refreshByHash = vi.fn();
-    const repository = createSqliteDocumentMetadataRepository(db, { refreshByHash });
+    const repository = createSqliteDocumentMetadataRepository(db, books());
     repository.updateMetadata("book", {});
-    expect(refreshByHash).not.toHaveBeenCalled();
     expect(repository.toggleFavorite("missing")).toBe(false);
     expect(repository.toggleFavorite("book")).toBe(true);
     expect(repository.getFavorites().map(({ fileHash }) => fileHash)).toEqual(["book"]);

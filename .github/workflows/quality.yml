@@ -3,7 +3,7 @@ name: Quality
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 permissions:
   contents: read
@@ -33,3 +33,15 @@ jobs:
       - run: npm run build:mobile
       # Desktop renderer + main build (tsc, vite, import/worker checks).
       - run: npm run build
+
+  # The library of every user goes through these: file locks differ on Windows.
+  migrations-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run electron/library-books-migration.test.ts electron/database-migrations.test.ts

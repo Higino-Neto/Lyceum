@@ -51,7 +51,7 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
         </div>
 
         <ReadingSummary totals={totals} totalPages={book.total_pages ?? null} />
-        <ReadingEntries key={book.id} bookId={book.id} />
+        <ReadingEntries key={book.id} logIds={[book.id]} />
 
         <div className="space-y-2">
           {suggested && (

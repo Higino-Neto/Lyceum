@@ -75,7 +75,12 @@ export interface DocumentRecord {
   embeddedMetadata?: string | null;
   fileSize: number;
   processingStatus: "pending" | "processing" | "completed" | "failed";
-  bookId: string | null;
+  /** The book this file belongs to. A device has only files. */
+  libraryBookId?: string;
+  /** How many files the book has. */
+  bookFiles?: number;
+  /** Logged books of the account whose readings are of this book. */
+  logIds?: string[];
   fileType: BookFileType;
   importedAt: string | null;
   updatedAt: string | null;
@@ -97,7 +102,6 @@ export interface BookWithThumbnail
     | "seriesIndex"
     | "authorSort"
     | "titleSort"
-    | "bookId"
     | "fileType"
     | "importedAt"
     | "updatedAt"
@@ -113,7 +117,6 @@ export interface BookWithThumbnail
   seriesIndex?: string | null;
   authorSort?: string | null;
   titleSort?: string | null;
-  bookId?: string | null;
   fileType?: BookFileType;
   importedAt?: string | null;
   updatedAt?: string | null;

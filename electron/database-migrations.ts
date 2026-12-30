@@ -1,8 +1,10 @@
 import type Database from "better-sqlite3";
 import { ensureCatalogSchema, ensureNotesSchema } from "./infrastructure/sqlite-schema";
 import { indexAllDocuments } from "./infrastructure/sqlite-catalog-index";
+import { getTableColumns, quoteIdentifier } from "./infrastructure/sqlite-columns";
+import { migrateToLibraryBooks } from "./infrastructure/sqlite-library-books";
 
-export const CURRENT_SQLITE_SCHEMA_VERSION = 6;
+export const CURRENT_SQLITE_SCHEMA_VERSION = 7;
 
 /** The database was migrated by a newer Lyceum; this build cannot open it. */
 export class NewerSchemaError extends Error {
@@ -18,15 +20,6 @@ interface Migration {
   version: number;
   name: string;
   up(database: SqliteDatabase): void;
-}
-
-function quoteIdentifier(identifier: string): string {
-  return `"${identifier.replace(/"/g, '""')}"`;
-}
-
-export function getTableColumns(database: SqliteDatabase, tableName: string): string[] {
-  return (database.pragma(`table_info(${quoteIdentifier(tableName)})`) as Array<{ name: string }>)
-    .map((column) => column.name);
 }
 
 function tableExists(database: SqliteDatabase, tableName: string): boolean {
@@ -298,10 +291,20 @@ const migrations: Migration[] = [
       indexAllDocuments(database);
     },
   },
+  {
+    version: 7,
+    name: "library-books",
+    up: migrateToLibraryBooks,
+  },
 ];
 
 export function getSqliteSchemaVersion(database: SqliteDatabase): number {
   return database.pragma("user_version", { simple: true }) as number;
+}
+
+/** An existing library that the migrations are about to change. */
+export function needsMigration(database: SqliteDatabase): boolean {
+  return tableExists(database, "documents") && getSqliteSchemaVersion(database) < CURRENT_SQLITE_SCHEMA_VERSION;
 }
 
 export function runDatabaseMigrations(

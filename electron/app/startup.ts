@@ -3,6 +3,7 @@ import path from "node:path";
 import { getProcessingWorkerDiagnostics } from "../workers/processingClient";
 import { NewerSchemaError } from "../database-migrations";
 import { say } from "../main-text";
+import { LibraryUpdateError } from "../infrastructure/database-backup";
 
 const { app, dialog } = electron;
 
@@ -48,6 +49,29 @@ export function runBackgroundStartupStage(name: string, task: () => unknown | Pr
 }
 
 const RELEASES_URL = "https://github.com/Higino-Neto/Lyceum/releases/latest";
+const ALL_RELEASES_URL = "https://github.com/Higino-Neto/Lyceum/releases";
+
+/** The library was not updated, and nothing in it changed. Returns whether to start again. */
+async function explainFailedUpdate(error: LibraryUpdateError): Promise<boolean> {
+  for (;;) {
+    const { response: choice } = await dialog.showMessageBox({
+      type: "error",
+      title: "Lyceum",
+      message: say("Your library could not be updated.", "Não foi possível atualizar sua biblioteca."),
+      detail: `${say(
+        "Nothing was changed: your books and readings are as they were.\n\nCheck that the disk has free space and try again. Meanwhile, the previous version of Lyceum still opens your library.",
+        "Nada foi alterado: seus livros e suas leituras continuam como estavam.\n\nConfira se há espaço livre no disco e tente de novo. Enquanto isso, a versão anterior do Lyceum ainda abre sua biblioteca.",
+      )}\n\n${error.message}`,
+      buttons: [say("Try again", "Tentar de novo"), say("Open the backup folder", "Abrir a pasta da cópia"), say("See previous versions", "Ver versões anteriores"), say("Close", "Fechar")],
+      defaultId: 0,
+      cancelId: 3,
+      noLink: true,
+    });
+    if (choice === 1) void electron.shell.openPath(error.backupFolder);
+    else if (choice === 2) void electron.shell.openExternal(ALL_RELEASES_URL);
+    else return choice === 0;
+  }
+}
 
 /**
  * A startup failure must never leave a windowless process behind: it would
@@ -57,6 +81,13 @@ const RELEASES_URL = "https://github.com/Higino-Neto/Lyceum/releases/latest";
 export function handleFatalStartupError(error: unknown) {
   console.error("[Startup] Fatal startup error", error);
   const newerDatabase = error instanceof NewerSchemaError;
+  if (error instanceof LibraryUpdateError) {
+    void explainFailedUpdate(error)
+      .then((again) => { if (again) app.relaunch(); })
+      .catch((dialogError) => console.error("[Startup] Could not show the startup error dialog", dialogError))
+      .finally(() => app.exit(1));
+    return;
+  }
   try {
     const choice = dialog.showMessageBoxSync({
       type: "error",

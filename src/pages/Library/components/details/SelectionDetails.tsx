@@ -6,6 +6,7 @@ import { Tip } from "../../../../components/ui/Tip";
 import { isReaderSupported } from "../../../../features/library/model/readerFormats";
 import { formatNumber, useTranslation } from "../../../../i18n";
 import { getGroupRating, getGroupReadingStatus, READING_STATUS_LABEL_KEYS } from "../../../../lib/readingStatus";
+import { bookKeyOf } from "../../../../core/library/library-books";
 import type { BookWithThumbnail, ReadingStatus } from "../../../../types/LibraryTypes";
 import { formatFileSize, getFileTypeLabel, getTitleWithoutExtension } from "../../utils";
 import type { BookMenuActions } from "../BookContextMenu";
@@ -40,7 +41,7 @@ const LISTED = 50;
 export function groupBooks(files: readonly BookWithThumbnail[]): BookWithThumbnail[] {
   const groups = new Map<string, BookWithThumbnail[]>();
   for (const file of files) {
-    const key = file.bookId || file.fileHash;
+    const key = bookKeyOf(file);
     groups.set(key, [...(groups.get(key) ?? []), file]);
   }
   return [...groups.values()].map((group) => (group.length > 1 ? { ...group[0]!, mergedBooks: group } : group[0]!));

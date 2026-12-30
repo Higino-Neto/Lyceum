@@ -3,11 +3,13 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { DocumentMetadataPatch } from "../../src/core/library/document-metadata";
+import type { BookChange } from "../../src/core/library/library-books";
 import { joinTags, splitTags } from "../../src/core/library/valueLists";
 import { fieldsStoredInFile, type MetadataField } from "../../src/lib/lyceum/metadata/capabilities";
 import type { BookFileMetadataFields as EditableBookMetadata } from "../../src/lib/lyceum/metadata/formats";
 import { buildOpfDocument } from "../../src/lib/lyceum/metadata/opfDocument";
 import type { DocumentRecord } from "../../src/types/LibraryTypes";
+import type { BookSave, BookState } from "../infrastructure/sqlite-library-book-repository";
 
 export interface MetadataSettings {
   writeToFile: boolean;
@@ -17,7 +19,7 @@ export interface MetadataSettings {
 }
 export const DEFAULT_METADATA_SETTINGS: MetadataSettings = { writeToFile: true, keepBackup: true, sidecar: false };
 
-export interface MetadataChange { fileHash: string; patch: DocumentMetadataPatch }
+export type MetadataChange = BookChange;
 export type WriteOutcome = "written" | "pending" | "library";
 export interface MetadataSaveItem { from: string; fileHash: string; outcome: WriteOutcome; warnings: string[] }
 export interface MetadataSaveResult { batchId: string; items: MetadataSaveItem[] }
@@ -33,13 +35,14 @@ export interface FileWriteResult {
 export interface MetadataServiceOptions {
   byHash(fileHash: string): DocumentRecord | undefined;
   byId(id: number): DocumentRecord | undefined;
-  byBookId(bookId: string): DocumentRecord[];
   pending(): DocumentRecord[];
-  updateLibrary(fileHash: string, patch: DocumentMetadataPatch): void;
+  /** Changes the library: the book, and with it every file that follows it. */
+  save(changes: MetadataChange[]): BookSave;
+  restore(before: BookState): number[];
   setFileState(id: number, state: { pending?: boolean; embedded?: EditableBookMetadata }): void;
   history: {
-    add(batchId: string, documentId: number, before: DocumentMetadataPatch): void;
-    take(batchId: string): Array<{ documentId: number; before: DocumentMetadataPatch }>;
+    add(batchId: string, before: BookState): void;
+    take(batchId: string): BookState | null;
   };
   writeFile(input: { filePath: string; fileType: string | null; metadata: EditableBookMetadata; backupPath: string }): Promise<FileWriteResult>;
   updateIdentity(from: string, to: string, filePath: string, fileSize: number): void;
@@ -55,8 +58,6 @@ const TEXT_FIELDS: readonly TextField[] = [
   "title", "author", "description", "isbn", "publisher", "publishDate", "language", "identifier", "asin", "subject",
   "series", "seriesIndex", "authorSort", "titleSort", "subtitle", "translator", "mainSubject", "mainSubjectLabel",
 ];
-// Each file of a book has its own name and its own identifier.
-const OWN_FIELDS = new Set<keyof DocumentMetadataPatch>(["title", "titleSort", "identifier"]);
 const SIDECAR_MARK = "<!-- Lyceum -->";
 const BACKUP_LIMIT = 1024 ** 3;
 const BACKUP_AGE = 30 * 24 * 3600 * 1000;
@@ -205,71 +206,40 @@ export function createMetadataService(options: MetadataServiceOptions) {
     }
   }
 
-  function saveNow(changes: MetadataChange[], defer: boolean, record: boolean, onProgress?: (done: number, total: number) => void) {
-    return inOrder(async (): Promise<MetadataSaveResult> => {
-      const batchId = randomUUID();
-      const patches = new Map<number, DocumentMetadataPatch>();
-      const asked: number[] = [];
-      // By id: writing a file changes its hash, and one book may have several files here.
-      for (const { fileHash, patch } of changes) {
-        const document = options.byHash(fileHash);
-        if (!document) continue;
-        asked.push(document.id);
-        const clean = cleanPatch(patch);
-        patches.set(document.id, { ...patches.get(document.id), ...clean });
-        const shared = Object.fromEntries(Object.entries(clean).filter(([field]) => !OWN_FIELDS.has(field as keyof DocumentMetadataPatch)));
-        // An undo puts back each file as it was, so nothing spreads.
-        if (!record || !document.bookId || Object.keys(shared).length === 0) continue;
-        for (const sibling of options.byBookId(document.bookId)) {
-          if (sibling.id !== document.id) patches.set(sibling.id, { ...shared, ...patches.get(sibling.id) });
-        }
-      }
-      const changed: number[] = [];
-      const unrated = new Set<number>();
-      for (const [id, patch] of patches) {
-        const document = options.byId(id)!;
-        const before: DocumentMetadataPatch = {};
-        const after: DocumentMetadataPatch = {};
-        for (const field of TEXT_FIELDS) {
-          if (patch[field] === undefined) continue;
-          const old = String(document[field as keyof DocumentRecord] ?? "");
-          if (old === patch[field]) continue;
-          before[field] = old;
-          after[field] = patch[field];
-        }
-        if (patch.rating !== undefined && patch.rating !== (document.rating || 0)) {
-          before.rating = document.rating || 0;
-          after.rating = patch.rating;
-          if (patch.rating === 0) unrated.add(id);
-        }
-        if (Object.keys(after).length === 0) continue;
-        if (record) options.history.add(batchId, id, before);
-        options.updateLibrary(document.fileHash, after);
-        changed.push(id);
-      }
-      const items: MetadataSaveItem[] = [];
-      for (const [index, id] of changed.entries()) {
-        items.push(await writeDocument(id, defer, unrated.has(id)));
-        onProgress?.(index + 1, changed.length);
-      }
-      const untouched = asked.filter((id) => !changed.includes(id)).map((id) => options.byId(id)!.fileHash);
-      for (const fileHash of new Set(untouched)) items.push({ from: fileHash, fileHash, outcome: "library", warnings: [] });
-      await pruneBackups().catch(() => undefined);
-      return { batchId, items };
-    });
+  async function writeChanged(changed: readonly number[], before: BookState, defer: boolean, onProgress?: (done: number, total: number) => void) {
+    const rated = new Set(before.files.filter((file) => Number(file.rating) > 0).map((file) => Number(file.id)));
+    const items: MetadataSaveItem[] = [];
+    for (const [index, id] of changed.entries()) {
+      items.push(await writeDocument(id, defer, rated.has(id) && !options.byId(id)!.rating));
+      onProgress?.(index + 1, changed.length);
+    }
+    return items;
   }
 
   return {
     /** `defer`: the file waits until the book leaves the screen. */
-    save: (changes: MetadataChange[], defer = false, onProgress?: (done: number, total: number) => void) =>
-      saveNow(changes, defer, true, onProgress),
-    undo(batchId: string) {
-      const changes = options.history.take(batchId).flatMap(({ documentId, before }) => {
-        const document = options.byId(documentId);
-        return document ? [{ fileHash: document.fileHash, patch: before }] : [];
-      });
-      return saveNow(changes, false, false);
-    },
+    save: (changes: MetadataChange[], defer = false, onProgress?: (done: number, total: number) => void) => inOrder(async (): Promise<MetadataSaveResult> => {
+      const batchId = randomUUID();
+      const asked = [...new Set(changes.flatMap(({ fileHash }) => options.byHash(fileHash)?.id ?? []))];
+      const { before, changed } = options.save(changes.map((change) => ({ ...change, patch: cleanPatch(change.patch) })));
+      options.history.add(batchId, before);
+      const items = await writeChanged(changed, before, defer, onProgress);
+      for (const id of asked.filter((other) => !changed.includes(other))) {
+        const { fileHash } = options.byId(id)!;
+        items.push({ from: fileHash, fileHash, outcome: "library", warnings: [] });
+      }
+      await pruneBackups().catch(() => undefined);
+      return { batchId, items };
+    }),
+    undo: (batchId: string) => inOrder(async (): Promise<MetadataSaveResult> => {
+      const before = options.history.take(batchId);
+      if (!before) return { batchId, items: [] };
+      // What each file has now, to know when its stars go away.
+      const now: BookState = { ...before, files: before.files.map((file) => ({ id: file.id, rating: options.byId(Number(file.id))?.rating ?? 0 })) };
+      const items = await writeChanged(options.restore(before), now, false);
+      await pruneBackups().catch(() => undefined);
+      return { batchId, items };
+    }),
     /** Something the file carries changed outside of `save` (a rating). */
     markPending(fileHash: string) {
       const document = options.byHash(fileHash);

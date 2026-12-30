@@ -36,7 +36,9 @@ import LibraryDetailPane, { DrawerBackdrop } from "./components/LibraryDetailPan
 import CreateFolderDialog from "./components/dialogs/CreateFolderDialog";
 import FolderActionDialog, { type FolderAction } from "./components/dialogs/FolderActionDialog";
 import BulkDeleteDialog from "./components/dialogs/BulkDeleteDialog";
-import MergeBooksDialog from "./components/dialogs/MergeBooksDialog";
+import JoinBooksDialog from "./components/dialogs/JoinBooksDialog";
+import { bookKeyOf } from "../../core/library/library-books";
+import { sumTotals } from "../../features/reading-log/useLoggedBooks";
 import SyncToLibraryDialog, { type SyncRequest } from "./components/dialogs/SyncToLibraryDialog";
 import { useLibraryLayout } from "./hooks/useLibraryLayout";
 import { useLibrarySelection } from "./hooks/useLibrarySelection";
@@ -196,7 +198,7 @@ function LibraryContent() {
   /** The only book selected; none when there are more. */
   const selectedBook = useMemo(() => {
     const first = selectedFiles[0];
-    if (!first || selectedFiles.some((file) => (file.bookId || file.fileHash) !== (first.bookId || first.fileHash))) return null;
+    if (!first || selectedFiles.some((file) => bookKeyOf(file) !== bookKeyOf(first))) return null;
     return displayBooks.find((book) => getBookFiles(book).some((file) => file.fileHash === first.fileHash)) ?? groupBooks(selectedFiles)[0]!;
   }, [displayBooks, selectedFiles]);
   const selectBook = selection.select;
@@ -344,8 +346,8 @@ function LibraryContent() {
   }, [resetBookView, setShowSidebar, sidebarIsDrawer]);
 
   // The file's link may be newer than the copy of the book held by the selection.
-  const selectedBookId = selectedBook ? logged.files.find((file) => file.fileHash === selectedBook.fileHash)?.bookId ?? selectedBook.bookId : null;
-  const selectedTotals = selectedBookId ? logged.totals.get(selectedBookId) : undefined;
+  const selectedLogs = selectedBook ? logged.files.find((file) => file.fileHash === selectedBook.fileHash)?.logIds ?? selectedBook.logIds : undefined;
+  const selectedTotals = sumTotals(logged.totals, selectedLogs);
 
   const handleOpenPreview = useCallback(async (book: BookWithThumbnail) => {
     if (readingPreviewOpen) {
@@ -362,10 +364,6 @@ function LibraryContent() {
     setReadingPreviewTab(launchState);
     setDrawerOpen(false);
   }, [closeReadingPreview, openBookForReading, readingPreviewOpen, t]);
-
-  const handleUnmergeBook = async (book: BookWithThumbnail) => {
-    if (await actions.unmergeBook(book)) clearSelection();
-  };
 
   const handleFolderDeleted = (folder: FolderInfo) => {
     const selected = normalizeFolderPath(selectedFolder);
@@ -453,13 +451,6 @@ function LibraryContent() {
   };
 
   const hashesOf = (files: BookWithThumbnail[]) => files.map((file) => file.fileHash);
-
-  const runMergeBooks = async () => {
-    if (await actions.mergeFiles(hashesOf(mergingFiles))) {
-      clearSelection();
-      setMergingFiles([]);
-    }
-  };
 
   const runBulkDelete = async (deleteFiles: boolean) => {
     await actions.removeFiles(hashesOf(deletingFiles), deleteFiles);
@@ -818,8 +809,7 @@ function LibraryContent() {
               onConvert={openConversion}
               onSendToKindle={openKindlePanel}
               onDelete={actions.handleBookDeleted}
-              onDissolve={handleUnmergeBook}
-              onRemoveVariant={actions.removeVariant}
+              onSeparate={actions.separateFiles}
               onRefresh={actions.refreshSelectedBook}
               onFilterFacet={catalog.available && !onDevice && booksOnScreen ? filterFacet : undefined}
               readOnly={onDevice}
@@ -827,7 +817,7 @@ function LibraryContent() {
               readingTotals={selectedTotals}
               libraryFile={usbSection ? device.matches.get(selectedBook.fileHash) : undefined}
               onShowLibraryFile={(file) => selectBook(file as unknown as BookWithThumbnail)}
-              loggedBookId={selectedTotals ? selectedBookId : null}
+              logIds={selectedTotals ? selectedLogs : undefined}
             />
           ) : selectedFiles.length > 0 ? (
             <SelectionDetails files={selectedFiles} actions={menuActions} readOnly={onDevice} busy={actions.busy} onPick={selectBook} onClose={() => setDetailsOpen(false)} />
@@ -947,12 +937,10 @@ function LibraryContent() {
         onConfirm={(deleteFiles) => void runBulkDelete(deleteFiles)}
         onCancel={() => setDeletingFiles([])}
       />
-      <MergeBooksDialog
-        open={mergingFiles.length > 0}
-        count={mergingFiles.length}
-        busy={actions.busy}
-        onConfirm={() => void runMergeBooks()}
-        onCancel={() => setMergingFiles([])}
+      <JoinBooksDialog
+        files={mergingFiles}
+        onClose={() => setMergingFiles([])}
+        onLibraryChanged={async () => { clearSelection(); await refreshLibraryState(); }}
       />
       <SyncToLibraryDialog
         request={syncRequest}

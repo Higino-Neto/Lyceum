@@ -10,7 +10,6 @@ export interface ReadingPosition {
 export interface ReaderProgressRepository {
   markOpened(fileHash: string): void;
   savePosition(fileHash: string, position: ReadingPosition): void;
-  updateStatus(fileHash: string, status: ReadingStatus): boolean;
 }
 
 export function assertReadingStatus(status: ReadingStatus): void {

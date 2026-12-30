@@ -4,7 +4,7 @@ import path from "node:path";
 import {
   addDocument,
   getDocumentByHash,
-  mergeDocuments,
+  getLibraryBooks,
   getDocumentByPath,
 } from "../local-database";
 import {
@@ -14,7 +14,6 @@ import {
   runPdfToolInWorker,
 } from "../workers/processingClient";
 import { sendToMainWindow } from "../app/main-window";
-import crypto from "crypto";
 import fs from "fs";
 import type { BookFormat, LyceumConversionOptions } from "../../src/lib/lyceum";
 import type { ConversionRequestOptions } from "../workers/protocol";
@@ -218,12 +217,12 @@ export async function convertDocxToPdfConversion(
  * loose duplicate. Outputs already grouped elsewhere are left alone.
  */
 export function attachConversionOutput(
-  source: { fileHash: string; bookId?: string | null },
+  source: { fileHash: string },
   outputHash: string,
 ) {
   const output = getDocumentByHash(outputHash);
-  if (!output || output.fileHash === source.fileHash || output.bookId) return;
-  mergeDocuments([source.fileHash, outputHash], source.bookId || `local-${crypto.randomUUID()}`);
+  if (!output || output.fileHash === source.fileHash || (output.bookFiles ?? 1) > 1) return;
+  getLibraryBooks().join([{ fileHashes: [source.fileHash, outputHash] }]);
 }
 
 export async function runGenericDocumentConversion(

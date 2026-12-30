@@ -66,8 +66,8 @@ describe("library view model", () => {
 
   it("puts a merged book where the size and the progress it shows belong", () => {
     const books = [
-      book({ id: 1, fileHash: "pdf", title: "Junto", bookId: "g", fileType: "pdf", fileSize: 9000, currentPage: 1 }),
-      book({ id: 2, fileHash: "epub", title: "Junto", bookId: "g", fileType: "epub", fileSize: 10, currentPage: 1 }),
+      book({ id: 1, fileHash: "pdf", title: "Junto", libraryBookId: "g", bookFiles: 2, fileType: "pdf", fileSize: 9000, currentPage: 1 }),
+      book({ id: 2, fileHash: "epub", title: "Junto", libraryBookId: "g", bookFiles: 2, fileType: "epub", fileSize: 10, currentPage: 1 }),
       book({ id: 3, fileHash: "c", title: "Meio", fileSize: 500, currentPage: 50 }),
     ];
     const shown = (sort: "size_desc" | "size_asc" | "progress_desc") => buildDisplayBooks({ section: "synced", books, search: "", fileTypes: [], sort, previousCache: new Map() }).books;
@@ -92,7 +92,7 @@ describe("library view model", () => {
 
   it("matches a reading status set against the merged book's group status", () => {
     const merged = book({
-      bookId: "merged-book",
+      libraryBookId: "merged-book", bookFiles: 2,
       mergedBooks: [book({ fileHash: "epub", readingStatus: "read" })],
     });
     const inProgress = book({ fileHash: "progress", readingStatus: null, currentPage: 50, numPages: 100 });
@@ -110,7 +110,7 @@ describe("library view model", () => {
 
   it("resolves one status and score for a merged book with divergent variants", () => {
     const merged = book({
-      bookId: "merged-book",
+      libraryBookId: "merged-book", bookFiles: 2,
       mergedBooks: [
         book({ fileHash: "epub", readingStatus: "reading", rating: 6 }),
         book({ fileHash: "pdf", readingStatus: "read", rating: 9 }),
@@ -126,7 +126,7 @@ describe("library view model", () => {
 
   it("infers a merged book status from its most advanced variant", () => {
     const merged = book({
-      bookId: "merged-book",
+      libraryBookId: "merged-book", bookFiles: 2,
       mergedBooks: [
         book({ fileHash: "epub", readingStatus: null, currentPage: 0 }),
         book({ fileHash: "pdf", readingStatus: null, currentPage: 40, numPages: 100 }),
@@ -144,8 +144,8 @@ describe("library view model", () => {
   });
 
   it("groups formats by bookId, keeps folders named with _ as ordinary books, and reuses unchanged projections", () => {
-    const pdf = book({ id: 1, fileHash: "pdf", bookId: "merged", title: "A", folderPath: "/library" });
-    const epub = book({ id: 2, fileHash: "epub", bookId: "merged", title: "A", fileType: "epub", folderPath: "/library" });
+    const pdf = book({ id: 1, fileHash: "pdf", libraryBookId: "merged", bookFiles: 2, title: "A", folderPath: "/library" });
+    const epub = book({ id: 2, fileHash: "epub", libraryBookId: "merged", bookFiles: 2, title: "A", fileType: "epub", folderPath: "/library" });
     const legacy = book({ id: 3, title: "B", fileHash: "legacy", folderPath: "/library/_Old merge" });
     const input = {
       section: "synced" as const,
@@ -179,7 +179,7 @@ describe("library view model", () => {
 
   it("matches merged books against the status filter by their shared group status", () => {
     const merged = book({
-      bookId: "g",
+      libraryBookId: "g", bookFiles: 2,
       mergedBooks: [
         book({ fileHash: "epub", fileType: "epub", readingStatus: "reading" }),
         book({ fileHash: "pdf", readingStatus: "reading" }),

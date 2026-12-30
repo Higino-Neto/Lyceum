@@ -100,8 +100,8 @@ describe("BookGrid unified folders", () => {
   });
 
   it("shows one chip per format and selects a single file of a merged book", () => {
-    const epub = createBook({ id: 21, fileHash: "dune-epub", fileType: "epub", bookId: "dune" });
-    const pdf = createBook({ id: 22, fileHash: "dune-pdf", fileType: "pdf", bookId: "dune" });
+    const epub = createBook({ id: 21, fileHash: "dune-epub", fileType: "epub", libraryBookId: "dune", bookFiles: 2 });
+    const pdf = createBook({ id: 22, fileHash: "dune-pdf", fileType: "pdf", libraryBookId: "dune", bookFiles: 2 });
     const onSelectFile = vi.fn();
     const onSelect = vi.fn();
     const dune = createBook({ ...epub, title: "Dune", mergedBooks: [epub, pdf] });

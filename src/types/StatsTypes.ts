@@ -8,7 +8,6 @@ export interface LibraryBookRef {
   numPages: number;
   lastOpenedAt: string | null;
   thumbnailPath: string | null;
-  bookId: string | null;
   readingStatus: string | null;
 }
 

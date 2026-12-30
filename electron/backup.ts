@@ -104,7 +104,7 @@ export interface BackupDocumentInput {
   publishDate: string | null;
   category: string | null;
   processingStatus: string;
-  bookId: string | null;
+  logIds?: string[];
   categoryIds: number[];
   fileType?: string;
 }
@@ -135,7 +135,7 @@ export function buildDocumentBackupRpcParams(doc: BackupDocumentInput) {
     p_publish_date: doc.publishDate,
     p_category: doc.category,
     p_processing_status: doc.processingStatus,
-    p_book_id: doc.bookId,
+    p_book_id: doc.logIds?.[0] ?? null,
     p_categories_json: JSON.stringify(doc.categoryIds),
     p_file_type: doc.fileType || null,
   };

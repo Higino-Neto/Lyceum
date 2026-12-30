@@ -41,7 +41,7 @@ function tableExists(db: Database.Database, table: string): boolean {
 const BOOKS = "documents WHERE COALESCE(readingStatus, '') <> 'not_a_book'";
 
 const BOOK_REF_COLUMNS = `id, fileHash, title, author, COALESCE(currentPage, 1) AS currentPage,
-  COALESCE(numPages, 0) AS numPages, lastOpenedAt, thumbnailPath, bookId, readingStatus`;
+  COALESCE(numPages, 0) AS numPages, lastOpenedAt, thumbnailPath, readingStatus`;
 
 function splitSubjects(value: string): string[] {
   return value
@@ -140,7 +140,7 @@ export function createSqliteStatsRepository(db: Database.Database): StatsReposit
       const titleByBook = new Map<string, string>();
       const bookTitle = (bookId: string) => {
         if (!titleByBook.has(bookId)) {
-          const row = db.prepare("SELECT title FROM documents WHERE fileHash = ? OR bookId = ? LIMIT 1").get(bookId, bookId) as { title: string } | undefined;
+          const row = db.prepare("SELECT title FROM documents WHERE fileHash = ? LIMIT 1").get(bookId) as { title: string } | undefined;
           titleByBook.set(bookId, row?.title ?? "");
         }
         return titleByBook.get(bookId) || null;

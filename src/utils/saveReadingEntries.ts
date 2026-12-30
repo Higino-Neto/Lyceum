@@ -55,8 +55,8 @@ export default async function saveReadingEntries(entries: ReadingEntry[]) {
           
           try {
             const doc = await window.api.getDocumentByTitle(title);
-            if (doc && !doc.bookId) {
-              await window.api.updateBookId(doc.fileHash, bookId);
+            if (doc && !doc.logIds?.length) {
+              await window.api.linkReadingLog(doc.fileHash, bookId);
             }
           } catch (linkErr) {
             console.warn(`Could not link document to book "${title}":`, linkErr);
@@ -112,7 +112,7 @@ async function saveBookDetails(bookId: string, entries: ReadingEntry[]) {
     const total = Math.min(32_000, Math.round(Number(typed?.totalPages)));
     if (typed && total !== typed.savedTotal) await updateBook(bookId, { total_pages: total });
     const fileHash = entries.find((entry) => entry.fileHash)?.fileHash;
-    if (fileHash && window.api) await window.api.updateBookId(fileHash, bookId);
+    if (fileHash && window.api) await window.api.linkReadingLog(fileHash, bookId);
   } catch (error) {
     console.warn("Could not save the book details:", error);
   }

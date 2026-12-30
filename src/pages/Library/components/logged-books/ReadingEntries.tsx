@@ -10,15 +10,18 @@ import { formatMinutes } from "./formatMinutes";
 const FIRST = 8;
 const ACTION = "flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm text-foreground-subtle hover:bg-border-strong hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40";
 
-/** The entries of the reading log about one book, the last ones first, to be corrected or taken out. */
-export default function ReadingEntries({ bookId }: { bookId: string }) {
+/** The entries of the reading log about one book, which may have several logs, the last ones first, to be corrected or taken out. */
+export default function ReadingEntries({ logIds }: { logIds: readonly string[] }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
   const queryClient = useQueryClient();
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState<BookReading | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const { data: entries = [] } = useQuery({ queryKey: ["readings", "book", bookId], queryFn: () => getBookReadings(bookId) });
+  const { data: entries = [] } = useQuery({
+    queryKey: ["readings", "book", logIds],
+    queryFn: async () => (await Promise.all(logIds.map(getBookReadings))).flat().sort((a, b) => b.reading_date.localeCompare(a.reading_date)),
+  });
   if (entries.length === 0) return null;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["readings"] });

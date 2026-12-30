@@ -25,7 +25,7 @@ function setup(books: BookWithThumbnail[]) {
 }
 
 describe("useLibrarySelection", () => {
-  const merged = book("m1", { bookId: "group", mergedBooks: [book("m1", { bookId: "group" }), book("m2", { bookId: "group" })] });
+  const merged = book("m1", { libraryBookId: "group", bookFiles: 2, mergedBooks: [book("m1", { libraryBookId: "group", bookFiles: 2 }), book("m2", { libraryBookId: "group", bookFiles: 2 })] });
   const books = [book("a"), merged, book("c"), book("d")];
 
   const CTRL = { ctrlKey: true };
@@ -104,7 +104,7 @@ describe("useLibrarySelection", () => {
   it("follows a file whose hash changed when it was written", () => {
     const { result } = setup(books);
     act(() => result.current.selectFile(merged, merged.mergedBooks![1]!));
-    const written = book("m9", { bookId: "group" });
+    const written = book("m9", { libraryBookId: "group", bookFiles: 2 });
     act(() => result.current.renew({ ...merged, mergedBooks: [merged.mergedBooks![0]!, written] }, "m9"));
     expect(hashes(result)).toEqual(["m9"]);
   });

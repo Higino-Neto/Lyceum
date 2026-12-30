@@ -20,6 +20,8 @@ import { isReaderSupported } from "../../../features/library/model/readerFormats
 import { useSourceNotes } from "../../../features/notes/useNotes";
 import type { ReadingTotals } from "../../../features/reading-log/useLoggedBooks";
 import { formatDate, formatNumber, useTranslation } from "../../../i18n";
+import { bookKeyOf } from "../../../core/library/library-books";
+import { formatLabels } from "../../../features/library/model/fileLabels";
 import { getEffectiveReadingStatus, getGroupRating, getGroupReadingStatus, isMergedGroup, READING_STATUS_LABEL_KEYS } from "../../../lib/readingStatus";
 import type { Facet } from "../../../core/library/catalog";
 import type { BookWithThumbnail, DocumentRecord, ReadingStatus } from "../../../types/LibraryTypes";
@@ -46,8 +48,8 @@ interface BookDetailPanelProps {
   onConvert?: (files: BookWithThumbnail[]) => void;
   onSendToKindle?: (files: BookWithThumbnail[]) => void;
   onDelete?: (deletedFileHash: string) => void | Promise<void>;
-  onDissolve?: (book: BookWithThumbnail) => void | Promise<void>;
-  onRemoveVariant?: (book: BookWithThumbnail) => Promise<boolean>;
+  /** Makes a book of each of these files. */
+  onSeparate?: (files: BookWithThumbnail[]) => Promise<boolean>;
   onRefresh: (preferredFileHash?: string) => void | Promise<void>;
   /** Shows the books that share this tag, author or series. */
   onFilterFacet?: (facet: Facet, value: string) => void;
@@ -59,7 +61,7 @@ interface BookDetailPanelProps {
   libraryFile?: DocumentRecord;
   onShowLibraryFile?: (file: DocumentRecord) => void;
   /** The book of the reading log it is, when something was logged. */
-  loggedBookId?: string | null;
+  logIds?: readonly string[];
 }
 
 type EditMode = "title" | "author" | null;
@@ -68,14 +70,6 @@ interface Vocabulary { hasIndex: boolean; totalWords: number; uniqueWords: numbe
 const MINUTES_IN_HOUR = 60;
 const LINK = "cursor-pointer rounded-sm hover:text-primary hover:underline";
 const DIALOG = "w-full max-w-md rounded-sm border border-border bg-surface p-6";
-
-/** Names of the formats, numbered when a book has two files of the same one. */
-function formatLabels(files: BookWithThumbnail[]): string[] {
-  const names = files.map((file) => getFileTypeLabel(file.fileType, file.filePath));
-  return names.map((name, index) => (
-    names.filter((other) => other === name).length > 1 ? `${name} ${names.slice(0, index + 1).filter((other) => other === name).length}` : name
-  ));
-}
 
 /** Files keep the date of a book as a year, a day or a moment. */
 function publicationDate(value: string, locale: string | undefined): string {
@@ -90,15 +84,15 @@ function readingTime(minutes: number): string {
 
 /** Everything about one book. Its formats are buttons that select them; status and rating belong to the whole book. */
 export default function BookDetailPanel({
-  book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenLearning, onConvert, onSendToKindle, onDelete, onDissolve,
-  onRemoveVariant, onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals, loggedBookId, libraryFile, onShowLibraryFile,
+  book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenLearning, onConvert, onSendToKindle, onDelete, onSeparate,
+  onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals, logIds, libraryFile, onShowLibraryFile,
 }: BookDetailPanelProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
   const facetLabels = useFacetLabels();
   const files = book.mergedBooks?.length ? book.mergedBooks : [book];
   const labels = formatLabels(files);
-  const bookKey = String(book.bookId || book.id);
+  const bookKey = bookKeyOf(book);
 
   /** Of a device only the file can be changed; status, stars and the rest are of the library. */
   const canEdit = !readOnly || isEditableBook(book.fileHash);
@@ -119,9 +113,9 @@ export default function BookDetailPanel({
   };
 
   // ── Status and rating ────────────────────────────────────────────────────
-  // A merged book is shown as one book, so both are written to all its files.
+  // They belong to the book: writing them through one file is enough.
   const together = isMergedGroup(book) && files.length > 1;
-  const targets = together ? files : [file];
+  const targets = [file];
   const savedStatus = together ? getGroupReadingStatus(book) : getEffectiveReadingStatus(file);
   const savedRating = together ? getGroupRating(book) : Math.max(0, Math.min(10, Number(file.rating) || 0));
   const target = `${bookKey}|${together ? "" : file.fileHash}`;
@@ -274,7 +268,6 @@ export default function BookDetailPanel({
   /** The dialogs keep the files they were opened for. */
   const [removing, setRemoving] = useState<BookWithThumbnail[]>([]);
   const [deleteFromDisk, setDeleteFromDisk] = useState(false);
-  const [dissolving, setDissolving] = useState<BookWithThumbnail | null>(null);
   const remove = async () => {
     let last: string | undefined;
     for (const item of removing) {
@@ -292,17 +285,6 @@ export default function BookDetailPanel({
     setDeleteFromDisk(false);
     await onDelete?.(last);
   };
-  const separate = async () => {
-    let last: string | undefined;
-    for (const item of chosen) {
-      if (!(await onRemoveVariant?.(item))) break;
-      last = item.fileHash;
-    }
-    if (!last) return;
-    toast.success(t("library:detail.toasts.removedFromGroup"));
-    await onDelete?.(last);
-  };
-
   const learningPackage = file.fileType === "lyceum";
   const readable = learningPackage || isReaderSupported(file.filePath, file.fileType);
   const formatLabel = getFileTypeLabel(file.fileType, file.filePath);
@@ -327,8 +309,10 @@ export default function BookDetailPanel({
     },
     { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
     !readOnly && { id: "not-a-book", title: t(READING_STATUS_LABEL_KEYS.not_a_book), icon: <Ban size={14} />, checked: status === "not_a_book", onClick: () => void changeStatus(status === "not_a_book" ? "unknown" : "not_a_book") },
-    !readOnly && chosen.length < files.length && onRemoveVariant && { id: "separate", title: t("library:detail.separateVariant", { format: chosenLabel }), icon: <Unlink size={14} />, onClick: () => void separate() },
-    !readOnly && files.length > 1 && onDissolve && book.bookId && { id: "dissolve", title: t("library:detail.dissolveKeepFiles"), icon: <Unlink size={14} />, onClick: () => setDissolving(book) },
+    !readOnly && files.length > 1 && onSeparate && {
+      id: "separate", icon: <Unlink size={14} />, onClick: () => void onSeparate(chosen),
+      title: chosen.length < files.length ? t("library:detail.separateVariant", { format: chosenLabel }) : t("library:detail.dissolveKeepFiles"),
+    },
     !readOnly && { id: "remove", title: chosen.length < files.length ? t("library:detail.removeVariant", { format: chosenLabel }) : t("common:actions.remove"), icon: <Trash2 size={14} />, onClick: () => setRemoving(chosen) },
   ].filter((action) => typeof action === "object" && action !== null) as MoreMenuAction[];
 
@@ -553,7 +537,7 @@ export default function BookDetailPanel({
         { label: t("library:detail.location"), value: getBookFolderLabel(file.filePath), title: file.filePath },
         file.fileName && { label: t("library:detail.file"), value: file.fileName, wide: true },
       ]} />
-      {loggedBookId && <div className="mt-4"><ReadingEntries key={loggedBookId} bookId={loggedBookId} /></div>}
+      {logIds && <div className="mt-4"><ReadingEntries key={logIds.join()} logIds={logIds} /></div>}
 
       {cover.dialog}
       <MetadataEditor
@@ -578,14 +562,6 @@ export default function BookDetailPanel({
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => setRemoving([])} className="cursor-pointer rounded-sm bg-surface-muted px-4 py-2 text-sm transition-colors hover:bg-border-strong">{t("common:actions.cancel")}</button>
           <button type="button" onClick={() => void remove()} className="cursor-pointer rounded-sm bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground transition-colors hover:bg-destructive-hover">{t("common:actions.delete")}</button>
-        </div>
-      </AnimatedModal>
-      <AnimatedModal open={dissolving !== null} ariaLabel={t("library:detail.dissolveAria")} onBackdropClick={() => setDissolving(null)} backdropClassName="px-4" className={DIALOG}>
-        <h3 className="mb-2 text-base font-medium">{t("library:detail.dissolveTitle")}</h3>
-        <p className="mb-4 text-sm text-foreground-muted">{t("library:detail.dissolveBody", { count: dissolving?.mergedBooks?.length ?? files.length })}</p>
-        <div className="flex justify-end gap-3">
-          <button type="button" onClick={() => setDissolving(null)} className="cursor-pointer rounded-sm bg-surface-muted px-4 py-2 text-sm hover:bg-border-strong">{t("common:actions.cancel")}</button>
-          <button type="button" onClick={() => { const target = dissolving!; setDissolving(null); void onDissolve?.(target); }} className="cursor-pointer rounded-sm bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive-hover">{t("library:detail.dissolve")}</button>
         </div>
       </AnimatedModal>
     </DetailsPanel>

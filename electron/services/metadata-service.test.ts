@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdmZip from "adm-zip";
-import type { DocumentMetadataPatch } from "../../src/core/library/document-metadata";
+import type { BookState } from "../infrastructure/sqlite-library-book-repository";
 import { readBookMetadataFromFile } from "../../src/lib/lyceum/metadata/fileMetadata";
 import { writeBookMetadataSafely } from "../../src/lib/lyceum/metadata/safeWrite";
 import type { DocumentRecord } from "../../src/types/LibraryTypes";
@@ -19,7 +19,7 @@ describe("metadata service", () => {
   let open: Set<string>;
   let settings = { ...DEFAULT_METADATA_SETTINGS };
   const replaced = vi.fn();
-  const history = new Map<string, Array<{ documentId: number; before: DocumentMetadataPatch }>>();
+  const history = new Map<string, BookState>();
 
   const addBook = (name: string, extra: Partial<DocumentRecord> = {}) => {
     const filePath = path.join(folder, `${name}.epub`);
@@ -35,17 +35,33 @@ describe("metadata service", () => {
   const service = () => createMetadataService({
     byHash: (hash) => documents.find((document) => document.fileHash === hash),
     byId: (id) => documents.find((document) => document.id === id),
-    byBookId: (bookId) => documents.filter((document) => document.bookId === bookId),
     pending: () => documents.filter((document) => document.metadataPending),
-    updateLibrary: (hash, patch) => Object.assign(documents.find((document) => document.fileHash === hash)!, patch),
+    save: (changes) => {
+      const before: BookState = { books: [], logs: [], files: documents.map((document) => ({ ...document })) };
+      const changed = new Set<number>();
+      for (const { fileHash, patch } of changes) {
+        const file = documents.find((document) => document.fileHash === fileHash)!;
+        for (const document of documents.filter((other) => other === file || (other.libraryBookId && other.libraryBookId === file.libraryBookId))) {
+          Object.assign(document, patch);
+          changed.add(document.id);
+        }
+      }
+      return { before, changed: [...changed] };
+    },
+    restore: (before) => before.files.flatMap(({ fileHash: _, ...old }) => {
+      const document = documents.find((entry) => entry.id === old.id)!;
+      if (document.title === old.title && document.author === old.author && document.rating === old.rating) return [];
+      Object.assign(document, old, { author: old.author ?? "" });
+      return [document.id];
+    }),
     setFileState: (id, state) => {
       const document = documents.find((entry) => entry.id === id)!;
       if (state.pending !== undefined) document.metadataPending = Number(state.pending);
       if (state.embedded) document.embeddedMetadata = JSON.stringify(state.embedded);
     },
     history: {
-      add: (batch, documentId, before) => history.set(batch, [...(history.get(batch) ?? []), { documentId, before }]),
-      take: (batch) => { const rows = history.get(batch) ?? []; history.delete(batch); return rows; },
+      add: (batch, before) => { history.set(batch, before); },
+      take: (batch) => { const before = history.get(batch) ?? null; history.delete(batch); return before; },
     },
     writeFile: async (input) => {
       const { embedded, ...fileResult } = await writeBookMetadataSafely(input.filePath, input.fileType, input.metadata, input.backupPath);
@@ -68,8 +84,8 @@ describe("metadata service", () => {
   afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
 
   it("saves and takes back the rating with the rest, in every format of the book", async () => {
-    addBook("a", { bookId: "b", rating: 0 });
-    addBook("c", { bookId: "b", rating: 0 });
+    addBook("a", { libraryBookId: "b", rating: 0 });
+    addBook("c", { libraryBookId: "b", rating: 0 });
     const metadata = service();
     const saved = await metadata.save([{ fileHash: documents[0]!.fileHash, patch: { rating: 8 } }]);
     expect(documents.map((document) => document.rating)).toEqual([8, 8]);
@@ -108,11 +124,11 @@ describe("metadata service", () => {
     expect((await readBookMetadataFromFile(book.filePath, "epub")).title).toBe("Novo");
   });
 
-  it("writes the other files of the book too, each with its own title", async () => {
-    const book = addBook("a", { bookId: "x" });
-    const other = addBook("b", { bookId: "x" });
+  it("writes the other files of the book too", async () => {
+    const book = addBook("a", { libraryBookId: "x" });
+    const other = addBook("b", { libraryBookId: "x" });
     await service().save([{ fileHash: book.fileHash, patch: { title: "Novo", author: "Ana" } }]);
-    expect(await readBookMetadataFromFile(other.filePath, "epub")).toMatchObject({ title: "Velho", author: "Ana" });
+    expect(await readBookMetadataFromFile(other.filePath, "epub")).toMatchObject({ title: "Novo", author: "Ana" });
   });
 
   it("leaves the file alone when asked to", async () => {

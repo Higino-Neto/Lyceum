@@ -1,17 +1,19 @@
-import { indexDocument } from "./infrastructure/sqlite-catalog-index";
 import Database from "better-sqlite3";
 import electron from "electron";
 import path from "path";
+import { backupDatabase, LibraryUpdateError } from "./infrastructure/database-backup";
 import type { BookCategory, CategoryRepository } from "../src/core/library/category";
 import type {
   DocumentMetadataPatch,
   DocumentMetadataRepository,
 } from "../src/core/library/document-metadata";
 import type { DocumentFileRepository } from "../src/core/library/document-files";
-import { type ReaderProgressRepository, type ReadingPosition } from "../src/core/reader/progress";
+import { assertReadingStatus, type ReaderProgressRepository, type ReadingPosition } from "../src/core/reader/progress";
 import {
   CURRENT_SQLITE_SCHEMA_VERSION,
   getSqliteSchemaVersion,
+  needsMigration,
+  NewerSchemaError,
   runDatabaseMigrations,
 } from "./database-migrations";
 import {
@@ -28,6 +30,7 @@ import {
   type DocumentSearchIndex,
 } from "./infrastructure/sqlite-document-search-index";
 import { createSqliteDocumentMetadataRepository } from "./infrastructure/sqlite-document-metadata-repository";
+import { createSqliteLibraryBookRepository, type LibraryBookRepository } from "./infrastructure/sqlite-library-book-repository";
 import { createSqliteDocumentFileRepository } from "./infrastructure/sqlite-document-file-repository";
 import { createSqliteReaderProgressRepository } from "./infrastructure/sqlite-reader-progress-repository";
 import { getFileMtime, getFileName, getFolderPath } from "./infrastructure/document-file-metadata";
@@ -52,7 +55,6 @@ import type {
   LibrarySortOption,
   ReadingStatus,
 } from "../src/types/LibraryTypes";
-import { say } from "./main-text";
 
 const { app } = electron;
 
@@ -75,6 +77,7 @@ export interface DocumentWithCategories extends DocumentRecord {
 let db: Database.Database;
 let documentQueries: DocumentQueryRepository;
 let documentSearchIndex: DocumentSearchIndex;
+let libraryBooks: LibraryBookRepository;
 let documentMetadata: DocumentMetadataRepository;
 let documentFiles: DocumentFileRepository;
 let readerProgress: ReaderProgressRepository;
@@ -142,6 +145,19 @@ export function initDatabase() {
     path.join(app.getPath("userData"), "library"),
   );
 
+  const backupFolder = path.join(app.getPath("userData"), "backups");
+  const migrating = needsMigration(db);
+  if (migrating) {
+    try {
+      console.info("[DB] Backup before the migration:", backupDatabase(db, backupFolder));
+    } catch (error) {
+      console.error("[DB] No backup, so the library was not migrated:", error);
+      db.close();
+      throw new LibraryUpdateError(error, backupFolder);
+    }
+  }
+  const failure = (error: unknown) => (migrating && !(error instanceof NewerSchemaError) ? new LibraryUpdateError(error, backupFolder) : error);
+
   ensureBootstrapSchema(db);
 
   try {
@@ -155,7 +171,7 @@ export function initDatabase() {
       error,
     });
     db.close();
-    throw error;
+    throw failure(error);
   }
 
   ensureApplicationSchema(db);
@@ -172,7 +188,7 @@ export function initDatabase() {
       error,
     });
     db.close();
-    throw error;
+    throw failure(error);
   }
 
   ensurePostMigrationSchema(db);
@@ -208,8 +224,10 @@ export function initDatabase() {
 
   documentSearchIndex = createSqliteDocumentSearchIndex(db);
   documentSearchIndex.rebuildIfStale();
-  documentMetadata = createSqliteDocumentMetadataRepository(db, documentSearchIndex);
-  documentFiles = createSqliteDocumentFileRepository(db, documentSearchIndex);
+  libraryBooks = createSqliteLibraryBookRepository(db, documentSearchIndex);
+  libraryBooks.repair();
+  documentMetadata = createSqliteDocumentMetadataRepository(db, libraryBooks);
+  documentFiles = createSqliteDocumentFileRepository(db, documentSearchIndex, libraryBooks);
   readerProgress = createSqliteReaderProgressRepository(db);
   console.info("[DB] SQLite ready", {
     dbPath,
@@ -222,6 +240,11 @@ export function initDatabase() {
 
 export function getCategoryRepository(): CategoryRepository {
   return categories;
+}
+
+/** Joins, separates and changes books. */
+export function getLibraryBooks(): LibraryBookRepository {
+  return libraryBooks;
 }
 
 export function getDocumentMetadataRepository(): DocumentMetadataRepository {
@@ -291,23 +314,15 @@ export function updateLastOpened(fileHash: string) {
 
 export function updateReadingState(fileHash: string, state: ReadingPosition) {
   readerProgress.savePosition(fileHash, state);
+  libraryBooks.noticeStatus(fileHash);
 }
 
 export function updateReadingStatus(fileHash: string, status: ReadingStatus): boolean {
-  const updated = readerProgress.updateStatus(fileHash, status);
-  // A merged book (several formats sharing a bookId) is one book in the
-  // library view, so keep every variant in the same status category.
-  const document = documentQueries.byHash(fileHash);
-  if (document?.bookId) {
-    for (const variant of documentQueries.byBookId(document.bookId)) {
-      if (variant.fileHash !== fileHash) {
-        readerProgress.updateStatus(variant.fileHash, status);
-      }
-    }
-  }
-  return updated;
+  assertReadingStatus(status);
+  return libraryBooks.setStatus(fileHash, status);
 }
 
+/** `returned`: the file had been here, and came back with what it had. */
 export function addDocument(
   title: string,
   filePath: string,
@@ -316,7 +331,10 @@ export function addDocument(
   numPages: number = 1,
   fileType: BookFileType = "pdf",
   isSynced: number = 0,
-) {
+): { id: number; returned: boolean } {
+  const place = { filePath, fileName: getFileName(filePath), folderPath: getFolderPath(filePath), fileMtime: getFileMtime(filePath), isSynced };
+  const returned = libraryBooks.comeBack(fileHash, place);
+  if (returned !== undefined) return { id: returned, returned: true };
   const statement = db.prepare(`
         INSERT INTO documents (title, filePath, fileHash, fileName, folderPath, fileMtime, thumbnailPath, numPages, fileType, isSynced)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -333,8 +351,10 @@ export function addDocument(
     fileType,
     isSynced,
   );
-  documentSearchIndex.refreshById(result.lastInsertRowid as number);
-  return result;
+  const id = Number(result.lastInsertRowid);
+  libraryBooks.adopt(id);
+  documentSearchIndex.refreshById(id);
+  return { id, returned: false };
 }
 export function getAllDocuments(): DocumentRecord[] {
   return documentQueries.all();
@@ -367,177 +387,12 @@ export function getLastDocument(): DocumentRecord | undefined {
   return documentQueries.lastOpened();
 }
 
-export function updateDocumentBookId(fileHash: string, bookId: string | null): void {
-  db.prepare(
-    `UPDATE documents SET bookId = ? WHERE fileHash = ?`
-  ).run(bookId, fileHash);
+export function getDocumentsOfBook(libraryBookId: string): DocumentRecord[] {
+  return documentQueries.byLibraryBook(libraryBookId);
 }
 
-export function getDocumentsByBookId(bookId: string): DocumentRecord[] {
-  return documentQueries.byBookId(bookId);
-}
-
-export function unmergeDocuments(bookId: string): DocumentRecord[] {
-  const documents = getDocumentsByBookId(bookId);
-  if (documents.length === 0) return [];
-
-  const clearGroup = db.transaction((items: DocumentRecord[]) => {
-    const update = db.prepare(`
-      UPDATE documents
-      SET bookId = NULL, updatedAt = CURRENT_TIMESTAMP
-      WHERE fileHash = ?
-    `);
-    for (const document of items) {
-      update.run(document.fileHash);
-      documentSearchIndex.refreshByHash(document.fileHash);
-    }
-  });
-  clearGroup(documents);
-  return documents.map((document) => ({ ...document, bookId: null }));
-}
-
-type SharedMetadata = Pick<
-  DocumentRecord,
-  | "author"
-  | "description"
-  | "isbn"
-  | "publisher"
-  | "publishDate"
-  | "language"
-  | "identifier"
-  | "asin"
-  | "subject"
-  | "series"
-  | "seriesIndex"
-  | "authorSort"
-  | "titleSort"
->;
-
-const SHARED_METADATA_FIELDS: (keyof SharedMetadata)[] = [
-  // "title" is intentionally not shared: each format variant keeps its own
-  // file name after a merge instead of being overwritten by one title.
-  "author",
-  "description",
-  "isbn",
-  "publisher",
-  "publishDate",
-  "language",
-  "identifier",
-  "asin",
-  "subject",
-  "series",
-  "seriesIndex",
-  "authorSort",
-  "titleSort",
-];
-
-function hasMeaningfulValue(value: unknown): boolean {
-  return typeof value === "string" ? value.trim().length > 0 : value !== null && value !== undefined;
-}
-
-export function mergeDocuments(fileHashes: string[], bookId: string): {
-  success: boolean;
-  bookId: string;
-  mergedCount: number;
-  documents: DocumentRecord[];
-  error?: string;
-} {
-  const uniqueHashes = Array.from(new Set(fileHashes.filter(Boolean)));
-  if (uniqueHashes.length < 2) {
-    return { success: false, bookId, mergedCount: 0, documents: [], error: say("Select at least two books", "Selecione pelo menos dois livros") };
-  }
-
-  const selectedDocs = uniqueHashes
-    .map((fileHash) => getDocumentByHash(fileHash))
-    .filter((doc): doc is DocumentRecord => Boolean(doc));
-
-  if (selectedDocs.length < 2) {
-    return { success: false, bookId, mergedCount: 0, documents: [], error: say("Books not found", "Livros não encontrados") };
-  }
-
-  const existingBookIds = Array.from(
-    new Set(selectedDocs.map((doc) => doc.bookId).filter((value): value is string => Boolean(value))),
-  );
-  const groupedDocs = existingBookIds.flatMap((existingBookId) => getDocumentsByBookId(existingBookId));
-  const allDocsByHash = new Map<string, DocumentRecord>();
-  for (const doc of [...selectedDocs, ...groupedDocs]) {
-    allDocsByHash.set(doc.fileHash, doc);
-  }
-
-  const allDocs = Array.from(allDocsByHash.values());
-  const canonical = selectedDocs[0]!;
-  const sharedMetadata = SHARED_METADATA_FIELDS.reduce((metadata, field) => {
-    const canonicalValue = canonical[field];
-    const fallbackValue = allDocs.find((doc) => hasMeaningfulValue(doc[field]))?.[field] ?? null;
-    return {
-      ...metadata,
-      [field]: hasMeaningfulValue(canonicalValue) ? canonicalValue : fallbackValue,
-    };
-  }, {} as SharedMetadata);
-  const sharedThumbnailPath =
-    canonical.thumbnailPath ||
-    allDocs.find((doc) => hasMeaningfulValue(doc.thumbnailPath))?.thumbnailPath ||
-    null;
-
-  const updateSql = `
-    UPDATE documents
-    SET bookId = ?,
-        title = ?,
-        author = ?,
-        description = ?,
-        isbn = ?,
-        publisher = ?,
-        publishDate = ?,
-        language = ?,
-        identifier = ?,
-        asin = ?,
-        subject = ?,
-        series = ?,
-        seriesIndex = ?,
-        authorSort = ?,
-        titleSort = ?,
-        thumbnailPath = COALESCE(?, thumbnailPath),
-        updatedAt = CURRENT_TIMESTAMP
-    WHERE fileHash = ?
-  `;
-  const update = db.prepare(updateSql);
-
-  const updateMany = db.transaction((docs: DocumentRecord[]) => {
-    for (const doc of docs) {
-      update.run(
-        bookId,
-        // Each format variant keeps the name of its own file: merging books
-        // must not replace distinct names with one shared title.
-        doc.title,
-        sharedMetadata.author,
-        sharedMetadata.description,
-        sharedMetadata.isbn,
-        sharedMetadata.publisher,
-        sharedMetadata.publishDate,
-        sharedMetadata.language,
-        sharedMetadata.identifier,
-        sharedMetadata.asin,
-        sharedMetadata.subject,
-        sharedMetadata.series,
-        sharedMetadata.seriesIndex,
-        sharedMetadata.authorSort,
-        sharedMetadata.titleSort,
-        sharedThumbnailPath,
-        doc.fileHash,
-      );
-      indexDocument(db, doc.fileHash);
-      documentSearchIndex.refreshByHash(doc.fileHash);
-    }
-  });
-
-  updateMany(allDocs);
-
-  return {
-    success: true,
-    bookId,
-    mergedCount: allDocs.length,
-    documents: allDocs.map((doc) => getDocumentByHash(doc.fileHash)).filter((doc): doc is DocumentRecord => Boolean(doc)),
-  };
+export function getDocumentsByLog(logId: string): DocumentRecord[] {
+  return documentQueries.byLog(logId);
 }
 
 export function getDocumentByTitle(title: string): DocumentRecord | undefined {
@@ -603,7 +458,7 @@ export function listReferencedThumbnailPaths(): string[] {
     if (row.thumbnailPath) references.push(row.thumbnailPath);
     if (row.fileHash) references.push(`${row.fileHash}-*`);
   }
-  return references;
+  return [...references, ...libraryBooks.storedCovers()];
 }
 
 let coverListener: ((thumbnailPath: string) => void) | null = null;
@@ -635,15 +490,12 @@ export function toggleFavorite(fileHash: string): boolean {
 
 export function updateRating(fileHash: string, rating: number): void {
   documentMetadata.updateRating(fileHash, rating);
-  // Score belongs to the merged book, not a single format variant.
-  const document = documentQueries.byHash(fileHash);
-  if (document?.bookId) {
-    for (const variant of documentQueries.byBookId(document.bookId)) {
-      if (variant.fileHash !== fileHash) {
-        documentMetadata.updateRating(variant.fileHash, rating);
-      }
-    }
-  }
+}
+
+/** The cover chosen for a book, or for one file of it. */
+export function setBookCover(fileHash: string, thumbnailPath: string, scope?: "book" | "file"): void {
+  libraryBooks.setCover(fileHash, thumbnailPath, scope);
+  coverListener?.(thumbnailPath);
 }
 
 export function updateNotes(fileHash: string, notes: string): void {
@@ -652,6 +504,11 @@ export function updateNotes(fileHash: string, notes: string): void {
 
 export function updateMetadata(fileHash: string, metadata: DocumentMetadataPatch): void {
   documentMetadata.updateMetadata(fileHash, metadata);
+}
+
+/** What a file that was just added says. */
+export function readMetadataFromFile(fileHash: string, metadata: DocumentMetadataPatch): void {
+  libraryBooks.readFromFile(fileHash, metadata);
 }
 
 /** What the file itself says, to notice later what another program changed in it. */
@@ -744,7 +601,7 @@ export function getDocumentsForBackup(): {
   titleSort: string | null;
   category: string | null;
   processingStatus: string;
-  bookId: string | null;
+  logIds?: string[];
   categoryIds: number[];
 }[] {
   const docs = getAllDocuments();

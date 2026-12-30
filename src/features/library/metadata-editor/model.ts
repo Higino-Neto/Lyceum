@@ -39,13 +39,30 @@ export const missingFields = (form: Form) => EXPECTED.filter((field) => !form[fi
 
 /** Only what changed; an empty text clears the field. */
 export function patchOf(before: Form, now: Form, subjects: readonly Subject[]): DocumentMetadataPatch {
+  return patchOfFields(now, changedFields(before, now), subjects);
+}
+export function patchOfFields(now: Form, fields: readonly Field[], subjects: readonly Subject[]): DocumentMetadataPatch {
   const patch: DocumentMetadataPatch = {};
-  for (const field of changedFields(before, now)) {
+  for (const field of fields) {
     if (field === "rating") patch.rating = Number(now.rating) || 0;
     else patch[field] = now[field].trim();
   }
   if (patch.mainSubject !== undefined) patch.mainSubjectLabel = subjects.find(({ id }) => id === patch.mainSubject)?.label ?? "";
   return patch;
+}
+
+/** The score is of the book, whatever the file. */
+export const canBeOwn = (field: Field) => field !== "rating";
+/** What a file has of its own when it goes from `now` to `next`. The value of the book, typed in the file, follows the book again. */
+export function ownAfter(general: Form, own: Partial<Form>, next: Form): Partial<Form> {
+  const now = { ...general, ...own };
+  const result = { ...own };
+  for (const field of FIELDS) {
+    if (!canBeOwn(field) || next[field] === now[field]) continue;
+    if (next[field] === general[field]) delete result[field];
+    else result[field] = next[field];
+  }
+  return result;
 }
 
 /** The values all the books share. Of tags, the ones every book has. */
