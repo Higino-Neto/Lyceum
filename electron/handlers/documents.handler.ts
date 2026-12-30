@@ -19,6 +19,7 @@ import { existingLibraryFolder, saveBytesToLibrary, validateCbzFile } from "../s
 import { resolveThumbnailUrl } from "../services/thumbnails";
 import { importableExtensions, importableType } from "../services/catalog-formats";
 import { getUniqueFilePath, moveFileAcrossDevices } from "../services/file-service";
+import { say } from "../main-text";
 
 const { app } = electron;
 
@@ -61,7 +62,7 @@ async function importFiles(paths: string[], targetFolder: string | null, action:
   try {
     const targetDir = existingLibraryFolder(targetFolder);
     if (!targetDir) {
-      return { success: false, errors: ["Pasta de destino não existe"] };
+      return { success: false, errors: [say("The destination folder does not exist", "Pasta de destino não existe")] };
     }
 
     const imported: string[] = [];
@@ -81,7 +82,7 @@ async function importFiles(paths: string[], targetFolder: string | null, action:
     }
     return { success: true, imported, errors };
   } catch (error) {
-    return { success: false, errors: [error instanceof Error ? error.message : "Caminho inválido"] };
+    return { success: false, errors: [error instanceof Error ? error.message : say("Invalid path", "Caminho inválido")] };
   }
 }
 
@@ -164,7 +165,7 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("dialog:import-pdf", async (_, targetFolder: string | null, action: "move" | "copy" = "copy") => {
     const result = await showOpenDialogSafe({
       properties: ["openFile", "multiSelections"],
-      filters: [{ name: "Livros", extensions: importableExtensions() }],
+      filters: [{ name: say("Books", "Livros"), extensions: importableExtensions() }],
     });
 
     if (result.canceled || result.filePaths.length === 0) {

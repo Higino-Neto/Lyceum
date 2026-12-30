@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { say } from "../main-text";
 
 const execFileAsync = promisify(execFile);
 
@@ -108,7 +109,7 @@ export async function replaceFileOnVolume(sourcePath: string, targetPath: string
   if (isGvfsMtpPath(targetPath)) {
     try {
       await copyFileToVolume(sourcePath, targetPath);
-      if ((await fs.promises.stat(targetPath)).size !== size) throw new Error("A cópia ficou incompleta");
+      if ((await fs.promises.stat(targetPath)).size !== size) throw new Error(say("The copy is incomplete", "A cópia ficou incompleta"));
     } catch (error) {
       await copyFileToVolume(original, targetPath).catch(() => undefined);
       throw error;
@@ -125,7 +126,7 @@ export async function replaceFileOnVolume(sourcePath: string, targetPath: string
     } finally {
       await file.close();
     }
-    if ((await fs.promises.stat(partial)).size !== size) throw new Error("A cópia ficou incompleta");
+    if ((await fs.promises.stat(partial)).size !== size) throw new Error(say("The copy is incomplete", "A cópia ficou incompleta"));
     await fs.promises.rename(partial, targetPath);
   } catch (error) {
     await fs.promises.rm(partial, { force: true }).catch(() => undefined);

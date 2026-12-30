@@ -569,6 +569,7 @@ function AppShell() {
                     element={
                       <ProtectedRoute
                         isLoggedIn={isLoggedIn}
+                        startWithoutAccount="/library"
                         children={<Dashboard />}
                       />
                     }

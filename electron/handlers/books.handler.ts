@@ -51,6 +51,7 @@ import { randomUUID } from "node:crypto";
 import { copyWindowsFilesToClipboard } from "../services/windows-file-clipboard";
 import { buildLinuxFileClipboardPayload, writeLinuxFileClipboard } from "../services/linux-file-clipboard";
 import { sendToMainWindow } from "../app/main-window";
+import { say } from "../main-text";
 
 
 function resolveDraggedDocuments(fileHashes: string[]) {
@@ -132,13 +133,13 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
           : [...mutation.fileResult.warnings, mutation.fileResult.error || "Capa embutida nao suportada; thumbnail atualizado."],
       };
     }
-    return { success: false, error: mutation.fileResult.error || "Falha ao atualizar capa" };
+    return { success: false, error: mutation.fileResult.error || say("The cover could not be updated", "Falha ao atualizar capa") };
   }
 
   async function downloadCoverImage(imageUrl: string) {
     const url = new URL(imageUrl);
     if (url.protocol !== "https:" && url.protocol !== "http:") {
-      throw new Error("URL de capa invalida.");
+      throw new Error(say("Invalid cover address.", "URL de capa inválida."));
     }
 
     const buffer = await downloadHttpBuffer(url.toString(), {
@@ -268,7 +269,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
 
   ipcMain.handle("book:start-native-drag", (event, fileHashes: string[], dragImageDataUrl?: string) => {
     const docs = resolveDraggedDocuments(fileHashes || []);
-    if (docs.length === 0) return { success: false, count: 0, error: "Nenhum arquivo encontrado" };
+    if (docs.length === 0) return { success: false, count: 0, error: say("No file found", "Nenhum arquivo encontrado") };
     const iconPath = docs.find((doc) => doc.thumbnailPath && fs.existsSync(doc.thumbnailPath))?.thumbnailPath;
     const customIcon = dragImageDataUrl ? nativeImage.createFromDataURL(dragImageDataUrl) : nativeImage.createEmpty();
     let icon = !customIcon.isEmpty()
@@ -294,7 +295,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
   ipcMain.handle("book:copy-files", async (_, fileHashes: string[]) => {
     const docs = resolveDraggedDocuments(fileHashes || []);
     const paths = docs.map((doc) => doc.filePath);
-    if (paths.length === 0) return { success: false, count: 0, error: "Nenhum arquivo encontrado" };
+    if (paths.length === 0) return { success: false, count: 0, error: say("No file found", "Nenhum arquivo encontrado") };
     try {
       if (process.platform === "win32") {
         await copyWindowsFilesToClipboard(paths);
@@ -516,7 +517,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
     try {
       return await applyBookThumbnail(fileHash, imagePath, mode, isCoverCrop(crop) ? crop : undefined);
     } catch (error: unknown) {
-      return { success: false, error: (error as Error).message || "Erro ao modificar PDF" };
+      return { success: false, error: (error as Error).message || say("The PDF could not be changed", "Erro ao modificar PDF") };
     }
   });
 
@@ -527,7 +528,7 @@ export function registerBookHandlers(documentMetadata: DocumentMetadataRepositor
       workspace = downloaded.workspace;
       return await applyBookThumbnail(fileHash, downloaded.coverPath, mode);
     } catch (error: unknown) {
-      return { success: false, error: (error as Error).message || "Erro ao baixar capa" };
+      return { success: false, error: (error as Error).message || say("The cover could not be downloaded", "Erro ao baixar capa") };
     } finally {
       if (workspace) {
         fs.promises.rm(workspace, { recursive: true, force: true }).catch(() => {});

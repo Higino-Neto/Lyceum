@@ -345,8 +345,8 @@ export async function hashFile(filePath: string): Promise<HashFileResult> {
   }
 }
 
-export async function findFileByHashInWorker(fileHash: string, searchPaths: string[]) {
-  return (await runProcessingTask("find-file-by-hash", { fileHash, searchPaths })).filePath || null;
+export async function findFileByHashInWorker(fileHash: string, searchPaths: string[], fileSize?: number) {
+  return (await runProcessingTask("find-file-by-hash", { fileHash, searchPaths, fileSize })).filePath || null;
 }
 
 export async function readAndHash(filePath: string): Promise<HashFileResult & { buffer: ArrayBuffer }> {

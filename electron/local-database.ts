@@ -52,6 +52,7 @@ import type {
   LibrarySortOption,
   ReadingStatus,
 } from "../src/types/LibraryTypes";
+import { say } from "./main-text";
 
 const { app } = electron;
 
@@ -443,7 +444,7 @@ export function mergeDocuments(fileHashes: string[], bookId: string): {
 } {
   const uniqueHashes = Array.from(new Set(fileHashes.filter(Boolean)));
   if (uniqueHashes.length < 2) {
-    return { success: false, bookId, mergedCount: 0, documents: [], error: "Selecione pelo menos dois livros" };
+    return { success: false, bookId, mergedCount: 0, documents: [], error: say("Select at least two books", "Selecione pelo menos dois livros") };
   }
 
   const selectedDocs = uniqueHashes
@@ -451,7 +452,7 @@ export function mergeDocuments(fileHashes: string[], bookId: string): {
     .filter((doc): doc is DocumentRecord => Boolean(doc));
 
   if (selectedDocs.length < 2) {
-    return { success: false, bookId, mergedCount: 0, documents: [], error: "Livros nao encontrados" };
+    return { success: false, bookId, mergedCount: 0, documents: [], error: say("Books not found", "Livros não encontrados") };
   }
 
   const existingBookIds = Array.from(

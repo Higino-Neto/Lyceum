@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { say } from "../main-text";
 
 /**
  * Google sign-in for desktop apps: authorization code + PKCE with a loopback
@@ -128,13 +129,13 @@ export async function signInWithGoogle(
         const ok = !error && returnedCode && url.searchParams.get("state") === state;
         response.writeHead(ok ? 200 : 400, { "Content-Type": "text/html; charset=utf-8" });
         response.end(ok
-          ? RESULT_PAGE("Conta conectada", "Pronto! Você já pode fechar esta aba e voltar ao Lyceum.")
-          : RESULT_PAGE("Login não concluído", "A autorização foi cancelada ou falhou. Volte ao Lyceum e tente de novo."));
+          ? RESULT_PAGE(say("Account connected", "Conta conectada"), say("Done! You can close this tab and go back to Lyceum.", "Pronto! Você já pode fechar esta aba e voltar ao Lyceum."))
+          : RESULT_PAGE(say("Sign-in not finished", "Login não concluído"), say("The authorization was cancelled or failed. Go back to Lyceum and try again.", "A autorização foi cancelada ou falhou. Volte ao Lyceum e tente de novo.")));
         clearTimeout(timeout);
         const picked = url.searchParams.get("picked_file_ids");
         if (picked !== null) pickedFileIds = picked.split(/[,\s]+/).filter(Boolean);
         if (ok) resolve(returnedCode);
-        else reject(new Error(error === "access_denied" ? "Autorização negada no navegador." : `Login falhou: ${error || "resposta invalida"}`));
+        else reject(new Error(error === "access_denied" ? say("Authorization denied in the browser.", "Autorização negada no navegador.") : `${say("Sign-in failed", "O login falhou")}: ${error || say("invalid answer", "resposta inválida")}`));
       });
 
       const authUrl = new URL(AUTH_ENDPOINT);

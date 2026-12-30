@@ -61,6 +61,7 @@
     "loadFailed": "No se pudo cargar el archivo",
     "epub": {
       "openFailed": "No se pudo abrir el archivo EPUB",
+      "damaged": "Puede estar dañado o incompleto.",
       "loadFailed": "No se pudo cargar el archivo EPUB"
     }
   },

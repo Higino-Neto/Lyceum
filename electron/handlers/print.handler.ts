@@ -10,6 +10,7 @@ import { isPathWithin } from "../services/file-service";
 import { bookPdfSource } from "../services/book-pdf";
 import type { PdfToolRequest, PdfToolResponse } from "../services/pdf-tools-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "../services/print-types";
+import { say } from "../main-text";
 
 export interface PrintDependencies {
   bookPath: (fileHash: string) => string | null;
@@ -91,18 +92,18 @@ export function registerPrintHandlers(ipcMain: IpcMain, dependencies: PrintDepen
     let workspace: string | null = null;
     try {
       const original = dependencies.bookPath(nonEmptyString(request.fileHash, "fileHash", 128)) ?? filePathString(request.filePath, "filePath");
-      if (!Array.isArray(request.pages) || !request.pages.length || !request.pages.every((page) => Number.isInteger(page) && page > 0)) throw new Error("Nenhuma página para imprimir");
-      if (![1, 2, 4].includes(request.perSheet) || !(request.paperSize in PRINT_SIZES)) throw new Error("Folha desconhecida");
+      if (!Array.isArray(request.pages) || !request.pages.length || !request.pages.every((page) => Number.isInteger(page) && page > 0)) throw new Error(say("No page to print", "Nenhuma página para imprimir"));
+      if (![1, 2, 4].includes(request.perSheet) || !(request.paperSize in PRINT_SIZES)) throw new Error(say("Unknown paper size", "Folha desconhecida"));
       const copies = Math.max(1, Math.min(MAX_COPIES, Math.round(Number(request.copies)) || 1));
       const title = String(request.title ?? "").replace(/[\\/:*?"<>|\s]+/g, " ").replace(/^[.\s-]+/, "").trim().slice(0, 200) || "Lyceum";
-      if (request.printer !== null && !(await event.sender.getPrintersAsync()).some(({ name }) => name === request.printer)) throw new Error("Impressora não encontrada");
+      if (request.printer !== null && !(await event.sender.getPrintersAsync()).some(({ name }) => name === request.printer)) throw new Error(say("Printer not found", "Impressora não encontrada"));
 
       let destination: string | null = null;
       if (request.printer === null) {
         const chosen = await dependencies.showSaveDialog({ defaultPath: `${title}.pdf`, filters: [{ name: "PDF", extensions: ["pdf"] }] });
         if (chosen.canceled || !chosen.filePath) return { success: false, error: "", canceled: true };
         destination = path.extname(chosen.filePath).toLowerCase() === ".pdf" ? chosen.filePath : `${chosen.filePath}.pdf`;
-        if (path.resolve(destination) === path.resolve(original)) throw new Error("Escolha outro nome: este é o arquivo do livro.");
+        if (path.resolve(destination) === path.resolve(original)) throw new Error(say("Choose another name: this is the book's own file.", "Escolha outro nome: este é o arquivo do livro."));
       }
 
       workspace = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-print-"));

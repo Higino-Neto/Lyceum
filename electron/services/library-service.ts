@@ -619,6 +619,17 @@ export async function scanLibrary(): Promise<ScanLibraryResult> {
     }
   }
 
+  // Books deleted while Lyceum was closed, after the moved ones got their new
+  // path. Nobody asked for this, so when a whole folder is gone (a disk that is
+  // not connected) its books stay until the user syncs.
+  libraryJobQueue.enqueue({
+    key: "scan:missing",
+    run: async () => forgetMissingBooks(
+      roots.filter((root) => fs.existsSync(root.path)),
+      (filePath) => safeReadDir(path.dirname(filePath)).length === 0,
+    ) > 0,
+  });
+
   if (queued === 0 && skipped > 0) {
     emitLibraryChanged?.();
   }
@@ -704,6 +715,18 @@ export function queueAllThumbnailRegeneration(): { queued: number; skipped: numb
   };
 }
 
+/** Forgets the books of these folders whose files are gone. */
+function forgetMissingBooks(roots: LibraryRootInfo[], keep: (filePath: string) => boolean = () => false): number {
+  let removed = 0;
+  for (const doc of getAllDocuments()) {
+    const { filePath } = doc;
+    if (!filePath || doc.isSynced !== 1 || fs.existsSync(filePath) || keep(filePath)) continue;
+    if (!roots.some((root) => isWithinRoot(root.path, filePath))) continue;
+    if (deleteDocument(doc.fileHash).success) removed++;
+  }
+  return removed;
+}
+
 export async function resyncLibrary(): Promise<{ added: number; removed: number; updated: number }> {
   const roots = getLibraryRoots().filter((root) => fs.existsSync(root.path));
   let added = 0, removed = 0, updated = 0;
@@ -716,21 +739,6 @@ export async function resyncLibrary(): Promise<{ added: number; removed: number;
     root,
     files: await getAllBookFilesAsync(root.path),
   })));
-  const bookFileSet = new Set(bookFilesByRoot.flatMap(({ files }) => files.map((file) => normalizePathForCompare(file))));
-
-  const allDocs = getAllDocuments();
-  const docsInLibrary = allDocs.filter((doc) => {
-    if (!doc.filePath || doc.isSynced !== 1) return false;
-    return roots.some((root) => isWithinRoot(root.path, doc.filePath));
-  });
-
-  for (const doc of docsInLibrary) {
-    if (doc.filePath && !bookFileSet.has(normalizePathForCompare(doc.filePath)) && !fs.existsSync(doc.filePath)) {
-      deleteDocument(doc.fileHash);
-      removed++;
-    }
-  }
-
   const processInBatches = async (root: LibraryRootInfo, files: string[], batchSize: number) => {
     for (let i = 0; i < files.length; i += batchSize) {
       const batch = files.slice(i, i + batchSize);
@@ -756,6 +764,8 @@ export async function resyncLibrary(): Promise<{ added: number; removed: number;
   for (const { root, files } of bookFilesByRoot) {
     await processInBatches(root, files, 10);
   }
+  // Last: a book that only moved has its new path by now, and keeps its record.
+  removed = forgetMissingBooks(roots);
   return { added, removed, updated };
 }
 

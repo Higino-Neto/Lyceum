@@ -73,7 +73,8 @@ async function hashPath(filePath: string, includeBuffer = false): Promise<HashFi
   return stats.isDirectory() ? hashDirectory(filePath) : hashRegularFile(filePath, includeBuffer);
 }
 
-async function findFileByHash(fileHash: string, searchPaths: string[]) {
+/** Only a file of the same size can be the book: the others are not read, which took minutes in a large folder. */
+async function findFileByHash(fileHash: string, searchPaths: string[], fileSize?: number) {
   const pending = [...searchPaths];
   while (pending.length > 0) {
     const candidate = pending.pop()!;
@@ -85,7 +86,7 @@ async function findFileByHash(fileHash: string, searchPaths: string[]) {
       for (const entry of entries) pending.push(path.join(candidate, entry.name));
       continue;
     }
-    if (!stats.isFile()) continue;
+    if (!stats.isFile() || (fileSize && stats.size !== fileSize)) continue;
     if ((await hashRegularFile(candidate)).fileHash === fileHash) return candidate;
   }
   return undefined;
@@ -322,7 +323,7 @@ async function execute<K extends WorkerTaskKind>(kind: K, payload: WorkerTaskPay
     }
     case "find-file-by-hash": {
       const input = payload as WorkerTaskPayloads["find-file-by-hash"];
-      return { filePath: await findFileByHash(input.fileHash, input.searchPaths) } as WorkerTaskResults[K];
+      return { filePath: await findFileByHash(input.fileHash, input.searchPaths, input.fileSize) } as WorkerTaskResults[K];
     }
     case "count-pages": {
       const { countPrintedPages } = await import("../services/document-processing");

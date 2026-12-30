@@ -61,6 +61,7 @@
     "loadFailed": "Failed to load the file",
     "epub": {
       "openFailed": "Failed to open the EPUB file",
+      "damaged": "It may be damaged or incomplete.",
       "loadFailed": "Failed to load the EPUB file"
     }
   },

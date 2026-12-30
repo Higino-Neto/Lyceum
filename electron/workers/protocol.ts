@@ -122,7 +122,7 @@ export interface MetadataMutationWorkerResult {
 export interface WorkerTaskPayloads {
   ping: Record<string, never>;
   "hash-file": { filePath: string; includeBuffer?: boolean };
-  "find-file-by-hash": { fileHash: string; searchPaths: string[] };
+  "find-file-by-hash": { fileHash: string; searchPaths: string[]; fileSize?: number };
   "count-pages": { filePath: string };
   "find-isbn": { filePath: string; fileType: string | null };
   "own-cover": { filePath: string; fileType: string; outputPath: string };

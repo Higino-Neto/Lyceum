@@ -11,6 +11,7 @@ import { initDatabase } from "./local-database";
 import { registerLinuxRecommendedApp } from "./services/linux-file-associations";
 import { checkProcessingWorkers, disposeProcessingWorkers } from "./workers/processingClient";
 import { setFileWatcherRefresh, setWindow as setLibraryWindow } from "./handlers/library.handler";
+import { setMainTextLanguage } from "./main-text";
 import { queueBookPageCounts, scanLibrary as queueLibraryScan } from "./services/library-service";
 import { checkForAppUpdates, initializeUpdateService, setUpdateWindow } from "./services/update-service";
 import { installContentSecurityPolicy } from "./app/security-policy";
@@ -202,7 +203,10 @@ function startDesktopApp() {
 
   const LAUNCH_FILE_SERVICES_DELAY_MS = 5_000;
 
+  ipcMain.handle("app:set-language", (_, language: unknown) => setMainTextLanguage(String(language)));
+
   app.whenReady().then(async () => {
+    setMainTextLanguage(app.getLocale());
     logPerf("app-ready");
     logStartupEnvironment(__dirname);
 

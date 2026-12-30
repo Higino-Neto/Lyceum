@@ -319,6 +319,11 @@ function FolderTreeContainer({
     [folderBookCounts, localDocuments],
   );
   const totalBooks = countBooksFromIndex(null, libraryPath, folderCountIndex, includeSubfolders);
+  /** The footer speaks of every folder in the list, the linked ones too. */
+  const listedBooks = sourceFolders.reduce(
+    (sum, folder) => sum + countBooksFromIndex(folder.path, libraryPath, folderCountIndex, true),
+    countBooksFromIndex(null, libraryPath, folderCountIndex, true),
+  );
 
   const toggleExpand = useCallback(async (folder: FolderInfo, event: MouseEvent) => {
     event.stopPropagation();
@@ -758,7 +763,7 @@ function FolderTreeContainer({
         ) : (
           <>
             <FolderTreeVirtualizer items={listItems} renderItem={renderItem} />
-            <FolderTreeFooter folderCount={filteredFolders.length} totalBooks={totalBooks} />
+            <FolderTreeFooter folderCount={filteredFolders.length} totalBooks={listedBooks} />
           </>
         )}
 

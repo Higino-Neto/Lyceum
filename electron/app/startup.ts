@@ -2,6 +2,7 @@ import electron from "electron";
 import path from "node:path";
 import { getProcessingWorkerDiagnostics } from "../workers/processingClient";
 import { NewerSchemaError } from "../database-migrations";
+import { say } from "../main-text";
 
 const { app, dialog } = electron;
 
@@ -61,12 +62,15 @@ export function handleFatalStartupError(error: unknown) {
       type: "error",
       title: "Lyceum",
       message: newerDatabase
-        ? "Seus dados foram salvos por uma versão mais nova do Lyceum."
-        : "O Lyceum não conseguiu iniciar.",
+        ? say("Your data was saved by a newer version of Lyceum.", "Seus dados foram salvos por uma versão mais nova do Lyceum.")
+        : say("Lyceum could not start.", "O Lyceum não conseguiu iniciar."),
       detail: newerDatabase
-        ? `Esta versão (${app.getVersion()}) não consegue abri-los. Instale a versão mais recente do Lyceum; seus livros e seu vocabulário continuam intactos.`
-        : `${error instanceof Error ? error.message : String(error)}\n\nOs detalhes ficam em ${path.join(app.getPath("userData"), "logs")}.`,
-      buttons: newerDatabase ? ["Baixar a versão mais recente", "Fechar"] : ["Fechar"],
+        ? say(
+          `This version (${app.getVersion()}) cannot open it. Install the latest version of Lyceum; your books and your vocabulary are intact.`,
+          `Esta versão (${app.getVersion()}) não consegue abri-los. Instale a versão mais recente do Lyceum; seus livros e seu vocabulário continuam intactos.`,
+        )
+        : `${error instanceof Error ? error.message : String(error)}\n\n${say("The details are in", "Os detalhes ficam em")} ${path.join(app.getPath("userData"), "logs")}.`,
+      buttons: newerDatabase ? [say("Get the latest version", "Baixar a versão mais recente"), say("Close", "Fechar")] : [say("Close", "Fechar")],
       defaultId: 0,
       cancelId: newerDatabase ? 1 : 0,
     });

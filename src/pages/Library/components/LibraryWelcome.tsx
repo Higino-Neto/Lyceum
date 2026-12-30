@@ -41,7 +41,7 @@ export default function LibraryWelcome({ onAddFiles, onAdded }: { onAddFiles: ()
           { icon: <BookOpen size={16} />, title: t("library:welcome.step2"), body: t("library:welcome.step2Body") },
           { icon: <NotebookPen size={16} />, title: t("library:welcome.step3"), body: t("library:welcome.step3Body") },
         ]}
-        footer={<WelcomeFormats label={t("conversion:welcome.formats")} formats={["EPUB", "PDF", "MOBI", "AZW3", "DOCX", "CBZ", "FB2", "TXT"]} />}
+        footer={<WelcomeFormats label={t("conversion:welcome.formats")} formats={["EPUB", "PDF", "MOBI", "AZW3", "DOCX", "CBZ", "FB2"]} />}
       />
       <SourceFolderSuggestionsDialog open={searching} onClose={() => setSearching(false)} onAdded={onAdded} />
     </>

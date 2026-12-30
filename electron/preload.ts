@@ -437,6 +437,8 @@ const api = {
 
   // Books that are not PDFs, set in pages.
   hasPageReader: () => invoke<boolean>("page-reader:available"),
+  /** The language of the interface, for the text the main process writes itself. */
+  setAppLanguage: (language: string) => invoke<void>("app:set-language", language),
   enablePageReader: (enabled: boolean) => invoke<void>("page-reader:enable", enabled),
   /** `place` null: never opened as pages; it opens where the EPUB reader left it. */
   openPageBook: (fileHash: string, filePath: string | undefined, look: PageLook, place: string | null) =>

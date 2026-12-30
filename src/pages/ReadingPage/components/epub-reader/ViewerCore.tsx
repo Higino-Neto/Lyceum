@@ -40,6 +40,14 @@ interface ViewerCoreProps {
 }
 
 
+/** epub.js never settles its promises for a file it cannot open; it only says so in an event. */
+function opened(book: Book): Promise<unknown> {
+  return Promise.race([
+    book.opened,
+    new Promise<never>((_, reject) => { book.on("openFailed", reject); }),
+  ]);
+}
+
 /**
  * Opens the book from its buffer when one is at hand, otherwise streams it
  * from the main process (lyceum-epub://<hash>/): epub.js then fetches only
@@ -48,18 +56,24 @@ interface ViewerCoreProps {
  * is unavailable for this book.
  */
 async function openEpubBook(epubData: ArrayBuffer | undefined, fileHash: string): Promise<Book> {
-  if (epubData) return ePub(epubData);
+  if (epubData) return openWhole(epubData);
   const streamed = ePub(`lyceum-epub://${fileHash}/`, { openAs: "directory" });
   try {
-    await streamed.opened;
+    await opened(streamed);
     return streamed;
   } catch (error) {
     console.warn("[epub] Streaming unavailable; loading the whole file", error);
     streamed.destroy();
     const reopened = await window.api.openDocumentByHash(fileHash, undefined, false);
     if (!reopened || "error" in reopened || !reopened.fileBuffer) throw error;
-    return ePub(reopened.fileBuffer);
+    return openWhole(reopened.fileBuffer);
   }
+}
+
+async function openWhole(epubData: ArrayBuffer): Promise<Book> {
+  const book = ePub(epubData);
+  await opened(book);
+  return book;
 }
 
 /** Whole-book unique word counts, keyed by file hash (bump on extraction changes). */
@@ -198,6 +212,7 @@ export default function ViewerCore({
   const bookRef = useRef<Book | null>(null);
   const renditionRef = useRef<Rendition | null>(null);
   const [renditionEpoch, setRenditionEpoch] = useState(0);
+  const [openFailed, setOpenFailed] = useState(false);
   const appliedHighlightsRef = useRef(new Map<string, string>());
   const noteClickRef = useRef(onNoteHighlightClick);
   noteClickRef.current = onNoteHighlightClick;
@@ -1213,6 +1228,7 @@ const persistReadingLocation = useCallback(
     currentScrollTopRef.current = 0;
 
     const initialize = async () => {
+      setOpenFailed(false);
       try {
         renditionRef.current?.destroy();
         bookRef.current?.destroy();
@@ -1402,6 +1418,7 @@ const persistReadingLocation = useCallback(
         void indexBookVocabulary(book, () => isMounted && bookRef.current === book);
       } catch (error) {
         console.error("EPUB load error:", error);
+        if (isMounted) setOpenFailed(true);
       }
     };
 
@@ -1673,7 +1690,14 @@ const persistReadingLocation = useCallback(
         }}
       />
 
-      {isPaginated && (
+      {openFailed && (
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface px-6 text-center">
+          <p className="text-base text-foreground">{t("reading:viewer.epub.openFailed")}</p>
+          <p className="text-sm text-foreground-subtle">{t("reading:viewer.epub.damaged")}</p>
+        </div>
+      )}
+
+      {isPaginated && !openFailed && (
         <>
           <button
             type="button"

@@ -12,6 +12,7 @@ import { copyFileFromVolume, replaceFileOnVolume } from "./linux-mtp";
 import { cleanPatch, metadataForFile, type MetadataChange, type MetadataSaveItem, type MetadataSaveResult } from "./metadata-service";
 import { announceUsbChange, getUsbBook, rereadUsbBooks, scanUsbDevices } from "./usb-devices";
 import { copyKindleLibraryThumbnail, type KindleSendDevice } from "./kindle-send";
+import { say } from "../main-text";
 
 const KINDLE_FAMILY = new Set(["azw3", "azw", "mobi", "prc"]);
 
@@ -69,7 +70,7 @@ export function createDeviceBooks(options: { backupFolder: string; thumbnailsFol
     try {
       await copyFileFromVolume(book.filePath, copy);
       if (KINDLE_FAMILY.has(String(book.fileType)) && isProtectedKindleFile(copy)) {
-        return { written: false, warnings: [], error: "Livro protegido (DRM): o arquivo não pode ser alterado." };
+        return { written: false, warnings: [], error: say("Protected book (DRM): the file cannot be changed.", "Livro protegido (DRM): o arquivo não pode ser alterado.") };
       }
       const backup = path.join(options.backupFolder, `device-${Date.now()}-${path.basename(book.filePath)}`);
       await fs.promises.mkdir(options.backupFolder, { recursive: true });
@@ -97,7 +98,7 @@ export function createDeviceBooks(options: { backupFolder: string; thumbnailsFol
     for (const [index, { fileHash, patch }] of changes.entries()) {
       const book = getUsbBook(fileHash);
       if (!book) {
-        items.push({ from: fileHash, fileHash, outcome: "library", warnings: ["O livro não está mais no dispositivo"] });
+        items.push({ from: fileHash, fileHash, outcome: "library", warnings: [say("The book is no longer on the device", "O livro não está mais no dispositivo")] });
         continue;
       }
       const clean = cleanPatch(patch);
@@ -134,14 +135,14 @@ export function createDeviceBooks(options: { backupFolder: string; thumbnailsFol
     },
     setCover: (fileHash: string, imagePath: string, mode: CoverMode, crop?: CoverCrop) => inOrder(async () => {
       const book = getUsbBook(fileHash);
-      if (!book) return { success: false as const, error: "O livro não está mais no dispositivo" };
+      if (!book) return { success: false as const, error: say("The book is no longer on the device", "O livro não está mais no dispositivo") };
       // Only of the library, and a device has none: the book stays as it is.
       if (mode === "library") return { success: true as const, inFile: false, fileHash, thumbnailPath: book.thumbnailPath ?? undefined, warnings: [] };
       const work = await rewrite(book, async (copy) => (await applyBookCoverInWorker({
         filePath: copy, fileType: book.fileType, imagePath, crop, metadata: {}, thumbnailsDir: options.thumbnailsFolder(),
         mode,
       })).fileResult, true);
-      if (!work.written) return { success: false as const, error: work.error ?? work.warnings[0] ?? "Falha ao atualizar capa" };
+      if (!work.written) return { success: false as const, error: work.error ?? work.warnings[0] ?? say("The cover could not be updated", "Falha ao atualizar capa") };
       const now = (await rereadUsbBooks([book.filePath])).get(book.filePath);
       announceUsbChange();
       return { success: true as const, inFile: true, fileHash: now?.fileHash ?? fileHash, thumbnailPath: now?.thumbnailPath ?? undefined, warnings: work.warnings };
@@ -150,7 +151,7 @@ export function createDeviceBooks(options: { backupFolder: string; thumbnailsFol
     restoreCover: (fileHash: string) => inOrder(async () => {
       const book = getUsbBook(fileHash);
       const device = book && deviceOf(book);
-      if (!book || !device) return { success: false as const, error: "O livro não está mais no dispositivo" };
+      if (!book || !device) return { success: false as const, error: say("The book is no longer on the device", "O livro não está mais no dispositivo") };
       await copyKindleLibraryThumbnail(book.filePath, fileHash, asSendDevice(device));
       const now = (await rereadUsbBooks([book.filePath])).get(book.filePath);
       announceUsbChange();

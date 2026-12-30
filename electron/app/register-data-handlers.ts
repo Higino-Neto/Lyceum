@@ -40,6 +40,7 @@ import {
   showOpenDialogForMainWindow,
   showSaveDialogForMainWindow,
 } from "./main-window";
+import { say } from "../main-text";
 
 const { app, BrowserWindow } = electron;
 
@@ -167,7 +168,7 @@ function registerLanguageLearning(ipcMain: IpcMain, database: Database.Database)
       status: (userId) => backups.status(userId),
       async chooseMirror(userId) {
         const result = await showOpenDialogForMainWindow({
-          title: "Pasta extra para o backup do vocabulário",
+          title: say("Extra folder for the vocabulary backup", "Pasta extra para o backup do vocabulário"),
           properties: ["openDirectory", "createDirectory"],
           defaultPath: readMirror() || app.getPath("documents"),
         });

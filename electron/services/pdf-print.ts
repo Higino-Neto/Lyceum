@@ -7,6 +7,7 @@ import type { ImposePdfInput, PdfToolResult } from "./pdf-tools-types";
 import { loadPdf, writeOutput, type PdfToolProgress } from "./pdf-tools";
 import { PRINT_SIZES } from "../../src/core/pdf/print";
 import { channels } from "./pdf-marks";
+import { say } from "../main-text";
 
 /** Most printers cannot reach the edge of the paper. */
 const MARGIN = 20;
@@ -101,7 +102,7 @@ export async function imposePdf(input: ImposePdfInput, onProgress?: PdfToolProgr
   const source = await loadPdf(input.source);
   const all = source.getPages();
   const pages = input.pages.filter((number) => all[number - 1]);
-  if (pages.length === 0) throw new Error("Nenhuma página para imprimir");
+  if (pages.length === 0) throw new Error(say("No page to print", "Nenhuma página para imprimir"));
   const output = await PDFDocument.create();
   const font = await output.embedFont(StandardFonts.Helvetica);
   const measure = (text: string) => font.widthOfTextAtSize(text, NOTE_SIZE);

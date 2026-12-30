@@ -7,6 +7,7 @@ import { getUniqueFilePath, isPathWithin } from "../services/file-service";
 import { bookPdfSource } from "../services/book-pdf";
 import type { PdfToolResponse, PdfToolRequest } from "../services/pdf-tools-types";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "../services/save-copy-types";
+import { say } from "../main-text";
 
 export interface SaveCopyDependencies {
   bookPath: (fileHash: string) => string | null;
@@ -100,7 +101,7 @@ export function registerSaveCopyHandlers(ipcMain: IpcMain, dependencies: SaveCop
 
       if (request.replace === true) {
         const target = await fs.promises.realpath(original);
-        if (request.format !== "pdf" || request.pagesFile || path.extname(target).toLowerCase() !== ".pdf") throw new Error("Só um PDF pode ser substituído.");
+        if (request.format !== "pdf" || request.pagesFile || path.extname(target).toLowerCase() !== ".pdf") throw new Error(say("Only a PDF can be replaced.", "Só um PDF pode ser substituído."));
         await fs.promises.access(target, fs.constants.W_OK);
         // Beside the book: only within a disk can a file take the place of another at once.
         unfinished = path.join(path.dirname(target), `.lyceum-${process.pid}-${Date.now()}.tmp`);
@@ -119,9 +120,9 @@ export function registerSaveCopyHandlers(ipcMain: IpcMain, dependencies: SaveCop
       recentFolders();
       const allowed = folder === path.dirname(path.resolve(original)) || pickedFolders.has(folder) ||
         dependencies.libraryFolders().some((root) => isPathWithin(root, folder));
-      if (!allowed || !fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new Error("Escolha uma pasta que exista.");
+      if (!allowed || !fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new Error(say("Choose a folder that exists.", "Escolha uma pasta que exista."));
       const name = nonEmptyString(request.name, "name", 240).replace(UNSAFE_NAME, " ").replace(/\s+/g, " ").replace(/^\.+/, "").trim();
-      if (!name) throw new Error("Nome de arquivo inválido");
+      if (!name) throw new Error(say("Invalid file name", "Nome de arquivo inválido"));
 
       const extension = request.format === "pdf" ? ".pdf" : path.extname(original);
       // Never over a file that exists, the original least of all.

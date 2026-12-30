@@ -9,6 +9,7 @@ import type {
   ToolRunRequest,
 } from "../services/pdf-tools-types";
 import { PDF_TOOL_IMAGE_EXTENSIONS } from "../services/pdf-tools-types";
+import { say } from "../main-text";
 
 export interface PdfToolsHandlerDependencies {
   showOpenDialog(options: Electron.OpenDialogOptions): Promise<Electron.OpenDialogReturnValue>;
@@ -22,17 +23,17 @@ export interface PdfToolsHandlerDependencies {
 
 const BOOK_EXTENSIONS = ["pdf", "epub", "cbz", "azw3", "kfx", "txt", "html", "htm", "mobi", "docx"];
 
-const FILTERS: Record<ToolFileKind, Electron.FileFilter[]> = {
-  images: [{ name: "Imagens", extensions: PDF_TOOL_IMAGE_EXTENSIONS }],
+const filtersFor = (kind: ToolFileKind): Electron.FileFilter[] => ({
+  images: [{ name: say("Images", "Imagens"), extensions: PDF_TOOL_IMAGE_EXTENSIONS }],
   pdf: [{ name: "PDF", extensions: ["pdf"] }],
-  books: [{ name: "Livros", extensions: BOOK_EXTENSIONS }],
+  books: [{ name: say("Books", "Livros"), extensions: BOOK_EXTENSIONS }],
   builder: [
     { name: "PDF, Word e imagens", extensions: ["pdf", "docx", ...PDF_TOOL_IMAGE_EXTENSIONS] },
     { name: "PDF", extensions: ["pdf"] },
     { name: "Word", extensions: ["docx"] },
-    { name: "Imagens", extensions: PDF_TOOL_IMAGE_EXTENSIONS },
+    { name: say("Images", "Imagens"), extensions: PDF_TOOL_IMAGE_EXTENSIONS },
   ],
-};
+})[kind];
 
 const SAVE_FILTERS: Record<"pdf" | "cbz", Electron.FileFilter[]> = {
   pdf: [{ name: "PDF", extensions: ["pdf"] }],
@@ -66,7 +67,7 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
   const approvedOutputs = new Set<string>();
 
   ipcMain.handle("tools:pick-files", async (_, kind: ToolFileKind) => {
-    const filters = FILTERS[kind];
+    const filters = filtersFor(kind);
     if (!filters) return [];
     const result = await dependencies.showOpenDialog({
       properties: ["openFile", "multiSelections"],
@@ -105,16 +106,16 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
       const { renderImageThumbnail } = await import("../services/pdf-tools");
       return { success: true, ...(await renderImageThumbnail(imagePath)) };
     } catch (error) {
-      return { success: false, error: errorMessage(error, "Imagem invalida") };
+      return { success: false, error: errorMessage(error, say("Invalid image", "Imagem inválida")) };
     }
   });
 
   ipcMain.handle("tools:pdf-info", async (_, filePath: string) => {
     try {
       const response = await dependencies.runPdfTool({ operation: "info", input: { filePath } });
-      return response.operation === "info" ? { success: true, ...response.info } : { success: false, error: "Resposta invalida" };
+      return response.operation === "info" ? { success: true, ...response.info } : { success: false, error: say("Invalid answer", "Resposta inválida") };
     } catch (error) {
-      return { success: false, error: errorMessage(error, "Nao foi possivel abrir o PDF") };
+      return { success: false, error: errorMessage(error, say("The PDF could not be opened", "Não foi possível abrir o PDF")) };
     }
   });
 
@@ -128,7 +129,7 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
         : undefined);
       return { success: true, ...prepared };
     } catch (error) {
-      return { success: false, error: errorMessage(error, "Nao foi possivel converter o documento") };
+      return { success: false, error: errorMessage(error, say("The document could not be converted", "Não foi possível converter o documento")) };
     }
   });
 
@@ -138,7 +139,7 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
       const response = await dependencies.runPdfTool({ operation: "thumbnails", input: { filePath, pages: safePages, maxDimension: 420 } });
       return response.operation === "thumbnails" ? { success: true, thumbnails: response.thumbnails } : { success: false, thumbnails: [] };
     } catch (error) {
-      return { success: false, thumbnails: [], error: errorMessage(error, "Falha ao gerar miniaturas") };
+      return { success: false, thumbnails: [], error: errorMessage(error, say("The thumbnails could not be made", "Falha ao gerar miniaturas")) };
     }
   });
 
@@ -150,16 +151,16 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
       const response = await dependencies.runPdfTool({ operation: "analyze-exercises", input: { filePath } }, jobId
         ? (progress, message) => dependencies.sendProgress({ jobId, progress, message })
         : undefined);
-      return response.operation === "exercises" ? { success: true, analysis: response.analysis } : { success: false, error: "Resposta invalida" };
+      return response.operation === "exercises" ? { success: true, analysis: response.analysis } : { success: false, error: say("Invalid answer", "Resposta inválida") };
     } catch (error) {
-      return { success: false, error: errorMessage(error, "Nao foi possivel analisar o PDF") };
+      return { success: false, error: errorMessage(error, say("The PDF could not be analysed", "Não foi possível analisar o PDF")) };
     }
   });
 
   ipcMain.handle("tools:run", async (_, request: ToolRunRequest, jobId?: string) => {
     const outputPath = request?.input?.outputPath;
     if (!outputPath || !approvedOutputs.has(path.resolve(outputPath))) {
-      return { success: false, error: "Escolha onde salvar o arquivo antes de continuar." };
+      return { success: false, error: say("Choose where to save the file first.", "Escolha onde salvar o arquivo antes de continuar.") };
     }
     if (!["build-pdf", "images-to-cbz"].includes(request.operation)) {
       return { success: false, error: "Operacao desconhecida" };
@@ -168,10 +169,10 @@ export function registerPdfToolsHandlers(ipcMain: IpcMain, dependencies: PdfTool
       const response = await dependencies.runPdfTool(request, jobId
         ? (progress, message) => dependencies.sendProgress({ jobId, progress, message })
         : undefined);
-      if (response.operation !== "result") return { success: false, error: "Resposta invalida" };
+      if (response.operation !== "result") return { success: false, error: say("Invalid answer", "Resposta inválida") };
       return { success: true, ...response.result };
     } catch (error) {
-      return { success: false, error: errorMessage(error, "Falha ao processar os arquivos") };
+      return { success: false, error: errorMessage(error, say("The files could not be processed", "Falha ao processar os arquivos")) };
     }
   });
 

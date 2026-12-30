@@ -43,6 +43,7 @@ function applyDocumentLanguage(language: string) {
   const { dir } = getLanguageDefinition(language);
   document.documentElement.lang = language;
   document.documentElement.dir = dir;
+  void window.api?.setAppLanguage?.(language)?.catch?.(() => undefined);
 }
 
 // Only a language the user picks is remembered; the boot-time switch to the

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import electron from "electron";
 import { nextEngineInputFormat } from "../../src/lib/lyceum/conversion/nextEngine";
+import { say } from "../main-text";
 
 const { app } = electron;
 
@@ -78,12 +79,12 @@ export function resolveLibraryRelativePath(targetPath: string | null | undefined
     return libraryPath;
   }
   if (!isSafeRelativePath(targetPath)) {
-    throw new Error("Caminho inválido");
+    throw new Error(say("Invalid path", "Caminho inválido"));
   }
   return assertPathWithin(
     libraryPath,
     path.resolve(libraryPath, targetPath),
-    "Caminho inválido",
+    say("Invalid path", "Caminho inválido"),
   );
 }
 
@@ -95,7 +96,7 @@ export function sanitizeFolderName(folderName: string): string {
     trimmedName === ".." ||
     /[\\/:*?"<>|]/.test(trimmedName)
   ) {
-    throw new Error("Nome de pasta inválido");
+    throw new Error(say("Invalid folder name", "Nome de pasta inválido"));
   }
   return trimmedName;
 }

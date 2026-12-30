@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "../../components/ProtectedRoute";
 
 describe("ProtectedRoute", () => {
@@ -65,5 +65,24 @@ describe("ProtectedRoute", () => {
     
     const loader = container.firstChild as HTMLElement;
     expect(loader).toHaveClass("h-screen", "bg-background", "flex", "items-center", "justify-center");
+  });
+
+  describe("without an account", () => {
+    const app = (initialEntries: string[], initialIndex?: number) => (
+      <MemoryRouter initialEntries={initialEntries} initialIndex={initialIndex}>
+        <Routes>
+          <Route path="/" element={<ProtectedRoute isLoggedIn={false} startWithoutAccount="/library">{testChild}</ProtectedRoute>} />
+          <Route path="/library" element={<Link to="/">Home</Link>} />
+          <Route path="/signin" element={<div>Signin page</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    it("starts in the library, and asks for an account only when home is chosen", () => {
+      render(app(["/"]));
+      expect(screen.queryByText("Signin page")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("Home"));
+      expect(screen.getByText("Signin page")).toBeInTheDocument();
+    });
   });
 });

@@ -28,6 +28,7 @@ import {
 import { processFile, resolveManagedFolderPath } from "./library-service";
 import { randomUUID } from "node:crypto";
 import { isSameOrNestedPath, relocatePathWithinFolder } from "./managed-folder-paths";
+import { say } from "../main-text";
 
 interface FolderOperationResult {
   success: boolean;
@@ -111,7 +112,7 @@ export function createManagedFolder(
     const newFolderPath = assertPathWithin(
       target.rootPath,
       path.join(basePath, safeFolderName),
-      "Caminho invalido",
+      say("Invalid path", "Caminho inválido"),
     );
     if (fs.existsSync(newFolderPath)) {
       return { success: false, error: "Pasta ja existe" };
@@ -119,7 +120,7 @@ export function createManagedFolder(
     fs.mkdirSync(newFolderPath, { recursive: true });
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: folderOperationError("Erro ao criar pasta", error) };
+    return { success: false, error: folderOperationError(say("The folder could not be created", "Erro ao criar pasta"), error) };
   }
 }
 
@@ -135,7 +136,7 @@ export function renameManagedFolder(
     const newPath = assertPathWithin(
       target.rootPath,
       path.join(parentPathDir, safeFolderName),
-      "Caminho invalido",
+      say("Invalid path", "Caminho inválido"),
     );
     const sourceRoot = findExactSourceFolder(safeOldPath);
 
@@ -164,7 +165,7 @@ export function renameManagedFolder(
 
     return { success: true, newPath, sourceRootChanged: Boolean(sourceRoot) };
   } catch (error: unknown) {
-    return { success: false, error: folderOperationError("Erro ao renomear pasta", error) };
+    return { success: false, error: folderOperationError(say("The folder could not be renamed", "Erro ao renomear pasta"), error) };
   }
 }
 
@@ -223,7 +224,7 @@ export async function deleteManagedFolder(
     }
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: folderOperationError("Erro ao excluir pasta", error) };
+    return { success: false, error: folderOperationError(say("The folder could not be deleted", "Erro ao excluir pasta"), error) };
   }
 }
 
@@ -293,7 +294,7 @@ export function moveManagedFolder(
 
     return { success: true, newPath: destinationPath, sourceRootChanged: Boolean(sourceRoot) };
   } catch (error: unknown) {
-    return { success: false, error: folderOperationError("Erro ao mover pasta", error) };
+    return { success: false, error: folderOperationError(say("The folder could not be moved", "Erro ao mover pasta"), error) };
   }
 }
 

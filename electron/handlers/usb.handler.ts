@@ -13,6 +13,7 @@ import {
   scanUsbDevices,
 } from "../services/usb-devices";
 import { openReadableFile } from "../services/library-files";
+import { say } from "../main-text";
 
 export function registerUsbHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("usb:get-devices", async () => {
@@ -45,7 +46,7 @@ export function registerUsbHandlers(ipcMain: IpcMain): void {
         : filePath;
 
       if (!localPath) {
-        return { success: false, error: "Não foi possível acessar o arquivo no dispositivo" };
+        return { success: false, error: say("The file on the device could not be read", "Não foi possível acessar o arquivo no dispositivo") };
       }
 
       if (!isReaderSupportedPath(localPath)) {
@@ -54,7 +55,7 @@ export function registerUsbHandlers(ipcMain: IpcMain): void {
 
       const document = await openReadableFile(localPath);
       if (!document) {
-        return { success: false, error: "Não foi possível abrir o livro" };
+        return { success: false, error: say("The book could not be opened", "Não foi possível abrir o livro") };
       }
 
       return document.fileType === "pdf"
