@@ -386,6 +386,18 @@ export default function PdfJsViewer({
   }), [fileHash, fileName, filePath, settable]);
 
   const passagesRef = useRef<ReturnType<typeof usePassages>["passages"]>([]);
+  /** The request already taken near its passage. */
+  const nearbyRef = useRef(0);
+  /** Finding a passage in a long book takes seconds: wait for it nearby, not at the cover. */
+  const goNearby = useCallback(() => {
+    const request = pendingRevealRef.current;
+    const total = lastStateRef.current?.totalPages ?? 0;
+    if (!request || total === 0 || nearbyRef.current === request.nonce) return;
+    nearbyRef.current = request.nonce;
+    const { locator, position } = request.anchor;
+    // An imported quotation only knows its place among the other ones, not in the book.
+    if (locator.format !== "quote" && position > 0 && position < 1) goToPage(Math.max(1, Math.round(position * total)));
+  }, [goToPage]);
   const revealPassage = useCallback((request: RevealRequest) => {
     const { locator } = request.anchor;
     if (!settable && locator.format !== "pdf" && !request.anchor.page) return;
@@ -394,11 +406,12 @@ export default function PdfJsViewer({
       : passagesRef.current.find(({ anchor }) => anchor.id === request.anchor.id)?.page ?? (settable ? undefined : request.anchor.page ?? undefined);
     if (!documentReady || page === undefined) {
       pendingRevealRef.current = request;
+      if (documentReady) goNearby();
       return;
     }
     goToPage(page);
     postToViewer(CMD_FLASH_NOTE, { noteId: request.anchor.noteId });
-  }, [documentReady, goToPage, postToViewer, settable]);
+  }, [documentReady, goNearby, goToPage, postToViewer, settable]);
 
   const readerNotes = useReaderNotes(noteSource, revealPassage);
   const { notebookVisible, toggleNotebook } = useNotebookControls();
@@ -654,6 +667,7 @@ export default function PdfJsViewer({
         void restoreViewerState();
       } else if (data.type === EVT_STATE_CHANGED) {
         lastStateRef.current = data.state;
+        goNearby();
         setCurrentPage(data.state.page);
         if (data.state.totalPages > 0) onTotalBookPages(pages?.printedTotal ?? data.state.totalPages);
         if (restoreCompletedRef.current) scheduleSave(toReadingState(data.state));
@@ -662,7 +676,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncBorderless, syncNotes, syncPaper, syncPickState, syncViewerTheme, postToViewer]);
+  }, [exportPages, goNearby, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncBorderless, syncNotes, syncPaper, syncPickState, syncViewerTheme, postToViewer]);
 
   useEffect(() => {
     syncViewerTheme();

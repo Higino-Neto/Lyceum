@@ -167,7 +167,11 @@ function preview(state: EditorState): Preview {
         : TEXT[span.type];
       drawn.push({ ...inside, value });
     }
-    if (pair && pair.from >= from && pair.to <= to) hide(pair.from, pair.to);
+    if (pair && pair.from >= from && pair.to <= to) {
+      const middle = (pair.from + pair.to) / 2;
+      hide(pair.from, middle);
+      hide(middle, pair.to);
+    }
   }
   hides.sort((a, b) => a.from - b.from || a.to - b.to);
   for (const range of hides) hidden.add(range.from, range.to, HIDDEN);
@@ -205,5 +209,22 @@ const dropEmptyPair = ViewPlugin.define((view) => {
   };
 });
 
+/**
+ * Beside a hidden mark, one place on the screen is several in the text, and the
+ * browser cannot tell which. What is typed goes where the caret was left.
+ */
+const typeAtCaret = EditorView.inputHandler.of((view, from, to, text) => {
+  const { main } = view.state.selection;
+  if (!main.empty || from !== to || from === main.head) return false;
+  const [start, end] = [Math.min(from, main.head), Math.max(from, main.head)];
+  let covered = start;
+  view.state.field(previewField).hidden.between(start, end, (hiddenFrom, hiddenTo) => {
+    if (hiddenFrom <= covered) covered = Math.max(covered, hiddenTo);
+  });
+  if (covered < end) return false;
+  view.dispatch({ changes: { from: main.head, insert: text }, selection: { anchor: main.head + text.length }, userEvent: "input.type", scrollIntoView: true });
+  return true;
+});
+
 /** Markdown shown as it reads: the marks are in the text, but only what they do is seen. */
-export const livePreview: Extension = [previewField, dropEmptyPair];
+export const livePreview: Extension = [previewField, dropEmptyPair, typeAtCaret];

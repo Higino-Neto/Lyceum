@@ -146,3 +146,25 @@ export function searchPieces(text: string, query: string): { text: string; found
   });
   return pieces;
 }
+
+/**
+ * Where a note hangs in a wall this many notes wide, counted from 0: the notes
+ * fill it from the start and each goes in the first gap it fits, as the grid of
+ * the page does. An open note keeps that place and the others go around it.
+ */
+export function wallSpot(widths: number[], index: number, columns: number): { row: number; column: number } {
+  const taken = new Set<number>();
+  for (let current = 0; current <= index; current += 1) {
+    const width = Math.min(columns, widths[current] ?? 1);
+    for (let cell = 0; ; cell += 1) {
+      const column = cell % columns;
+      if (column + width > columns) continue;
+      const cells = Array.from({ length: width }, (_, offset) => cell + offset);
+      if (cells.some((one) => taken.has(one))) continue;
+      if (current === index) return { row: Math.floor(cell / columns), column };
+      cells.forEach((one) => taken.add(one));
+      break;
+    }
+  }
+  return { row: 0, column: 0 };
+}

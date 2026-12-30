@@ -2,10 +2,13 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { BookOpen, Globe, Loader2 } from "lucide-react";
+import { BookOpen, Globe, Loader2, Plus } from "lucide-react";
 import { fetchAllLibraryBooks } from "../../../components/library/fetchAllLibraryBooks";
 import { Segments } from "../../../components/ui/Segments";
-import { filterNotes, groupByChapter, LOOSE_NOTES, newestFirst, notesForSource, tagCounts, wallBooks, type Note } from "../../../core/notes";
+import {
+  filterNotes, groupByChapter, isWideNote, LOOSE_NOTES, newestFirst, notesForSource, shownPassage, tagCounts, wallBooks,
+  type Note, type NoteAnchor, type WallBook,
+} from "../../../core/notes";
 import { useKindleMarks, type BookWord } from "../../../features/kindle/useKindleMarks";
 import { notesAvailable, useNotesSnapshot } from "../../../features/notes/useNotes";
 import { useOpenSource } from "../../../features/notes/useOpenSource";
@@ -15,10 +18,12 @@ import { useThumbnails } from "../../DashboardPage/hooks/useDashboardData";
 import BookWords from "../BookWords";
 import { EmptyNotes } from "../EmptyNotes";
 import { BookColumn, Cover, type ColumnItem } from "./BookColumn";
+import { NOTE_DRAG, OpenNote, type OpenNoteHandle } from "./OpenNote";
 import { useColumns } from "./useColumns";
+import { reveal, useWallMotion } from "./useWallMotion";
 import { ChapterList, WallFilters } from "./WallFilters";
-import { countFilters, NO_FILTER } from "./wallFilter";
-import { AllBooksWall, BookWall, PlainWall } from "./WallSections";
+import { ABOUT, countFilters, NO_FILTER } from "./wallFilter";
+import { AllBooksWall, BookWall, PlainWall, type OpenOnWall } from "./WallSections";
 import "./wall.css";
 
 /** In the address, every book; without one, the last book seen. */
@@ -26,6 +31,16 @@ const ALL = "all";
 /** Notes from which a book gets a list of its chapters. */
 const MANY_NOTES = 40;
 const NONE_FOLDED: string[] = [];
+/** Wide enough to read at once. */
+const LONG_TEXT = 260;
+
+interface Opened {
+  id: string;
+  /** Keeps the note being written on the screen while it goes from new to saved. */
+  session: number;
+  width: number;
+  closed: number;
+}
 
 /**
  * The Notes page as a wall: the books on the left and, beside them, the notes
@@ -46,8 +61,15 @@ export default function NotesWallPage() {
   const [small, setSmall] = useState(false);
   const query = useDeferredValue(typed.trim());
   const searchRef = useRef<HTMLInputElement | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const { element: wall, ref: wallRef, columns } = useColumns();
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [wide, setWide] = useState(false);
+  const [picking, setPicking] = useState(false);
+  /** A new note, which only exists here until something is written in it. */
+  const [draft, setDraft] = useState<Note | null>(null);
+  const openNoteRef = useRef<OpenNoteHandle | null>(null);
+  const pressedOutside = useRef(false);
+  const { element: wall, ref: wallRef, size } = useColumns();
 
   const showWords = tab === "words" && kindle.words.length > 0;
   const { data: libraryBooks } = useQuery({
@@ -72,12 +94,13 @@ export default function NotesWallPage() {
   // What was open can have been deleted since.
   const wanted = params.get("source") ?? lastSeen;
   const exists = wanted === LOOSE_NOTES
-    ? snapshot.notes.some((note) => !note.sourceKey && note.anchors.length === 0)
+    ? draft?.sourceKey === null || snapshot.notes.some((note) => !note.sourceKey && note.anchors.length === 0)
     : sources.has(wanted) || wordBooks.has(wanted);
   const openBook = exists ? wanted : null;
   const book = query ? searchBook : openBook;
 
   const select = (key: string | null) => {
+    leave();
     if (typed.trim()) {
       setSearchBook(key);
     } else {
@@ -91,9 +114,9 @@ export default function NotesWallPage() {
   };
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
+    scroller?.scrollTo({ top: 0 });
     setSmall(false);
-  }, [book, showWords, query, filter]);
+  }, [book, showWords, query, filter, scroller]);
 
   // "/" goes to the search from anywhere on the page.
   useEffect(() => {
@@ -107,11 +130,24 @@ export default function NotesWallPage() {
   }, []);
 
   const searching = Boolean(query) || countFilters(filter) > 0;
-  const found = useMemo(
-    () => filterNotes(snapshot.notes, { query, kind: filter.mine ? "written" : "all", colors: filter.color ? [filter.color] : [], tag: filter.tag }),
-    [filter, query, snapshot.notes],
+  // The new note is on the wall as any other.
+  const notes = useMemo(
+    () => (draft && !snapshot.notes.some(({ id }) => id === draft.id) ? [...snapshot.notes, draft] : snapshot.notes),
+    [draft, snapshot.notes],
   );
-  const allBooks = useMemo(() => wallBooks(found), [found]);
+  const openId = opened?.id ?? null;
+  const found = useMemo(() => {
+    const matches = filterNotes(notes, { query, kind: filter.mine ? "written" : "all", colors: filter.color ? [filter.color] : [], tag: filter.tag });
+    // The open note stays, whatever is searched: it may be waiting for a passage to quote.
+    const open = openId && !matches.some(({ id }) => id === openId) ? notes.find(({ id }) => id === openId) : undefined;
+    return open ? [...matches, open] : matches;
+  }, [filter, notes, openId, query]);
+  const inOrder = useStableOrder();
+  const allBooks = useMemo(() => {
+    const books = inOrder(wallBooks(found));
+    const openBook = query ? books.findIndex((one) => one.notes.some(({ id }) => id === openId)) : -1;
+    return openBook > 0 ? [books[openBook]!, ...books.filter((_, index) => index !== openBook)] : books;
+  }, [found, inOrder, openId, query]);
   const shown = useMemo(() => (book ? notesOf(found, book) : found), [book, found, notesOf]);
   const tags = useMemo(() => tagCounts(book && !query ? notesOf(snapshot.notes, book) : snapshot.notes), [book, notesOf, query, snapshot.notes]);
   const links = useMemo(() => {
@@ -132,8 +168,8 @@ export default function NotesWallPage() {
       for (const { bookKey } of kindle.words) counts.set(bookKey, (counts.get(bookKey) ?? 0) + 1);
       return [...counts].map(([key, count]) => itemOf(key, count));
     }
-    return wallBooks(snapshot.notes).map(({ key }) => itemOf(key, notesOf(found, key).length));
-  }, [found, itemOf, kindle.words, notesOf, showWords, snapshot.notes]);
+    return inOrder(wallBooks(notes)).map(({ key }) => itemOf(key, notesOf(found, key).length));
+  }, [found, inOrder, itemOf, kindle.words, notes, notesOf, showWords]);
 
   const folded = (book && foldedByBook[book]) || NONE_FOLDED;
   const fold = (chapters: string[], close: boolean) => {
@@ -157,6 +193,112 @@ export default function NotesWallPage() {
     requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
   };
 
+  const capture = useWallMotion(wall, scroller, openId, wide);
+  const session = useRef(0);
+  const focused = useRef(0);
+  const show = (note: Note, isNew = false) => {
+    capture(isNew ? null : note.id);
+    session.current += 1;
+    const written = note.anchors.length === 0;
+    setOpened({ id: note.id, session: session.current, closed: isWideNote(note) ? 2 : 1, width: written && note.body.length > LONG_TEXT ? 3 : 2 });
+    setWide(false);
+    setPicking(false);
+    if (!isNew) setDraft(null);
+  };
+  /** Closes the note without moving anything: the wall itself is changing. */
+  const leave = () => {
+    setOpened(null);
+    setDraft(null);
+    setPicking(false);
+    setWide(false);
+  };
+  const close = () => {
+    if (!opened) return;
+    const { id } = opened;
+    capture(id);
+    leave();
+    requestAnimationFrame(() => wall?.querySelector<HTMLElement>(`[data-note="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+  };
+
+  /** A note reached from another one: on this wall, or on the one of its book. */
+  const goToNote = (note: Note) => {
+    if (wall?.querySelector(`[data-note="${CSS.escape(note.id)}"]`)) {
+      show(note);
+      return;
+    }
+    const key = note.sourceKey ?? note.anchors[0]?.sourceKey ?? LOOSE_NOTES;
+    setTyped("");
+    setFilter(NO_FILTER);
+    setLastSeen(key);
+    setParams({ source: key });
+    const chapter = shownPassage(note, key)?.chapter ?? null;
+    const names = [ABOUT, ...(chapter ? [chapter] : [])];
+    setFoldedByBook((all) => ({ ...all, [key]: (all[key] ?? NONE_FOLDED).filter((name) => !names.includes(name)) }));
+    show(note);
+    setArriving(note.id);
+  };
+  const [arriving, setArriving] = useState<string | null>(null);
+  useEffect(() => {
+    if (!arriving || !wall || !scroller) return;
+    const go = () => {
+      const element = wall.querySelector<HTMLElement>(`[data-note="${CSS.escape(arriving)}"]`);
+      if (element) reveal(element, scroller);
+    };
+    // Twice: what was off the screen only has its real height once drawn.
+    const frame = requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
+    setArriving(null);
+    return () => cancelAnimationFrame(frame);
+  }, [arriving, scroller, wall]);
+
+  const startNote = () => {
+    const key = !book || book === LOOSE_NOTES || !sources.has(book) ? null : book;
+    const now = new Date().toISOString();
+    const note: Note = { id: `note-${crypto.randomUUID()}`, sourceKey: key, title: null, body: "", color: "yellow", tags: [], anchors: [], citations: [], createdAt: now, updatedAt: now };
+    const home = key ?? LOOSE_NOTES;
+    setTyped("");
+    setFilter(NO_FILTER);
+    setTab("notes");
+    if (home !== openBook) {
+      setLastSeen(home);
+      setParams({ source: home });
+    }
+    if (folded.includes(ABOUT)) fold([ABOUT], false);
+    setDraft(note);
+    show(note, true);
+    setArriving(note.id);
+  };
+
+  const readAt = useCallback((note: Note, anchor: NoteAnchor) => {
+    const target = sources.get(anchor.sourceKey);
+    if (target) void openSource(target, { note, anchor });
+  }, [openSource, sources]);
+  const canRead = useCallback((key: string) => {
+    const target = sources.get(key);
+    return target?.kind === "web" ? Boolean(target.url) : booksByHash.has(key);
+  }, [booksByHash, sources]);
+
+  // Escape and N, from anywhere but a field; the open note takes Escape in its own.
+  const keys = useRef({ close, startNote, stopPicking: () => setPicking(false), opened, picking, writes: false });
+  keys.current = { close, startNote, stopPicking: () => setPicking(false), opened, picking, writes: !showWords && snapshot.notes.length > 0 };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      const { close: shut, startNote: start, stopPicking, opened: open, picking: picks, writes } = keys.current;
+      const target = event.target as HTMLElement | null;
+      if (event.key === "Escape" && open) {
+        if (target?.closest("[data-lyceum-floating], nav")) return;
+        event.preventDefault();
+        if (picks) stopPicking();
+        else shut();
+      } else if (event.key.toLowerCase() === "n" && !event.ctrlKey && !event.metaKey && !event.altKey && writes && !open && !target?.closest("input, textarea, [contenteditable='true'], [role=dialog], [data-lyceum-floating]")) {
+        event.preventDefault();
+        start();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (!notesAvailable()) {
     return <p className="grid h-full place-items-center px-8 text-center text-sm text-foreground-subtle">{t("notes:page.desktopOnly")}</p>;
   }
@@ -167,9 +309,47 @@ export default function NotesWallPage() {
   const source = book ? sources.get(book) ?? null : null;
   const current = book ? itemOf(book, 0) : null;
   const author = book ? booksByHash.get(book)?.author : null;
-  const canOpen = source?.kind === "web" ? Boolean(source.url) : Boolean(source && booksByHash.has(source.key));
+  const canOpen = Boolean(source && canRead(source.key));
   const bookCount = items.filter(({ kind }) => kind === "book").length;
-  const shared = { query, links, columns };
+  const openNote = opened ? notes.find(({ id }) => id === opened.id) : undefined;
+  const openKey = openNote ? openNote.sourceKey ?? openNote.anchors[0]?.sourceKey ?? null : null;
+  const open: OpenOnWall | null = opened && openNote ? {
+    id: opened.id,
+    width: wide ? size.columns : opened.width,
+    closed: opened.closed,
+    draw: (place) => (
+      <OpenNote
+        key={opened.session}
+        ref={openNoteRef}
+        note={openNote}
+        isNew={!snapshot.notes.some(({ id }) => id === opened.id)}
+        takeFocus={() => {
+          // A search can draw the open note somewhere else: that must not take the caret from it.
+          const first = focused.current !== opened.session;
+          focused.current = opened.session;
+          return first;
+        }}
+        source={(openKey && sources.get(openKey)) || null}
+        sourceKey={book && book !== LOOSE_NOTES ? book : openKey}
+        allNotes={snapshot.notes}
+        links={snapshot.links}
+        titleOf={titleOf}
+        canRead={canRead}
+        onRead={readAt}
+        onOpenNote={goToNote}
+        onClose={close}
+        onGone={() => { capture(null); leave(); }}
+        picking={picking}
+        onPicking={setPicking}
+        wide={wide}
+        onWide={(next) => { capture(opened.id); setWide(next); }}
+        {...place}
+      />
+    ),
+  } : null;
+  const shared = { query, links, size, open };
+  const isWeb = source?.kind === "web";
+  const blank = (label: string, first = false) => (searching || draft ? undefined : { label, first, onPress: startNote });
 
   return (
     <div className="notes-wall flex h-full min-h-0 flex-col bg-background text-foreground min-[901px]:flex-row">
@@ -201,6 +381,17 @@ export default function NotesWallPage() {
               items={[{ value: "notes", label: t("notes:wall.notes") }, { value: "words", label: t("notes:wall.words") }]}
             />
           )}
+          {!showWords && (
+            <button
+              type="button"
+              onClick={startNote}
+              title={`${t("notes:notebook.newNote")} (N)`}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-surface-muted px-3 text-sm font-semibold text-foreground hover:bg-border min-[1241px]:px-3.5"
+            >
+              <Plus size={17} />
+              <span className="max-[1240px]:sr-only">{t("notes:wall.newNote")}</span>
+            </button>
+          )}
           {!showWords && chapters.length > 1 && <ChapterList chapters={chapters} onGo={goToChapter} />}
           {!showWords && <WallFilters value={filter} onChange={setFilter} tags={tags} />}
           {source && canOpen && (
@@ -228,7 +419,33 @@ export default function NotesWallPage() {
           </div>
         ) : (
           <div
-            ref={scrollRef}
+            ref={setScroller}
+            onPointerDown={(event) => { pressedOutside.current = !(event.target as HTMLElement).closest("button, [data-open]"); }}
+            onClick={(event) => {
+              const target = event.target as HTMLElement;
+              const tile = target.closest<HTMLElement>("[data-note]:not([data-open])");
+              const note = tile && notes.find(({ id }) => id === tile.dataset.note);
+              if (note && picking) {
+                if (note.anchors.length === 0) return;
+                openNoteRef.current?.quote(note);
+                setPicking(false);
+              } else if (note) {
+                show(note);
+              } else if (opened && pressedOutside.current && target.isConnected && !target.closest("button, [data-open]")) {
+                // Selecting text that ends outside of the note is not a click outside of it.
+                close();
+              }
+            }}
+            onDragStart={(event) => {
+              const tile = (event.target as HTMLElement).closest<HTMLElement>("[data-note]:not([data-open])");
+              if (!tile?.dataset.note || !opened) {
+                if (tile) event.preventDefault();
+                return;
+              }
+              event.dataTransfer.setData(NOTE_DRAG, tile.dataset.note);
+              event.dataTransfer.effectAllowed = "copy";
+            }}
+            data-picking={picking || undefined}
             onScroll={(event) => {
               const { scrollTop } = event.currentTarget;
               setSmall((now) => (now ? scrollTop > 4 : scrollTop > 24));
@@ -238,16 +455,21 @@ export default function NotesWallPage() {
             {/* The room for the header is inside: on the scroller it would push the titles that stick. */}
             <div className="px-4 pb-[30vh] pt-[112px] min-[901px]:px-11">
               <div ref={wallRef} className="mx-auto max-w-[1244px]">
-                {snapshot.notes.length === 0 ? <EmptyNotes /> : shown.length === 0 ? (
+                {notes.length === 0 ? <EmptyNotes onNew={startNote} /> : shown.length === 0 ? (
                   <p className="pt-[12vh] text-center text-foreground-muted">
                     {query ? t("notes:wall.noResults", { query }) : searching ? t("notes:notebook.noMatches") : t("notes:page.emptySource")}
                   </p>
                 ) : !book ? (
                   <AllBooksWall books={allBooks} titleOf={titleOf} onOpen={select} searching={searching} {...shared} />
                 ) : book === LOOSE_NOTES ? (
-                  <PlainWall notes={newestFirst(shown)} sourceKey={null} {...shared} />
+                  <PlainWall notes={newestFirst(shown)} sourceKey={null} blank={blank(t("notes:wall.writeLoose"), true)} {...shared} />
                 ) : (
-                  <BookWall notes={shown} sourceKey={book} folded={folded} onFold={fold} searching={searching} {...shared} />
+                  <BookWall
+                    notes={shown}
+                    sourceKey={book}
+                    aboutLabel={isWeb ? t("notes:wall.aboutPage") : t("notes:wall.about")}
+                    blank={blank(isWeb ? t("notes:wall.writePage") : t("notes:wall.writeBook"))}
+                    folded={folded} onFold={fold} searching={searching} {...shared} />
                 )}
               </div>
             </div>
@@ -256,4 +478,16 @@ export default function NotesWallPage() {
       </main>
     </div>
   );
+}
+
+/** Books in the order they had when the page opened: writing in one does not move it. */
+function useStableOrder() {
+  const order = useRef<string[]>([]);
+  return useCallback((books: WallBook[]) => {
+    const known = new Set(order.current);
+    const added = books.map(({ key }) => key).filter((key) => !known.has(key));
+    if (added.length > 0) order.current = [...added, ...order.current];
+    const place = new Map(order.current.map((key, index) => [key, index]));
+    return [...books].sort((a, b) => place.get(a.key)! - place.get(b.key)!);
+  }, []);
 }

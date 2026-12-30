@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMatch, isWideNote, plainPreview, searchPieces, wallBooks, wallNoteKind, wallSections, type Note } from "../../core/notes";
+import { fromMatch, isWideNote, plainPreview, searchPieces, wallBooks, wallNoteKind, wallSections, wallSpot, type Note } from "../../core/notes";
 
 let made = 0;
 function note(id: string, position: number | null, chapter: string | null = null, extra: Partial<Note> = {}): Note {
@@ -52,6 +52,13 @@ describe("the wall of notes", () => {
     expect(wallNoteKind(note("a", 0.1, null, { body: "x" }))).toBe("annotated");
     expect(isWideNote(note("a", null, null, { body: long }))).toBe(true);
     expect(isWideNote(note("a", 0.1, null, { body: long }))).toBe(false);
+  });
+
+  it("knows the place of a note as the grid fills it", () => {
+    const place = (widths: number[], index: number, columns: number) => Object.values(wallSpot(widths, index, columns)).join();
+    expect([0, 1, 2, 3].map((index) => place([2, 1, 2, 1], index, 4))).toEqual(["0,0", "0,2", "1,0", "0,3"]);
+    expect(place([1, 1, 1], 2, 2)).toBe("1,0");
+    expect(place([2, 2], 1, 1)).toBe("1,0");
   });
 
   it("previews what was written without the marks", () => {

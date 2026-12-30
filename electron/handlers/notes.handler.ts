@@ -1,5 +1,6 @@
 import type { IpcMain } from "electron";
 import {
+  isNewNoteId,
   isNoteColor,
   isNoteLocator,
   type CreateNoteInput,
@@ -89,10 +90,12 @@ export function parseAnchorInput(raw: unknown): NoteAnchorInput {
 export function parseCreateInput(raw: unknown): CreateNoteInput {
   const value = record(raw, "input");
   if (value.color !== undefined && !isNoteColor(value.color)) throw new IpcValidationError("color", "is not a note colour");
+  if (value.id !== undefined && !isNewNoteId(value.id)) throw new IpcValidationError("id", "is not an id for a new note");
   if (value.anchors !== undefined && (!Array.isArray(value.anchors) || value.anchors.length > 64)) {
     throw new IpcValidationError("anchors", "must be an array with at most 64 items");
   }
   return {
+    id: value.id as string | undefined,
     source: value.source === undefined || value.source === null ? null : parseSourceInput(value.source),
     title: optionalString(value.title, "title", 1000),
     body: optionalString(value.body, "body", MAX_BODY) ?? "",

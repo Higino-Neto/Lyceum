@@ -100,3 +100,78 @@
 @media (prefers-reduced-motion: reduce) {
   .sticky-note { transition: none; }
 }
+
+/* A note grown in its place. */
+.open-note {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--paper-ink);
+  background: var(--paper);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.5);
+  cursor: text;
+}
+.lyceum-theme-light .open-note { box-shadow: 0 14px 40px rgb(0 0 0 / 0.18); }
+
+.open-note-text { display: flex; flex: none; flex-direction: column; gap: 22px; padding: 26px 30px 10px; }
+.open-note-thought { font-size: 20px; font-weight: 500; line-height: 1.5; --editor-room: 60px; }
+.open-note-written { font-size: 17.5px; line-height: 1.6; --editor-room: 210px; }
+.open-note-title {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: none;
+  outline: none;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.012em;
+}
+.open-note-thought .open-note-title { font-size: 23px; margin-bottom: 8px; }
+.open-note-title::placeholder { color: inherit; opacity: 0.66; }
+
+.open-note-passages { display: flex; flex-direction: column; gap: 16px; cursor: auto; font: 17px/1.62 var(--book-serif); overflow-wrap: anywhere; }
+.open-note-below { padding-top: 18px; border-top: 1px solid var(--paper-line); color: color-mix(in srgb, var(--paper-ink) 84%, var(--paper)); }
+.open-note-passages blockquote { white-space: pre-line; }
+.open-note-passages figcaption { display: flex; align-items: center; margin-top: 2px; font: 500 13.5px/1.4 var(--default-font-family, system-ui, sans-serif); }
+
+.open-note-foot { flex: none; margin-top: auto; padding: 4px 18px 14px 30px; cursor: auto; }
+.note-chips { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px 4px; min-width: 0; padding: 4px 0; font-size: 13.5px; }
+.note-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; max-width: 100%; padding: 0 11px; border-radius: 15px; background: rgb(0 0 0 / 0.2); font-weight: 600; }
+.lyceum-theme-light .note-chip { background: rgb(255 255 255 / 0.5); }
+.lyceum-theme-light .open-note[style*="paper-none"] .note-chip { background: rgb(0 0 0 / 0.07); }
+.note-add, .note-tag-input { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 7px; border-radius: 8px; opacity: 0.8; }
+.note-tag-input { field-sizing: content; max-width: 160px; background: none; outline: none; }
+.note-tag-input:focus { min-width: 110px; opacity: 1; background: rgb(0 0 0 / 0.14); }
+.note-tag-input::placeholder { color: inherit; opacity: 1; }
+.note-add:hover { opacity: 1; background: var(--paper-line); }
+
+.note-button { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 9px; }
+.note-button:hover { background: var(--paper-line); }
+.note-button[aria-pressed="true"] { background: var(--paper-ink); color: var(--paper); }
+.note-dot { display: grid; width: 28px; height: 38px; place-items: center; }
+.note-dot::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 1px var(--paper-line); }
+.note-dot[aria-pressed="true"]::before { box-shadow: 0 0 0 2.5px var(--paper), 0 0 0 4.5px var(--paper-ink); }
+.note-read { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 8px; background: var(--paper-ink); color: var(--background); font-size: 14px; font-weight: 700; }
+.note-read:hover { opacity: 0.9; }
+.open-note :is(button, .note-tag-input):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+
+/* The first place to write about a book. */
+.blank-note { display: flex; height: 100%; flex-direction: column; justify-content: space-between; padding: 20px; border: 2px dashed var(--border-strong); color: var(--foreground-muted); font-size: 18px; font-weight: 600; line-height: 1.3; text-align: left; transition: background-color 0.16s, color 0.16s; }
+.blank-note:hover { background: var(--surface); color: var(--foreground); }
+.blank-note:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Choosing a passage to quote. */
+[data-picking] .sticky-note { cursor: copy; }
+[data-picking] .sticky-note[data-kind="written"] { opacity: 0.3; cursor: default; }
+[data-picking] .sticky-note:not([data-kind="written"]):hover { box-shadow: inset 0 0 0 3px var(--focus-ring); }
+
+@media (max-width: 900px) {
+  .open-note-text { padding: 20px 20px 8px; }
+  .open-note-foot { padding: 4px 12px 12px 20px; }
+}

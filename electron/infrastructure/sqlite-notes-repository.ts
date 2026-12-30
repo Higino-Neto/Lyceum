@@ -274,7 +274,7 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
 
   const create = db.transaction((input: CreateNoteInput): Note => {
     const now = new Date().toISOString();
-    const id = `note-${randomUUID()}`;
+    const id = input.id ?? `note-${randomUUID()}`;
     const source = input.source ? upsertSource(input.source) : null;
     const color = input.color && isNoteColor(input.color) ? input.color : DEFAULT_NOTE_COLOR;
     const body = (input.body ?? "").slice(0, 200_000);

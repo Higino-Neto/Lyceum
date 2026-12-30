@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
+  DEFAULT_NOTE_COLOR,
   notesForSource,
   type CreateNoteInput,
   type Note,
@@ -78,6 +79,10 @@ function upsertNote(snapshot: NotesSnapshot | undefined, note: Note | null | und
   };
 }
 
+function definedOnly<T extends object>(input: T): Partial<T> {
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
 export interface NoteActions {
   create(input: CreateNoteInput): Promise<Note>;
   update(id: string, input: UpdateNoteInput): Promise<Note>;
@@ -103,11 +108,24 @@ export function useNoteActions(): NoteActions {
 
   return useMemo<NoteActions>(() => ({
     async create(input) {
+      if (input.id) {
+        // One that is being written: it is there from the first word.
+        const now = new Date().toISOString();
+        merge({
+          id: input.id, sourceKey: input.source?.key ?? null, title: input.title?.trim() || null, body: input.body ?? "",
+          color: input.color ?? DEFAULT_NOTE_COLOR, tags: input.tags ?? [], anchors: [], citations: [], createdAt: now, updatedAt: now,
+        });
+      }
       const note = await unwrap(notesApi().create(input));
       merge(note);
       return note;
     },
     async update(id, input) {
+      // Shown at once: a note just closed must not go back to what it was for a moment.
+      queryClient.setQueryData<NotesSnapshot>(NOTES_QUERY_KEY, (current) => current && ({
+        ...current,
+        notes: current.notes.map((note) => (note.id === id ? { ...note, ...definedOnly(input) } : note)),
+      }));
       const note = await unwrap(notesApi().update(id, input));
       merge(note);
       return note;

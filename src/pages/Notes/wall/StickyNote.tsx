@@ -44,7 +44,7 @@ export const StickyNote = memo(function StickyNote({ note, sourceKey, query, lin
   );
 
   return (
-    <button type="button" data-note={note.id} data-wide={isWideNote(note) || undefined} style={style} className="sticky-note">
+    <button type="button" data-note={note.id} data-kind={kind} draggable={Boolean(passage)} data-wide={isWideNote(note) || undefined} style={style} className="sticky-note">
       {kind === "passage" && <span data-lines className="sticky-passage"><Found text={fromMatch(passage, query, 120) || t("notes:untitled")} query={query} /></span>}
       {kind === "annotated" && (
         <>

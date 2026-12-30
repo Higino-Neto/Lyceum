@@ -123,6 +123,8 @@ export interface NoteAnchorInput {
 }
 
 export interface CreateNoteInput {
+  /** Given by who starts writing before the note is saved. */
+  id?: string;
   source?: NoteSourceInput | null;
   title?: string | null;
   body?: string;
@@ -162,6 +164,11 @@ export interface NotesRepository {
   link(noteAId: string, noteBId: string): NoteLink;
   unlink(noteAId: string, noteBId: string): boolean;
   upsertSource(source: NoteSourceInput): NoteSource;
+}
+
+/** Ids given by the app itself, never by an import. */
+export function isNewNoteId(value: unknown): value is string {
+  return typeof value === "string" && /^note-[0-9a-f-]{36}$/.test(value);
 }
 
 export function isNoteColor(value: unknown): value is NoteColor {
