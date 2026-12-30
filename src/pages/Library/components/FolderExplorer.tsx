@@ -1,26 +1,15 @@
-import { dragLeft } from "../../../utils/dragLeave";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   ChevronRight,
-  Folder,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import toast from "react-hot-toast";
-import { BookWithThumbnail, FolderInfo } from "../../../types/LibraryTypes";
+import { useMemo } from "react";
+import { FolderInfo } from "../../../types/LibraryTypes";
 import {
-  getFolderBookInfo,
-  useBooksInFolder,
-} from "../../../hooks/useBooksInFolder";
-import {
-  folderPathsEqual,
-  getFolderBookCount,
   getFolderBreadcrumbs,
   getParentFolderPath,
 } from "../utils";
-import FolderCard from "./FolderCard";
-import FolderContextMenu from "./FolderContextMenu";
 import { useTranslation } from "../../../i18n";
 
 interface FolderPathBarProps {
@@ -33,40 +22,6 @@ interface FolderPathBarProps {
 }
 
 const STEP_BUTTON = "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-sm text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
-
-interface FolderGridProps {
-  folders: FolderInfo[];
-  onFolderSelect: (folderPath: string | null) => void;
-  books?: BookWithThumbnail[];
-  selectedFolder?: string | null;
-  draggingBookHashes?: string[];
-  onCreateFolder?: (parentPath: string | null) => void;
-  onImportBook?: (targetFolder: string | null) => void;
-  onRenameFolder?: (folder: FolderInfo) => void;
-  onDeleteFolder?: (folder: FolderInfo) => void;
-  isFolderReadOnly?: (folder: FolderInfo) => boolean;
-  onMoveBook?: (
-    fileHash: string,
-    targetFolder: string | null,
-  ) => Promise<boolean>;
-  onMoveBooks?: (
-    fileHashes: string[],
-    targetFolder: string | null,
-  ) => Promise<boolean>;
-  collapsed?: boolean;
-  onCollapsedChange?: (collapsed: boolean) => void;
-}
-
-interface FolderGridContextMenuState {
-  visible: boolean;
-  x: number;
-  y: number;
-  folder: FolderInfo | null;
-}
-
-function isAbsoluteFolderPath(folderPath: string) {
-  return /^[a-zA-Z]:[\\/]/.test(folderPath) || folderPath.startsWith("/") || folderPath.startsWith("\\\\");
-}
 
 export function FolderPathBar({
   folders,
@@ -129,192 +84,5 @@ export function FolderPathBar({
         );
       })}
     </nav>
-  );
-}
-
-export function FolderGrid({
-  folders,
-  onFolderSelect,
-  books = [],
-  selectedFolder = null,
-  draggingBookHashes = [],
-  onCreateFolder,
-  onImportBook,
-  onRenameFolder,
-  onDeleteFolder,
-  isFolderReadOnly,
-  onMoveBook,
-  onMoveBooks,
-  collapsed = false,
-  onCollapsedChange,
-}: FolderGridProps) {
-  const { t } = useTranslation();
-  const [dragOverPath, setDragOverPath] = useState<string | null>(null);
-  const [contextMenu, setContextMenu] = useState<FolderGridContextMenuState>({
-    visible: false,
-    x: 0,
-    y: 0,
-    folder: null,
-  });
-  const draggingBooks = draggingBookHashes.length > 0;
-  const folderBookIndex = useBooksInFolder(books, folders);
-
-  const handleDrop = async (folderPath: string) => {
-    if (!draggingBooks) return;
-
-    try {
-      const success =
-        draggingBookHashes.length > 1 && onMoveBooks
-          ? await onMoveBooks(draggingBookHashes, folderPath)
-          : onMoveBook
-            ? await onMoveBook(draggingBookHashes[0], folderPath)
-            : false;
-
-      if (success && draggingBookHashes.length === 1) {
-        toast.success(t("library:folders.bookMovedToast"));
-      }
-    } catch {
-      toast.error(t("library:folders.moveBookFailedToast"));
-    } finally {
-      setDragOverPath(null);
-    }
-  };
-
-  const closeContextMenu = () => {
-    setContextMenu({ visible: false, x: 0, y: 0, folder: null });
-  };
-
-  const openContextMenu = (event: React.MouseEvent, folder: FolderInfo) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setContextMenu({
-      visible: true,
-      x: event.clientX,
-      y: event.clientY,
-      folder,
-    });
-  };
-
-  useEffect(() => {
-    if (!contextMenu.visible) return;
-    document.addEventListener("click", closeContextMenu);
-    return () => document.removeEventListener("click", closeContextMenu);
-  }, [contextMenu.visible]);
-
-  return (
-    <section className="mb-3">
-      <div className="mb-2 flex items-center justify-between px-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-foreground-subtle">
-          {t("library:folderTree.title")}
-        </h2>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-foreground-subtle">
-            {t("library:folders.count", { count: folders.length })}
-          </span>
-          {onCollapsedChange && folders.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onCollapsedChange(!collapsed)}
-              className="rounded px-2 py-1 text-[11px] text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-              aria-expanded={!collapsed}
-            >
-              {collapsed ? t("library:folders.show") : t("library:folders.hide")}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {collapsed ? null : folders.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-sm border border-dashed border-border bg-background/30 py-4 text-foreground-subtle">
-          <Folder size={18} strokeWidth={1.4} />
-          <p className="text-sm">{t("library:folders.noSubfolders")}</p>
-        </div>
-      ) : (
-        <div
-          className="flex snap-x snap-mandatory gap-2 overflow-x-auto overflow-y-visible px-1 pb-2 pt-1 pr-2 [scrollbar-width:thin]"
-          onWheel={(event) => {
-            // A vertical wheel over the carousel scrolls it sideways.
-            const element = event.currentTarget;
-            if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-            if (element.scrollWidth <= element.clientWidth) return;
-            element.scrollLeft += event.deltaY;
-          }}
-        >
-          {folders.map((folder) => {
-            const indexedInfo = getFolderBookInfo(folderBookIndex, folder);
-            const bookCount = getFolderBookCount(folder) || indexedInfo.bookCount;
-            const isDropTarget = dragOverPath === folder.path;
-            const folderCount = folder.subfolders.length;
-            const previews = indexedInfo;
-            const readOnly = isFolderReadOnly?.(folder) ?? false;
-
-            return (
-              <div key={folder.path} className="w-[208px] min-w-[208px] snap-start">
-              <FolderCard
-                compact
-                id={folder.path}
-                name={folder.name}
-                detail={isAbsoluteFolderPath(folder.path) ? folder.fullPath : undefined}
-                bookCount={bookCount}
-                folderCount={folderCount}
-                coverPreviews={previews.coverPreviews}
-                coverPreviewPaths={previews.coverPreviewPaths}
-                isSelected={folderPathsEqual(folder.path, selectedFolder)}
-                isEmpty={bookCount === 0 && folderCount === 0}
-                isDropTarget={isDropTarget}
-                onOpen={onFolderSelect}
-                onContextMenu={
-                  readOnly
-                    ? undefined
-                    : (_, event) => {
-                        if (event) openContextMenu(event, folder);
-                      }
-                }
-                onDragOver={readOnly ? undefined : (event) => {
-                  if (!draggingBooks) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  setDragOverPath(folder.path);
-                }}
-                onDragLeave={readOnly ? undefined : (event) => { if (dragLeft(event)) setDragOverPath(null); }}
-                onDrop={readOnly ? undefined : (event) => {
-                  event.preventDefault();
-                  handleDrop(folder.path);
-                }}
-              />
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {contextMenu.visible && contextMenu.folder && (
-        <FolderContextMenu
-          folder={contextMenu.folder}
-          x={contextMenu.x}
-          y={contextMenu.y}
-          onCreateFolder={(folder) => {
-            closeContextMenu();
-            onCreateFolder?.(folder.path);
-          }}
-          onImportBook={
-            onImportBook
-              ? (folder) => {
-                  closeContextMenu();
-                  onImportBook(folder.path);
-                }
-              : undefined
-          }
-          onRenameFolder={(folder) => {
-            closeContextMenu();
-            onRenameFolder?.(folder);
-          }}
-          onDeleteFolder={(folder) => {
-            closeContextMenu();
-            onDeleteFolder?.(folder);
-          }}
-        />
-      )}
-    </section>
   );
 }

@@ -5,7 +5,6 @@ import { RefreshCw, Usb } from "lucide-react";
 import {
   BookDetailPanel,
   FileTypeFilter,
-  FolderGrid,
   FolderPathBar,
   FolderTree,
   LibraryReadingPreviewPane,
@@ -107,7 +106,6 @@ function LibraryContent() {
   const [gridDensity, setGridDensity] = useLocalStorage<GridDensity>("library_gridDensity", "comfortable");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
-  const [folderGridCollapsed, setFolderGridCollapsed] = useLocalStorage("library_folderGridCollapsed", false);
   const [sort, setSort] = useLocalStorage<SortOption>("library_sort", "recent_desc");
   const [fileTypeFilter, setFileTypeFilter] = useLocalStorage<FileTypeFilter[]>("library_fileTypes", []);
   /** As in every filter, none chosen means all of them. */
@@ -123,14 +121,6 @@ function LibraryContent() {
   const loggedEnabled = useBetaFeature("loggedBooks");
   const [driveOpenState, setDriveOpen] = useState(false);
   const driveOpen = driveEnabled && driveOpenState;
-
-  // Searching hides the legacy folder grid so results are visible at once.
-  const searchWasActiveRef = useRef(false);
-  useEffect(() => {
-    const searchIsActive = deferredSearch.trim().length > 0;
-    if (searchIsActive && !searchWasActiveRef.current) setFolderGridCollapsed(true);
-    searchWasActiveRef.current = searchIsActive;
-  }, [deferredSearch, setFolderGridCollapsed]);
 
   // ── Data ─────────────────────────────────────────────────────────────────
   const bookQuery = useMemo(
@@ -580,32 +570,10 @@ function LibraryContent() {
     );
   }
 
-  // The folder grid and its "New folder / Add book" bar are deprecated (opt-in from
-  // Settings → Library). By default only a compact breadcrumb remains.
   const libraryIsEmpty = !usbSection && Object.keys(facets).length === 0 && selectedFolder === null && !deferredSearch.trim()
     && counts.synced + counts.unsynced === 0 && Object.keys(folderBookCounts).length === 0;
-  const legacyFolderGrid = settings.legacyFolderGridEnabled === true;
   const bookGridTopContent = (
     <>
-      {!usbSection && !unifiedLibraryView && legacyFolderGrid && (
-        <section className="mb-5 border-b border-border pb-4">
-          <FolderGrid
-            folders={visibleFolders}
-            onFolderSelect={handleFolderSelect}
-            books={displayBooks}
-            selectedFolder={selectedFolder}
-            draggingBookHashes={folderDragDrop.draggedBooks}
-            onCreateFolder={setCreateFolderParent}
-            onImportBook={openImportDialog}
-            onRenameFolder={(folder) => setFolderAction({ mode: "rename", folder })}
-            onDeleteFolder={(folder) => setFolderAction({ mode: "delete", folder })}
-            onMoveBook={moveBook}
-            onMoveBooks={moveBooks}
-            collapsed={folderGridCollapsed}
-            onCollapsedChange={setFolderGridCollapsed}
-          />
-        </section>
-      )}
       {!usbSection && settings.showContinueReading && (
         <RecentBooksSection books={recentBooks} onOpen={(book) => void openInReader(book.filePath, book.fileHash)} />
       )}

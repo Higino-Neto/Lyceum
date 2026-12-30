@@ -394,11 +394,6 @@
     "betaFeaturesDescription": "Activez ou désactivez les routes et fonctionnalités bêta.",
     "libraryFeatures": "Fonctionnalités de la bibliothèque",
     "libraryFeaturesDescription": "Activez ou désactivez des éléments de l’interface de la bibliothèque.",
-    "folderGrid": {
-      "title": "Grille et barre des dossiers",
-      "description": "L’ancienne grille de dossiers et la barre « Nouveau dossier » et « Ajouter un livre » en haut de la bibliothèque. Les deux actions sont aussi dans l’arborescence des dossiers.",
-      "toggleLabel": "Activer ou désactiver la grille des dossiers"
-    },
     "continueReading": {
       "title": "Reprendre la lecture",
       "description": "Affiche la section « Reprendre la lecture » dans la bibliothèque.",

@@ -394,11 +394,6 @@
     "betaFeaturesDescription": "Beta-Bereiche und -Funktionen ein- oder ausschalten.",
     "libraryFeatures": "Bibliotheksfunktionen",
     "libraryFeaturesDescription": "Elemente der Bibliotheksoberfläche ein- oder ausschalten.",
-    "folderGrid": {
-      "title": "Ordnerraster und Ordnerleiste",
-      "description": "Das alte Ordnerraster sowie die Leiste „Neuer Ordner“ und „Buch hinzufügen“ oben in der Bibliothek. Beide Aktionen gibt es auch im Ordnerbaum.",
-      "toggleLabel": "Ordnerraster ein- oder ausschalten"
-    },
     "continueReading": {
       "title": "Weiterlesen",
       "description": "Zeigt den Bereich „Weiterlesen“ in der Bibliothek.",

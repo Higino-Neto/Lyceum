@@ -394,11 +394,6 @@
     "betaFeaturesDescription": "Ative ou desative rotas e recursos em beta.",
     "libraryFeatures": "Recursos da biblioteca",
     "libraryFeaturesDescription": "Ative ou desative elementos da interface da biblioteca.",
-    "folderGrid": {
-      "title": "Grade e barra de pastas",
-      "description": "A antiga grade de pastas e a barra \"Nova pasta\" / \"Adicionar livro\" no topo da biblioteca. As duas ações também estão na árvore de pastas.",
-      "toggleLabel": "Alternar grade de pastas"
-    },
     "continueReading": {
       "title": "Continuar lendo",
       "description": "Mostrar a seção Continuar lendo na biblioteca.",

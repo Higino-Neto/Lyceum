@@ -394,11 +394,6 @@
     "betaFeaturesDescription": "Enable or disable beta routes and features.",
     "libraryFeatures": "Library features",
     "libraryFeaturesDescription": "Toggle library UI elements.",
-    "folderGrid": {
-      "title": "Folder grid and folder bar",
-      "description": "The old folder grid plus the \"New folder\" and \"Add book\" bar at the top of the library. Both actions are also in the folder tree.",
-      "toggleLabel": "Toggle folder grid"
-    },
     "continueReading": {
       "title": "Continue reading",
       "description": "Show the continue reading section in the library.",

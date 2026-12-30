@@ -67,7 +67,6 @@ export interface AppSettings {
   weeklyBackupEnabled: boolean;
   backupDocuments: boolean;
   backupCategories: boolean;
-  legacyFolderGridEnabled: boolean;
   /** Under a new name since it is off unless asked for: the old one was saved as on for everybody. */
   showContinueReading: boolean;
 }
@@ -100,7 +99,6 @@ interface AppSettingsContextValue {
   resetHotkeyBindings: () => void;
   setWeeklyBackupEnabled: (value: boolean) => void;
   setBackupSelection: (key: "backupDocuments" | "backupCategories", value: boolean) => void;
-  setLegacyFolderGridEnabled: (value: boolean) => void;
   setShowContinueReading: (value: boolean) => void;
 }
 
@@ -125,7 +123,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   backupDocuments: true,
   backupCategories: true,
   // Deprecated folder grid + "New folder / Add book" bar; slated for removal, off by default.
-  legacyFolderGridEnabled: false,
   showContinueReading: false,
 };
 
@@ -191,7 +188,6 @@ function loadSettings(): AppSettings {
       weeklyBackupEnabled: parsed.weeklyBackupEnabled ?? DEFAULT_SETTINGS.weeklyBackupEnabled,
       backupDocuments: parsed.backupDocuments ?? DEFAULT_SETTINGS.backupDocuments,
       backupCategories: parsed.backupCategories ?? DEFAULT_SETTINGS.backupCategories,
-      legacyFolderGridEnabled: (parsed as Partial<typeof DEFAULT_SETTINGS>).legacyFolderGridEnabled ?? DEFAULT_SETTINGS.legacyFolderGridEnabled,
       showContinueReading: (parsed as Partial<typeof DEFAULT_SETTINGS>).showContinueReading ?? DEFAULT_SETTINGS.showContinueReading,
     };
   } catch {
@@ -355,8 +351,6 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
         setSettings((current) => ({ ...current, weeklyBackupEnabled: value })),
       setBackupSelection: (key, value) =>
         setSettings((current) => ({ ...current, [key]: value })),
-      setLegacyFolderGridEnabled: (value) =>
-        setSettings((current) => ({ ...current, legacyFolderGridEnabled: value })),
       setShowContinueReading: (value) =>
         setSettings((current) => ({ ...current, showContinueReading: value })),
     }),

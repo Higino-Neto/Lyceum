@@ -993,7 +993,6 @@ export function LibrarySettingsPanel() {
     setShowSubfolderBooks,
     setUnifiedLibraryView,
     setShowContinueReading,
-    setLegacyFolderGridEnabled,
   } = useAppSettings();
   const { t } = useTranslation();
 
@@ -1038,12 +1037,6 @@ export function LibrarySettingsPanel() {
         description={t("settings:library.deprecated.description")}
       >
         <ul className="space-y-2">
-          <PluginToggleRow
-            label={t("settings:plugins.folderGrid.title")}
-            hint={t("settings:plugins.folderGrid.description")}
-            enabled={settings.legacyFolderGridEnabled === true}
-            onToggle={() => setLegacyFolderGridEnabled(settings.legacyFolderGridEnabled !== true)}
-          />
           <PluginToggleRow
             label={t("settings:library.unifiedView.title")}
             hint={t("settings:library.unifiedView.description")}

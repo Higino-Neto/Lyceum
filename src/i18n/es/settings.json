@@ -394,11 +394,6 @@
     "betaFeaturesDescription": "Activa o desactiva rutas y funciones beta.",
     "libraryFeatures": "Funciones de la biblioteca",
     "libraryFeaturesDescription": "Activa o desactiva elementos de la interfaz de la biblioteca.",
-    "folderGrid": {
-      "title": "Cuadrícula y barra de carpetas",
-      "description": "La antigua cuadrícula de carpetas y la barra \"Nueva carpeta\" y \"Añadir libro\" en la parte superior de la biblioteca. Ambas acciones también están en el árbol de carpetas.",
-      "toggleLabel": "Activar o desactivar la cuadrícula de carpetas"
-    },
     "continueReading": {
       "title": "Seguir leyendo",
       "description": "Muestra la sección \"Seguir leyendo\" en la biblioteca.",
