@@ -54,5 +54,5 @@ describe("processing workers", () => {
     await expect(checkProcessingWorkers()).resolves.toBe(true);
     expect(state.started).toBe(2);
     disposeProcessingWorkers();
-  });
+  }, 20_000); // starts real worker processes
 });
