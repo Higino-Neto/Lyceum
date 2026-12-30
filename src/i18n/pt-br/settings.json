@@ -373,6 +373,10 @@
         "label": "Livros registrados",
         "hint": "Um lugar na biblioteca para todo livro que você registrou, inclusive os que não são arquivos."
       },
+      "notesWall": {
+        "label": "Nova aba de Notas",
+        "hint": "Suas notas em um mural de post-its, por livro e capítulo. Ainda em construção."
+      },
       "kindleMarks": {
         "label": "Notas do Kindle",
         "hint": "Traz os destaques, as notas e as palavras do Vocabulary Builder de um Kindle para as Notas."

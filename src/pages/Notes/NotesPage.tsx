@@ -1,10 +1,9 @@
 import { Segments } from "../../components/ui/Segments";
-import WelcomePanel, { WelcomeAction } from "../../components/ui/WelcomePanel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ArrowLeft, BookOpen, Check, ChevronDown, Globe, Highlighter, Loader2, NotebookPen, Plus, Search, SlidersHorizontal, Tablet, TextSelect, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, Globe, Loader2, NotebookPen, Plus, Search, SlidersHorizontal, Tablet, X } from "lucide-react";
 import {
   NOTE_COLORS,
   anchorsForSource,
@@ -35,6 +34,7 @@ import { ResizableColumns } from "../../features/notes/ui/notebook/ResizableColu
 import { relativeTime } from "../../features/notes/ui/notebook/format";
 import { useKindleMarks, type BookWord } from "../../features/kindle/useKindleMarks";
 import BookWords from "./BookWords";
+import { EmptyNotes } from "./EmptyNotes";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
 const NotesGraph = lazy(() => import("../../features/notes/ui/notebook/NotesGraph"));
@@ -717,30 +717,6 @@ function NoteList({ notes, source, grouped, sourcesByKey, selectedId, linkCounts
           </div>
         </section>
       ))}
-    </div>
-  );
-}
-
-function EmptyNotes({ onNew }: { onNew: () => void }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10 sm:px-10">
-      <WelcomePanel
-        icon={<NotebookPen size={28} strokeWidth={1.75} />}
-        title={t("notes:page.welcome.title")}
-        actions={(
-          <>
-            <WelcomeAction primary icon={<BookOpen size={16} />} onClick={() => navigate("/library")}>{t("notes:page.welcome.openBook")}</WelcomeAction>
-            <WelcomeAction icon={<Plus size={16} />} onClick={onNew}>{t("notes:notebook.newNote")}</WelcomeAction>
-          </>
-        )}
-        steps={[
-          { icon: <TextSelect size={16} />, title: t("notes:page.welcome.step1"), body: t("notes:page.welcome.step1Body") },
-          { icon: <Highlighter size={16} />, title: t("notes:page.welcome.step2"), body: t("notes:page.welcome.step2Body") },
-          { icon: <Search size={16} />, title: t("notes:page.welcome.step3"), body: t("notes:page.welcome.step3Body") },
-        ]}
-      />
     </div>
   );
 }

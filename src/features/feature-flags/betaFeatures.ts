@@ -38,6 +38,7 @@ export function useAvailableBetaFeatures(): Record<BetaFeature, boolean> {
     kindleEmail: kindleEmail && Boolean(window.api?.getKindleEmailConfig),
     kindleMarks: true,
     loggedBooks: true,
+    notesWall: true,
     pdfBuilder: true,
   };
 }

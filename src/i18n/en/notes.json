@@ -182,5 +182,25 @@
     "done": "{{passages}} new passages, {{words}} new words",
     "nothing": "Nothing new on the Kindle",
     "failed": "Could not read the Kindle"
+  },
+  "wall": {
+    "about": "About the book",
+    "otherPassages": "Passages",
+    "mine": "My notes",
+    "chapters": "Chapters",
+    "all": "Everything",
+    "allBooks": "All books",
+    "search": "Search notes",
+    "searchWords": "Search words",
+    "noResults": "No notes with “{{query}}”",
+    "notes": "Notes",
+    "words": "Vocabulary",
+    "loose": "Loose notes",
+    "resume": "Continue reading",
+    "openPage": "Open page",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "books_one": "{{count}} book",
+    "books_other": "{{count}} books"
   }
 }

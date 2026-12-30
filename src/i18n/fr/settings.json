@@ -373,6 +373,10 @@
         "label": "Livres enregistrés",
         "hint": "Un endroit dans la bibliothèque pour chaque livre enregistré, même sans fichier."
       },
+      "notesWall": {
+        "label": "Nouvelle page Notes",
+        "hint": "Vos notes sur un mur de post-it, par livre et par chapitre. Encore en construction."
+      },
       "kindleMarks": {
         "label": "Notes Kindle",
         "hint": "Récupère dans Notes les surlignages, les notes et les mots du Vocabulary Builder d’un Kindle."

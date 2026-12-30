@@ -1,0 +1,102 @@
+/*
+ * The paper of the notes wall. Like the highlight colours, these are content:
+ * they keep their hue in every theme and only their depth changes.
+ */
+.notes-wall {
+  --note-size: 228px;
+  --note-gap: 26px;
+  --paper-none: #232327;
+  --paper-yellow: #6b5208;
+  --paper-green: #17603a;
+  --paper-blue: #234f94;
+  --paper-pink: #86305c;
+  --paper-purple: #55409c;
+  --paper-ink: #fff;
+  --paper-line: rgb(255 255 255 / 0.25);
+  --paper-fold: rgb(255 255 255 / 0.22);
+  --book-serif: "Source Serif 4", "Iowan Old Style", Charter, "Noto Serif", Georgia, serif;
+}
+
+.lyceum-theme-light .notes-wall {
+  --paper-none: #fff;
+  --paper-yellow: #ffdf6b;
+  --paper-green: #a5e3ba;
+  --paper-blue: #afd0fc;
+  --paper-pink: #f8bcd7;
+  --paper-purple: #d2c3fb;
+  --paper-ink: #17181b;
+  --paper-line: rgb(0 0 0 / 0.19);
+  --paper-fold: rgb(0 0 0 / 0.14);
+}
+
+/* The room around it is for a note that rises, which containment would cut. */
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--note-size));
+  grid-auto-rows: var(--note-size);
+  grid-auto-flow: dense;
+  gap: var(--note-gap);
+  margin: -6px;
+  padding: 6px;
+  content-visibility: auto;
+}
+
+.sticky-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding: 20px 20px 16px;
+  text-align: left;
+  color: var(--paper-ink);
+  background: var(--paper);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
+  transition: transform 0.16s;
+}
+
+.sticky-note:hover { transform: translateY(-3px); }
+.sticky-note:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--focus-ring); }
+.sticky-note[data-wide] { grid-column: span 2; }
+
+.sticky-note::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(135deg, var(--fold, var(--paper-fold)) 50%, transparent 50%);
+}
+
+.sticky-note > * { flex: none; }
+.sticky-note [data-lines] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; overflow-wrap: anywhere; }
+
+/* The room below is for the letters that go under the line, which the cut would take. */
+.sticky-title, .sticky-thought { padding-bottom: 0.14em; }
+.sticky-passage { font: 16px/1.5 var(--book-serif); --lines: 7; }
+.sticky-title { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; --lines: 3; }
+.sticky-text { margin-top: 10px; font-size: 14.5px; line-height: 1.45; white-space: pre-line; --lines: 4; }
+.sticky-thought { font-size: 18px; font-weight: 600; line-height: 1.36; white-space: pre-line; --lines: 4; }
+.sticky-thought[data-short] { font-size: 21px; line-height: 1.3; }
+.sticky-source { margin-top: auto; padding: 10px 22px 0 0; border-top: 1px solid var(--paper-line); font: 14.5px/1.42 var(--book-serif); opacity: 0.86; --lines: 2; }
+.sticky-foot { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-right: 22px; overflow: hidden; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+.sticky-foot > span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* A title over a passage leaves less room for the text. */
+.sticky-title[data-over] { font-size: 18px; --lines: 2; }
+.sticky-title[data-over] + .sticky-text { margin-top: 6px; --lines: 3; }
+.sticky-note[data-wide] .sticky-title { font-size: 25px; --lines: 2; }
+.sticky-note[data-wide] .sticky-text { font-size: 15.5px; padding-right: 20px; --lines: 5; }
+
+.notes-wall mark { background: var(--foreground); color: var(--background); border-radius: 2px; }
+
+@media (max-width: 900px) {
+  .notes-wall { --note-gap: 16px; }
+  .notes-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-note { transition: none; }
+}

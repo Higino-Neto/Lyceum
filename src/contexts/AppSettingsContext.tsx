@@ -40,7 +40,7 @@ export type { AccentColorId, AppTheme, EffectiveTheme };
 
 /** Features that stay off until turned on in Settings → Beta features. */
 export type ConverterChoice = "next" | "classic";
-export type BetaFeature = "accountDevices" | "googleDrive" | "kindleEmail" | "kindleMarks" | "loggedBooks" | "pdfBuilder";
+export type BetaFeature = "accountDevices" | "googleDrive" | "kindleEmail" | "kindleMarks" | "loggedBooks" | "notesWall" | "pdfBuilder";
 
 /** What opens the books that are not PDFs: as pages, or in the older EPUB reader. */
 export type BookReader = "pages" | "epub";
@@ -111,7 +111,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   showSubfolderBooks: true,
   unifiedLibraryView: false,
   converter: "next",
-  betaFeatures: { accountDevices: false, googleDrive: false, kindleEmail: false, kindleMarks: false, loggedBooks: false, pdfBuilder: false },
+  betaFeatures: { accountDevices: false, googleDrive: false, kindleEmail: false, kindleMarks: false, loggedBooks: false, notesWall: false, pdfBuilder: false },
   bookReader: "pages",
   reducedEffects: false,
   selectionAnimation: true,

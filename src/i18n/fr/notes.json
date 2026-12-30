@@ -182,5 +182,25 @@
     "done": "{{passages}} nouveaux passages, {{words}} nouveaux mots",
     "nothing": "Rien de nouveau sur le Kindle",
     "failed": "Impossible de lire le Kindle"
+  },
+  "wall": {
+    "about": "Sur le livre",
+    "otherPassages": "Passages",
+    "mine": "Mes notes",
+    "chapters": "Chapitres",
+    "all": "Tout",
+    "allBooks": "Tous les livres",
+    "search": "Chercher une note",
+    "searchWords": "Chercher un mot",
+    "noResults": "Aucune note avec « {{query}} »",
+    "notes": "Notes",
+    "words": "Vocabulaire",
+    "loose": "Notes libres",
+    "resume": "Continuer la lecture",
+    "openPage": "Ouvrir la page",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "books_one": "{{count}} livre",
+    "books_other": "{{count}} livres"
   }
 }

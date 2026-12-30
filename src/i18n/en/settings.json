@@ -373,6 +373,10 @@
         "label": "Logged books",
         "hint": "A place in the library for every book you logged, including those that are not files."
       },
+      "notesWall": {
+        "label": "New Notes page",
+        "hint": "Your notes hung on a wall like sticky notes, by book and chapter. Still being built."
+      },
       "kindleMarks": {
         "label": "Kindle notes",
         "hint": "Brings the highlights, notes and Vocabulary Builder words of a Kindle into Notes."

@@ -43,6 +43,7 @@ const ReadingPage = lazy(loadReadingPage);
 const Library = lazy(loadLibrary);
 const PdfBuilderPage = lazy(() => import("./pages/PdfBuilder/PdfBuilderPage"));
 const NotesPage = lazy(() => import("./pages/Notes/NotesPage"));
+const NotesWallPage = lazy(() => import("./pages/Notes/wall/NotesWallPage"));
 const SignIn = lazy(() => import("./pages/SignInPage"));
 const SignUp = lazy(() => import("./pages/SignUpPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
@@ -615,7 +616,7 @@ function AppShell() {
                     element={<Dashboard />}
                   />
 
-                  <Route path="/notes" element={<NotesPage />} />
+                  <Route path="/notes" element={settings.betaFeatures.notesWall ? <NotesWallPage /> : <NotesPage />} />
 
                   <Route
                     path="/pdf-builder"

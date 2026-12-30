@@ -373,6 +373,10 @@
         "label": "Erfasste Bücher",
         "hint": "Ein Platz in der Bibliothek für jedes erfasste Buch, auch ohne Datei."
       },
+      "notesWall": {
+        "label": "Neue Notizen-Seite",
+        "hint": "Deine Notizen als Haftzettel an einer Wand, nach Buch und Kapitel. Noch im Aufbau."
+      },
       "kindleMarks": {
         "label": "Kindle-Notizen",
         "hint": "Holt Markierungen, Notizen und Wörter aus dem Vocabulary Builder eines Kindle in die Notizen."
