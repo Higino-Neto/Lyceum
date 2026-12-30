@@ -10,7 +10,6 @@
     "syncing": "Synchronisiere...",
     "searchPlaceholder": "Ordner suchen...",
     "newFolderName": "Ordnername",
-    "empty": "Keine Ordner in der Bibliothek",
     "upOneLevel": "Eine Ebene nach oben",
     "path": "Ordnerpfad",
     "moveUp": "Nach oben",
@@ -229,7 +228,13 @@
       "moveUp": "{{column}} nach oben",
       "moveDown": "{{column}} nach unten",
       "reset": "Spalten zurücksetzen",
-      "alwaysVisible": "Immer sichtbar"
+      "alwaysVisible": "Immer sichtbar",
+      "hide": "Spalte ausblenden",
+      "moveLeft": "Nach links",
+      "moveRight": "Nach rechts",
+      "defaultWidth": "Standardbreite",
+      "ascending": "Aufsteigend sortieren",
+      "descending": "Absteigend sortieren"
     },
     "sortBy": "Nach {{column}} sortieren",
     "outsideFilters": "Ausgeblendete Bücher",
@@ -997,7 +1002,14 @@
     "pagesRead": "Gelesene Seiten",
     "timeRead": "Lesezeit",
     "entries": "Einträge",
-    "lastReading": "Letzte Lektüre"
+    "lastReading": "Letzte Lektüre",
+    "deleteEntry": "Eintrag löschen",
+    "editEntry": "Eintrag bearbeiten",
+    "deleteBook": "Aus dem Protokoll löschen",
+    "deleteTitle": "„{{title}}“ aus dem Protokoll löschen?",
+    "deleteBody_one": "{{count}} Eintrag wird mitgelöscht, und seine Seiten verschwinden aus deiner Statistik.",
+    "deleteBody_other": "{{count}} Einträge werden mitgelöscht, und ihre Seiten verschwinden aus deiner Statistik.",
+    "deleted": "Aus dem Protokoll gelöscht"
   },
   "welcome": {
     "title": "Alle Bücher an einem Ort",
@@ -1008,7 +1020,11 @@
     "step2": "Buch öffnen",
     "step2Body": "Cover doppelklicken. Die Seite wird gemerkt.",
     "step3": "Markieren und notieren",
-    "step3Body": "Beim Lesen Text auswählen. Alles sammelt sich auf der Notizen-Seite."
+    "step3Body": "Beim Lesen Text auswählen. Alles sammelt sich auf der Notizen-Seite.",
+    "drop": "Lege deine Bücher hier ab",
+    "choose": "oder wähle Dateien",
+    "dropHint": "Sie liegen im Bibliotheksordner von Lyceum",
+    "linkFolder": "Vorhandenen Ordner verwenden"
   },
   "catalog": {
     "filters": "Filter",
@@ -1104,5 +1120,9 @@
     "bringing_one": "{{count}} Buch wird geholt…",
     "bringing_other": "{{count}} Bücher werden geholt…",
     "busy": "Bitte warten, bis die laufende Übertragung fertig ist."
+  },
+  "usb": {
+    "inLibrary": "In der Bibliothek",
+    "onlyDevice": "Nur auf dem Gerät"
   }
 }

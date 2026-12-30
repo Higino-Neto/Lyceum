@@ -61,7 +61,10 @@ export function installCopyFeature({ bus, app }) {
         }
         marks[index] = rects.length > 0 ? rects : await withoutBorder(pdfDocument, mark.rects);
       }
-      if (data.edits) bytes = await pdfDocument.saveDocument();
+      if (data.edits) {
+        await app.__lyceumDrafts?.prepare();
+        bytes = await pdfDocument.saveDocument();
+      }
     } catch (error) {
       console.warn("[lyceum-copy] not everything was collected:", error);
     } finally {

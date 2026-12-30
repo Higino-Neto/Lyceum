@@ -1,4 +1,5 @@
 import type { ReadingTotals } from "../../../../features/reading-log/useLoggedBooks";
+import { formatMinutes } from "./formatMinutes";
 import { formatDate, formatNumber, useTranslation } from "../../../../i18n";
 
 /** What the reading log holds about a book: how far it got, then time, entries and last day. */
@@ -6,7 +7,7 @@ export default function ReadingSummary({ totals, totalPages }: { totals: Reading
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
   const percent = totalPages ? Math.min(100, Math.round((totals.pages / totalPages) * 100)) : null;
-  const time = totals.minutes < 60 ? `${totals.minutes} min` : `${Math.floor(totals.minutes / 60)} h ${totals.minutes % 60} min`;
+  const time = formatMinutes(totals.minutes);
   const facts = [
     totals.minutes > 0 && { label: t("library:external.timeRead"), value: time },
     totals.sessions > 0 && { label: t("library:external.entries"), value: formatNumber(totals.sessions, locale) },

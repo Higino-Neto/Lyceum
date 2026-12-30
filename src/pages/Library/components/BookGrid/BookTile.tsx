@@ -5,13 +5,14 @@ import { getBookFolderLabel, getTitleWithoutExtension } from "../../utils";
 import { getDisplayReadingStatus, getReadingStatusIcon } from "./bookStatus";
 import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
+import OwnedMark from "./OwnedMark";
 import SelectionCheck from "./SelectionCheck";
 import { areItemsEqual, useBookItem, type BookItemProps } from "./useBookItem";
 import { useLazyThumbnail } from "./useLazyThumbnail";
 
 /** A small cover with the text beside it: more books on screen than the grid. */
 function BookTile(item: BookItemProps) {
-  const { book, framed, selectedFilesKey = "", onSelectFile } = item;
+  const { book, framed, owned, selectedFilesKey = "", onSelectFile } = item;
   const { t } = useTranslation();
   const cover = useLazyThumbnail(book);
   const { picked, partial, dimmed, toggle, handlers } = useBookItem(item);
@@ -34,6 +35,7 @@ function BookTile(item: BookItemProps) {
         </p>
         <p className="mt-0.5 truncate text-[11px] text-foreground-subtle">{book.author || getBookFolderLabel(book.filePath)}</p>
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-foreground-muted">
+          {owned && <OwnedMark />}
           {icon && <icon.Icon size={12} className={`shrink-0 ${icon.color}`} aria-label={t(READING_STATUS_LABEL_KEYS[status])} />}
           <FormatChips book={book} selectedFilesKey={selectedFilesKey} onSelectFile={onSelectFile} className="min-w-0" room={14} />
         </div>

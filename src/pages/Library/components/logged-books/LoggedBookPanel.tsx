@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { GitMerge, Search, Upload, X } from "lucide-react";
+import { GitMerge, Search, Trash2, Upload, X } from "lucide-react";
 import { useTranslation } from "../../../../i18n";
 import { getTitleWithoutExtension } from "../../utils";
 import { defaultCoverSrc } from "../../../../features/library/cover/defaultCoverSrc";
+import ReadingEntries from "./ReadingEntries";
 import ReadingSummary from "./ReadingSummary";
 import type { LoggedBookActions, LoggedEntry } from "./useLoggedBookActions";
 
@@ -14,16 +15,8 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
   const { t } = useTranslation();
   const { book, match } = entry;
   const input = useRef<HTMLInputElement>(null);
-  const savedTotal = book.total_pages ? String(book.total_pages) : "";
-  const [total, setTotal] = useState(savedTotal);
-  useEffect(() => setTotal(savedTotal), [book.id, savedTotal]);
   const totals = actions.totals.get(book.id) ?? { pages: 0, minutes: 0, sessions: 0, last: "" };
   const suggested = match && actions.suggestions.includes(entry) ? match : null;
-
-  const saveTotal = () => {
-    if (total === savedTotal) return;
-    void actions.setTotalPages(entry, total ? Math.min(MAX_PAGES, Math.max(1, Number(total))) : null);
-  };
 
   return (
     <div className={`flex h-full w-full min-w-0 flex-col ${actions.busyId === book.id ? "pointer-events-none opacity-60" : ""}`}>
@@ -44,24 +37,21 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
           </button>
           <input ref={input} type="file" accept="image/*" hidden onChange={(event) => { const image = event.target.files?.[0]; event.target.value = ""; if (image) void actions.setCover(entry, image); }} />
           <div className="min-w-0 space-y-3">
-            <div>
-              <p className="text-xs text-foreground-subtle">{t("library:detail.titleLabel")}</p>
-              <p className="break-words text-sm font-medium text-foreground">{book.title}</p>
-            </div>
-            {book.author && (
-              <div>
-                <p className="text-xs text-foreground-subtle">{t("common:fields.author")}</p>
-                <p className="break-words text-sm text-foreground">{book.author}</p>
-              </div>
-            )}
-            <label className="block">
-              <span className="text-xs text-foreground-subtle">{t("library:external.totalPages")}</span>
-              <input value={total} onChange={(event) => setTotal(event.target.value.replace(/\D/g, ""))} onBlur={saveTotal} onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()} inputMode="numeric" placeholder="—" className="mt-1 h-8 w-24 rounded-sm border border-border bg-input px-2 text-sm tabular-nums text-foreground outline-none placeholder:text-input-placeholder focus:border-primary" />
-            </label>
+            <Field key={`title${book.id}`} label={t("library:detail.titleLabel")} value={book.title} required onSave={(title) => void actions.update(entry, { title })} />
+            <Field key={`author${book.id}`} label={t("common:fields.author")} value={book.author ?? ""} onSave={(author) => void actions.update(entry, { author: author || null })} />
+            <Field key={`isbn${book.id}`} label="ISBN" value={book.isbn ?? ""} onSave={(isbn) => void actions.update(entry, { isbn: isbn || null })} />
+            <Field
+              key={`pages${book.id}`}
+              label={t("library:external.totalPages")}
+              value={book.total_pages ? String(book.total_pages) : ""}
+              numeric
+              onSave={(total) => void actions.update(entry, { total_pages: total ? Math.min(MAX_PAGES, Math.max(1, Number(total))) : null })}
+            />
           </div>
         </div>
 
         <ReadingSummary totals={totals} totalPages={book.total_pages ?? null} />
+        <ReadingEntries key={book.id} bookId={book.id} />
 
         <div className="space-y-2">
           {suggested && (
@@ -74,8 +64,42 @@ export default function LoggedBookPanel({ entry, actions, onClose }: { entry: Lo
             <Search size={16} className="shrink-0" />
             {t("library:external.pickHint")}
           </button>
+          <button type="button" onClick={() => actions.askDelete(entry)} className={`${ACTION} text-destructive hover:bg-destructive-muted`}>
+            <Trash2 size={16} className="shrink-0" />
+            {t("library:external.deleteBook")}
+          </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Text that is written where it is read, and saved on Enter or when it is left. */
+function Field({ label, value, numeric = false, required = false, onSave }: { label: string; value: string; numeric?: boolean; required?: boolean; onSave: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <label className="block">
+      <span className="text-xs text-foreground-subtle">{label}</span>
+      <input
+        value={draft}
+        inputMode={numeric ? "numeric" : undefined}
+        placeholder="—"
+        onChange={(event) => setDraft(numeric ? event.target.value.replace(/\D/g, "") : event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            setDraft(value);
+          }
+        }}
+        onBlur={() => {
+          const next = draft.trim();
+          if (required && !next) setDraft(value);
+          else if (next !== value) onSave(next);
+        }}
+        className={`mt-1 h-8 rounded-sm border border-border bg-input px-2 text-sm text-foreground outline-none placeholder:text-input-placeholder focus:border-primary ${numeric ? "w-24 tabular-nums" : "w-full"}`}
+      />
+    </label>
   );
 }

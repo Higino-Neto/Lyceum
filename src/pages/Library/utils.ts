@@ -14,6 +14,8 @@ import { formatShortDate as formatShortDateValue } from "../../i18n/format";
 export const LOCAL_BOOK_PREFIX = "local-";
 
 export function getFileTypeLabel(fileType?: string, filePath?: string): string {
+  // A book of the reading log, which is not a file.
+  if (filePath === "" && !fileType) return "—";
   const inferredType =
     fileType || filePath?.split(".").pop()?.toLowerCase() || translate("library:units.file");
   return inferredType.toUpperCase();

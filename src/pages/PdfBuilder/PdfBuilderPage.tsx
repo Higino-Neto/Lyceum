@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { InfoHint, Tip } from "../../components/ui/Tip";
+import { InfoHint } from "../../components/ui/Tip";
 import WelcomePanel, { WelcomeAction, WelcomeFormats } from "../../components/ui/WelcomePanel";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -219,14 +219,7 @@ export default function PdfBuilderPage() {
   const [author, setAuthor] = useState("");
   const [adding, setAdding] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // "Only exercises" applies to every way of adding a PDF (library, file picker, drag-and-drop).
-  const [onlyExercises, setOnlyExercises] = useState(false);
-  const onlyExercisesRef = useRef(onlyExercises);
-  onlyExercisesRef.current = onlyExercises;
-  // PDFs added in exercise mode: their pages are not put in the grid until the
-  // finder decides which ones to keep (a 1000-page book never lands in full).
-  const deferredPagesRef = useRef(new Map<string, number>());
-  // PDFs waiting for the exercise finder, shown one at a time.
+  // The PDF the exercise finder is open for.
   const [exerciseQueue, setExerciseQueue] = useState<string[]>([]);
   const letterCounter = useRef(0);
   const { state, run, reset } = useToolRunner();
@@ -281,7 +274,7 @@ export default function PdfBuilderPage() {
 
   // ----- adding files ------------------------------------------------------
 
-  const addFiles = async (files: ToolFile[], findExercises = onlyExercisesRef.current) => {
+  const addFiles = async (files: ToolFile[]) => {
     const usable = files.filter((file) => ACCEPTED.includes(file.extension));
     if (usable.length === 0) return;
     setAdding(true);
@@ -323,10 +316,6 @@ export default function PdfBuilderPage() {
           fromWord,
         };
         newSources.push(source);
-        if (findExercises && kind === "pdf") {
-          deferredPagesRef.current.set(source.id, pageCount);
-          continue;
-        }
         for (let index = 0; index < pageCount; index += 1) {
           newPages.push({ id: createToolFileId("page"), sourceId: source.id, pageIndex: index, rotation: 0, deleted: false });
         }
@@ -338,9 +327,6 @@ export default function PdfBuilderPage() {
     setSources((current) => [...current, ...newSources]);
     if (newPages.length) commit((previous) => [...previous, ...newPages]);
     setTitle((current) => current || stripExtension(newSources[0]!.name));
-    if (findExercises) {
-      setExerciseQueue((current) => [...current, ...newSources.filter((source) => source.kind === "pdf").map((source) => source.id)]);
-    }
   };
 
   // ----- exercise finder ----------------------------------------------------
@@ -348,40 +334,8 @@ export default function PdfBuilderPage() {
   const exerciseSource = exerciseQueue.length ? sourceById.get(exerciseQueue[0]!) ?? null : null;
   const nextExerciseSource = () => setExerciseQueue((current) => current.slice(1));
 
-  const pagesForSource = (sourceId: string, pageCount: number, skip?: Set<number>) => {
-    const result: BuilderPage[] = [];
-    for (let index = 0; index < pageCount; index += 1) {
-      if (!skip?.has(index)) result.push({ id: createToolFileId("page"), sourceId, pageIndex: index, rotation: 0, deleted: false });
-    }
-    return result;
-  };
-
-  /** Closing the finder without choosing keeps the whole book, like a normal import. */
-  const closeExerciseFinder = () => {
-    const target = exerciseSource;
-    const deferred = target ? deferredPagesRef.current.get(target.id) : undefined;
-    if (target && deferred !== undefined) {
-      deferredPagesRef.current.delete(target.id);
-      commit((previous) => [...previous, ...pagesForSource(target.id, deferred)]);
-    }
-    nextExerciseSource();
-  };
-
   const applyExercises = (target: ExerciseFinderSource, pageIndices: number[], mode: ExerciseApplyMode) => {
     const wanted = new Set(pageIndices);
-    const deferred = deferredPagesRef.current.get(target.id);
-    if (deferred !== undefined) {
-      deferredPagesRef.current.delete(target.id);
-      // "keep" builds the pages below; the other modes need the rest of the book first.
-      if (mode === "remove") {
-        commit((previous) => [...previous, ...pagesForSource(target.id, deferred, wanted)]);
-        setSelection(new Set());
-        toast.success(t("conversion:builder.exercises.removedToast", { count: pageIndices.length }));
-        nextExerciseSource();
-        return;
-      }
-      if (mode === "select") commit((previous) => [...previous, ...pagesForSource(target.id, deferred)]);
-    }
     if (mode === "select") {
       setSelection(new Set(pagesRef.current.filter((page) => page.sourceId === target.id && wanted.has(page.pageIndex)).map((page) => page.id)));
     } else if (mode === "remove") {
@@ -420,7 +374,6 @@ export default function PdfBuilderPage() {
   const pick = () => void window.api.pickToolFiles("builder").then((picked) => addFiles(toToolFiles(picked, "file")));
 
   const removeSource = (sourceId: string) => {
-    deferredPagesRef.current.delete(sourceId);
     commit((previous) => previous.filter((page) => page.sourceId !== sourceId));
     setSources((current) => current.filter((source) => source.id !== sourceId));
     setSelection(new Set());
@@ -433,7 +386,6 @@ export default function PdfBuilderPage() {
     setSelection(new Set());
     setExerciseQueue([]);
     letterCounter.current = 0;
-    deferredPagesRef.current.clear();
   };
 
   // ----- selection ---------------------------------------------------------
@@ -546,21 +498,6 @@ export default function PdfBuilderPage() {
 
   const addButtons = (
     <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={onlyExercises}
-        onClick={() => setOnlyExercises((current) => !current)}
-        title={t("conversion:builder.exercises.onlyExercisesHint")}
-        className={`inline-flex h-8 flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-sm border px-3 text-xs font-medium transition-colors ${
-          onlyExercises
-            ? "border-primary/60 bg-primary-muted text-primary"
-            : "border-border bg-background text-foreground-muted hover:border-border-strong hover:text-foreground"
-        }`}
-      >
-        <ListChecks size={14} />
-        {t("conversion:builder.exercises.onlyExercises")}
-      </button>
       <ToolButton onClick={() => setPickerOpen(true)} disabled={running || adding}>
         <Library size={14} />
         {t("conversion:builder.addFromLibrary")}
@@ -597,15 +534,7 @@ export default function PdfBuilderPage() {
               { icon: <FileText size={16} />, title: t("conversion:builder.welcome.step3"), body: t("conversion:builder.welcome.step3Body") },
             ]}
             footer={(
-              <>
-                <WelcomeFormats label={t("conversion:builder.welcome.formats")} formats={["PDF", "DOCX", "JPG", "PNG", "WEBP"]} />
-                <Tip content={t("conversion:builder.exercises.onlyExercisesHint")}>
-                  <label className="mt-6 flex cursor-pointer items-center gap-2 text-xs text-foreground-muted">
-                    <input type="checkbox" checked={onlyExercises} onChange={(event) => setOnlyExercises(event.target.checked)} className="h-4 w-4 accent-primary" />
-                    {t("conversion:builder.exercises.onlyExercises")}
-                  </label>
-                </Tip>
-              </>
+              <WelcomeFormats label={t("conversion:builder.welcome.formats")} formats={["PDF", "DOCX", "JPG", "PNG", "WEBP"]} />
             )}
           />
           {drop.dragging && (
@@ -810,12 +739,6 @@ export default function PdfBuilderPage() {
         description={t("conversion:builder.pickerDescription")}
         onClose={() => setPickerOpen(false)}
         multiple
-        footerExtra={(
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground" title={t("conversion:builder.exercises.fromLibraryHint")}>
-            <input type="checkbox" checked={onlyExercises} onChange={(event) => setOnlyExercises(event.target.checked)} className="h-4 w-4 accent-primary" />
-            {t("conversion:builder.exercises.onlyExercises")}
-          </label>
-        )}
         onSelectMany={(books) => {
           setPickerOpen(false);
           void addFiles(books.map((book) => {
@@ -827,13 +750,13 @@ export default function PdfBuilderPage() {
               size: book.fileSize || 0,
               extension,
             };
-          }), onlyExercises);
+          }));
         }}
       />
 
       <ExerciseFinderDialog
         source={exerciseSource}
-        onClose={closeExerciseFinder}
+        onClose={nextExerciseSource}
         onApply={applyExercises}
         renderThumb={(target, pageIndex) => (
           <PdfPageImage path={target.path} pageIndex={pageIndex} rotation={0} src={thumbs[thumbKey(target.path, pageIndex)]} onVisible={request} />

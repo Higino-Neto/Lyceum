@@ -10,7 +10,6 @@
     "syncing": "Syncing...",
     "searchPlaceholder": "Search folders...",
     "newFolderName": "Folder name",
-    "empty": "No folders in the library",
     "upOneLevel": "Up one level",
     "path": "Folder path",
     "moveUp": "Move up",
@@ -229,7 +228,13 @@
       "moveUp": "Move {{column}} up",
       "moveDown": "Move {{column}} down",
       "reset": "Reset columns",
-      "alwaysVisible": "Always visible"
+      "alwaysVisible": "Always visible",
+      "hide": "Hide column",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "defaultWidth": "Default width",
+      "ascending": "Sort ascending",
+      "descending": "Sort descending"
     },
     "sortBy": "Sort by {{column}}",
     "outsideFilters": "Hidden books",
@@ -997,7 +1002,14 @@
     "pagesRead": "Pages read",
     "timeRead": "Reading time",
     "entries": "Log entries",
-    "lastReading": "Last reading"
+    "lastReading": "Last reading",
+    "deleteEntry": "Delete entry",
+    "editEntry": "Edit entry",
+    "deleteBook": "Delete from the log",
+    "deleteTitle": "Delete “{{title}}” from the log?",
+    "deleteBody_one": "{{count}} log entry is deleted with it, and its pages leave your statistics.",
+    "deleteBody_other": "{{count}} log entries are deleted with it, and their pages leave your statistics.",
+    "deleted": "Deleted from the log"
   },
   "welcome": {
     "title": "Bring your books together",
@@ -1008,7 +1020,11 @@
     "step2": "Open a book",
     "step2Body": "Double-click a cover. Your page is remembered.",
     "step3": "Highlight and take notes",
-    "step3Body": "Select text while reading. Everything is gathered on the Notes page."
+    "step3Body": "Select text while reading. Everything is gathered on the Notes page.",
+    "drop": "Drop your books here",
+    "choose": "or choose files",
+    "dropHint": "They are kept in the Lyceum library folder",
+    "linkFolder": "Use a folder I already have"
   },
   "catalog": {
     "filters": "Filters",
@@ -1104,5 +1120,9 @@
     "bringing_one": "Bringing {{count}} book…",
     "bringing_other": "Bringing {{count}} books…",
     "busy": "Wait for the current transfer to finish."
+  },
+  "usb": {
+    "inLibrary": "In the library",
+    "onlyDevice": "Only on the device"
   }
 }

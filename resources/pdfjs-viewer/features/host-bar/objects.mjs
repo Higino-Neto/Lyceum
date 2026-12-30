@@ -3,6 +3,8 @@
 const TEXT = "freetext";
 /** AnnotationEditorParamsType. */
 const TEXT_SIZE = 11;
+/** AnnotationEditorType. */
+const TEXT_MODE = 3;
 const MIN_TEXT = 4;
 const MAX_TEXT = 200;
 const CORNERS = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
@@ -103,6 +105,40 @@ export function installObjects(uiManager) {
     editor.div.append(corners);
   }
 
+  /** Writes in a text where it was clicked: at once with the text tool, or once it is the one selected. */
+  function addClickToWrite(editor) {
+    if (editor.editorType !== TEXT || !editor.div || editor.div.dataset.lyceumWrites) return;
+    editor.div.dataset.lyceumWrites = "true";
+    let down = null;
+    const write = event => {
+      if (!editor.isInEditMode()) {
+        // PDF.js changes to the text tool, and that finishes the text just as it starts.
+        uiManager.updateToolbar = () => {};
+        try {
+          editor.enterInEditMode();
+        } finally {
+          delete uiManager.updateToolbar;
+        }
+      }
+      const place = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+      const range = place ? null : document.caretRangeFromPoint?.(event.clientX, event.clientY);
+      const node = place?.offsetNode ?? range?.startContainer;
+      if (node && editor.editorDiv.contains(node)) getSelection()?.collapse(node, place?.offset ?? range.startOffset);
+    };
+    editor.div.addEventListener("pointerdown", event => {
+      const alone = editor.isSelected && uiManager.getEditors(editor.pageIndex).filter(other => other.isSelected).length === 1;
+      const plain = event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.target.closest?.(".resizer, .editToolbar");
+      down = plain && !editor.isInEditMode() && (alone || uiManager.getMode() === TEXT_MODE) ? { x: event.clientX, y: event.clientY } : null;
+    }, true);
+    editor.div.addEventListener("pointerup", event => {
+      const start = down;
+      down = null;
+      // After PDF.js, which selects the text on this same event.
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) < CLICK_SLOP) setTimeout(() => write(event));
+    });
+    editor.div.addEventListener("dblclick", event => { if (!editor.isInEditMode()) write(event); }, true);
+  }
+
   /** Drawn on an empty part of the page: what it touches is selected. */
   function drawBox(layer, isSelecting, down) {
     if (down.button !== 0 || down.target !== layer.div || !isSelecting()) return;
@@ -152,6 +188,7 @@ export function installObjects(uiManager) {
       layer.add = editor => {
         add.call(layer, editor);
         addCorners(editor);
+        addClickToWrite(editor);
       };
       layer.div.addEventListener("pointerdown", event => drawBox(layer, isSelecting, event));
     },

@@ -9,6 +9,7 @@ describe("content security policy", () => {
     expect(contentSecurityPolicy(true)).toContain("'unsafe-eval'");
     expect(contentSecurityPolicy(true)).toContain("http://localhost:*");
     expect(contentSecurityPolicy(false)).not.toContain("'unsafe-eval'");
+    expect(contentSecurityPolicy(false)).toContain("'wasm-unsafe-eval'");
     expect(contentSecurityPolicy(false)).not.toContain("http://localhost:*");
   });
 

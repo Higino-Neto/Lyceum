@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Columns3, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, Columns3, EyeOff, MoveHorizontal, RotateCcw } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import ContextMenu, { type ContextMenuEntry } from "../../../../components/ui/ContextMenu";
 import { useTranslation } from "../../../../i18n";
 import type { LibrarySortOption } from "../../../../types/LibraryTypes";
 import {
@@ -25,6 +26,8 @@ interface BookListHeaderProps {
   onStateChange: (state: ListColumnsState) => void;
   /** Live width while dragging; committed with `onStateChange` on release. */
   onResizePreview: (id: ListColumnId, width: number | null) => void;
+  /** Room the column of formats really has, which grows with the window. */
+  onFormatWidth?: (width: number) => void;
 }
 
 export default function BookListHeader({
@@ -36,9 +39,55 @@ export default function BookListHeader({
   onSortChange,
   onStateChange,
   onResizePreview,
+  onFormatWidth,
 }: BookListHeaderProps) {
   const { t } = useTranslation();
   const visible = compact ? columns.slice(0, 1) : columns;
+  const [menu, setMenu] = useState<{ column: ListColumnDefinition; x: number; y: number } | null>(null);
+  const formatRef = useRef<HTMLDivElement>(null);
+  const hasFormat = visible.some((column) => column.id === "format");
+  useLayoutEffect(() => {
+    const cell = formatRef.current;
+    if (!hasFormat || !cell || !onFormatWidth || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => onFormatWidth(entry!.target.clientWidth));
+    observer.observe(cell);
+    return () => observer.disconnect();
+  }, [hasFormat, onFormatWidth]);
+
+  const menuEntries = (column: ListColumnDefinition): ContextMenuEntry[] => {
+    const shown = columns.map(({ id }) => id);
+    /** Past the next column on screen: the hidden ones between do not count. */
+    const move = (step: -1 | 1) => {
+      const neighbour = shown[shown.indexOf(column.id) + step];
+      if (!neighbour) return;
+      let next = state;
+      while (Math.sign(next.order.indexOf(neighbour) - next.order.indexOf(column.id)) === step) next = moveListColumn(next, column.id, step);
+      onStateChange(next);
+    };
+    const direction = sort ? activeSortDirection(column, sort) : null;
+    const widths = { ...state.widths };
+    delete widths[column.id];
+    return [
+      ...(column.sort && sort && onSortChange ? [
+        { id: "asc", label: t("library:list.columnsMenu.ascending"), icon: <ArrowUp size={14} />, checked: direction === "asc", onSelect: () => onSortChange(`${column.sort}_asc` as LibrarySortOption) },
+        { id: "desc", label: t("library:list.columnsMenu.descending"), icon: <ArrowDown size={14} />, checked: direction === "desc", onSelect: () => onSortChange(`${column.sort}_desc` as LibrarySortOption) },
+        "separator" as const,
+      ] : []),
+      ...(column.locked ? [] : [
+        { id: "hide", label: t("library:list.columnsMenu.hide"), icon: <EyeOff size={14} />, onSelect: () => onStateChange(toggleListColumn(state, column.id)) },
+        { id: "left", label: t("library:list.columnsMenu.moveLeft"), icon: <ArrowLeft size={14} />, disabled: shown.indexOf(column.id) <= 1, onSelect: () => move(-1) },
+        { id: "right", label: t("library:list.columnsMenu.moveRight"), icon: <ArrowRight size={14} />, disabled: shown.at(-1) === column.id, onSelect: () => move(1) },
+      ]),
+      { id: "width", label: t("library:list.columnsMenu.defaultWidth"), icon: <MoveHorizontal size={14} />, disabled: !(column.id in state.widths), onSelect: () => onStateChange({ ...state, widths }) },
+      "separator",
+      {
+        id: "columns", label: t("library:list.columnsMenu.title"), icon: <Columns3 size={14} />,
+        items: state.order.map(getListColumn).filter(({ locked }) => !locked).map(({ id, labelKey }) => ({
+          id, label: t(labelKey), checked: !state.hidden.includes(id), onSelect: () => onStateChange(toggleListColumn(state, id)),
+        })),
+      },
+    ];
+  };
 
   const startResize = (column: ListColumnDefinition, event: ReactPointerEvent) => {
     event.preventDefault();
@@ -83,6 +132,12 @@ export default function BookListHeader({
         return (
           <div
             key={column.id}
+            ref={column.id === "format" ? formatRef : undefined}
+            onContextMenu={compact ? undefined : (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMenu({ column, x: event.clientX, y: event.clientY });
+            }}
             className={`relative flex min-w-0 items-center px-3 py-2 ${column.align === "end" ? "justify-end" : ""}`}
           >
             {nextSort ? (
@@ -102,10 +157,12 @@ export default function BookListHeader({
             {!compact && (
               <button
                 type="button"
-                className="absolute right-0 top-0 h-full w-2 cursor-col-resize border-r border-transparent hover:border-primary"
+                className="group/edge absolute -right-1.5 top-0 z-10 flex h-full w-3 cursor-col-resize items-center justify-center"
                 onPointerDown={(event) => startResize(column, event)}
                 aria-label={t("library:list.resizeColumn", { column: label })}
-              />
+              >
+                <span className="h-1/2 w-px bg-border-strong transition-[height,width,background-color] group-hover/edge:h-full group-hover/edge:w-0.5 group-hover/edge:bg-primary" aria-hidden />
+              </button>
             )}
           </div>
         );
@@ -113,6 +170,7 @@ export default function BookListHeader({
       <div className="flex items-center justify-end px-1">
         <ColumnsMenu state={state} onChange={onStateChange} />
       </div>
+      {menu && <ContextMenu key={`${menu.x}:${menu.y}`} x={menu.x} y={menu.y} label={t(menu.column.labelKey)} title={t(menu.column.labelKey)} entries={menuEntries(menu.column)} onClose={() => setMenu(null)} />}
     </div>
   );
 }

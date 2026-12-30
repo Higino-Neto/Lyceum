@@ -14,6 +14,8 @@ export interface BookItemProps {
   onSelectFile?: (book: BookWithThumbnail, file: BookWithThumbnail, modifiers: Partial<SelectionModifiers>) => void;
   /** The keyboard is on it. */
   framed?: boolean;
+  /** On a device, and in the library too. */
+  owned?: boolean;
   /** Its files wait to be pasted elsewhere. */
   cut?: boolean;
   /** Comma-joined hashes of this book's selected files (see getSelectedFilesKey). */
@@ -63,7 +65,7 @@ export function useBookItem({
   };
 }
 
-const COMPARED = ["framed", "cut", "selectedFilesKey", "onSelect", "onSelectFile", "onContextSelect", "onDragStart"] as const;
+const COMPARED = ["framed", "owned", "cut", "selectedFilesKey", "onSelect", "onSelectFile", "onContextSelect", "onDragStart"] as const;
 
 /** For `memo`: only what changes how a book looks draws it again. */
 export function areItemsEqual<P extends BookItemProps>(previous: P, next: P, ...others: (keyof P)[]): boolean {

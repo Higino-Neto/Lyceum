@@ -1,9 +1,10 @@
+import { Segments } from "../../components/ui/Segments";
 import WelcomePanel, { WelcomeAction } from "../../components/ui/WelcomePanel";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ArrowLeft, BookOpen, Check, ChevronDown, Globe, Highlighter, Loader2, NotebookPen, Plus, Search, SlidersHorizontal, TextSelect, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, Globe, Highlighter, Loader2, NotebookPen, Plus, Search, SlidersHorizontal, Tablet, TextSelect, X } from "lucide-react";
 import {
   NOTE_COLORS,
   anchorsForSource,
@@ -32,11 +33,13 @@ import { NoteEditor } from "../../features/notes/ui/notebook/NoteEditor";
 import { QuickDraft, type DraftField } from "../../features/notes/ui/notebook/QuickDraft";
 import { ResizableColumns } from "../../features/notes/ui/notebook/ResizableColumns";
 import { relativeTime } from "../../features/notes/ui/notebook/format";
+import { useKindleMarks, type BookWord } from "../../features/kindle/useKindleMarks";
+import BookWords from "./BookWords";
 import type { BookWithThumbnail } from "../../types/LibraryTypes";
 
 const NotesGraph = lazy(() => import("../../features/notes/ui/notebook/NotesGraph"));
 
-type NotesView = "books" | "all" | "graph";
+type NotesView = "books" | "all" | "words" | "graph";
 const LOOSE = "loose";
 
 /**
@@ -61,6 +64,9 @@ export default function NotesPage() {
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const sourceKey = params.get("source");
+  const kindle = useKindleMarks();
+  const [wordsOfSource, setWordsOfSource] = useState(false);
+  const sourceWords = useMemo(() => kindle.words.filter(({ bookKey }) => bookKey === sourceKey), [kindle.words, sourceKey]);
   const sourcesByKey = useMemo(() => new Map(snapshot.sources.map((source) => [source.key, source])), [snapshot.sources]);
   const source = sourceKey && sourceKey !== LOOSE ? sourcesByKey.get(sourceKey) ?? null : null;
   const looseNotes = useMemo(() => snapshot.notes.filter((note) => !note.sourceKey && note.anchors.length === 0), [snapshot.notes]);
@@ -82,6 +88,7 @@ export default function NotesPage() {
   // Changing book (also with the browser's back/forward) starts fresh.
   useEffect(() => {
     setSelectedId(null);
+    setWordsOfSource(false);
   }, [sourceKey]);
 
   // "/" jumps to search from anywhere on the page.
@@ -160,12 +167,16 @@ export default function NotesPage() {
     setTag(null);
   };
 
+  const wordTitle = useCallback((word: BookWord) => booksByHash.get(word.bookKey)?.title ?? word.bookTitle, [booksByHash]);
+
   if (!notesAvailable()) {
     return <CenteredMessage>{t("notes:page.desktopOnly")}</CenteredMessage>;
   }
 
   const showShelf = !sourceKey && view === "books" && !filtersActive;
   const showGraph = !sourceKey && view === "graph";
+  // A book known only by its words has no notes to show first.
+  const showWords = sourceKey ? sourceWords.length > 0 && (wordsOfSource || scopeNotes.length === 0) : view === "words" && kindle.words.length > 0;
   const draftSource = draftSourceOf(source);
 
   const editor = selected ? (
@@ -187,6 +198,16 @@ export default function NotesPage() {
   let body: ReactNode;
   if (isLoading) {
     body = <CenteredMessage><Loader2 size={18} className="animate-spin" aria-label={t("common:status.loading")} /></CenteredMessage>;
+  } else if (showWords) {
+    body = (
+      <BookWords
+        words={sourceKey ? sourceWords : kindle.words}
+        query={query}
+        titleOf={wordTitle}
+        onKnown={(word) => void kindle.setKnown(word).catch(() => toast.error(t("notes:errors.save")))}
+        onOpenBook={sourceKey ? undefined : openSource}
+      />
+    );
   } else if (snapshot.notes.length === 0) {
     body = <EmptyNotes onNew={() => void createNote()} />;
   } else if (showShelf) {
@@ -274,10 +295,22 @@ export default function NotesPage() {
               </button>
               <div className="min-w-0 flex-1">
                 <h1 className="truncate text-xl font-semibold tracking-tight">
-                  {sourceKey === LOOSE ? t("notes:notebook.looseNotes") : source?.title ?? t("notes:page.title")}
+                  {sourceKey === LOOSE ? t("notes:notebook.looseNotes") : source?.title ?? (sourceWords[0] ? wordTitle(sourceWords[0]) : t("notes:page.title"))}
                 </h1>
                 <p className="text-xs text-foreground-subtle">{t("notes:notebook.count", { count: scopeNotes.length })}</p>
               </div>
+              {sourceWords.length > 0 && scopeNotes.length > 0 && (
+                <Segments
+                  value={wordsOfSource ? "words" : "notes"}
+                  onChange={(next) => setWordsOfSource(next === "words")}
+                  className="shrink-0 [&>button]:flex-auto"
+                  label={t("notes:notebook.viewLabel")}
+                  items={[
+                    { value: "notes", label: t("notes:page.title") },
+                    { value: "words", label: `${t("notes:page.viewWords")} ${sourceWords.length}` },
+                  ]}
+                />
+              )}
               {source && (
                 <button
                   type="button"
@@ -295,8 +328,20 @@ export default function NotesPage() {
           ) : (
             <>
               <h1 className="flex-1 text-2xl font-semibold tracking-tight">{t("notes:page.title")}</h1>
-              <ViewSwitch value={view} onChange={(next) => { setView(next); setSelectedId(null); }} />
+              <ViewSwitch value={view} words={kindle.words.length > 0} onChange={(next) => { setView(next); setSelectedId(null); }} />
             </>
+          )}
+          {!sourceKey && (
+            <button
+              type="button"
+              onClick={() => void kindle.bring()}
+              disabled={kindle.bringing}
+              title={t("notes:kindle.hint")}
+              className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-md border border-border-strong px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
+            >
+              {kindle.bringing ? <Loader2 size={14} className="animate-spin" /> : <Tablet size={14} />}
+              <span className="hidden sm:inline">{t("notes:kindle.bring")}</span>
+            </button>
           )}
           <button
             type="button"
@@ -374,11 +419,12 @@ function CenteredMessage({ children }: { children: ReactNode }) {
   return <div className="flex flex-1 items-center justify-center px-8 text-center text-sm text-foreground-subtle">{children}</div>;
 }
 
-function ViewSwitch({ value, onChange }: { value: NotesView; onChange: (view: NotesView) => void }) {
+function ViewSwitch({ value, words, onChange }: { value: NotesView; words: boolean; onChange: (view: NotesView) => void }) {
   const { t } = useTranslation();
   const options: Array<[NotesView, string]> = [
     ["books", t("notes:page.viewBooks")],
     ["all", t("notes:page.viewAll")],
+    ...(words ? [["words", t("notes:page.viewWords")] as [NotesView, string]] : []),
     ["graph", t("notes:page.viewGraph")],
   ];
   return (

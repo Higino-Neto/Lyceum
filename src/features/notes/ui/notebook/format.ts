@@ -1,14 +1,21 @@
 import type { NoteAnchor } from "../../../../core/notes";
 import { translate } from "../../../../i18n";
 
+/** A passage known only by its words has an order, but no measure of how far it is. */
+type Placed = Pick<NoteAnchor, "page" | "position" | "locator">;
+function placeOf(anchor: Placed): string {
+  if (anchor.page) return translate("notes:anchor.page", { page: anchor.page });
+  return anchor.locator.format === "quote" ? "" : `${Math.round(anchor.position * 100)}%`;
+}
+
 /** "p. 12 · Chapter 3" / "34% · Section" — where a passage is, in words. */
-export function anchorLabel(anchor: Pick<NoteAnchor, "page" | "position" | "chapter">): string {
-  const where = anchor.page ? translate("notes:anchor.page", { page: anchor.page }) : `${Math.round(anchor.position * 100)}%`;
+export function anchorLabel(anchor: Placed & Pick<NoteAnchor, "chapter">): string {
+  const where = placeOf(anchor);
   return anchor.chapter ? `${where} · ${anchor.chapter}` : where;
 }
 
-export function anchorShortLabel(anchor: Pick<NoteAnchor, "page" | "position">): string {
-  return anchor.page ? translate("notes:anchor.page", { page: anchor.page }) : `${Math.round(anchor.position * 100)}%`;
+export function anchorShortLabel(anchor: Placed): string {
+  return placeOf(anchor);
 }
 
 /** Relative time for lists ("5 min", "yesterday", or a date). */

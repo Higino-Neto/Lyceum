@@ -8,6 +8,7 @@ import ChapterSidebar from "./chapters/ChapterSidebar";
 import {
   CMD_COLLECT_COPY,
   CMD_FLASH_NOTE,
+  CMD_FORGET_EDITS,
   EVT_COPY_COLLECTED,
   CMD_SET_NOTE_CONTEXT,
   EVT_NOTE_ACTIVATE,
@@ -110,6 +111,9 @@ const PREVIEW_LIMIT_MS = 15_000;
 const BUSY_DELAY_MS = 250;
 /** Apart from those of the page field. */
 const PRINT_PREVIEW_IDS = 1_000_000;
+
+/** Books whose drawings are in the file now. */
+const savedOver = new Set<string>();
 
 function toReadingState(state: PdfViewState) {
   return {
@@ -377,10 +381,10 @@ export default function PdfJsViewer({
   const passagesRef = useRef<ReturnType<typeof usePassages>["passages"]>([]);
   const revealPassage = useCallback((request: RevealRequest) => {
     const { locator } = request.anchor;
-    if (!settable && locator.format !== "pdf") return;
+    if (!settable && locator.format !== "pdf" && !request.anchor.page) return;
     const page = locator.format === "pdf"
       ? locator.page
-      : passagesRef.current.find(({ anchor }) => anchor.id === request.anchor.id)?.page;
+      : passagesRef.current.find(({ anchor }) => anchor.id === request.anchor.id)?.page ?? (settable ? undefined : request.anchor.page ?? undefined);
     if (!documentReady || page === undefined) {
       pendingRevealRef.current = request;
       return;
@@ -579,6 +583,11 @@ export default function PdfJsViewer({
     handleSessionFinished,
   );
 
+  useEffect(() => window.api?.onBookFileReplaced?.(({ from }) => {
+    savedOver.add(from);
+    postToViewer(CMD_FORGET_EDITS, { fileHash: from });
+  }), [postToViewer]);
+
   const failuresRef = useRef(0);
   const recoverDocument = useCallback(async () => {
     failuresRef.current += 1;
@@ -626,6 +635,8 @@ export default function PdfJsViewer({
       } else if (data.type === EVT_DOCUMENT_READY) {
         failuresRef.current = 0;
         setLoadError(null);
+        // The viewer it was said to first may have closed before it was done.
+        for (const from of savedOver) postToViewer(CMD_FORGET_EDITS, { fileHash: from });
         markPerf("lyceum:pdf-document-ready");
         syncViewerTheme();
         syncPaper();
@@ -644,7 +655,7 @@ export default function PdfJsViewer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncBorderless, syncNotes, syncPaper, syncPickState, syncViewerTheme]);
+  }, [exportPages, handleBarEvent, handleNoteEvent, handlePassageEvent, onToggleChapters, onTotalBookPages, pages, pickExercises, recoverDocument, restoreViewerState, scheduleSave, syncBookEdgeStrings, syncBorderless, syncNotes, syncPaper, syncPickState, syncViewerTheme, postToViewer]);
 
   useEffect(() => {
     syncViewerTheme();
@@ -789,6 +800,7 @@ export default function PdfJsViewer({
           notes={{ open: notebookVisible, onToggle: toggleNotebook }}
           appearance={{ open: panel === "look", busy: changing, onToggle: () => setPanel((current) => (current === "look" ? null : "look")) }}
           editing={settable ? undefined : readerBar.editing}
+          onTranslate={googleTranslateOn ? (rect) => setTranslateRequest({ text: "", rect }) : undefined}
         />
         {readerBar.editing.active && !settable && (
           <EditBar

@@ -41,6 +41,8 @@ import SyncToLibraryDialog, { type SyncRequest } from "./components/dialogs/Sync
 import { useLibraryLayout } from "./hooks/useLibraryLayout";
 import { useLibrarySelection } from "./hooks/useLibrarySelection";
 import { isDeviceBook, isEditableBook } from "../../features/kindle/deviceSending";
+import { useDeviceShelf, type DevicePlace } from "./hooks/useDeviceShelf";
+import { Segments } from "../../components/ui/Segments";
 import { useDeviceTransfer } from "./hooks/useDeviceTransfer";
 import { useBookDrag } from "./hooks/useBookDrag";
 import { useLibraryClipboard } from "./hooks/useLibraryClipboard";
@@ -150,7 +152,7 @@ function LibraryContent() {
   });
 
   const mergedBookCacheRef = useRef(new Map<string, MergedBookCacheEntry>());
-  const displayBooks = useMemo(() => {
+  const listedBooks = useMemo(() => {
     const result = buildDisplayBooks({
       section: activeSection,
       books,
@@ -163,6 +165,8 @@ function LibraryContent() {
     mergedBookCacheRef.current = result.cache;
     return result.books;
   }, [activeSection, books, deferredSearch, fileTypeFilter, visibleStatuses, sort]);
+  const device = useDeviceShelf({ enabled: usbSection, books: listedBooks, hasMore, loadingMore, onLoadMore: fetchNextPage });
+  const displayBooks = device.shown;
   const displayBooksRef = useRef<BookWithThumbnail[]>([]);
   displayBooksRef.current = displayBooks;
 
@@ -290,6 +294,7 @@ function LibraryContent() {
       selectBook(file as unknown as BookWithThumbnail);
       void refreshLibraryState();
     },
+    onDeleted: () => setSelectedLoggedId(null),
   });
   const loggedCount = logged.external.length + logged.linked.length;
   const loggedOpen = loggedEnabled && loggedOpenState;
@@ -650,7 +655,7 @@ function LibraryContent() {
       <div data-library-shell className={`flex h-full min-w-0 flex-1 gap-2 ${layout.showSidebar && !sidebarIsDrawer ? "ml-2" : ""}`}>
         <div className="lyceum-library-shell flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-sm border border-border bg-background">
           <LibraryToolbar
-            search={booksOnScreen ? { value: search, onChange: setSearch, inputRef: searchRef } : undefined}
+            search={!driveOpen ? { value: search, onChange: setSearch, inputRef: searchRef } : undefined}
             usb={usbSection}
             showSidebar={layout.showSidebar}
             onToggleSidebar={() => setShowSidebar(!layout.showSidebar)}
@@ -678,10 +683,12 @@ function LibraryContent() {
             ) : loggedOpen ? (
               <LoggedBooksView
                 actions={logged}
-                search={search}
-                onSearchChange={setSearch}
+                search={deferredSearch}
+                sort={sort}
+                onSortChange={setSort}
                 viewMode={viewMode}
                 gridDensity={gridDensity}
+                onZoomStep={zoom}
                 selectedId={selectedLoggedId}
                 selectedHash={selectedBook?.fileHash ?? null}
                 onSelect={({ book }) => {
@@ -704,6 +711,19 @@ function LibraryContent() {
                     <div className="min-w-0 max-w-[55%] shrink-0">
                       <FolderPathBar folders={folderStructure} selectedFolder={selectedFolder} onFolderSelect={handleFolderSelect} onBack={history.back} onForward={history.forward} />
                     </div>
+                  )}
+                  {usbSection && (
+                    <Segments<DevicePlace>
+                      value={device.place}
+                      onChange={device.setPlace}
+                      className="shrink-0 [&>button]:flex-auto"
+                      label={t("library:sections.usb")}
+                      items={[
+                        { value: "all", label: t("common:fields.all") },
+                        { value: "inside", label: t("library:usb.inLibrary") },
+                        { value: "outside", label: t("library:usb.onlyDevice") },
+                      ]}
+                    />
                   )}
                   <LibraryFilterBar
                     sort={sort}
@@ -731,6 +751,7 @@ function LibraryContent() {
                     onOpen={handleOpen}
                     selectedHashes={selectedHashes}
                     cutHashes={clipboard.cutHashes}
+                    ownedHashes={device.owned}
                     focus={selection.focus}
                     onSelect={handleSelect}
                     onFocusBook={selection.focusBook}
@@ -793,7 +814,6 @@ function LibraryContent() {
               onClose={() => setDetailsOpen(false)}
               onOpenReader={(book = selectedBook) => openBook(book)}
               onOpenPreview={(book = selectedBook) => void handleOpenPreview(book)}
-              onOpenNotes={(book = selectedBook) => openBook(book, { openNotebook: true })}
               onOpenLearning={onDevice ? undefined : (book = selectedBook) => openForLearning(book)}
               onConvert={openConversion}
               onSendToKindle={openKindlePanel}
@@ -805,6 +825,9 @@ function LibraryContent() {
               readOnly={onDevice}
               previewOpen={readingPreviewOpen}
               readingTotals={selectedTotals}
+              libraryFile={usbSection ? device.matches.get(selectedBook.fileHash) : undefined}
+              onShowLibraryFile={(file) => selectBook(file as unknown as BookWithThumbnail)}
+              loggedBookId={selectedTotals ? selectedBookId : null}
             />
           ) : selectedFiles.length > 0 ? (
             <SelectionDetails files={selectedFiles} actions={menuActions} readOnly={onDevice} busy={actions.busy} onPick={selectBook} onClose={() => setDetailsOpen(false)} />

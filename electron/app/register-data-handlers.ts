@@ -31,6 +31,7 @@ import {
 } from "../services/language-learning-backup";
 import { createLanguageLearningService, translateWithMyMemory } from "../services/language-learning-service";
 import { translateWithGoogle } from "../../src/features/language-learning/googleTranslate";
+import { findMarkFiles, readKindleMarks } from "../services/kindle-marks";
 import { createLearningIndexReader } from "../services/learning-index-reader";
 import { openPathDetached } from "../services/open-path";
 import type { CategoryRepository } from "../../src/core/library/category";
@@ -76,6 +77,17 @@ function registerNotes(ipcMain: IpcMain, database: Database.Database) {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send("notes:changed");
       }
+    },
+    async readKindleMarks() {
+      let files = await findMarkFiles();
+      if (files.length === 0) {
+        const chosen = await showOpenDialogForMainWindow({
+          properties: ["openFile", "multiSelections"],
+          filters: [{ name: "My Clippings.txt, vocab.db", extensions: ["txt", "db"] }],
+        });
+        files = chosen.canceled ? [] : chosen.filePaths;
+      }
+      return files.length > 0 ? readKindleMarks(files) : null;
     },
     async saveTextFile(defaultName, content) {
       const options = { defaultPath: defaultName, filters: [{ name: "Markdown", extensions: ["md"] }] };

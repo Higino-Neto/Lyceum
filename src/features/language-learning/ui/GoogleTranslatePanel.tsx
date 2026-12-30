@@ -154,6 +154,7 @@ export function GoogleTranslatePanel({ text, sourceLanguage, targetLanguage, edi
       {editable && (
         <textarea
           value={draft}
+          autoFocus={!text}
           onChange={(event) => setDraft(event.target.value)}
           rows={Math.min(6, Math.max(2, Math.ceil(draft.length / 42)))}
           lang={effectiveSource}
@@ -161,7 +162,7 @@ export function GoogleTranslatePanel({ text, sourceLanguage, targetLanguage, edi
         />
       )}
 
-      <div className="rounded-md bg-surface-muted/50 px-2.5 py-2">
+      <div className={`rounded-md bg-surface-muted/50 px-2.5 py-2 ${state.status === "idle" ? "hidden" : ""}`}>
         {state.status === "loading" && (
           <p className="flex items-center gap-2 text-xs text-foreground-subtle"><Loader2 size={12} className="animate-spin" />{t("learning:google.loading")}</p>
         )}

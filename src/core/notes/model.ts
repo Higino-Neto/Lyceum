@@ -46,6 +46,8 @@ export type NoteLocator =
   | { format: "epub"; cfi: string; href?: string }
   /** Books read as pages: "chapter:letters" of the line where the excerpt begins, the same in any look. */
   | { format: "text"; place: string }
+  /** Known only by its words: marked on a device that counts pages its own way. */
+  | { format: "quote"; quote: string }
   | { format: "web"; quote: string; prefix: string; suffix: string; start?: number };
 
 export interface NoteAnchor {
@@ -123,6 +125,12 @@ export interface CreateNoteInput {
   anchors?: NoteAnchorInput[];
 }
 
+/** A note made elsewhere, which keeps its id so it comes only once. */
+export interface ImportedNote extends CreateNoteInput {
+  id: string;
+  createdAt?: string;
+}
+
 export interface UpdateNoteInput {
   title?: string | null;
   body?: string;
@@ -135,6 +143,8 @@ export interface NotesRepository {
   listBySource(sourceKey: string): Note[];
   get(id: string): Note | null;
   create(input: CreateNoteInput): Note;
+  /** Adds the notes that never came before, even if deleted since; says how many were added. */
+  importNotes(notes: ImportedNote[]): number;
   update(id: string, input: UpdateNoteInput): Note;
   /** Soft delete: the note disappears but can be restored. */
   remove(id: string): boolean;
@@ -174,6 +184,9 @@ export function isNoteLocator(value: unknown): value is NoteLocator {
   }
   if (locator.format === "text") {
     return typeof locator.place === "string" && /^\d{1,7}:\d{1,10}$/.test(locator.place);
+  }
+  if (locator.format === "quote") {
+    return typeof locator.quote === "string" && locator.quote.trim().length > 0 && locator.quote.length <= 20_000;
   }
   if (locator.format === "web") {
     return typeof locator.quote === "string" && locator.quote.trim().length > 0 && locator.quote.length <= 20_000 &&

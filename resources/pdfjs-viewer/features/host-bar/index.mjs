@@ -20,6 +20,7 @@ import {
   isPdfPaper,
   isViewerActionCommand,
 } from "../../lyceum-core.mjs";
+import { installDrafts } from "./drafts.mjs";
 import { installObjects } from "./objects.mjs";
 import { bleachCanvas, bleachColor, findTint } from "./tint.mjs";
 
@@ -104,8 +105,13 @@ export function installHostBarFeature({ bus, facade, app }) {
   app.eventBus.on("pagesinit", () => void applyPrinted());
   // PDF.js would still show the notes of marks that are left out.
   app.eventBus.on("annotationlayerrendered", async ({ source, pageNumber }) => {
-    if (!marksLayer) return;
     const annotations = await source.pdfPage?.getAnnotations().catch(() => []) ?? [];
+    for (const { id, subtype, popupRef } of annotations) {
+      // What is written or drawn on the page is there to be read: PDF.js would say it again in a yellow note.
+      if (subtype !== "FreeText" && subtype !== "Ink") continue;
+      for (const note of viewer.getPageView(pageNumber - 1)?.div.querySelectorAll(`[data-annotation-id="popup_${id}"]${popupRef ? `, [data-annotation-id="${popupRef}"]` : ""}`) ?? []) note.classList.add("lyceumSaidOnPage");
+    }
+    if (!marksLayer) return;
     for (const { id, subtype, titleObj } of annotations) {
       if (subtype !== "Highlight" || titleObj?.str !== "Lyceum") continue;
       for (const part of viewer.getPageView(pageNumber - 1)?.div.querySelectorAll(`[data-annotation-id="${id}"], [data-annotation-id="popup_${id}"]`) ?? []) part.hidden = true;
@@ -163,6 +169,7 @@ export function installHostBarFeature({ bus, facade, app }) {
     const key = `${number}:${viewer.pagesRotation}:${plain}`;
     if (!edits && previews.has(key)) return previews.get(key);
     const page = await pdfDocument.getPage(number);
+    if (edits) await drafts.prepare();
     if (id !== previewId) return null;
     const rotation = (page.rotate + viewer.pagesRotation) % 360;
     const natural = page.getViewport({ scale: 1, rotation });
@@ -256,9 +263,12 @@ export function installHostBarFeature({ bus, facade, app }) {
 
   // --- Actions ---------------------------------------------------------------
   let uiManager = null;
+  const drafts = installDrafts({ bus, app });
+  app.__lyceumDrafts = drafts;
   app.eventBus.on("annotationeditoruimanager", event => {
     uiManager = event.uiManager;
     if (!uiManager) return;
+    drafts.attach(uiManager);
     const objects = installObjects(uiManager);
     // PDF.js 4.10 selects and focuses a stroke while its drawing session is still
     // open, which ends the session a second time and removes the stroke.
@@ -276,7 +286,11 @@ export function installHostBarFeature({ bus, facade, app }) {
           return createAndAddNewEditor.call(layer, position, isCentered, data);
         } finally {
           delete layer.commitOrRemove;
-          queueMicrotask(() => layer.endDrawingSession());
+          queueMicrotask(() => {
+            layer.endDrawingSession();
+            // The pen goes on: a stroke is picked up with the tool that selects.
+            if (uiManager.getMode() === EDIT_MODES.draw) uiManager.unselectAll();
+          });
         }
       };
       return addLayer.call(uiManager, layer);
@@ -318,6 +332,12 @@ export function installHostBarFeature({ bus, facade, app }) {
     if (data.color) for (const type of COLOR_PARAMS) setParam(type, data.color);
     if (data.textSize) setParam(TEXT_SIZE_PARAM, data.textSize);
     if (data.thickness) setParam(THICKNESS_PARAM, data.thickness);
+    if (edit.selected && (data.color || data.textSize || data.thickness)) {
+      // PDF.js only tells of the changes made by undoing.
+      readSelected();
+      sendEdit();
+      drafts.changed();
+    }
     if (data.run) app.eventBus.dispatch("editingaction", { source: app, name: data.run });
     if (data.image) {
       setMode(EDIT_MODES.select);

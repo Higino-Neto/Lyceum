@@ -24,6 +24,7 @@ import type {
   NotesSnapshot,
   UpdateNoteInput,
 } from "../src/core/notes/model";
+import type { KindleMarks } from "../src/features/kindle/kindleMarks";
 
 type NotesResult<T> = { success: true; payload: T } | { success: false; error: string };
 type PageReaderResult<T> = { success: true; data: T } | { success: false; error: string };
@@ -586,6 +587,7 @@ const api = {
   notes: {
     snapshot: () => ipcRenderer.invoke("notes:snapshot") as Promise<NotesResult<NotesSnapshot>>,
     create: (input: CreateNoteInput) => ipcRenderer.invoke("notes:create", input) as Promise<NotesResult<Note>>,
+    importKindle: () => ipcRenderer.invoke("notes:import-kindle") as Promise<NotesResult<(KindleMarks & { added: number }) | null>>,
     update: (id: string, input: UpdateNoteInput) => ipcRenderer.invoke("notes:update", id, input) as Promise<NotesResult<Note>>,
     remove: (id: string) => ipcRenderer.invoke("notes:remove", id) as Promise<NotesResult<boolean>>,
     restore: (id: string) => ipcRenderer.invoke("notes:restore", id) as Promise<NotesResult<Note | null>>,

@@ -7,6 +7,7 @@ import {
 } from "../../utils";
 import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
+import OwnedMark from "./OwnedMark";
 import SelectionCheck from "./SelectionCheck";
 import { areItemsEqual, useBookItem, type BookItemProps } from "./useBookItem";
 import { useLazyThumbnail } from "./useLazyThumbnail";
@@ -15,7 +16,7 @@ import { READING_STATUS_LABEL_KEYS } from "../../../../lib/readingStatus";
 import { getDisplayRating, getDisplayReadingStatus, getReadingStatusIcon } from "./bookStatus";
 
 function BookCard(item: BookItemProps) {
-  const { book, framed, selectedFilesKey = "", onSelectFile } = item;
+  const { book, framed, owned, selectedFilesKey = "", onSelectFile } = item;
   const { t } = useTranslation();
   const cover = useLazyThumbnail(book);
   const { picked, partial, dimmed, toggle, handlers } = useBookItem(item);
@@ -47,6 +48,7 @@ function BookCard(item: BookItemProps) {
             <statusIcon.Icon size={16} className={`${statusIcon.color} drop-shadow-sm`} />
           </div>
         )}
+        {owned && <OwnedMark className="absolute bottom-1.5 left-1.5 z-20 rounded-full bg-overlay p-0.5 shadow-md" />}
         {showScore && (
           <div className="absolute bottom-1.5 right-1.5 z-20 flex items-center gap-1 rounded-sm border border-border/80 bg-overlay px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-foreground shadow-md">
             <Star size={11} className="fill-current text-warning" aria-hidden />
@@ -65,7 +67,7 @@ function BookCard(item: BookItemProps) {
           {getTitleWithoutExtension(book.title, book.fileType)}
         </p>
         <p className="mt-1 truncate text-xs text-foreground-subtle">
-          {getBookFolderLabel(book.filePath)}
+          {book.filePath ? getBookFolderLabel(book.filePath) : book.author}
         </p>
         {/* The page count yields space first; chips never wrap out of the card. */}
         <div className="mt-auto flex min-w-0 items-end justify-between gap-2 overflow-hidden pt-2 text-[11px] text-foreground-subtle">

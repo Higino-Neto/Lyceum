@@ -10,7 +10,6 @@
     "syncing": "Synchronisation...",
     "searchPlaceholder": "Rechercher des dossiers...",
     "newFolderName": "Nom du dossier",
-    "empty": "Aucun dossier dans la bibliothèque",
     "upOneLevel": "Remonter d’un niveau",
     "path": "Chemin du dossier",
     "moveUp": "Monter",
@@ -229,7 +228,13 @@
       "moveUp": "Monter {{column}}",
       "moveDown": "Descendre {{column}}",
       "reset": "Réinitialiser les colonnes",
-      "alwaysVisible": "Toujours visible"
+      "alwaysVisible": "Toujours visible",
+      "hide": "Masquer la colonne",
+      "moveLeft": "Déplacer à gauche",
+      "moveRight": "Déplacer à droite",
+      "defaultWidth": "Largeur par défaut",
+      "ascending": "Tri croissant",
+      "descending": "Tri décroissant"
     },
     "sortBy": "Trier par {{column}}",
     "outsideFilters": "Livres masqués",
@@ -997,7 +1002,14 @@
     "pagesRead": "Pages lues",
     "timeRead": "Temps de lecture",
     "entries": "Enregistrements",
-    "lastReading": "Dernière lecture"
+    "lastReading": "Dernière lecture",
+    "deleteEntry": "Supprimer l’entrée",
+    "editEntry": "Modifier l’entrée",
+    "deleteBook": "Supprimer du journal",
+    "deleteTitle": "Supprimer « {{title}} » du journal ?",
+    "deleteBody_one": "{{count}} entrée est supprimée avec lui, et ses pages quittent vos statistiques.",
+    "deleteBody_other": "{{count}} entrées sont supprimées avec lui, et leurs pages quittent vos statistiques.",
+    "deleted": "Supprimé du journal"
   },
   "welcome": {
     "title": "Rassemblez vos livres ici",
@@ -1008,7 +1020,11 @@
     "step2": "Ouvrez un livre",
     "step2Body": "Double-cliquez sur une couverture. Votre page est mémorisée.",
     "step3": "Surlignez et annotez",
-    "step3Body": "Sélectionnez du texte en lisant. Tout est rassemblé sur la page Notes."
+    "step3Body": "Sélectionnez du texte en lisant. Tout est rassemblé sur la page Notes.",
+    "drop": "Déposez vos livres ici",
+    "choose": "ou choisissez des fichiers",
+    "dropHint": "Ils sont gardés dans le dossier de la bibliothèque Lyceum",
+    "linkFolder": "Utiliser un dossier existant"
   },
   "catalog": {
     "filters": "Filtres",
@@ -1104,5 +1120,9 @@
     "bringing_one": "Importation de {{count}} livre…",
     "bringing_other": "Importation de {{count}} livres…",
     "busy": "Attendez la fin du transfert en cours."
+  },
+  "usb": {
+    "inLibrary": "Dans la bibliothèque",
+    "onlyDevice": "Uniquement sur l’appareil"
   }
 }

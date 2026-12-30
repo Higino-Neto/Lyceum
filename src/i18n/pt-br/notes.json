@@ -146,10 +146,6 @@
   "export": {
     "highlights": "Destaques"
   },
-  "library": {
-    "openWithNotes_one": "{{count}} nota · abrir com o Caderno",
-    "openWithNotes_other": "{{count}} notas · abrir com o Caderno"
-  },
   "page": {
     "title": "Notas",
     "search": "Buscar em todas as notas, trechos e tags",
@@ -174,6 +170,16 @@
       "step2Body": "Escolha uma cor no menu que aparece ou escreva uma nota sobre o trecho.",
       "step3": "Encontre aqui",
       "step3Body": "Organizado por livro, com busca; um clique leva de volta ao trecho."
-    }
+    },
+    "viewWords": "Palavras",
+    "known": "Conhecida",
+    "markKnown": "Marcar como conhecida"
+  },
+  "kindle": {
+    "bring": "Do Kindle",
+    "hint": "Traga os trechos e as palavras que você marcou no Kindle: conecte-o, ou escolha My Clippings.txt e vocab.db",
+    "done": "{{passages}} trechos novos, {{words}} palavras novas",
+    "nothing": "Nada de novo no Kindle",
+    "failed": "Não foi possível ler o Kindle"
   }
 }

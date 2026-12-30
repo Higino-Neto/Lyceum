@@ -3,17 +3,24 @@ import {
   isNoteColor,
   isNoteLocator,
   type CreateNoteInput,
+  type ImportedNote,
   type NoteAnchorInput,
   type NoteSourceInput,
   type NotesRepository,
   type UpdateNoteInput,
 } from "../../src/core/notes/model";
+import type { KindleMarks } from "../../src/features/kindle/kindleMarks";
 import { IpcValidationError, nonEmptyString, record } from "../ipc/validation";
 
 export interface NotesHandlerDependencies {
   repository: NotesRepository;
   /** Tells every window that notes changed (they refetch). */
   onChanged?(): void;
+  /**
+   * The marks of the Kindle plugged in or, without one, of the files chosen;
+   * null when none is.
+   */
+  readKindleMarks?(): Promise<{ notes: ImportedNote[]; marks: KindleMarks } | null>;
   /** Asks where to save a text file and writes it; resolves to the path or null when cancelled. */
   saveTextFile?(defaultName: string, content: string): Promise<string | null>;
 }
@@ -132,6 +139,17 @@ export function registerNotesHandlers(ipcMain: IpcMain, dependencies: NotesHandl
     }
   });
   ipcMain.handle("notes:create", (_, raw: unknown) => mutate(() => repository.create(parseCreateInput(raw))));
+  ipcMain.handle("notes:import-kindle", async () => {
+    try {
+      const read = await dependencies.readKindleMarks?.();
+      if (!read) return { success: true as const, payload: null };
+      const added = repository.importNotes(read.notes);
+      if (added > 0) dependencies.onChanged?.();
+      return { success: true as const, payload: { ...read.marks, added } };
+    } catch (error) {
+      return fail(error);
+    }
+  });
   ipcMain.handle("notes:update", (_, rawId: unknown, raw: unknown) => mutate(() => repository.update(id(rawId), parseUpdateInput(raw))));
   ipcMain.handle("notes:remove", (_, rawId: unknown) => mutate(() => repository.remove(id(rawId))));
   ipcMain.handle("notes:restore", (_, rawId: unknown) => mutate(() => repository.restore(id(rawId))));

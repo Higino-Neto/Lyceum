@@ -535,6 +535,10 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
    rendering glitch. The links stay clickable and keep the hover highlight. */
 .annotationLayer .linkAnnotation { border-color: transparent !important; }
 
+/* Notes other programs left in the file: yellow paper, so never the light ink of the app. */
+.annotationLayer .popup { color: #1d1d20; }
+.annotationLayer .lyceumSaidOnPage { display: none !important; }
+
 /* Books that are not PDFs, set in pages (features/pages). */
 .lyceumPagesStill {
   position: fixed;
@@ -577,7 +581,10 @@ body.lyceumHasBookEdge #viewerContainer::-webkit-scrollbar-corner { background: 
 /* Objects put on the pages: features/host-bar/objects.mjs. */
 .annotationEditorLayer { --outline-color: var(--lyceum-primary); --hover-outline-color: var(--lyceum-primary-border); }
 .annotationEditorLayer.stampEditing { cursor: default; }
-.annotationEditorLayer .lyceumTextCorners { z-index: 2; }
+/* With the pen in the hand everything on the page is paper. */
+.annotationEditorLayer.inkEditing > :is(.freeTextEditor, .inkEditor, .stampEditor) { pointer-events: none; }
+.annotationEditorLayer .lyceumTextCorners { z-index: 2; pointer-events: none; }
+.annotationEditorLayer .lyceumTextCorners > .resizer { pointer-events: auto; }
 .annotationEditorLayer .selectedEditor > .resizers > .resizer { --resizer-size: 9px; border-radius: 2px; }
 .annotationEditorLayer .freeTextEditor:not(.selectedEditor) > .lyceumTextCorners { display: none; }
 .annotationEditorLayer .freeTextEditor > .lyceumTextCorners > :is(.topLeft, .bottomRight) { cursor: nwse-resize; }

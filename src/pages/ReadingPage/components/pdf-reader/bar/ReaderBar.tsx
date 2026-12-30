@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Download, Highlighter, Info, List, Loader2, Minus,
+  Download, Highlighter, Info, Languages, List, Loader2, Minus,
   NotebookPen, PanelTopClose, PanelTopOpen, PencilLine, Plus, Printer, Search,
 } from "lucide-react";
 import { Riffle } from "../../../../../components/icons/appIcons";
@@ -13,6 +13,7 @@ import { ToolbarButton } from "../../browser/ToolbarButton";
 import { ToolbarOverflow } from "../../browser/ToolbarOverflow";
 import { isPinned, loadToolbarPins, saveToolbarPins, type ToolbarAction } from "../../browser/toolbarActions";
 import type { FindRequest, FindState, PagePreview, ViewerAction, ViewerBarState } from "../pdfBridgeProtocol";
+import type { ViewportRect } from "../../../../../features/notes/ui/floatingPosition";
 import { FindBar } from "./FindBar";
 import { PageField } from "./PageField";
 
@@ -62,6 +63,8 @@ interface ReaderBarProps {
   autoHide: { active: boolean; onToggle: () => void };
   /** Absent when the pages do not come from a PDF of the reader's. */
   editing?: { active: boolean; onChange: (active: boolean) => void };
+  /** Opens the translator next to the place given, for words that are not in the book. */
+  onTranslate?: (at: ViewportRect) => void;
 }
 
 function useWidth() {
@@ -86,7 +89,7 @@ function useWidth() {
  */
 export function ReaderBar({
   bar, chapter, chaptersOpen, onToggleChapters, chapterForPage, preview, pageFocusRequest, requestPreview,
-  onGo, onAction, onSave, onPrint, sheet, find, highlighter, notes, appearance, editing, autoHide,
+  onGo, onAction, onSave, onPrint, sheet, find, highlighter, notes, appearance, editing, autoHide, onTranslate,
 }: ReaderBarProps) {
   const { t } = useTranslation();
   const [root, width] = useWidth();
@@ -162,6 +165,16 @@ export function ReaderBar({
       onClick: notes.onToggle,
       pinnedByDefault: true,
     },
+    ...(onTranslate ? [{
+      id: "translate",
+      label: t("learning:google.title"),
+      icon: <Languages size={16} />,
+      onClick: () => {
+        const box = root.current!.getBoundingClientRect();
+        onTranslate({ left: box.right - 380, top: box.top, width: 352, height: box.height });
+      },
+      pinnedByDefault: true,
+    }] : []),
     { id: "riffle", label: t("pdf:bookEdge.dialogTitle"), icon: <Riffle size={16} />, onClick: () => onAction("riffle"), pinnedByDefault: false },
     // Too narrow for the zoom of the bar.
     ...(tiny ? [

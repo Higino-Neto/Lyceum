@@ -9,6 +9,7 @@ import {
 import CoverImage from "../../../../components/CoverImage";
 import FormatChips from "./FormatChips";
 import { getBookFiles } from "./bookFiles";
+import OwnedMark from "./OwnedMark";
 import SelectionCheck from "./SelectionCheck";
 import { areItemsEqual, useBookItem, type BookItemProps } from "./useBookItem";
 import { useLazyThumbnail } from "./useLazyThumbnail";
@@ -27,6 +28,8 @@ interface BookListItemProps extends BookItemProps {
   compact: boolean;
   /** Row size, shared with the grid's P/M/G density control. */
   density?: ListRowDensity;
+  /** Letters that fit in the column of formats. */
+  formatRoom?: number;
 }
 
 export type { ListRowDensity } from "./bookListLayout";
@@ -57,14 +60,14 @@ function MutedText({ children, align }: { children: ReactNode; align?: "start" |
   );
 }
 
-function BookListItem({ columns, gridTemplateColumns, compact, density = "comfortable", ...item }: BookListItemProps) {
-  const { book, framed, selectedFilesKey = "", onSelectFile } = item;
+function BookListItem({ columns, gridTemplateColumns, compact, density = "comfortable", formatRoom = 6, ...item }: BookListItemProps) {
+  const { book, framed, owned, selectedFilesKey = "", onSelectFile } = item;
   const { t } = useTranslation();
   const cover = useLazyThumbnail(book);
   const { picked, partial, dimmed, toggle, handlers } = useBookItem(item);
 
   const formatBadge = (
-    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onSelectFile={onSelectFile} room={compact ? 14 : 6} className={compact ? "shrink-0" : ""} />
+    <FormatChips book={book} selectedFilesKey={selectedFilesKey} onSelectFile={onSelectFile} room={compact ? 14 : formatRoom} className={compact ? "shrink-0" : ""} />
   );
 
   const hasAuthorColumn = columns.some((column) => column.id === "author");
@@ -101,6 +104,7 @@ function BookListItem({ columns, gridTemplateColumns, compact, density = "comfor
           </div>
         )}
       </div>
+      {owned && <OwnedMark />}
     </div>
   );
 
@@ -190,4 +194,4 @@ function BookListItem({ columns, gridTemplateColumns, compact, density = "comfor
 }
 
 export default memo(BookListItem, (previous, next) =>
-  areItemsEqual(previous, next, "gridTemplateColumns", "columns", "compact", "density"));
+  areItemsEqual(previous, next, "gridTemplateColumns", "columns", "compact", "density", "formatRoom"));

@@ -402,8 +402,6 @@
       "titleSuffix": "Übungen",
       "close": "Schließen",
       "fromLibrary": "Übungen aus einem Buch",
-      "fromLibraryHint": "Wähle Bücher aus der Bibliothek und behalte nur ihre Übungsseiten (mit oder ohne Lösungen).",
-      "onlyExercises": "Nur Übungsseiten",
       "findIn": "Übungen in {{name}} finden",
       "analyzing": "Buch wird gelesen und nach Übungen durchsucht…",
       "failed": "Das PDF konnte nicht analysiert werden: {{message}}",
@@ -459,8 +457,7 @@
       "keptToast_one": "{{count}} Übungsseite behalten",
       "keptToast_other": "{{count}} Übungsseiten behalten",
       "removedToast_one": "{{count}} Seite entfernt",
-      "removedToast_other": "{{count}} Seiten entfernt",
-      "onlyExercisesHint": "Gilt für jedes hinzugefügte PDF (Bibliothek, Dateien oder Drag & Drop): Das Buch wird analysiert und nur seine Übungsseiten werden hinzugefügt."
+      "removedToast_other": "{{count}} Seiten entfernt"
     },
     "converting": "{{name}} wird mit seinem Word-Layout umgewandelt…",
     "convertFailed": "{{name}} konnte nicht umgewandelt werden: {{message}}",

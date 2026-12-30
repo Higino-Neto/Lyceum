@@ -187,10 +187,10 @@ export default function SaveCopyDialog({
       const saved = await write();
       onClose();
       toast.success((item) => (
-        <span className="flex items-center gap-3">
-          <span className="min-w-0">
+        <span className="flex w-64 max-w-full items-center gap-3">
+          <span className="min-w-0 flex-1">
             {t(replace ? "pdf:save.replaced" : "pdf:save.saved")}
-            <span className="block max-w-64 truncate text-xs opacity-70">{lastPart(saved)}</span>
+            <span className="block truncate text-xs opacity-70">{lastPart(saved)}</span>
           </span>
           <button
             type="button"

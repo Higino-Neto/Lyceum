@@ -49,6 +49,7 @@ function isBookLandmark(value) {
   return isRecord(value) && Number.isInteger(value.page) && value.page > 0 && (value.kind === "highlight" || value.kind === "note");
 }
 var CMD_EDIT = "lyceum-pdfjs:cmd-edit";
+var CMD_FORGET_EDITS = "lyceum-pdfjs:cmd-forget-edits";
 var EVT_EDIT_STATE = "lyceum-pdfjs:edit-state";
 var EDIT_TOOLS = ["select", "text", "draw"];
 function isEditCommand(value) {
@@ -736,6 +737,7 @@ export {
   CMD_EDIT,
   CMD_FIND,
   CMD_FLASH_NOTE,
+  CMD_FORGET_EDITS,
   CMD_GET_OUTLINE,
   CMD_GET_STATE,
   CMD_LOCATE_PASSAGES,

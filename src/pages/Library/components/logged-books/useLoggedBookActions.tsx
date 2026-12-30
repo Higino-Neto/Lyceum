@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { GitMerge, MoveRight } from "lucide-react";
+import { GitMerge, MoveRight, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { updateBook } from "../../../../api/database";
+import { deleteLoggedBook } from "../../../../features/reading-log/deleteLoggedBook";
 import LibraryPickerDialog from "../../../../components/library/LibraryPickerDialog";
 import { matchesLibraryBookSearch } from "../../../../components/library/libraryPickerFilters";
 import Dialog, { DialogActions } from "../../../../components/ui/Dialog";
@@ -25,7 +26,7 @@ function searchFor(title: string, files: BookWithThumbnail[]): string {
 }
 
 /** The reading log's books for the library page, what can be done with them, and the dialogs that takes. */
-export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; onMerged: (file: DocumentRecord) => void }) {
+export function useLoggedBookActions({ enabled, onMerged, onDeleted }: { enabled: boolean; onMerged: (file: DocumentRecord) => void; onDeleted: () => void }) {
   const { t } = useTranslation();
   const logged = useLoggedBooks(enabled);
   const { books, files, external, refresh } = logged;
@@ -33,6 +34,7 @@ export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; 
   const [dismissedKeys, setDismissedKeys] = useLocalStorage<string[]>("library_duplicateDismissed", []);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [picking, setPicking] = useState<LoggedEntry | null>(null);
+  const [deleting, setDeleting] = useState<LoggedEntry | null>(null);
   const [merging, setMerging] = useState<{ entry: LoggedEntry; file: DocumentRecord } | null>(null);
 
   const suggestions = useMemo(
@@ -60,6 +62,13 @@ export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; 
     setMerging(null);
     toast.success(t("library:external.linked"));
     onMerged(file);
+  };
+
+  const remove = async () => {
+    if (!deleting || !await run(deleting.book.id, () => deleteLoggedBook(deleting.book.id))) return;
+    setDeleting(null);
+    toast.success(t("library:external.deleted"));
+    onDeleted();
   };
 
   const pickable = files as unknown as BookWithThumbnail[];
@@ -114,6 +123,25 @@ export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; 
           </>
         )}
       </Dialog>
+      <Dialog
+        open={deleting !== null}
+        onClose={busyId ? undefined : () => setDeleting(null)}
+        title={t("library:external.deleteTitle", { title: deleting?.book.title ?? "" })}
+        icon={<Trash2 size={16} className="shrink-0 text-destructive" />}
+        footer={(
+          <DialogActions
+            tone="danger"
+            cancelLabel={t("common:actions.cancel")}
+            confirmLabel={t("common:actions.delete")}
+            onCancel={() => setDeleting(null)}
+            onConfirm={() => void remove()}
+            confirmDisabled={busyId !== null}
+            cancelDisabled={busyId !== null}
+          />
+        )}
+      >
+        <p className="text-sm text-foreground-muted">{t("library:external.deleteBody", { count: logged.totals.get(deleting?.book.id ?? "")?.sessions ?? 0 })}</p>
+      </Dialog>
     </>
   ) : null;
 
@@ -124,9 +152,10 @@ export function useLoggedBookActions({ enabled, onMerged }: { enabled: boolean; 
     dialogs,
     pick: setPicking,
     askMerge: (entry: LoggedEntry, file: DocumentRecord) => setMerging({ entry, file }),
+    askDelete: setDeleting,
     dismiss: (entry: LoggedEntry) => setDismissedKeys((current) => [...current, `log:${entry.book.id}`]),
     setCover: (entry: LoggedEntry, image: File) => run(entry.book.id, async () => updateBook(entry.book.id, { thumbnail_url: await coverFromFile(image) })),
-    setTotalPages: (entry: LoggedEntry, total: number | null) => run(entry.book.id, () => updateBook(entry.book.id, { total_pages: total })),
+    update: (entry: LoggedEntry, changes: { title?: string; author?: string | null; isbn?: string | null; total_pages?: number | null }) => run(entry.book.id, () => updateBook(entry.book.id, changes)),
   };
 }
 

@@ -1,3 +1,4 @@
+import { dragLeft } from "../../../../utils/dragLeave";
 import {
   ChevronDown,
   ChevronRight,
@@ -106,7 +107,7 @@ export default function FolderTreeNode({
         event.dataTransfer.dropEffect = "move";
         drag.onDragOver(folder.path);
       }}
-      onDragLeave={drag.onDragLeave}
+      onDragLeave={(event) => { if (dragLeft(event)) drag.onDragLeave(); }}
       onDrop={(event) => {
         if (readOnly) return;
         event.preventDefault();

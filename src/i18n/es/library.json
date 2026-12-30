@@ -10,7 +10,6 @@
     "syncing": "Sincronizando...",
     "searchPlaceholder": "Buscar carpetas...",
     "newFolderName": "Nombre de la carpeta",
-    "empty": "No hay carpetas en la biblioteca",
     "upOneLevel": "Subir un nivel",
     "path": "Ruta de la carpeta",
     "moveUp": "Subir",
@@ -229,7 +228,13 @@
       "moveUp": "Subir {{column}}",
       "moveDown": "Bajar {{column}}",
       "reset": "Restablecer columnas",
-      "alwaysVisible": "Siempre visible"
+      "alwaysVisible": "Siempre visible",
+      "hide": "Ocultar columna",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "defaultWidth": "Ancho predeterminado",
+      "ascending": "Orden ascendente",
+      "descending": "Orden descendente"
     },
     "sortBy": "Ordenar por {{column}}",
     "outsideFilters": "Libros ocultos",
@@ -997,7 +1002,14 @@
     "pagesRead": "Páginas leídas",
     "timeRead": "Tiempo de lectura",
     "entries": "Registros",
-    "lastReading": "Última lectura"
+    "lastReading": "Última lectura",
+    "deleteEntry": "Eliminar registro",
+    "editEntry": "Editar registro",
+    "deleteBook": "Eliminar del registro",
+    "deleteTitle": "¿Eliminar «{{title}}» del registro?",
+    "deleteBody_one": "También se elimina {{count}} registro, y sus páginas salen de tus estadísticas.",
+    "deleteBody_other": "También se eliminan {{count}} registros, y sus páginas salen de tus estadísticas.",
+    "deleted": "Eliminado del registro"
   },
   "welcome": {
     "title": "Reúne aquí tus libros",
@@ -1008,7 +1020,11 @@
     "step2": "Abre un libro",
     "step2Body": "Haz doble clic en la portada. Se recuerda la página.",
     "step3": "Subraya y anota",
-    "step3Body": "Selecciona texto mientras lees. Todo queda reunido en la página de Notas."
+    "step3Body": "Selecciona texto mientras lees. Todo queda reunido en la página de Notas.",
+    "drop": "Suelta tus libros aquí",
+    "choose": "o elige los archivos",
+    "dropHint": "Se guardan en la carpeta de la biblioteca de Lyceum",
+    "linkFolder": "Usar una carpeta que ya tengo"
   },
   "catalog": {
     "filters": "Filtros",
@@ -1104,5 +1120,9 @@
     "bringing_one": "Trayendo {{count}} libro…",
     "bringing_other": "Trayendo {{count}} libros…",
     "busy": "Espera a que termine la transferencia en curso."
+  },
+  "usb": {
+    "inLibrary": "En la biblioteca",
+    "onlyDevice": "Solo en el dispositivo"
   }
 }

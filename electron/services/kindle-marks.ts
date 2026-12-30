@@ -1,0 +1,142 @@
+/** What the reader marked on a Kindle: passages, and the words of its vocabulary builder. */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { getAllDocuments } from "../local-database";
+import { deviceMatches, type DeviceBookLike } from "../../src/features/library/model/deviceMatches";
+import { parseClippings, type KindlePassage } from "../../src/features/kindle/clippings";
+import type { ImportedNote, NoteSourceInput } from "../../src/core/notes/model";
+import type { KindleMarks, KindleWord } from "../../src/features/kindle/kindleMarks";
+import { copyFileFromVolume, ensureLinuxMtpEreadersMounted } from "./linux-mtp";
+import { KINDLE_CLIPPINGS, scanUsbDevices } from "./usb-devices";
+import type { DocumentRecord } from "../../src/types/LibraryTypes";
+
+const VOCABULARY = path.join("system", "vocabulary", "vocab.db");
+
+interface MarkedBook {
+  title: string;
+  author: string | null;
+  asin?: string | null;
+}
+
+function clippingsOf(root: string): string[] {
+  const folder = path.join(root, "documents");
+  try {
+    return fs.readdirSync(folder).filter((name) => KINDLE_CLIPPINGS.test(name)).map((name) => path.join(folder, name));
+  } catch {
+    return [];
+  }
+}
+
+/** The files with the marks on the Kindles plugged in. */
+export async function findMarkFiles(): Promise<string[]> {
+  await ensureLinuxMtpEreadersMounted();
+  return scanUsbDevices()
+    .filter((device) => device.kind !== "kobo")
+    .flatMap(({ rootPath }) => [...clippingsOf(rootPath), path.join(rootPath, VOCABULARY)])
+    .filter((file) => fs.existsSync(file));
+}
+
+interface WordRow {
+  word: string;
+  stem: string | null;
+  lang: string | null;
+  category: number | null;
+  timestamp: number | null;
+  usage: string | null;
+  title: string | null;
+  authors: string | null;
+  asin: string | null;
+}
+
+export type VocabularyRow = Omit<KindleWord, "bookKey" | "bookTitle"> & { book: MarkedBook };
+
+export function readVocabulary(file: string): VocabularyRow[] {
+  const db = new Database(file, { readonly: true, fileMustExist: true });
+  try {
+    const rows = db.prepare<[], WordRow>(`
+      SELECT w.word, w.stem, w.lang, w.category, l.timestamp, l.usage, b.title, b.authors, b.asin
+      FROM LOOKUPS l JOIN WORDS w ON w.id = l.word_key LEFT JOIN BOOK_INFO b ON b.id = l.book_key
+      ORDER BY l.timestamp
+    `).all();
+    return rows.filter(({ word }) => word?.trim()).map((row) => ({
+      word: row.word.trim(),
+      lemma: (row.stem || row.word).trim(),
+      language: (row.lang || "und").split(/[-_]/)[0]!.toLowerCase(),
+      sentence: row.usage?.replace(/\s+/g, " ").trim() ?? "",
+      learned: row.category === 100,
+      addedAt: new Date(row.timestamp || Date.now()).toISOString(),
+      book: { title: row.title?.trim() || "Kindle", author: row.authors?.trim() || null, asin: row.asin },
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+const shortHash = (...parts: unknown[]) => crypto.createHash("sha1").update(JSON.stringify(parts)).digest("hex");
+
+/** Each book of the marks, as a source of notes: the one of the library when it has it. */
+function sourcesOf(books: MarkedBook[]): (book: MarkedBook) => NoteSourceInput {
+  const keyOf = ({ title, author }: MarkedBook) => `kindle:${shortHash(title.toLowerCase(), author?.toLowerCase() ?? "")}`;
+  const files = getAllDocuments() as Array<DocumentRecord & DeviceBookLike>;
+  const unique = new Map(books.map((book) => [keyOf(book), book]));
+  const matches = deviceMatches([...unique].map(([fileHash, book]) => ({ fileHash, ...book })), files);
+  return (book) => {
+    const key = keyOf(book);
+    const file = matches.get(key);
+    if (!file) return { key, kind: "book", title: book.title };
+    return { key: file.fileHash, kind: "book", title: file.title, fileType: file.fileType === "pdf" ? "pdf" : "epub", filePath: file.filePath };
+  };
+}
+
+/** The same passage has the same id each time, so it is brought only once. */
+export function noteOfPassage(passage: KindlePassage, source: NoteSourceInput, last: number): ImportedNote {
+  const place = passage.start ?? passage.page ?? 0;
+  return {
+    id: `kindle-${shortHash(passage.title, passage.author, passage.text || passage.note)}`,
+    source,
+    body: passage.note,
+    tags: ["kindle"],
+    createdAt: passage.addedAt ?? undefined,
+    anchors: passage.text ? [{
+      sourceKey: source.key,
+      locator: { format: "quote", quote: passage.text },
+      excerpt: passage.text,
+      position: last > 0 ? place / last : 0,
+      page: source.fileType === "pdf" ? passage.page : null,
+    }] : [],
+  };
+}
+
+export async function readKindleMarks(files: readonly string[]): Promise<{ notes: ImportedNote[]; marks: KindleMarks }> {
+  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-kindle-"));
+  const passages: KindlePassage[] = [];
+  const words: VocabularyRow[] = [];
+  try {
+    for (const [index, file] of files.entries()) {
+      // Read from here: the device answers slowly, and its database may not be opened there.
+      const copy = path.join(folder, `${index}${path.extname(file)}`);
+      await copyFileFromVolume(file, copy);
+      if (path.extname(file).toLowerCase() === ".txt") passages.push(...parseClippings(await fs.promises.readFile(copy, "utf8")));
+      else words.push(...readVocabulary(copy));
+    }
+  } finally {
+    await fs.promises.rm(folder, { recursive: true, force: true });
+  }
+
+  const sourceOf = sourcesOf([...passages, ...words.map(({ book }) => book)]);
+  const last = new Map<string, number>();
+  for (const { title, start, page } of passages) last.set(title, Math.max(last.get(title) ?? 0, start ?? page ?? 0));
+  return {
+    notes: passages.map((passage) => noteOfPassage(passage, sourceOf(passage), last.get(passage.title) ?? 0)),
+    marks: {
+      passages: passages.length,
+      words: words.map(({ book, ...word }) => {
+        const source = sourceOf(book);
+        return { ...word, bookKey: source.key, bookTitle: source.title };
+      }),
+    },
+  };
+}

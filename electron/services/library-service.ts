@@ -480,7 +480,14 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
     const isSynced = options.isSynced ?? (Boolean(sourceRoot) || isWithinRoot(LIBRARY_PATH(), filePath));
     const category = categoryForFile(filePath, rootPath);
 
-    if (existingByPath && existingByPath.fileHash !== fileHash) {
+    const replaced = existingByPath !== undefined && existingByPath.fileHash !== fileHash;
+    if (replaced && getDocumentByHash(fileHash)) {
+      // A book the library already had took the place of another one.
+      deleteDocument(existingByPath.fileHash);
+      emitLibraryChanged?.();
+      return indexFile(filePath, options);
+    }
+    if (replaced) {
       updateDocumentFileIdentity(existingByPath.fileHash, fileHash, filePath, stats.size);
     }
 
@@ -496,7 +503,7 @@ async function indexFile(filePath: string, options: ProcessFileOptions): Promise
     if (existing && existing.processingStatus === "completed") {
       if (existing.filePath !== filePath) updateDocumentPath(fileHash, filePath);
       updateDocumentSyncStatus(fileHash, isSynced, category);
-      if (shouldGenerateThumbnail && !existing.thumbnailPath) {
+      if (shouldGenerateThumbnail && (replaced || !existing.thumbnailPath)) {
         const thumbnailPath = inspection.thumbnailPath || await generateThumbnail(filePath, fileHash, {
           thumbnailsDir, force: false, fileType, logPrefix: "[LibraryService]",
           onWarning: (msg) => sendNotification("warning", msg),

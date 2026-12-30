@@ -6,6 +6,7 @@ import {
   isNoteLocator,
   orderedNotePair,
   type CreateNoteInput,
+  type ImportedNote,
   type Note,
   type NoteAnchor,
   type NoteAnchorInput,
@@ -162,6 +163,8 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
       INSERT INTO notes (id, sourceKey, title, body, color, tags, createdAt, updatedAt)
       VALUES (@id, @sourceKey, @title, @body, @color, @tags, @createdAt, @updatedAt)
     `),
+    anyNote: db.prepare<[string], { body: string; deletedAt: string | null }>("SELECT body, deletedAt FROM notes WHERE id = ?"),
+    fillBody: db.prepare<[string, string, string]>("UPDATE notes SET body = ?, updatedAt = ? WHERE id = ?"),
     updateNote: db.prepare(`
       UPDATE notes SET title = @title, body = @body, color = @color, tags = @tags, updatedAt = @updatedAt
       WHERE id = @id AND deletedAt IS NULL
@@ -280,6 +283,35 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     return require(id);
   });
 
+  const importNotes = db.transaction((notes: ImportedNote[]): number => {
+    const updatedAt = new Date().toISOString();
+    let added = 0;
+    for (const input of notes) {
+      const body = (input.body ?? "").slice(0, 200_000);
+      const before = statements.anyNote.get(input.id);
+      if (before) {
+        // Written on the device after the passage came.
+        if (body && !before.body && !before.deletedAt) statements.fillBody.run(body, updatedAt, input.id);
+        continue;
+      }
+      const source = input.source ? upsertSource(input.source) : null;
+      const createdAt = input.createdAt ?? updatedAt;
+      statements.insertNote.run({
+        id: input.id,
+        sourceKey: source?.key ?? null,
+        title: cleanTitle(input.title),
+        body,
+        color: input.color && isNoteColor(input.color) ? input.color : DEFAULT_NOTE_COLOR,
+        tags: JSON.stringify(normalizeTags(input.tags ?? [])),
+        createdAt,
+        updatedAt: createdAt,
+      });
+      for (const anchor of input.anchors ?? []) insertAnchor(input.id, anchor, createdAt);
+      added += 1;
+    }
+    return added;
+  });
+
   const update = db.transaction((id: string, input: UpdateNoteInput): Note => {
     const existing = require(id);
     const now = new Date().toISOString();
@@ -332,6 +364,7 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     },
     get,
     create,
+    importNotes,
     update,
     remove(id) {
       return statements.softDelete.run(new Date().toISOString(), id).changes > 0;

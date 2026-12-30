@@ -304,9 +304,6 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: write
-      # Starts the "Stores" workflow (a release made with GITHUB_TOKEN does
-      # not trigger "release: published" by itself).
-      actions: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_VERSION: ${{ needs.validate-release.outputs.version }}
@@ -352,5 +349,3 @@ jobs:
             exit 1
           }
           gh release edit "$RELEASE_TAG" --draft=false --latest
-      - name: Build store packages (Snap Store, Microsoft Store)
-        run: gh workflow run stores.yml --ref "${{ github.event.repository.default_branch }}" -f tag="$RELEASE_TAG"

@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { Check, Folder, FolderOpen, Library, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -50,8 +49,6 @@ interface LibraryPickerDialogProps {
   /** Text already in the search field when the dialog opens. */
   initialSearch?: string;
   description?: string;
-  /** Extra controls shown next to the selection count in multi mode (e.g. an import option). */
-  footerExtra?: ReactNode;
 }
 
 /**
@@ -70,7 +67,6 @@ export function LibraryPickerDialog({
   title,
   initialSearch = "",
   description,
-  footerExtra,
 }: LibraryPickerDialogProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
@@ -311,7 +307,6 @@ export function LibraryPickerDialog({
             <span className="text-xs text-foreground-muted">
               {t("library:picker.selected", { count: selected.size })}
             </span>
-            {footerExtra}
           </div>
           <div className="flex items-center gap-2">
             {selected.size > 0 && (

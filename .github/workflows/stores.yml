@@ -1,6 +1,6 @@
 name: Stores
 
-# Builds the store packages after a GitHub release is published.
+# Builds the store packages of a published release. Started by hand: no store is connected yet.
 #  - Snap Store: repackages the release .deb and, when the
 #    SNAPCRAFT_STORE_CREDENTIALS secret exists, uploads it to the stable channel.
 #  - Microsoft Store: builds MSIX/appx packages from the tag when the
@@ -8,8 +8,6 @@ name: Stores
 #  - Flathub is updated by Flathub's own bot (x-checker-data in the manifest).
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -27,17 +25,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: lyceum-stores-${{ inputs.tag || github.event.release.tag_name }}
+  group: lyceum-stores-${{ inputs.tag }}
   cancel-in-progress: false
 
 env:
   NODE_VERSION: 22
-  RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+  RELEASE_TAG: ${{ inputs.tag }}
 
 jobs:
   snap:
     name: Snap Store
-    if: ${{ inputs.tag || startsWith(github.event.release.tag_name, 'v') }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,7 +66,7 @@ jobs:
 
   msstore:
     name: Microsoft Store (MSIX)
-    if: ${{ vars.MSSTORE_IDENTITY_NAME != '' && (inputs.tag || startsWith(github.event.release.tag_name, 'v')) }}
+    if: ${{ vars.MSSTORE_IDENTITY_NAME != '' }}
     runs-on: windows-latest
     env:
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}

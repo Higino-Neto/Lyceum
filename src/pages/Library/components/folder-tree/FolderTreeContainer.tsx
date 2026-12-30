@@ -1,3 +1,4 @@
+import { dragLeft } from "../../../../utils/dragLeave";
 import { isDeviceBook } from "../../../../features/kindle/deviceSending";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -643,7 +644,7 @@ function FolderTreeContainer({
               event.dataTransfer.dropEffect = "move";
               setDragOver(USB_DROP);
             }}
-            onDragLeave={() => setDragOver(null)}
+            onDragLeave={(event) => { if (dragLeft(event)) setDragOver(null); }}
             onDrop={(event) => {
               event.preventDefault();
               setDragOver(null);
@@ -752,9 +753,9 @@ function FolderTreeContainer({
 
         {folders.length === 0 && data.watchFolders.length === 0 && creatingFolderAt !== "" ? (
           <>
-            {/* Without folders, this is the only way back from the device to the library. */}
-            {(totalBooks > 0 || usbSelected) && <div className="px-1 pt-2">{renderItem({ kind: "root", totalBooks, dropTarget: dragOver === "root" })}</div>}
+            <div className="px-1 pt-2">{renderItem({ kind: "root", totalBooks, dropTarget: dragOver === "root" })}</div>
             <FolderTreeEmpty
+              onAddBooks={totalBooks === 0 && onImportBook ? () => onImportBook("") : undefined}
               canAddSource={Boolean(window.api?.addSourceFolder)}
               onAddSource={handleAddSourceFolder}
             />
@@ -832,7 +833,7 @@ function FolderTreeContainer({
           event.dataTransfer.dropEffect = "move";
           if (draggingBooks.length > 0 || draggingFolder) setDragOver("root");
         }}
-        onDragLeave={() => setDragOver(null)}
+        onDragLeave={(event) => { if (dragLeft(event)) setDragOver(null); }}
         onDrop={(event) => {
           event.preventDefault();
           if (draggingBooks.length > 0 || draggingFolder) void handleDrop("");

@@ -146,10 +146,6 @@
   "export": {
     "highlights": "Markierungen"
   },
-  "library": {
-    "openWithNotes_one": "{{count}} Notiz · mit dem Notizbuch öffnen",
-    "openWithNotes_other": "{{count}} Notizen · mit dem Notizbuch öffnen"
-  },
   "page": {
     "title": "Notizen",
     "search": "Alle Notizen, Passagen und Tags durchsuchen",
@@ -174,6 +170,16 @@
       "step2Body": "Im Menü eine Farbe wählen oder eine Notiz zur Stelle schreiben.",
       "step3": "Hier wiederfinden",
       "step3Body": "Nach Buch geordnet, mit Suche; ein Klick führt zur Stelle zurück."
-    }
+    },
+    "viewWords": "Wörter",
+    "known": "Bekannt",
+    "markKnown": "Als bekannt markieren"
+  },
+  "kindle": {
+    "bring": "Vom Kindle",
+    "hint": "Hole die Stellen und Wörter, die du auf dem Kindle markiert hast: Schließ ihn an oder wähle My Clippings.txt und vocab.db",
+    "done": "{{passages}} neue Stellen, {{words}} neue Wörter",
+    "nothing": "Nichts Neues auf dem Kindle",
+    "failed": "Der Kindle konnte nicht gelesen werden"
   }
 }

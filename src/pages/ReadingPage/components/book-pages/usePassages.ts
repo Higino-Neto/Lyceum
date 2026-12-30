@@ -16,6 +16,8 @@ export interface Passage {
   text: string;
 }
 
+const byWords = ({ locator }: NoteAnchor) => locator.format === "epub" || locator.format === "quote";
+
 /**
  * The passages of a book's notes in the pages on screen. Those marked here know
  * their place in the text; those of the EPUB reader are looked for once, by
@@ -32,7 +34,7 @@ export function usePassages(fileHash: string, pages: BookPagesMode | undefined, 
 
   const anchors = useMemo(() => active
     ? notes.flatMap((note) => note.anchors
-      .filter((anchor) => anchor.sourceKey === fileHash && anchor.excerpt?.trim() && (anchor.locator.format === "text" || anchor.locator.format === "epub"))
+      .filter((anchor) => anchor.sourceKey === fileHash && anchor.excerpt?.trim() && (anchor.locator.format === "text" || byWords(anchor)))
       .map((anchor) => ({ note, anchor })))
     : [], [active, fileHash, notes]);
 
@@ -44,7 +46,7 @@ export function usePassages(fileHash: string, pages: BookPagesMode | undefined, 
   useEffect(() => {
     if (!ready || !shownUrl) return;
     const passages = anchors
-      .filter(({ anchor }) => anchor.locator.format === "epub" && !(anchor.id in found))
+      .filter(({ anchor }) => byWords(anchor) && !(anchor.id in found))
       .map(({ anchor }) => ({ id: anchor.id, text: anchor.excerpt!, near: anchor.position }));
     const key = `${shownUrl}|${passages.map(({ id }) => id).join()}`;
     if (passages.length === 0 || looking.current === key) return;
@@ -76,7 +78,7 @@ export function usePassages(fileHash: string, pages: BookPagesMode | undefined, 
   /** Keeps the places of the passages the viewer found, in the pages it looked at. */
   const handleEvent = useCallback((event: PdfViewerEvent) => {
     if (event.type !== EVT_PASSAGES_LOCATED || event.url !== shownUrl || !findPlace) return;
-    const asked = anchors.filter(({ anchor }) => anchor.locator.format === "epub").map(({ anchor }) => anchor.id);
+    const asked = anchors.filter(({ anchor }) => byWords(anchor)).map(({ anchor }) => anchor.id);
     void Promise.all(event.found.map(async ({ id, page, top }) => [id, await findPlace({ page, top, bottom: top })] as const)).then((places) => {
       const known = new Map(places);
       setFound((previous) => {

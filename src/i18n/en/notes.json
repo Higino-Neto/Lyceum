@@ -146,10 +146,6 @@
   "export": {
     "highlights": "Highlights"
   },
-  "library": {
-    "openWithNotes_one": "{{count}} note · open with the notebook",
-    "openWithNotes_other": "{{count}} notes · open with the notebook"
-  },
   "page": {
     "title": "Notes",
     "search": "Search every note, passage and tag",
@@ -174,6 +170,16 @@
       "step2Body": "Pick a colour in the menu that appears, or write a note about the passage.",
       "step3": "Find it here",
       "step3Body": "Organised by book, with search, and one click takes you back to the passage."
-    }
+    },
+    "viewWords": "Words",
+    "known": "Known",
+    "markKnown": "Mark as known"
+  },
+  "kindle": {
+    "bring": "From Kindle",
+    "hint": "Bring the passages and words you marked on the Kindle: plug it in, or choose My Clippings.txt and vocab.db",
+    "done": "{{passages}} new passages, {{words}} new words",
+    "nothing": "Nothing new on the Kindle",
+    "failed": "Could not read the Kindle"
   }
 }

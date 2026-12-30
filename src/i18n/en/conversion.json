@@ -402,8 +402,6 @@
       "titleSuffix": "Exercises",
       "close": "Close",
       "fromLibrary": "Exercises from a book",
-      "fromLibraryHint": "Pick books from the library and keep only their exercise pages (with or without the answers).",
-      "onlyExercises": "Exercise pages only",
       "findIn": "Find exercises in {{name}}",
       "analyzing": "Reading the book and looking for exercises…",
       "failed": "Could not analyse the PDF: {{message}}",
@@ -459,8 +457,7 @@
       "keptToast_one": "Kept {{count}} exercise page",
       "keptToast_other": "Kept {{count}} exercise pages",
       "removedToast_one": "Removed {{count}} page",
-      "removedToast_other": "Removed {{count}} pages",
-      "onlyExercisesHint": "Applies to every PDF you add (library, files or drag-and-drop): the book is analysed and only its exercise pages are added."
+      "removedToast_other": "Removed {{count}} pages"
     },
     "converting": "Converting {{name}} with its Word layout…",
     "convertFailed": "Could not convert {{name}}: {{message}}",

@@ -1,7 +1,7 @@
 {
   "name": "lyceum",
   "private": true,
-  "version": "1.36.0",
+  "version": "1.37.0",
   "author": {
     "name": "Higino-Neto",
     "email": "higino.dev@gmail.com"
@@ -49,6 +49,7 @@
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:tokens": "node scripts/check-design-tokens.mjs",
     "check": "npm run typecheck && npm run typecheck:strict && npm run lint:boundaries && npm run lint && npm run check:architecture && npm run check:tokens && npm run test:run",
+    "stats": "node scripts/stats.mjs",
     "check:ci": "node scripts/check-ci.mjs",
     "preview": "vite preview",
     "native:node": "node scripts/ensure-node-native.mjs",

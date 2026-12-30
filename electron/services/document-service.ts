@@ -29,6 +29,7 @@ import {
 import { findFileByHashInWorker, hashFile, readAndHash, openAndProcess } from "../workers/processingClient";
 import { prepareReaderCopy, readerStrategyForPath, ReaderOpenError, type ReaderErrorCode } from "./reader-format-service";
 import { opensAsPages } from "./page-reader";
+import { processFile } from "./library-service";
 import type { BookFileType } from "../../src/types/LibraryTypes";
 import { say } from "../main-text";
 
@@ -124,6 +125,13 @@ function storedFileType(filePath: string, fallback?: string | null): BookFileTyp
   return (extension || fallback || "pdf") as BookFileType;
 }
 
+/** The record of what is in the file now: another program may have changed it, or put another book there. */
+async function currentRecord(document: DocumentRecord, filePath: string, fileHash: string): Promise<DocumentRecord> {
+  if (document.fileHash === fileHash) return document;
+  if (!getDocumentByHash(fileHash)) await processFile(filePath);
+  return getDocumentByHash(fileHash) ?? document;
+}
+
 export interface OpenReadableFileOptions {
   /**
    * Read the book's bytes into `fileBuffer` (default true). Callers whose
@@ -146,9 +154,10 @@ export async function openReadableFile(
   const existingByPath = getDocumentByFilePath(filePath);
   if (existingByPath) {
     const readable = await loadReadableFile(filePath, skipBuffer, skipBuffer ? trustedHash(existingByPath, filePath) : undefined);
-    updateLastOpened(existingByPath.fileHash);
+    const record = await currentRecord(existingByPath, filePath, readable.fileHash);
+    updateLastOpened(record.fileHash);
     return {
-      ...existingByPath,
+      ...record,
       fileHash: readable.fileHash,
       filePath,
       fileBuffer: readable.fileBuffer!,
@@ -277,6 +286,7 @@ export async function reopenDocument(
         trustedHash(knownDocument, existingCandidatePath),
       );
       const hash = readable.fileHash;
+      knownDocument = await currentRecord(knownDocument, existingCandidatePath, hash);
 
       if (existingCandidatePath !== knownDocument.filePath && hash === knownDocument.fileHash) {
         updateDocumentPath(knownDocument.fileHash, existingCandidatePath);

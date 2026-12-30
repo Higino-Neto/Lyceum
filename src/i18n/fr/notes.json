@@ -146,10 +146,6 @@
   "export": {
     "highlights": "Surlignages"
   },
-  "library": {
-    "openWithNotes_one": "{{count}} note · ouvrir avec le carnet",
-    "openWithNotes_other": "{{count}} notes · ouvrir avec le carnet"
-  },
   "page": {
     "title": "Notes",
     "search": "Rechercher dans toutes les notes, passages et tags",
@@ -174,6 +170,16 @@
       "step2Body": "Choisissez une couleur dans le menu qui apparaît ou écrivez une note sur le passage.",
       "step3": "Retrouvez-le ici",
       "step3Body": "Classé par livre, avec recherche ; un clic vous ramène au passage."
-    }
+    },
+    "viewWords": "Mots",
+    "known": "Connu",
+    "markKnown": "Marquer comme connu"
+  },
+  "kindle": {
+    "bring": "Du Kindle",
+    "hint": "Récupérez les passages et les mots marqués sur le Kindle : branchez-le, ou choisissez My Clippings.txt et vocab.db",
+    "done": "{{passages}} nouveaux passages, {{words}} nouveaux mots",
+    "nothing": "Rien de nouveau sur le Kindle",
+    "failed": "Impossible de lire le Kindle"
   }
 }

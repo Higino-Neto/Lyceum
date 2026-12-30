@@ -1,4 +1,4 @@
-import { Menu, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import WindowControls from "./WindowControls";
 import { useEffect, useState, useCallback } from "react";
 
@@ -89,9 +89,10 @@ export default function TitleBar({
             onContextMenu={handleContextMenuClick}
             title={t("navigation:titleBar.menu")}
             aria-label={t("navigation:titleBar.menu")}
+            aria-expanded={!collapsed}
             className="h-full px-4 flex items-center justify-center text-foreground-muted hover:text-foreground cursor-pointer"
           >
-            {collapsed ? <Menu size={20} /> : <Menu size={20} />}
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" draggable={false} className="h-5 w-5" />
           </button>
 
           <span className="text-foreground-muted text-lg font-semibold tracking-wider ml-2">

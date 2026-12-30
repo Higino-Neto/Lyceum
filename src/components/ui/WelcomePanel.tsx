@@ -5,6 +5,8 @@ import { Tip } from "./Tip";
 interface WelcomePanelProps {
   icon: ReactNode;
   title: string;
+  /** What stands out the most, above the actions. */
+  main?: ReactNode;
   actions?: ReactNode;
   /** The path from here to the result, as one quiet line; details live in the tips. */
   steps?: Array<{ icon: ReactNode; title: string; body: string }>;
@@ -13,11 +15,12 @@ interface WelcomePanelProps {
 }
 
 /** What a screen shows before it holds anything: what it does, the first action and the steps. */
-export default function WelcomePanel({ icon, title, actions, steps = [], footer, className = "" }: WelcomePanelProps) {
+export default function WelcomePanel({ icon, title, main, actions, steps = [], footer, className = "" }: WelcomePanelProps) {
   return (
     <section className={`flex flex-col items-center rounded-md border border-border bg-surface px-6 py-10 text-center ${className}`}>
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-muted text-primary">{icon}</span>
       <h2 className="mt-4 text-xl font-semibold text-foreground">{title}</h2>
+      {main}
       {actions && <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{actions}</div>}
       {steps.length > 0 && (
         <ol className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm text-foreground-muted">

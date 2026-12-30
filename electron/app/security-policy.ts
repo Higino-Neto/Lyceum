@@ -17,7 +17,8 @@ const REMOTE_CONNECTIONS = "https://*.supabase.co https://openlibrary.org https:
 export function contentSecurityPolicy(isDevelopment: boolean): string {
   const scripts = isDevelopment
     ? "script-src 'self' 'unsafe-eval'"
-    : "script-src 'self'";
+    // PDF.js decodes JPEG 2000 images with WebAssembly: without it, scanned pages stay white.
+    : "script-src 'self' 'wasm-unsafe-eval'";
   const developmentConnections = isDevelopment ? " http://localhost:* ws: wss:" : "";
   const connections = `connect-src 'self' blob: lyceum-pdf: lyceum-epub: lyceum-pdfjs: ${REMOTE_CONNECTIONS}${developmentConnections}`;
   return [SHARED_POLICY[0], scripts, ...SHARED_POLICY.slice(1, 5), connections, ...SHARED_POLICY.slice(5)].join("; ") + ";";

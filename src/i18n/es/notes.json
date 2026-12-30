@@ -146,10 +146,6 @@
   "export": {
     "highlights": "Resaltados"
   },
-  "library": {
-    "openWithNotes_one": "{{count}} nota · abrir con el cuaderno",
-    "openWithNotes_other": "{{count}} notas · abrir con el cuaderno"
-  },
   "page": {
     "title": "Notas",
     "search": "Buscar en todas las notas, pasajes y etiquetas",
@@ -174,6 +170,16 @@
       "step2Body": "Elige un color en el menú que aparece o escribe una nota sobre el pasaje.",
       "step3": "Encuéntralo aquí",
       "step3Body": "Organizado por libro, con búsqueda; un clic te devuelve al pasaje."
-    }
+    },
+    "viewWords": "Palabras",
+    "known": "Conocida",
+    "markKnown": "Marcar como conocida"
+  },
+  "kindle": {
+    "bring": "Del Kindle",
+    "hint": "Trae los pasajes y las palabras que marcaste en el Kindle: conéctalo o elige My Clippings.txt y vocab.db",
+    "done": "{{passages}} pasajes nuevos, {{words}} palabras nuevas",
+    "nothing": "Nada nuevo en el Kindle",
+    "failed": "No se pudo leer el Kindle"
   }
 }

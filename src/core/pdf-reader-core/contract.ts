@@ -123,6 +123,8 @@ export function isBookLandmark(value: unknown): value is BookLandmark {
 
 // Editing a PDF: the host draws the tools, the viewer draws on the pages.
 export const CMD_EDIT = "lyceum-pdfjs:cmd-edit";
+/** What was kept of a book's edits is in its file now: { fileHash }. */
+export const CMD_FORGET_EDITS = "lyceum-pdfjs:cmd-forget-edits";
 export const EVT_EDIT_STATE = "lyceum-pdfjs:edit-state";
 export const EDIT_TOOLS = ["select", "text", "draw"] as const;
 export type EditTool = (typeof EDIT_TOOLS)[number];

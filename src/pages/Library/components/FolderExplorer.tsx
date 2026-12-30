@@ -1,3 +1,4 @@
+import { dragLeft } from "../../../utils/dragLeave";
 import {
   ArrowLeft,
   ArrowRight,
@@ -275,7 +276,7 @@ export function FolderGrid({
                   event.dataTransfer.dropEffect = "move";
                   setDragOverPath(folder.path);
                 }}
-                onDragLeave={readOnly ? undefined : () => setDragOverPath(null)}
+                onDragLeave={readOnly ? undefined : (event) => { if (dragLeft(event)) setDragOverPath(null); }}
                 onDrop={readOnly ? undefined : (event) => {
                   event.preventDefault();
                   handleDrop(folder.path);

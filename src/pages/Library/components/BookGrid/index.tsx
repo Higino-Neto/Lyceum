@@ -1,3 +1,4 @@
+import { dragLeft } from "../../../../utils/dragLeave";
 import { GRID_DENSITY, TILE_DENSITY, type GridDensity, type LibraryViewMode } from "./gridDensity";
 import { BookOpen, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
@@ -68,6 +69,8 @@ interface BookGridProps {
   selectedHashes?: Set<string>;
   /** Files waiting to be pasted elsewhere. */
   cutHashes?: Set<string>;
+  /** Books of a device the library has too. */
+  ownedHashes?: Set<string>;
   /** The book the keyboard is on; its frame is not always drawn. */
   focus?: { hash: string; framed: boolean } | null;
   onSelect?: (book: BookWithThumbnail, modifiers?: Partial<SelectionModifiers>) => void;
@@ -177,6 +180,7 @@ export default function BookGrid({
   onOpen,
   selectedHashes = NO_HASHES,
   cutHashes = NO_HASHES,
+  ownedHashes = NO_HASHES,
   focus = null,
   onSelect,
   onFocusBook,
@@ -258,6 +262,9 @@ export default function BookGrid({
   const handleResizePreview = useCallback((id: ListColumnId, width: number | null) => {
     setResizePreview(width === null ? null : { id, width });
   }, []);
+  // In letters, after the padding of the cell and of each label.
+  const [formatRoom, setFormatRoom] = useState(6);
+  const handleFormatWidth = useCallback((width: number) => setFormatRoom(Math.max(6, Math.floor((width - 16) / 10))), []);
   const hasBooks = books.length > 0;
   const hasFolders = folders.length > 0;
   const draggingBooks = draggingBookHashes.length > 0;
@@ -628,7 +635,7 @@ export default function BookGrid({
                   event.dataTransfer.dropEffect = "move";
                   setDragOverPath(folder.path);
                 }}
-                onDragLeave={displayInfo.readOnly ? undefined : () => setDragOverPath(null)}
+                onDragLeave={displayInfo.readOnly ? undefined : (event) => { if (dragLeft(event)) setDragOverPath(null); }}
                 onDrop={displayInfo.readOnly ? undefined : (event) => {
                   event.preventDefault();
                   void handleDropOnFolder(folder.path);
@@ -673,7 +680,7 @@ export default function BookGrid({
                 event.dataTransfer.dropEffect = "move";
                 setDragOverPath(folder.path);
               }}
-              onDragLeave={displayInfo.readOnly ? undefined : () => setDragOverPath(null)}
+              onDragLeave={displayInfo.readOnly ? undefined : (event) => { if (dragLeft(event)) setDragOverPath(null); }}
               onDrop={displayInfo.readOnly ? undefined : (event) => {
                 event.preventDefault();
                 void handleDropOnFolder(folder.path);
@@ -732,6 +739,7 @@ export default function BookGrid({
       onSelectFile,
       onContextSelect,
       framed: Boolean(focus?.framed) && focus?.hash === book.fileHash,
+      owned: ownedHashes.has(book.fileHash),
       cut: cutHashes.size > 0 && getBookFiles(book).some((file) => cutHashes.has(file.fileHash)),
       selectedFilesKey: getSelectedFilesKey(book, selectedHashes),
       dragCount,
@@ -749,6 +757,7 @@ export default function BookGrid({
         gridTemplateColumns={listGridTemplate}
         compact={compactList}
         density={gridDensity}
+        formatRoom={formatRoom}
       />
     );
   };
@@ -835,6 +844,7 @@ export default function BookGrid({
               onSortChange={onSortChange}
               onStateChange={setStoredListColumns}
               onResizePreview={handleResizePreview}
+              onFormatWidth={handleFormatWidth}
             />
             {renderListFolders()}
             {folderBookSeparator}

@@ -402,8 +402,6 @@
       "titleSuffix": "Ejercicios",
       "close": "Cerrar",
       "fromLibrary": "Ejercicios de un libro",
-      "fromLibraryHint": "Elige libros de la biblioteca y conserva solo sus páginas de ejercicios (con o sin las respuestas).",
-      "onlyExercises": "Solo páginas de ejercicios",
       "findIn": "Buscar ejercicios en {{name}}",
       "analyzing": "Leyendo el libro y buscando ejercicios…",
       "failed": "No se pudo analizar el PDF: {{message}}",
@@ -459,8 +457,7 @@
       "keptToast_one": "Se conservó {{count}} página de ejercicios",
       "keptToast_other": "Se conservaron {{count}} páginas de ejercicios",
       "removedToast_one": "Se quitó {{count}} página",
-      "removedToast_other": "Se quitaron {{count}} páginas",
-      "onlyExercisesHint": "Se aplica a cada PDF que añadas (biblioteca, archivos o arrastrar y soltar): el libro se analiza y solo se añaden sus páginas de ejercicios."
+      "removedToast_other": "Se quitaron {{count}} páginas"
     },
     "converting": "Convirtiendo {{name}} con el diseño de Word…",
     "convertFailed": "No se pudo convertir {{name}}: {{message}}",

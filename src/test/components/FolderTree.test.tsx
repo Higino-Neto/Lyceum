@@ -17,12 +17,13 @@ describe("FolderTree", () => {
       <FolderTree
         selectedFolder={null}
         onFolderSelect={() => undefined}
+        onImportBook={() => undefined}
         localDocuments={[]}
         folderStructure={[]}
       />,
     );
 
-    expect(screen.getByText("Nenhuma pasta na biblioteca")).toBeInTheDocument();
+    expect(screen.getByText("Solte seus livros aqui")).toBeInTheDocument();
 
     rerender(
       <FolderTree

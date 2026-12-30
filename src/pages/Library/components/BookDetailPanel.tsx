@@ -1,6 +1,8 @@
+import ReadingEntries from "./logged-books/ReadingEntries";
+import { dragLeft } from "../../../utils/dragLeave";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import {
-  AlertTriangle, Ban, BookOpen, Check, FolderOpen, Image, Languages, NotebookPen, PanelRightOpen, Pencil, Plus, RefreshCw,
+  AlertTriangle, Ban, BookOpen, Check, CircleCheck, FolderOpen, Image, Languages, PanelRightOpen, Pencil, Plus, RefreshCw,
   Send, Shuffle, Sparkles, Trash2, Unlink, WandSparkles, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -20,7 +22,7 @@ import type { ReadingTotals } from "../../../features/reading-log/useLoggedBooks
 import { formatDate, formatNumber, useTranslation } from "../../../i18n";
 import { getEffectiveReadingStatus, getGroupRating, getGroupReadingStatus, isMergedGroup, READING_STATUS_LABEL_KEYS } from "../../../lib/readingStatus";
 import type { Facet } from "../../../core/library/catalog";
-import type { BookWithThumbnail, ReadingStatus } from "../../../types/LibraryTypes";
+import type { BookWithThumbnail, DocumentRecord, ReadingStatus } from "../../../types/LibraryTypes";
 import { formatFileSize, getBookFolderLabel, getFileTypeLabel, getTitleWithoutExtension } from "../utils";
 import { useLazyThumbnail } from "./BookGrid/useLazyThumbnail";
 import Facts from "./details/Facts";
@@ -39,7 +41,6 @@ interface BookDetailPanelProps {
   onOpenReader: (book?: BookWithThumbnail) => void;
   onOpenPreview?: (book?: BookWithThumbnail) => void;
   /** Opens the book with its notes (the Caderno) beside it. */
-  onOpenNotes?: (book?: BookWithThumbnail) => void;
   /** Opens the book in the language-learning reader (.lyceum). */
   onOpenLearning?: (book?: BookWithThumbnail) => void;
   onConvert?: (files: BookWithThumbnail[]) => void;
@@ -54,6 +55,11 @@ interface BookDetailPanelProps {
   previewOpen?: boolean;
   /** What the reading log holds about this book. */
   readingTotals?: ReadingTotals;
+  /** The same book in the library, for one of a device. */
+  libraryFile?: DocumentRecord;
+  onShowLibraryFile?: (file: DocumentRecord) => void;
+  /** The book of the reading log it is, when something was logged. */
+  loggedBookId?: string | null;
 }
 
 type EditMode = "title" | "author" | null;
@@ -84,8 +90,8 @@ function readingTime(minutes: number): string {
 
 /** Everything about one book. Its formats are buttons that select them; status and rating belong to the whole book. */
 export default function BookDetailPanel({
-  book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenNotes, onOpenLearning, onConvert, onSendToKindle, onDelete, onDissolve,
-  onRemoveVariant, onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals,
+  book, selectedHashes, onToggleFile, onClose, onOpenReader, onOpenPreview, onOpenLearning, onConvert, onSendToKindle, onDelete, onDissolve,
+  onRemoveVariant, onRefresh, onFilterFacet, readOnly = false, previewOpen = false, readingTotals, loggedBookId, libraryFile, onShowLibraryFile,
 }: BookDetailPanelProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage;
@@ -391,7 +397,7 @@ export default function BookDetailPanel({
           <div
             className={`group relative aspect-[2/3] w-54 max-w-full overflow-hidden rounded-sm bg-surface-muted shadow-lg ${draggingOver ? "ring-2 ring-inset ring-primary" : ""}`}
             onDragOver={(event) => { if (!canEdit) return; event.preventDefault(); event.stopPropagation(); setDraggingOver(true); }}
-            onDragLeave={() => setDraggingOver(false)}
+            onDragLeave={(event) => { if (dragLeft(event)) setDraggingOver(false); }}
             onDrop={canEdit ? dropCover : undefined}
           >
             <CoverImage src={coverSrc} alt={title} />
@@ -455,6 +461,14 @@ export default function BookDetailPanel({
             </Tip>
           )}
 
+          {libraryFile && (
+            <button type="button" onClick={() => onShowLibraryFile?.(libraryFile)} title={libraryFile.fileName ?? undefined} className="flex w-full cursor-pointer items-center gap-2 rounded-sm bg-success-muted px-3 py-2 text-left text-xs text-foreground hover:ring-1 hover:ring-inset hover:ring-success">
+              <CircleCheck size={15} className="shrink-0 text-success" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{t("library:usb.inLibrary")}: {getTitleWithoutExtension(libraryFile.title, libraryFile.fileType)}</span>
+              <span className="shrink-0 uppercase text-foreground-subtle">{libraryFile.fileType}</span>
+            </button>
+          )}
+
           {!readOnly && <StatusButtons value={status} onChange={(next) => void changeStatus(next)} />}
 
           <div className="flex gap-2">
@@ -470,9 +484,9 @@ export default function BookDetailPanel({
                   : file.currentPage > 1 ? t("library:details.continueAt", { page: formatNumber(file.currentPage, locale) }) : t("library:detail.startReading")}
               </span>
             </button>
-            {onOpenNotes && readable && !learningPackage && notes.length > 0 && (
-              <Tip content={t("notes:library.openWithNotes", { count: notes.length })}>
-                <button type="button" aria-label={t("notes:library.openWithNotes", { count: notes.length })} onClick={() => onOpenNotes(file)} className={ACTION}><NotebookPen size={16} /></button>
+            {file.filePath && (
+              <Tip content={t("library:menu.showInFolder")}>
+                <button type="button" aria-label={t("library:menu.showInFolder")} onClick={() => void window.api.showBookInFolder(file.filePath)} className={ACTION}><FolderOpen size={16} /></button>
               </Tip>
             )}
             {onOpenLearning && !learningPackage && isLearningSourceFormat(String(file.fileType)) && (
@@ -539,6 +553,7 @@ export default function BookDetailPanel({
         { label: t("library:detail.location"), value: getBookFolderLabel(file.filePath), title: file.filePath },
         file.fileName && { label: t("library:detail.file"), value: file.fileName, wide: true },
       ]} />
+      {loggedBookId && <div className="mt-4"><ReadingEntries key={loggedBookId} bookId={loggedBookId} /></div>}
 
       {cover.dialog}
       <MetadataEditor

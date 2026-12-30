@@ -82,6 +82,9 @@ function recognizeEreaderRoot(rootPath: string): UsbDeviceInfo | null {
   };
 }
 
+/** Where a Kindle keeps the passages marked, in the language of the device. */
+export const KINDLE_CLIPPINGS = /^(my clippings|meus recortes|mis recortes|mes clippings|meine clippings|i miei ritagli|mijn clippings)\.txt$/i;
+
 export function scanUsbDevices(): UsbDeviceInfo[] {
   return getCandidateVolumeRoots()
     .map(recognizeEreaderRoot)
@@ -106,6 +109,8 @@ function getUsbBookSearchRoots(device: UsbDeviceInfo): string[] {
 function getUsbBookFileType(filePath: string): string | null {
   const lowerPath = filePath.toLowerCase();
   if (lowerPath.endsWith(".kepub.epub")) return "epub";
+  // The marks of the reader, not a book.
+  if (KINDLE_CLIPPINGS.test(path.basename(lowerPath))) return null;
   const extension = path.extname(lowerPath);
   return USB_BOOK_EXTENSIONS.includes(extension) ? extension.slice(1) : null;
 }
