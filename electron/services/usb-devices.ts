@@ -11,6 +11,9 @@ import { getCandidateVolumeRoots } from "./removable-volumes";
 import { ensureLinuxMtpEreadersMounted } from "./linux-mtp";
 import { stripKindleFileNameSuffix, type KindleBookDetails } from "./kindle-book-inspector";
 import { sendToMainWindow } from "../app/main-window";
+import { deviceIdFrom, identifyDevice } from "./device-identity";
+import { keepBooks, knownDevices, lastBooks, markSeen, rememberDevice, withoutForgotten } from "./known-devices";
+import type { DeviceKind, LibraryDevice } from "../../src/types/DeviceTypes";
 import crypto from "crypto";
 import fs from "fs";
 import type { DocumentRecord, LibraryListResult } from "../../src/types/LibraryTypes";
@@ -52,7 +55,7 @@ function getReadableRootNames(rootPath: string): Set<string> {
   return new Set(safeReadDir(rootPath).map((item) => item.name.toLowerCase()));
 }
 
-function recognizeEreaderRoot(rootPath: string): UsbDeviceInfo | null {
+function recognizeEreaderRoot(rootPath: string): Omit<UsbDeviceInfo, "name"> | null {
   const names = getReadableRootNames(rootPath);
   const hasMarker = EREADER_MARKERS.some((marker) => names.has(marker));
   const hasKindleShape =
@@ -64,31 +67,33 @@ function recognizeEreaderRoot(rootPath: string): UsbDeviceInfo | null {
     return null;
   }
 
-  const kind: UsbDeviceInfo["kind"] = hasKoboShape
+  const kind: DeviceKind = hasKoboShape
     ? "kobo"
     : hasKindleShape
       ? "kindle"
       : "ereader";
-  const rootLabel = rootPath.replace(/[\\/]+$/, "") || rootPath;
-  const fallbackName = process.platform === "win32"
-    ? rootLabel
-    : path.basename(rootLabel);
-
-  return {
-    id: crypto.createHash("sha1").update(path.resolve(rootPath)).digest("hex"),
-    name: kind === "kindle" ? `Kindle (${fallbackName})` : kind === "kobo" ? `Kobo (${fallbackName})` : `E-reader (${fallbackName})`,
-    rootPath,
-    kind,
-  };
+  return { id: identifyDevice(rootPath, kind), rootPath, kind };
 }
 
 /** Where a Kindle keeps the passages marked, in the language of the device. */
 export const KINDLE_CLIPPINGS = /^(my clippings|meus recortes|mis recortes|mes clippings|meine clippings|i miei ritagli|mijn clippings)\.txt$/i;
 
 export function scanUsbDevices(): UsbDeviceInfo[] {
-  return getCandidateVolumeRoots()
+  const found = getCandidateVolumeRoots()
     .map(recognizeEreaderRoot)
-    .filter((device): device is UsbDeviceInfo => Boolean(device));
+    .filter((device): device is NonNullable<typeof device> => Boolean(device));
+  // The memory and the card of one device are two places with books.
+  const times = new Map<string, number>();
+  const plugged = withoutForgotten(found.map((device) => {
+    const time = (times.get(device.id) ?? 0) + 1;
+    times.set(device.id, time);
+    return time === 1 ? device : { ...device, id: deviceIdFrom(`${device.id}#${time}`) };
+  }));
+  const now = new Set(plugged.map((device) => device.id));
+  const gone = [...pluggedIds].filter((id) => !now.has(id));
+  pluggedIds = now;
+  if (gone.length > 0) markSeen(gone);
+  return plugged.map((device) => ({ ...device, name: rememberDevice(device.id, device.kind).name }));
 }
 
 function getUsbBookSearchRoots(device: UsbDeviceInfo): string[] {
@@ -658,6 +663,7 @@ interface UsbShelf {
   /** Paths found, to tell whether a new look found something else. */
   paths: string;
   total: number;
+  devices: Array<{ id: string; sendId: string | null; bookCount: number }>;
   records: Promise<DocumentRecord[]>;
   readAt: number;
 }
@@ -668,6 +674,8 @@ let lookingAgain = false;
 /** Books already read, by path, time and size: a new look only reads what changed. */
 let knownRecords = new Map<string, DocumentRecord>();
 let recordsByHash = new Map<string, DocumentRecord>();
+/** The device each book is on, by the hash of the book. */
+let deviceOfBook = new Map<string, string>();
 
 async function recordOf(filePath: string, device: UsbDeviceInfo, index: number): Promise<[string, DocumentRecord] | null> {
   try {
@@ -681,28 +689,67 @@ async function recordOf(filePath: string, device: UsbDeviceInfo, index: number):
   }
 }
 
+/** An MTP device on Windows, by the path that has its serial number. */
+export const windowsMtpDeviceId = (devicePath: string) => deviceIdFrom(`mtp:${devicePath}`);
+export const windowsMtpSendId = (device: { devicePath: string; storageName: string }) =>
+  `mtp:${crypto.createHash("sha1").update(`${device.devicePath}|${device.storageName}`).digest("hex")}`;
+
 async function readShelf(): Promise<UsbShelf> {
   await ensureLinuxMtpEreadersMounted();
-  const mtpEntries = await getWindowsMtpBooks();
-  const files = Array.from(new Map(scanUsbDevices().flatMap((device) =>
+  const allEntries = await getWindowsMtpBooks();
+  const readers = process.platform === "win32" ? await getWindowsMtpEreaderDevices() : [];
+  const mounted = scanUsbDevices();
+  const files = Array.from(new Map(mounted.flatMap((device) =>
     getUsbBookSearchRoots(device)
       .flatMap((root) => collectUsbBookFiles(root))
       .map((filePath) => [path.resolve(filePath).toLowerCase(), { filePath, device }] as const),
   )).values());
 
-  const records = Promise.all(files.map(({ filePath, device }, index) => recordOf(filePath, device, index))).then((found) => {
-    const read = found.filter((entry): entry is [string, DocumentRecord] => entry !== null);
-    knownRecords = new Map(read);
-    const all = [...read.map(([, record]) => record), ...mtpEntries.map(buildWindowsMtpBookRecord)];
-    recordsByHash = new Map(all.map((record) => [record.fileHash, record]));
-    return all;
+  const mtp = withoutForgotten([...new Map([
+    ...allEntries.map((entry) => ({ devicePath: entry.devicePath, name: entry.deviceName, kind: "ereader" as DeviceKind, sendId: null as string | null })),
+    ...readers.map((device) => ({ devicePath: device.devicePath, name: device.name, kind: device.kind, sendId: windowsMtpSendId(device) })),
+  ].map((device) => [device.devicePath, { ...device, id: windowsMtpDeviceId(device.devicePath) }])).values()]);
+  for (const device of mtp) rememberDevice(device.id, device.kind, device.name);
+  const mtpIds = new Set(mtp.map((device) => device.id));
+  const mtpEntries = allEntries.filter((entry) => mtpIds.has(windowsMtpDeviceId(entry.devicePath)));
+
+  const devices = [
+    ...mounted.map((device) => ({ id: device.id, sendId: `fs:${device.id}`, bookCount: files.filter((file) => file.device.id === device.id).length })),
+    ...mtp.map((device) => ({ id: device.id, sendId: device.sendId, bookCount: mtpEntries.filter((entry) => windowsMtpDeviceId(entry.devicePath) === device.id).length })),
+  ];
+
+  const records = Promise.all(files.map(async ({ filePath, device }, index) => ({ device, entry: await recordOf(filePath, device, index) }))).then((found) => {
+    const read = found.flatMap(({ device, entry }) => (entry ? [{ deviceId: device.id, key: entry[0], record: entry[1] }] : []));
+    knownRecords = new Map(read.map(({ key, record }) => [key, record]));
+    const all = [...read, ...mtpEntries.map((entry, index) => ({ deviceId: windowsMtpDeviceId(entry.devicePath), record: buildWindowsMtpBookRecord(entry, index) }))];
+    recordsByHash = new Map(all.map(({ record }) => [record.fileHash, record]));
+    deviceOfBook = new Map(all.map(({ deviceId, record }) => [record.fileHash, deviceId]));
+    for (const { id, bookCount } of devices) {
+      const books = all.filter((book) => book.deviceId === id).map(({ record }) => record);
+      // Unplugged halfway: what was remembered is better than half of it.
+      if (books.length === bookCount) keepBooks(id, books);
+    }
+    return all.map(({ record }) => record);
   });
   return {
     paths: [...files.map(({ filePath }) => filePath), ...mtpEntries.map((entry) => entry.path)].sort().join("|"),
     total: files.length + mtpEntries.length,
+    devices,
     records,
     readAt: Date.now(),
   };
+}
+
+/** Every device the library knows: the plugged ones first, as they are now. */
+export async function listDevices(): Promise<LibraryDevice[]> {
+  const { devices } = await currentShelf();
+  const plugged = new Map(devices.map((device) => [device.id, device]));
+  return knownDevices()
+    .map((device): LibraryDevice => {
+      const now = plugged.get(device.id);
+      return { ...device, sendId: now?.sendId ?? null, connected: Boolean(now), bookCount: now?.bookCount ?? device.bookCount };
+    })
+    .sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name));
 }
 
 /** What is on the devices, at once; an old answer is checked in the background. */
@@ -732,6 +779,9 @@ export function announceUsbChange() {
   shelf = null;
   sendToMainWindow("usb:devices-updated");
 }
+
+/** Only what is said of the devices changed; their books are as they were. */
+export const announceDevices = () => sendToMainWindow("usb:devices-updated");
 
 /** Books just written, as they are now, by path. Their time and size may say nothing changed. */
 export async function rereadUsbBooks(paths: readonly string[]): Promise<Map<string, DocumentRecord>> {
@@ -771,12 +821,17 @@ export async function listUsbBooks(query: UsbBookListQuery = {}): Promise<Librar
   const current = await currentShelf();
   const anyType = !query.fileType || query.fileType === "all";
   const search = (query.search || "").trim();
+  const device = query.deviceId ? current.devices.find(({ id }) => id === query.deviceId) : undefined;
   // How many there are is known before the books are read.
-  if (query.countOnly && anyType && !search) {
+  if (query.countOnly && anyType && !search && !query.deviceId) {
     return { items: [], total: current.total, limit, offset, hasMore: false };
   }
 
-  const ofType = (await current.records).filter((book) => anyType || book.fileType === query.fileType);
+  let books: DocumentRecord[];
+  if (!query.deviceId) books = await current.records;
+  else if (device) books = (await current.records).filter((book) => deviceOfBook.get(book.fileHash) === device.id);
+  else books = lastBooks(query.deviceId);
+  const ofType = books.filter((book) => anyType || book.fileType === query.fileType);
   const filtered = searchUsbBooks(ofType, search);
   if (query.countOnly) return { items: [], total: filtered.length, limit, offset, hasMore: false };
 
@@ -828,10 +883,12 @@ interface UsbDeviceInfo {
   id: string;
   name: string;
   rootPath: string;
-  kind: "kindle" | "kobo" | "ereader";
+  kind: DeviceKind;
 }
 
 export interface UsbBookListQuery {
+  /** Only the books of this device; when it is not plugged in, the last ones it had. */
+  deviceId?: string;
   search?: string;
   fileType?: "all" | "pdf" | "epub";
   sort?: "title" | "recent" | "pages" | "size" | "title_asc" | "title_desc" | "recent_desc" | "recent_asc" | "pages_desc" | "pages_asc" | "size_desc" | "size_asc";
@@ -858,5 +915,6 @@ interface WindowsMtpDeviceEntry {
   kind: "kindle" | "kobo" | "ereader";
 }
 
+let pluggedIds = new Set<string>();
 let usbDeviceWatcher: NodeJS.Timeout | null = null;
 let lastUsbDeviceSignature = "";

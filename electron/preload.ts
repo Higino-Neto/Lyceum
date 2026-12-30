@@ -1,6 +1,7 @@
 import electron from "electron";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
+import type { LibraryDevice } from "../src/types/DeviceTypes";
 import type { LibraryOverview } from "../src/core/library/overview";
 import type { FacetCounts, UntidyPage } from "../src/core/library/catalog";
 import type { JoinRequest, JoinResult, LibraryBookRecord } from "../src/core/library/library-books";
@@ -205,9 +206,15 @@ const api = {
   getLibraryOverview: (folderPath: string | null, includeSubfolders: boolean) =>
     invoke<LibraryOverview>("library:overview", folderPath, includeSubfolders),
 
-  getUsbDevices: () => ipcRenderer.invoke("usb:get-devices"),
+  listDevices: () => invoke<LibraryDevice[]>("devices:list"),
+
+  renameDevice: (id: string, name: string) => invoke<boolean>("devices:rename", id, name),
+
+  /** Takes a device out of the list; its books stay on it. */
+  forgetDevice: (id: string) => invoke<boolean>("devices:forget", id),
 
   listUsbBooks: (query: {
+    deviceId?: string;
     search?: string;
     fileType?: string;
     sort?: LibrarySortOption;

@@ -35,7 +35,10 @@ import {
   getWindowsMtpEreaderDevices,
   runWindowsPowerShellJson,
   scanUsbDevices,
+  windowsMtpDeviceId,
+  windowsMtpSendId,
 } from "./usb-devices";
+import { rememberDevice } from "./known-devices";
 import { getLyceumPackageRoot, loadLyceumConversionModule } from "./conversion-service";
 import { getUniquePathInDir, isPathWithin, safeReadDir } from "./file-service";
 
@@ -54,10 +57,9 @@ export async function listKindleSendDevices(): Promise<KindleSendDevice[]> {
   } satisfies KindleSendDevice));
 
   const mtpDevices = (await getWindowsMtpEreaderDevices()).map((device) => {
-    const id = `mtp:${crypto.createHash("sha1").update(`${device.devicePath}|${device.storageName}`).digest("hex")}`;
     return {
-      id,
-      name: device.name,
+      id: windowsMtpSendId(device),
+      name: rememberDevice(windowsMtpDeviceId(device.devicePath), device.kind, device.name).name,
       kind: device.kind,
       isMtp: true,
       devicePath: device.devicePath,

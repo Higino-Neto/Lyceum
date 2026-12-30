@@ -1,24 +1,34 @@
 import { isReaderSupportedPath, ReaderOpenError } from "../services/reader-format-service";
-import { ensureLinuxMtpEreadersMounted } from "../services/linux-mtp";
+import { forgetDevice, renameDevice } from "../services/known-devices";
 import { bringBooksFromDevice } from "../services/usb-transfer";
 import { filePathString } from "../ipc/validation";
 import type { IpcMain } from "electron";
 import {
   type UsbBookListQuery,
+  announceDevices,
   announceUsbChange,
   copyWindowsMtpBookToTemp,
   getUsbBook,
+  listDevices,
   listUsbBooks,
   refreshUsbDeviceSignature,
-  scanUsbDevices,
 } from "../services/usb-devices";
 import { openReadableFile } from "../services/library-files";
 import { say } from "../main-text";
 
 export function registerUsbHandlers(ipcMain: IpcMain): void {
-  ipcMain.handle("usb:get-devices", async () => {
-    await ensureLinuxMtpEreadersMounted();
-    return scanUsbDevices();
+  ipcMain.handle("devices:list", () => listDevices());
+
+  ipcMain.handle("devices:rename", (_, id: unknown, name: unknown) => {
+    const renamed = typeof id === "string" && typeof name === "string" && renameDevice(id, name);
+    if (renamed) announceDevices();
+    return renamed;
+  });
+
+  ipcMain.handle("devices:forget", (_, id: unknown) => {
+    const done = typeof id === "string" && forgetDevice(id);
+    if (done) announceUsbChange();
+    return done;
   });
 
   ipcMain.handle("usb:list-books", (_, query: UsbBookListQuery) => {
