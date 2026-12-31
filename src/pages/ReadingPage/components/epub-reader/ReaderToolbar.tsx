@@ -28,7 +28,7 @@ import {
   FONT_OPTIONS,
   getFontStack,
 } from "./theme";
-import { SUPPORTED_LANGUAGES, getLanguageDisplayName } from "./languageServices";
+import { SUPPORTED_LANGUAGES, getLanguageDisplayName } from "./languages";
 import { useTranslation, type TranslationKey } from "../../../../i18n";
 
 const THEME_LABEL_KEYS = {

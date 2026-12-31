@@ -27,11 +27,8 @@ import VocabularyPanel from "./VocabularyPanel";
 import TableOfContents from "./TableOfContents";
 import { useReaderSettings } from "./useReaderSettings";
 import type { NavItem } from "./types";
-import {
-  DictionaryLookupResult,
-  lookupWithTranslation,
-  translateText,
-} from "./languageServices";
+import { DictionaryLookupResult } from "./languages";
+import { lookupWithTranslation, translateText } from "./languageServices";
 import { GoogleTranslatePanel } from "../../../../features/language-learning/ui/GoogleTranslatePanel";
 import { googleTranslateEnabled } from "../../../../features/language-learning/useGoogleTranslation";
 import {

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { PageBuilder } from "../../components/icons/appIcons";
 import { useTranslation } from "../../i18n/useTranslation";
-import { LibraryPickerDialog } from "../../components/library/LibraryPickerDialog";
+import { LibraryPickerDialog } from "../Library/components/picker/LibraryPickerDialog";
 import { parsePageRanges } from "../../core/pdf/page-ranges";
 import { fetchAllLibraryBooks } from "../../components/library/fetchAllLibraryBooks";
 import { formatFileSize, getTitleWithoutExtension } from "../Library/utils";

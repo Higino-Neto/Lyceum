@@ -9,9 +9,6 @@ import { focusMainWindow, sendToMainWindow } from "../app/main-window";
 import { AMAZON_PERSONAL_DOCUMENTS_URL } from "../../src/features/kindle/kindleSendPlan";
 import {
   type KindleEmailSendOptions,
-  type KindleSendBookInput,
-  type KindleSendOptions,
-  type KindleSendProgress,
   cancelKindleSend,
   listKindleSendDevices,
   normalizeKindleSendOptions,
@@ -19,6 +16,11 @@ import {
   sendBooksToKindle,
   sendOneBookToKindle,
 } from "../services/kindle-send";
+import {
+  type KindleSendBookInput,
+  type KindleSendOptions,
+  type KindleSendProgress,
+} from "../services/kindle-send-types";
 import { announceUsbChange } from "../services/usb-devices";
 import { runTrackedConversion } from "../services/conversion-service";
 import { getKindleEmailService } from "../app/google-services";

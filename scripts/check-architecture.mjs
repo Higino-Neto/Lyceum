@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 const root = process.cwd();
 const failures = [];
@@ -86,6 +87,59 @@ const bridge = preload.slice(preload.indexOf("const api = "));
 for (const [, method] of bridge.matchAll(/^ {2}(\w+)(?::|\()/gm)) {
   if (!rendererWords.has(method)) failures.push(`window.api.${method} is not used by the interface`);
 }
+
+for (const file of walk("src/components").filter((entry) => /\.(ts|tsx)$/.test(entry) && !isTest(entry))) {
+  if (/from\s+["'][^"']*pages\//.test(read(file))) {
+    failures.push(`${file}: shared components must not depend on page components`);
+  }
+}
+
+// Files that import each other in a circle load in an order nobody chose.
+// Types are left out: they are gone when the program runs.
+const ALLOWED_CYCLES = new Set([
+  // A drawing or a table holds paragraphs, which hold drawings and tables.
+  "src/lib/lyceum/docx/drawing.ts src/lib/lyceum/docx/render.ts src/lib/lyceum/docx/table.ts",
+]);
+const modules = [...sourceFiles, ...walk("electron")]
+  .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts") && !isTest(file))
+  .map((file) => file.replaceAll("\\", "/"));
+const known = new Set(modules);
+
+function importsOf(file) {
+  const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const tree = ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, false, kind);
+  return tree.statements.flatMap((statement) => {
+    const isImport = ts.isImportDeclaration(statement);
+    if (!isImport && !ts.isExportDeclaration(statement)) return [];
+    const clause = isImport ? statement.importClause : statement;
+    if (clause?.isTypeOnly || !statement.moduleSpecifier?.text.startsWith(".")) return [];
+    const names = isImport && !clause?.name ? clause?.namedBindings?.elements : undefined;
+    if (names?.length && names.every((name) => name.isTypeOnly)) return [];
+    const base = path.posix.join(path.posix.dirname(file), statement.moduleSpecifier.text);
+    const found = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((option) => known.has(option));
+    return found ? [found] : [];
+  });
+}
+
+const graph = new Map(modules.map((file) => [file, importsOf(file)]));
+const order = new Map();
+const lowest = new Map();
+const open = [];
+function visit(file) {
+  order.set(file, order.size);
+  lowest.set(file, order.get(file));
+  open.push(file);
+  for (const next of graph.get(file)) {
+    if (!order.has(next)) visit(next);
+    if (open.includes(next)) lowest.set(file, Math.min(lowest.get(file), lowest.get(next)));
+  }
+  if (lowest.get(file) !== order.get(file)) return;
+  const circle = open.splice(open.indexOf(file)).sort();
+  if (circle.length > 1 && !ALLOWED_CYCLES.has(circle.join(" "))) {
+    failures.push(`files that import each other in a circle: ${circle.join(", ")}`);
+  }
+}
+for (const file of modules) if (!order.has(file)) visit(file);
 
 if (failures.length > 0) {
   console.error("Architecture checks failed:\n" + failures.map((failure) => `- ${failure}`).join("\n"));

@@ -37,14 +37,17 @@ Key files:
   `windows.ts`, `protocols.ts`, `deep-links.ts`, `launch-files.ts`, `startup.ts`
 - `electron/handlers/*.handler.ts`: one `register…Handlers(ipcMain)` per area
 - `electron/services/`: behavior with no IPC knowledge (`usb-devices.ts`,
-  `kindle-send.ts`, `conversion-service.ts`, `library-watcher.ts`, `thumbnails.ts`…)
+  `kindle-send.ts`, `conversion-service.ts`, `library-watcher.ts`, `thumbnails.ts`…).
+  The library is `library-service.ts` (scan and index), `library-roots.ts`,
+  `library-folders.ts`, `library-folder-watch.ts`, `library-jobs.ts` and
+  `library-events.ts`
 - `electron/preload.ts`
 - `electron/local-database.ts`
 - `electron/infrastructure/sqlite-schema.ts`
 - `electron/infrastructure/sqlite-document-query.ts`
 - `electron/infrastructure/sqlite-document-search-index.ts`
 - `electron/backup.ts`
-- `electron/dictionary-manager.ts`
+- `electron/dictionary/`: offline dictionary, its packs, and word forms
 
 The main process registers IPC handlers for document operations, library management, reader state, categories, backup, dictionary lookup, and native window controls.
 The document-query adapter owns library filtering, FTS search, sorting, folder

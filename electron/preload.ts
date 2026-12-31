@@ -510,7 +510,7 @@ const api = {
   syncDocument: (fileHash: string, action: "move" | "copy", category?: string) =>
     ipcRenderer.invoke("library:sync-document", fileHash, action, category),
 
-  searchLocalBooks: (query: string) => invoke<Array<Pick<DocumentRecord, "id" | "title" | "fileHash" | "thumbnailPath" | "numPages" | "logIds">>>("library:search-local", query),
+  searchLocalBooks: (query: string) => invoke<DocumentRecord[]>("library:search-local", query),
 
   windowMinimize: () => ipcRenderer.invoke("window:minimize"),
 

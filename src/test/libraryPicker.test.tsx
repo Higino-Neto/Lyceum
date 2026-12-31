@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render as renderPlain, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { LibraryPickerDialog } from "../components/library/LibraryPickerDialog";
-import { buildPickerFolders, matchesPickerFolder } from "../components/library/libraryPickerFilters";
+import { LibraryPickerDialog } from "../pages/Library/components/picker/LibraryPickerDialog";
+import { buildPickerFolders, matchesPickerFolder } from "../pages/Library/components/picker/libraryPickerFilters";
 import type { BookWithThumbnail } from "../types/LibraryTypes";
 import type { ReactElement } from "react";
 

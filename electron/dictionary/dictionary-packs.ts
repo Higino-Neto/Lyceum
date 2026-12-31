@@ -12,8 +12,8 @@ import {
   parsePackManifest,
   type PackLookupResult,
   type PackManifest,
-} from "../src/core/dictionary-packs";
-import { downloadHttpBuffer, downloadHttpFile } from "./services/http-download";
+} from "../../src/core/dictionary-packs";
+import { downloadHttpBuffer, downloadHttpFile } from "../services/http-download";
 
 const { app } = electron;
 

@@ -3,7 +3,7 @@ import electron from "electron";
 import path from "node:path";
 import { getAllDocuments, getDocumentByHash } from "../local-database";
 import { KindleEmailService } from "../services/kindle-email";
-import { getLibraryRoots } from "../services/library-service";
+import { getLibraryRoots } from "../services/library-roots";
 import { GoogleDriveService } from "../services/google-drive";
 import fs from "fs";
 import { createRequire } from "node:module";

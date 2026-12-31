@@ -1,9 +1,9 @@
 import type { BrowserWindow, IpcMain } from "electron";
-import { dictionaryManager } from "../dictionary-manager";
-import { closeAllStorage } from "../dictionary-storage";
-import { quickLookup } from "../lookup-engine";
+import { dictionaryManager } from "../dictionary/dictionary-manager";
+import { closeAllStorage } from "../dictionary/dictionary-storage";
+import { quickLookup } from "../dictionary/lookup-engine";
 import { nonEmptyString } from "../ipc/validation";
-import { dictionaryPackManager } from "../dictionary-packs";
+import { dictionaryPackManager } from "../dictionary/dictionary-packs";
 import { packLanguageFromId } from "../../src/core/dictionary-packs";
 
 /** Wiktionary packs are listed first: they cover every pack language pair. */

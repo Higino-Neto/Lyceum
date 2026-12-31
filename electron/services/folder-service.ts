@@ -23,7 +23,8 @@ import {
   moveFileAcrossDevices,
   sanitizeFolderName,
 } from "./file-service";
-import { processFile, resolveManagedFolderPath } from "./library-service";
+import { processFile } from "./library-service";
+import { resolveManagedFolderPath } from "./library-roots";
 import { randomUUID } from "node:crypto";
 import { isSameOrNestedPath, relocatePathWithinFolder } from "./managed-folder-paths";
 import { say } from "../main-text";

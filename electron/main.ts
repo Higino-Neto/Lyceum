@@ -20,7 +20,7 @@ import { installProcessErrorLogging } from "./handlers/diagnostics.handler";
 import { createAppLogger } from "./services/app-logger";
 import type { LearningBackupService } from "./services/language-learning-backup";
 import { cleanupStaleOutputPreviews } from "./services/output-preview";
-import { cleanupStaleKindleTempDirs } from "./services/kindle-send";
+import { cleanupStaleKindleTempDirs } from "./services/kindle-prepare";
 import { setupFileWatcher } from "./services/library-watcher";
 import { scheduleThumbnailPrune } from "./services/thumbnails";
 import { setupUsbDeviceWatcher } from "./services/usb-devices";

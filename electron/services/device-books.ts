@@ -11,7 +11,8 @@ import { applyBookCoverInWorker, writeBookMetadataInWorker } from "../workers/pr
 import { copyFileFromVolume, replaceFileOnVolume } from "./linux-mtp";
 import { cleanPatch, metadataForFile, type MetadataChange, type MetadataSaveItem, type MetadataSaveResult } from "./metadata-service";
 import { announceUsbChange, getUsbBook, rereadUsbBooks, scanUsbDevices } from "./usb-devices";
-import { copyKindleLibraryThumbnail, type KindleSendDevice } from "./kindle-send";
+import { copyKindleLibraryThumbnail } from "./kindle-copy";
+import { type KindleSendDevice } from "./kindle-send-types";
 import { say } from "../main-text";
 
 const KINDLE_FAMILY = new Set(["azw3", "azw", "mobi", "prc"]);

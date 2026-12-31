@@ -1,16 +1,16 @@
 import path from "node:path";
 import fs from "node:fs";
 import electron from "electron";
-import { extractNestedTarArchives } from "./services/dictionary-archive";
-import { downloadHttpBuffer } from "./services/http-download";
+import { extractNestedTarArchives } from "../services/dictionary-archive";
+import { downloadHttpBuffer } from "../services/http-download";
 import crypto from "node:crypto";
 import {
   FREEDICT_DATABASE_URL,
   freeDictCatalog,
   parseFreeDictDatabase,
-} from "./services/freedict-catalog";
-import type { FreeDictRow } from "./services/freedict-snapshot";
-import { CURATED_DICTIONARIES } from "../src/core/dictionaries/curated";
+} from "../services/freedict-catalog";
+import type { FreeDictRow } from "../services/freedict-snapshot";
+import { CURATED_DICTIONARIES } from "../../src/core/dictionaries/curated";
 
 const { app } = electron;
 

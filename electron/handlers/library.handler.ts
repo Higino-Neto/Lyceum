@@ -15,24 +15,25 @@ import {
   getWatchFolders,
   setCoverListener,
 } from "../local-database";
+import { resyncLibrary, queueThumbnailGeneration, queueAllThumbnailRegeneration } from "../services/library-service";
 import {
-  resyncLibrary,
-  queueThumbnailGeneration,
-  queueAllThumbnailRegeneration,
   setLibraryChangeEmitter,
   setNotificationEmitter,
+  notifyFolderChanged,
+  setFolderChangeEmitter,
+} from "../services/library-events";
+import {
   getFolderStructureAsync,
   getAllFoldersFlatAsync,
-  getLibraryRoots,
   getFolderChildrenAsync,
   getFolderStatsAsync,
-  notifyFolderChanged,
+} from "../services/library-folders";
+import { getLibraryRoots, resolveManagedFolderPath } from "../services/library-roots";
+import {
   refreshLibraryPathWatcher,
-  setFolderChangeEmitter,
   stopLibraryPathWatcher,
-  resolveManagedFolderPath,
   scheduleLibraryPathWatcher,
-} from "../services/library-service";
+} from "../services/library-folder-watch";
 import {
   LIBRARY_PATH,
   USER_DATA_PATH,

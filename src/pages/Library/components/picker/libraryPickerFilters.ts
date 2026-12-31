@@ -1,14 +1,14 @@
-import type { BookWithThumbnail } from "../../types/LibraryTypes";
-import { calculateSimilarity, getBookFolderLabel } from "../../pages/Library/utils";
+import type { BookWithThumbnail } from "../../../../types/LibraryTypes";
+import { calculateSimilarity, getBookFolderLabel } from "../../utils";
 import type {
   FileTypeFilter,
   SortOption,
-} from "../../pages/Library/components/FilterBar";
+} from "../FilterBar";
 import {
   compareText,
   normalizeCase,
-} from "../../i18n";
-import { sortBooksForLibraryView } from "../../features/library/model/libraryView";
+} from "../../../../i18n";
+import { sortBooksForLibraryView } from "../../../../features/library/model/libraryView";
 
 const PICKER_SORTS = new Set<SortOption>([
   "title_asc", "title_desc", "recent_desc", "recent_asc", "pages_desc", "pages_asc", "size_desc", "size_asc",

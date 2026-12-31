@@ -1,4 +1,4 @@
-import { InfoHint } from "../ui/Tip";
+import { InfoHint } from "../../../../components/ui/Tip";
 import {
   useCallback,
   useEffect,
@@ -9,22 +9,22 @@ import {
 } from "react";
 import { Check, Folder, FolderOpen, Library, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { BookWithThumbnail, ReadingStatus } from "../../types/LibraryTypes";
-import BookCard from "../../pages/Library/components/BookGrid/BookCard";
+import type { BookWithThumbnail, ReadingStatus } from "../../../../types/LibraryTypes";
+import BookCard from "../BookGrid/BookCard";
 import FilterBar, {
   type FileTypeFilter,
   type SortOption,
-} from "../../pages/Library/components/FilterBar";
+} from "../FilterBar";
 import {
   getDisplayReadingStatus,
   getReadingStatusIcon,
-} from "../../pages/Library/components/BookGrid/bookStatus";
-import type { SelectionModifiers } from "../../pages/Library/components/BookGrid/selectionModifiers";
+} from "../BookGrid/bookStatus";
+import type { SelectionModifiers } from "../BookGrid/selectionModifiers";
 import {
   LIBRARY_STATUS_FILTER_VALUES,
   READING_STATUS_LABEL_KEYS,
-} from "../../lib/readingStatus";
-import AnimatedModal from "../ui/AnimatedModal";
+} from "../../../../lib/readingStatus";
+import AnimatedModal from "../../../../components/ui/AnimatedModal";
 import {
   buildPickerFolders,
   matchesLibraryBookFileTypes,

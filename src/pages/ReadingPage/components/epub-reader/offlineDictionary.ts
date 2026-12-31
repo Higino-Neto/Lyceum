@@ -1,7 +1,4 @@
-import {
-  LanguageCode,
-  DictionaryLookupResult,
-} from "./languageServices";
+import { LanguageCode, DictionaryLookupResult } from "./languages";
 
 const CACHE_PREFIX = "lyceum-dict-cache:";
 const FAVORITES_PREFIX = "lyceum-dict-fav:";
