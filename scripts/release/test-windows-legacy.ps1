@@ -60,13 +60,20 @@ try {
     $env:LYCEUM_SMOKE_TEST = "1"
     try {
       $userDataArgument = '--user-data-dir="' + $userData + '"'
-      $process = Start-Process -FilePath $resolvedExecutable -ArgumentList $userDataArgument -PassThru
+      $outputLog = Join-Path $testRoot "output.log"
+      $errorLog = Join-Path $testRoot "error.log"
+      $process = Start-Process -FilePath $resolvedExecutable -ArgumentList $userDataArgument -PassThru -RedirectStandardOutput $outputLog -RedirectStandardError $errorLog
+      # Without touching the handle here, Windows PowerShell leaves ExitCode empty.
+      $null = $process.Handle
       if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         Stop-Process -Id $process.Id -Force
         throw "Lyceum did not finish its interactive compatibility smoke test within $TimeoutSeconds seconds."
       }
       if ($process.ExitCode -ne 0 -or -not (Test-Path $report)) {
-        throw "Lyceum interactive compatibility smoke test failed."
+        foreach ($log in @($report, $outputLog, $errorLog)) {
+          if (Test-Path $log) { Write-Host "--- $log"; Get-Content $log | Select-Object -Last 60 | Out-Host }
+        }
+        throw "Lyceum interactive compatibility smoke test failed (exit code $($process.ExitCode), report written: $(Test-Path $report))."
       }
       $reportText = [System.IO.File]::ReadAllText($report)
       if ($reportText -notmatch '"ok"\s*:\s*true') {
