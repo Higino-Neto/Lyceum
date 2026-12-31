@@ -17,7 +17,7 @@ export function qualityState(checks) {
   return gates.some((check) => check.status !== "completed") ? "running" : "failed";
 }
 
-function readChecks(commit) {
+export function readChecks(commit) {
   const output = execFileSync("gh", [
     "api", `repos/{owner}/{repo}/commits/${commit}/check-runs?check_name=gate&filter=all&per_page=100`,
     "--jq", "[.check_runs[] | {name, status, conclusion, app: .app.slug}]",

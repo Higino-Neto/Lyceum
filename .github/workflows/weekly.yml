@@ -1,0 +1,32 @@
+name: Weekly
+
+# Most test files share a process, to be fast (scripts/test-projects.mjs). This
+# looks for those that only pass thanks to, or in spite of, the ones around them.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-order:
+    name: Tests, ${{ matrix.order }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [isolated, shuffled]
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      LYCEUM_TEST_ORDER: ${{ matrix.order }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check.mjs tests

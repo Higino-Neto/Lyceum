@@ -13,38 +13,94 @@ concurrency:
   group: quality-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NODE_VERSION: 22
+  # No job here opens Electron, and its download is the longest part of the install.
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+# The checks themselves are listed in scripts/check.mjs, also used by the
+# pre-push hook. Here they only get split into jobs that run side by side.
 jobs:
-  verify:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Links between documents
+        run: node scripts/check-docs.mjs
+      - id: plan
+        name: Is there code to check?
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/ci/plan.mjs
+
+  static:
+    needs: plan
+    if: needs.plan.outputs.code == 'true'
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run typecheck:strict
-      - run: npm run lint:boundaries
-      # Whole project, zero warnings.
-      - run: npm run lint
-      - run: npm run check:architecture
-      - run: npm run check:tokens
-      - run: npm run check:docs
-      # The converter and page engines are not versioned; their tests need them.
-      - run: node scripts/ensure-engines.mjs
-      - run: npm run test:run
-      # Desktop renderer + main build (tsc, vite, import/worker checks).
-      - run: npm run build
+      - run: node scripts/check.mjs static
+
+  tests:
+    needs: plan
+    if: needs.plan.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check.mjs tests --shard=${{ matrix.shard }}/2
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Desktop renderer, main process and command line, with their import and worker checks.
+      - run: node scripts/check.mjs build
 
   # The library of every user goes through these: file locks differ on Windows.
   migrations-windows:
+    needs: plan
+    if: needs.plan.outputs.code == 'true'
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
       - run: npx vitest run electron/library-books-migration.test.ts electron/database-migrations.test.ts
@@ -53,10 +109,16 @@ jobs:
   # branch protection. The Release workflow also looks for it, by this name.
   gate:
     if: always()
-    needs: [verify, migrations-windows]
+    needs: [plan, static, tests, build, migrations-windows]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Every job passed
+      - name: Every job passed, or had nothing to check
         env:
           JOBS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$JOBS"
+        run: |
+          jq -e '
+            .plan.result == "success" and
+            (.plan.outputs.code as $code
+              | del(.plan) | all(.[]; .result == "success" or (.result == "skipped" and $code == "false")))
+          ' <<< "$JOBS"

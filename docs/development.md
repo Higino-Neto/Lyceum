@@ -79,20 +79,27 @@ npm run lint
 ## Checks before pushing
 
 ```bash
-npm run check      # typecheck, strict typecheck, lint, architecture/token checks, tests
-npm run check:ci   # exactly the steps of the CI "Quality" workflow, builds included
-npm run check:ci -- --clean   # same, starting with `npm ci` like CI does
+npm run check:quick   # types, lint, architecture, tokens, docs, and the tests of what changed since main
+npm run check         # the same, with every test
+npm run check:ci      # the same as GitHub on Linux, build included
 ```
 
-`check:ci` reads its steps from `.github/workflows/quality.yml`, so it always
-runs the same commands, in the same order, as GitHub. The `pre-push` hook in
-`.githooks/` (enabled by `npm install`) runs `check:ci` when pushing to `main`
-and `check` for other branches. Skip it only in an emergency with
+The checks are listed once, in `scripts/check.mjs`. The jobs of
+`.github/workflows/quality.yml` run them from there, side by side, and so does the
+`pre-push` hook in `.githooks/` (enabled by `npm install`): `check:quick` for a
+branch, `check` for `main`. Skip it only in an emergency with
 `git push --no-verify`.
 
 `main` only takes commits whose `gate` check passed on GitHub, for everybody.
 No pull request is needed: push the commit to a branch, wait for `gate`, then
 push the same commit to `main` (`git push origin <branch>:main`).
+
+Test files that leave nothing behind share a process, which makes the suite
+several times faster. A file that mocks modules, changes globals, the environment
+or the language, or needs a DOM gets its own: `scripts/test-projects.mjs` decides
+by reading it. A test that passes alone and fails in the suite probably leaves
+something that the rule does not know yet. The Weekly workflow runs the suite
+isolated and in random order to find those.
 
 On CI a skipped test fails the run unless its file is listed in
 `scripts/vitest-no-silent-skips.mjs`. If the converter or page tests skip, the

@@ -6,6 +6,7 @@ import electron from "vite-plugin-electron/simple";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+import { splitTests } from "./scripts/test-projects.mjs";
 import { sourceFingerprint } from "./electron/services/source-fingerprint";
 
 const optionalCanvasStub = path.resolve(__dirname, "scripts/shims/canvas-optional.cjs");
@@ -95,6 +96,10 @@ function pdfjsOverlayDevPlugin(): Plugin {
     },
   };
 }
+
+const tests = splitTests(__dirname);
+// Set by the weekly workflow, to find tests that lean on each other.
+const testOrder = process.env.LYCEUM_TEST_ORDER;
 
 export default defineConfig({
   plugins: [
@@ -213,6 +218,7 @@ export default defineConfig({
     // `// @vitest-environment jsdom` comment on its first line.
     setupFiles: ["./src/test/setup.ts"],
     pool: "forks",
+    sequence: { shuffle: { files: testOrder === "shuffled" } },
     // On CI a skipped test fails the run unless its file is on the reporter's list.
     ...(process.env.CI
       ? { reporters: ["default", ...(process.env.GITHUB_ACTIONS ? ["github-actions"] : []), "./scripts/vitest-no-silent-skips.mjs"] }
@@ -223,7 +229,17 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          include: ["src/**/*.{test,spec}.ts", "electron/**/*.{test,spec}.ts"],
+          include: tests.shared,
+          isolate: testOrder === "isolated",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Files that would leave something behind for the next one.
+          name: "apart",
+          environment: "node",
+          include: tests.apart,
         },
       },
       {
