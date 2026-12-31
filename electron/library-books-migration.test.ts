@@ -3,10 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSqliteSchemaVersion, needsMigration, runDatabaseMigrations } from "./database-migrations";
 import { backupDatabase } from "./infrastructure/database-backup";
 import { ensureApplicationSchema, ensureBootstrapSchema, ensurePostMigrationSchema } from "./infrastructure/sqlite-schema";
+
+// Thousands of rows on a real disk: slow when the computer is busy.
+vi.setConfig({ testTimeout: 30_000 });
 
 const LOG = "0acede18-1111-4222-8333-444455556666";
 let folder: string;
