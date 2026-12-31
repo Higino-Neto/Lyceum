@@ -1,4 +1,5 @@
 import type { ConversionOptions } from "../../contexts/ConversionQueueContext";
+import { isAccountBook } from "../devices/account/model";
 import { selectedEngine } from "../conversion/converterEngine";
 import { loadKindleConversionOptions } from "./kindleConversion";
 
@@ -81,7 +82,7 @@ export function usbSendOptions(
 }
 
 /** Lyceum writes in the files of a device it sees as a disk or a mounted one; Windows gives the others no path. */
-export const isEditableBook = (fileHash: string) => !fileHash.startsWith("mtp:");
+export const isEditableBook = (fileHash: string) => !fileHash.startsWith("mtp:") && !isAccountBook(fileHash);
 
-/** Books of a device plugged in are not in the library: their hash says where they came from. */
-export const isDeviceBook = (fileHash: string) => fileHash.startsWith("usb:") || fileHash.startsWith("mtp:");
+/** Books of a device are not in the library: their hash says where they came from. */
+export const isDeviceBook = (fileHash: string) => fileHash.startsWith("usb:") || fileHash.startsWith("mtp:") || isAccountBook(fileHash);

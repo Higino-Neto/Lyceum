@@ -4,7 +4,7 @@ import Dialog from "../../../../components/ui/Dialog";
 import Select from "../../../../components/ui/Select";
 import { InfoHint } from "../../../../components/ui/Tip";
 import { getKindleBookFormat } from "../../../../features/kindle/kindleConversion";
-import { MAX_ACCOUNT_FILE } from "../../../../features/devices/account/model";
+import { isAccountBook, MAX_ACCOUNT_FILE } from "../../../../features/devices/account/model";
 import type { DeviceKind, ReaderKind } from "../../../../types/DeviceTypes";
 import { planUsbBook } from "../../../../features/kindle/kindleSendPlan";
 import { useTranslation } from "../../../../i18n";
@@ -109,7 +109,7 @@ export default function DeviceTransferDialog({ request, folders, convertToAzw3, 
         <div>
           <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-foreground-subtle">
             {devices ? t("library:transfer.device") : t("library:page.destinationFolder")}
-            <InfoHint text={t(devices ? "library:transfer.moveToDeviceHint" : stuck ? "library:transfer.copyOnlyHint" : "library:transfer.moveToFolderHint")} />
+            <InfoHint text={t(devices ? "library:transfer.moveToDeviceHint" : stuck ? "library:transfer.copyOnlyHint" : request?.files.every((file) => isAccountBook(file.fileHash)) ? "library:devices.queue.moveHint" : "library:transfer.moveToFolderHint")} />
           </span>
           <Select
             value={target}

@@ -1134,6 +1134,8 @@
     "formats": "Abre sin convertir",
     "account": "Cuenta",
     "emptyAccount": "O entra en la misma cuenta en el teléfono",
+    "notShared": "Este dispositivo no muestra sus libros",
+    "openThere": "Abre Lyceum en {{name}} para leer este libro aquí",
     "queue": {
       "sending": "{{place}} · {{current}}/{{total}} · {{title}}",
       "queued_one": "{{count}} libro en la cola de {{place}}",
@@ -1150,12 +1152,18 @@
       "refusedState": "No recibido",
       "retry": "Reintentar",
       "cancel": "Quitar de la cola",
-      "empty": "Nada en la cola",
       "offline": "Sin conexión con tu cuenta",
       "full": "La cola está llena: 200 MB. Abre Lyceum en el otro dispositivo para vaciarla.",
       "tooLarge": "más de 50 MB: envíalo por cable",
       "fileGone": "No se encontró el archivo",
-      "failed": "Tu cuenta no aceptó el libro. Inténtalo más tarde."
+      "failed": "Tu cuenta no aceptó el libro. Inténtalo más tarde.",
+      "asked_one": "{{count}} libro en camino desde {{place}}",
+      "asked_other": "{{count}} libros en camino desde {{place}}",
+      "askedAway_one": "{{count}} libro pedido. Llega cuando se abra Lyceum en {{place}}",
+      "askedAway_other": "{{count}} libros pedidos. Llegan cuando se abra Lyceum en {{place}}",
+      "coming": "En camino",
+      "waitsFor": "Llega cuando se abra Lyceum en {{place}}",
+      "moveHint": "Mover envía el libro del otro dispositivo a la papelera, después de comprobar la copia."
     }
   }
 }

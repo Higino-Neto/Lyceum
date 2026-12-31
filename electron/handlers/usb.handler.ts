@@ -14,6 +14,7 @@ import {
   listUsbBooks,
   refreshUsbDeviceSignature,
 } from "../services/usb-devices";
+import { deviceExtensions } from "../services/catalog-formats";
 import { openReadableFile } from "../services/library-files";
 import { say } from "../main-text";
 
@@ -27,6 +28,7 @@ export function registerUsbHandlers(ipcMain: IpcMain): void {
     name: app.isPackaged ? os.hostname() || "Lyceum" : "Lyceum Dev",
     platform: process.platform,
     version: app.getVersion(),
+    accepts: deviceExtensions(),
   }));
 
   ipcMain.handle("devices:rename", (_, id: unknown, name: unknown) => {

@@ -13,6 +13,7 @@ import AnimatedModal from "../../../components/ui/AnimatedModal";
 import MoreMenu, { type MoreMenuAction } from "../../../components/ui/MoreMenu";
 import { Tip } from "../../../components/ui/Tip";
 import { useFacetLabels } from "../../../features/library/catalog/useCatalog";
+import { isAccountBook } from "../../../features/devices/account/model";
 import { isEditableBook } from "../../../features/kindle/deviceSending";
 import { useCoverEditing } from "../../../features/library/cover/useCoverEditing";
 import MetadataEditor from "../../../features/library/metadata-editor/MetadataEditor";
@@ -187,7 +188,7 @@ export default function BookDetailPanel({
   const [vocabulary, setVocabulary] = useState<(Vocabulary & { hash: string }) | null>(null);
   const [extracting, setExtracting] = useState(false);
   useEffect(() => {
-    if (file.fileType !== "epub") return;
+    if (file.fileType !== "epub" || isAccountBook(file.fileHash)) return;
     let canceled = false;
     void window.api.getVocabularyStats(file.fileHash).then((stats: Vocabulary | null) => {
       if (!canceled) setVocabulary(stats && { ...stats, hash: file.fileHash });
@@ -287,6 +288,8 @@ export default function BookDetailPanel({
     setDeleteFromDisk(false);
     await onDelete?.(last);
   };
+  /** On another device of the account: its file is not within reach. */
+  const remote = isAccountBook(file.fileHash);
   const learningPackage = file.fileType === "lyceum";
   const readable = learningPackage || isReaderSupported(file.filePath, file.fileType);
   const formatLabel = getFileTypeLabel(file.fileType, file.filePath);
@@ -303,13 +306,13 @@ export default function BookDetailPanel({
   };
 
   const menu = [
-    !away && onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(chosen) },
+    !away && !remote && onConvert && { id: "convert", title: t("library:detail.convert"), icon: <Shuffle size={14} />, onClick: () => onConvert(chosen) },
     !readOnly && onSendToKindle && { id: "kindle", title: t("library:details.sendToKindle"), icon: <Send size={14} />, onClick: () => onSendToKindle(chosen) },
     !readOnly && file.fileType === "epub" && {
       id: "vocabulary", title: t(words ? "library:detail.updateVocabulary" : "library:detail.extractVocabulary"), disabled: extracting,
       icon: extracting ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />, onClick: () => void extractVocabulary(),
     },
-    !away && { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
+    !away && !remote && { id: "folder", title: t("library:detail.openFolder"), icon: <FolderOpen size={14} />, onClick: () => void window.api.showBookInFolder(file.filePath) },
     !readOnly && { id: "not-a-book", title: t(READING_STATUS_LABEL_KEYS.not_a_book), icon: <Ban size={14} />, checked: status === "not_a_book", onClick: () => void changeStatus(status === "not_a_book" ? "unknown" : "not_a_book") },
     !readOnly && files.length > 1 && onSeparate && {
       id: "separate", icon: <Unlink size={14} />, onClick: () => void onSeparate(chosen),
@@ -470,7 +473,7 @@ export default function BookDetailPanel({
                   : file.currentPage > 1 ? t("library:details.continueAt", { page: formatNumber(file.currentPage, locale) }) : t("library:detail.startReading")}
               </span>
             </button>
-            {file.filePath && (
+            {file.filePath && !remote && (
               <Tip content={t("library:menu.showInFolder")}>
                 <button type="button" aria-label={t("library:menu.showInFolder")} onClick={() => void window.api.showBookInFolder(file.filePath)} className={ACTION}><FolderOpen size={16} /></button>
               </Tip>
@@ -536,7 +539,7 @@ export default function BookDetailPanel({
         words && { label: t("library:detail.uniqueWords"), value: formatNumber(words.uniqueWords, locale), title: `${formatNumber(words.uniqueWords, locale)} / ${formatNumber(words.totalWords, locale)}` },
         { label: t("library:detail.addedOn"), value: day(file.importedAt || file.createdAt) },
         file.currentPage > 1 && { label: t("library:metadata.opened"), value: day(file.lastOpenedAt) },
-        { label: t("library:detail.location"), value: getBookFolderLabel(file.filePath), title: file.filePath },
+        !remote && { label: t("library:detail.location"), value: getBookFolderLabel(file.filePath), title: file.filePath },
         file.fileName && { label: t("library:detail.file"), value: file.fileName, wide: true },
       ]} />
       {logIds && <div className="mt-4"><ReadingEntries key={logIds.join()} logIds={logIds} /></div>}

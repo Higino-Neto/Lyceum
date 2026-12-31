@@ -12,6 +12,7 @@ import { ensureLinuxMtpEreadersMounted } from "./linux-mtp";
 import { stripKindleFileNameSuffix, type KindleBookDetails } from "./kindle-book-inspector";
 import { sendToMainWindow } from "../app/main-window";
 import { deviceIdFrom, identifyDevice } from "./device-identity";
+import { accountShelfBooks, allAccountBooks } from "./account-shelves";
 import { keepBooks, knownDevices, lastBooks, markSeen, rememberDevice, withoutForgotten } from "./known-devices";
 import type { ReaderKind, LibraryDevice } from "../../src/types/DeviceTypes";
 import crypto from "crypto";
@@ -827,6 +828,7 @@ export function searchUsbBooks(books: DocumentRecord[], search: string): Documen
 export async function listUsbBooks(query: UsbBookListQuery = {}): Promise<LibraryListResult> {
   const limit = Math.min(Math.max(query.limit ?? 80, 1), 200);
   const offset = Math.max(query.offset ?? 0, 0);
+  const ofAccount = query.deviceId ? accountShelfBooks(query.deviceId) : undefined;
   const current = await currentShelf();
   const anyType = !query.fileType || query.fileType === "all";
   const search = (query.search || "").trim();
@@ -837,7 +839,8 @@ export async function listUsbBooks(query: UsbBookListQuery = {}): Promise<Librar
   }
 
   let books: DocumentRecord[];
-  if (!query.deviceId) books = await current.records;
+  if (ofAccount) books = ofAccount;
+  else if (!query.deviceId) books = [...await current.records, ...(search ? allAccountBooks() : [])];
   else if (device) books = (await current.records).filter((book) => deviceOfBook.get(book.fileHash) === device.id);
   else books = lastBooks(query.deviceId);
   const ofType = books.filter((book) => anyType || book.fileType === query.fileType);

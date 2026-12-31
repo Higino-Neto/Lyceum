@@ -9,7 +9,7 @@ import { useTranslation } from "../../../i18n";
 import type { LibraryDevice } from "../../../types/DeviceTypes";
 import type { BookWithThumbnail } from "../../../types/LibraryTypes";
 import { accountDevices, toastOf } from "../../../features/devices/account/useAccountDevices";
-import { QueueError, type QueueErrorCode } from "../../../features/devices/account/model";
+import { isAccountBook, QueueError, type QueueErrorCode } from "../../../features/devices/account/model";
 import DeviceTransferDialog, { goesByAccount, type ConnectedDevice, type TransferRequest } from "../components/dialogs/DeviceTransferDialog";
 import { getTitleWithoutExtension } from "../utils";
 
@@ -114,6 +114,25 @@ export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTra
     return action === "move" && result.imported.length > result.kept;
   }, [t]);
 
+  /** Asks the devices of the account for their books; they send them when their app is open. */
+  const ask = useCallback(async (files: BookWithThumbnail[], folder: string | null, action: Action, open = false) => {
+    const errors = new Set<QueueErrorCode>();
+    const asked: BookWithThumbnail[] = [];
+    for (const file of files) {
+      try {
+        await accountDevices.ask({ fileHash: file.fileHash, fileName: file.fileName, title: getTitleWithoutExtension(file.title, file.fileType), fileSize: file.fileSize }, action, { folder, open });
+        asked.push(file);
+      } catch (error) {
+        const code = error instanceof QueueError ? error.code : "server";
+        errors.add(code);
+        if (code === "offline" || code === "queue-full") break;
+      }
+    }
+    const from = known.find((device) => asked.some((file) => file.fileHash.startsWith(`${device.id}:`)));
+    if (from) toast.success(t(from.connected ? "library:devices.queue.asked" : "library:devices.queue.askedAway", { count: asked.length, place: from.name }), { id: toastOf(from.id) });
+    for (const code of errors) toast.error(t(ERRORS[code]));
+  }, [known, t]);
+
   /** One transfer at a time: the device is slow, and a second one would stop the first. */
   const run = useCallback(async (work: () => Promise<boolean>) => {
     if (runningRef.current) {
@@ -157,12 +176,20 @@ export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTra
   }, [enqueue, known, run, send, t]);
 
   /** Books of a device, for a folder of the library. */
+  const bringNow = useCallback((files: BookWithThumbnail[], folder: string | null, action: Action) => {
+    const remote = files.filter((file) => isAccountBook(file.fileHash));
+    const plugged = files.filter((file) => !isAccountBook(file.fileHash));
+    if (remote.length > 0) void ask(remote, folder, action);
+    if (plugged.length > 0) void run(() => bring(plugged, folder, action));
+  }, [ask, bring, run]);
   const bringToFolder = useCallback((files: BookWithThumbnail[], folder: string | null, action?: Action) => {
     if (files.length === 0) return;
     const mode = action ?? loadTransferMode();
     if (mode === "ask") setRequest({ files, to: { folder } });
-    else void run(() => bring(files, folder, mode));
-  }, [bring, run]);
+    else bringNow(files, folder, mode);
+  }, [bringNow]);
+  /** To read it here: opened as soon as it arrives. */
+  const bringToOpen = useCallback((file: BookWithThumbnail) => void ask([file], null, "copy", true), [ask]);
 
   const dialog = (
     <DeviceTransferDialog
@@ -173,7 +200,7 @@ export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTra
       onConfirm={({ files, to }, target, action, remember) => {
         setRequest(null);
         if (remember) saveTransferMode(action);
-        if (!("devices" in to)) void run(() => bring(files, target || null, action));
+        if (!("devices" in to)) bringNow(files, target || null, action);
         else {
           const device = to.devices.find((item) => item.id === target);
           if (device?.accepts) void enqueue(files.filter((file) => goesByAccount(file, device)), device, action);
@@ -182,5 +209,5 @@ export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTra
       }}
     />
   );
-  return { sendToDevice, bringToFolder, dialog };
+  return { sendToDevice, bringToFolder, bringToOpen, dialog };
 }

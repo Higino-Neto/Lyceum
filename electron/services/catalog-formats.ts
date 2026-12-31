@@ -63,6 +63,9 @@ export function importableExtensions(): string[] {
   return [...Object.keys(BOOK_TYPES), ...Object.keys(TEXT_TYPES)].map((extension) => extension.slice(1)).concat(nextEngineInputExtensions());
 }
 
+/** What another device of the account may send here: any book, but not a loose page of text. */
+export const deviceExtensions = (): string[] => [...new Set(importableExtensions())].filter((extension) => !(`.${extension}` in TEXT_TYPES));
+
 /** The file name without its extension: the title until the book says its own. */
 export function titleFromFileName(filePath: string): string {
   const name = path.basename(filePath).replace(/\.fb2\.zip$/i, "");

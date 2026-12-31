@@ -38,6 +38,8 @@ export function getBookFolderLabel(filePath?: string | null): string {
   const relativeFolders =
     libraryIndex >= 0 ? folderParts.slice(libraryIndex + 1) : folderParts.slice(-1);
 
+  // Of a book on a phone only the name of the file is known.
+  if (!/[\\/]/.test(filePath)) return "";
   if (relativeFolders.length === 0) return translate("library:folders.root");
   return relativeFolders.join(" / ");
 }

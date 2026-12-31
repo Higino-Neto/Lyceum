@@ -38,7 +38,7 @@ function DeviceCard({ device, renaming, onOpen, onMenu, onFinishRename }: {
     // Under "books" so every library refresh also refreshes the covers.
     queryKey: ["books", "device-covers", device.id, device.bookCount],
     queryFn: async () => (await window.api.listUsbBooks({ deviceId: device.id, sort: "recent_desc", limit: COVERS })).items as BookWithThumbnail[],
-    enabled: device.link === "usb",
+    enabled: Boolean(device.bookCount),
   });
   const start = (COVERS - books.length) / 2;
   return (

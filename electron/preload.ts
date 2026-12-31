@@ -1,3 +1,4 @@
+import type { ShelfBook } from "../src/features/devices/account/model";
 import electron from "electron";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
 import type { PrintBookRequest, PrintBookResult, PrinterChoice } from "./services/print-types";
@@ -189,7 +190,7 @@ const api = {
 
   listDevices: () => invoke<LibraryDevice[]>("devices:list"),
 
-  getThisDevice: () => invoke<{ name: string; platform: string; version: string }>("devices:this"),
+  getThisDevice: () => invoke<{ name: string; platform: string; version: string; accepts: string[] }>("devices:this"),
 
   renameDevice: (id: string, name: string) => invoke<boolean>("devices:rename", id, name),
 
@@ -889,8 +890,16 @@ openInNewWindow: (data: {
   /** To the bin, after another device of the account has it. */
   trashSentBook: (fileHash: string) => invoke<boolean>("device-sync:trash-book", fileHash),
 
-  deviceSyncSaveBook: (fileName: string, bytes: Uint8Array) =>
-    invoke<{ success: true; duplicate: boolean; fileName?: string; title?: string } | { success: false; error: string }>("device-sync:save-book", fileName, bytes),
+  /** `folder` is one of the library; a book already there stays where it is. */
+  deviceSyncSaveBook: (fileName: string, bytes: Uint8Array, folder: string | null = null) =>
+    invoke<{ success: true; duplicate: boolean; fileName?: string; title?: string; filePath?: string } | { success: false; error: string }>("device-sync:save-book", fileName, bytes, folder),
+
+  deviceSyncOwnShelf: (known: string | null) => invoke<{ tag: string; books: ShelfBook[] | null }>("device-sync:own-shelf", known),
+
+  /** The lists the account has; answers with the devices whose list is not here. */
+  deviceSyncFollowShelves: (devices: Array<{ id: string; tag: string | null }>) => invoke<string[]>("device-sync:follow-shelves", devices),
+
+  deviceSyncKeepShelf: (deviceId: string, tag: string, books: ShelfBook[]) => invoke<void>("device-sync:keep-shelf", deviceId, tag, books),
 
   languageLearningExportData: (userId: string) =>
     invoke<LearningBackup>("language-learning:export-data", userId),

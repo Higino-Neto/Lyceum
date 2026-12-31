@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../../i18n";
+import { isAccountBook } from "../../../features/devices/account/model";
 import { shouldHandleFileClipboardShortcut } from "../../../utils/fileClipboardShortcuts";
 
 interface LibraryClipboardOptions {
@@ -37,7 +38,10 @@ export function useLibraryClipboard({
   const copyFiles = useCallback((fileHashes: string[]) => {
     setCopiedBookHashes(fileHashes);
     setCutBookHashes([]);
-    void window.api.copyBookFiles?.(fileHashes).then((result) => {
+    // The ones of a phone have no file here yet: they can only be pasted in the library.
+    const files = fileHashes.filter((hash) => !isAccountBook(hash));
+    if (files.length === 0) return;
+    void window.api.copyBookFiles?.(files).then((result) => {
       if (result?.success) toast.success(t("library:toasts.filesCopied", { count: result.count }));
       else if (result?.error) toast.error(result.error);
     });

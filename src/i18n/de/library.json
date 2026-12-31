@@ -1134,6 +1134,8 @@
     "formats": "Öffnet ohne Konvertierung",
     "account": "Konto",
     "emptyAccount": "Oder melde dich auf dem Handy im selben Konto an",
+    "notShared": "Dieses Gerät zeigt seine Bücher nicht",
+    "openThere": "Öffnen Sie Lyceum auf {{name}}, um dieses Buch hier zu lesen",
     "queue": {
       "sending": "{{place}} · {{current}}/{{total}} · {{title}}",
       "queued_one": "{{count}} Buch in der Warteschlange von {{place}}",
@@ -1150,12 +1152,18 @@
       "refusedState": "Nicht empfangen",
       "retry": "Erneut versuchen",
       "cancel": "Aus der Warteschlange nehmen",
-      "empty": "Nichts in der Warteschlange",
       "offline": "Keine Verbindung zu deinem Konto",
       "full": "Die Warteschlange ist voll: 200 MB. Öffne Lyceum auf dem anderen Gerät, um sie zu leeren.",
       "tooLarge": "über 50 MB: per Kabel senden",
       "fileGone": "Die Datei wurde nicht gefunden",
-      "failed": "Dein Konto hat das Buch nicht angenommen. Versuche es später."
+      "failed": "Dein Konto hat das Buch nicht angenommen. Versuche es später.",
+      "asked_one": "{{count}} Buch unterwegs von {{place}}",
+      "asked_other": "{{count}} Bücher unterwegs von {{place}}",
+      "askedAway_one": "{{count}} Buch angefordert. Es kommt, sobald Lyceum auf {{place}} geöffnet wird",
+      "askedAway_other": "{{count}} Bücher angefordert. Sie kommen, sobald Lyceum auf {{place}} geöffnet wird",
+      "coming": "Unterwegs",
+      "waitsFor": "Kommt, sobald Lyceum auf {{place}} geöffnet wird",
+      "moveHint": "Beim Verschieben kommt das Buch auf dem anderen Gerät in den Papierkorb, nachdem die Kopie geprüft wurde."
     }
   }
 }

@@ -85,7 +85,7 @@ export async function findFileByHash(fileHash: string, searchPaths: string[]): P
  * Writes received bytes into the library folder (deduplicated by content
  * hash); the library watcher then imports the file like any other.
  */
-export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array, allowedExtensions: Set<string>) {
+export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array, allowedExtensions: Set<string>, folder: string | null = null) {
   const fileName = Array.from(path.basename(rawFileName), (char) => (char.charCodeAt(0) < 32 || '<>:"|?*'.includes(char) ? "_" : char))
     .join("")
     .trim() || "book";
@@ -94,8 +94,9 @@ export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array,
   }
   const fileHash = crypto.createHash("sha256").update(bytes).digest("hex");
   const existing = getDocumentByHash(fileHash);
-  if (existing) return { success: true as const, duplicate: true, title: existing.title };
-  const libraryPath = LIBRARY_PATH();
+  if (existing) return { success: true as const, duplicate: true, title: existing.title, filePath: existing.filePath };
+  // The folder it was asked for may be gone by the time it arrives.
+  const libraryPath = (folder && existingLibraryFolder(folder)) || LIBRARY_PATH();
   fs.mkdirSync(libraryPath, { recursive: true });
   const destination = getUniqueFilePath(libraryPath, fileName);
   // Whole or not at all: the folder watcher never sees half a book.
@@ -106,5 +107,5 @@ export async function saveBytesToLibrary(rawFileName: string, bytes: Uint8Array,
   } finally {
     await fs.promises.rm(partial, { force: true });
   }
-  return { success: true as const, duplicate: false, fileName: path.basename(destination) };
+  return { success: true as const, duplicate: false, fileName: path.basename(destination), filePath: destination };
 }

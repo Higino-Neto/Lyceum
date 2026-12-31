@@ -465,6 +465,11 @@
       "kindle": "Kindle",
       "kobo": "Kobo",
       "ereader": "Otros lectores"
+    },
+    "account": {
+      "title": "Tu cuenta",
+      "share": "Mostrar esta biblioteca en mis otros dispositivos",
+      "shareHint": "Solo los títulos, los autores y los tamaños. Al desactivarlo, la lista se borra de la cuenta."
     }
   }
 }

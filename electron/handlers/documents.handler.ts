@@ -12,9 +12,11 @@ import { filePathString } from "../ipc/validation";
 import { sendToMainWindow, showOpenDialogSafe } from "../app/main-window";
 import fs from "fs";
 import electron, { type IpcMain } from "electron";
+import { followAccountShelves, keepAccountShelf, ownShelf } from "../services/account-shelves";
+import { announceDevices } from "../services/usb-devices";
 import { existingLibraryFolder, saveBytesToLibrary, validateCbzFile } from "../services/library-files";
 import { resolveThumbnailUrl } from "../services/thumbnails";
-import { importableExtensions, importableType } from "../services/catalog-formats";
+import { deviceExtensions, importableExtensions, importableType } from "../services/catalog-formats";
 import { getUniqueFilePath, moveFileAcrossDevices } from "../services/file-service";
 import { say } from "../main-text";
 
@@ -37,7 +39,7 @@ const MAX_IMAGE_DATA_URL_BYTES = 25 * 1024 * 1024;
 const DEVICE_SYNC_MAX_BYTES = 500 * 1024 * 1024;
 /** What the account takes: see migration 025. */
 const DEVICE_SEND_MAX_BYTES = 50 * 1024 * 1024;
-const DEVICE_SYNC_RECEIVABLE = new Set([".pdf", ".epub", ".cbz", ".mobi", ".azw", ".azw3", ".kfx"]);
+const DEVICE_SYNC_RECEIVABLE = new Set(deviceExtensions().map((extension) => `.${extension}`));
 
 const MAX_DROPPED_FILES = 2000;
 
@@ -206,13 +208,27 @@ export function registerDocumentHandlers(ipcMain: IpcMain): void {
     return electron.shell.trashItem(filePath).then(() => true, () => false);
   });
 
-  ipcMain.handle("device-sync:save-book", async (_, rawFileName: unknown, rawBytes: unknown) => {
+  ipcMain.handle("device-sync:save-book", async (_, rawFileName: unknown, rawBytes: unknown, folder: unknown) => {
     if (typeof rawFileName !== "string" || !(rawBytes instanceof Uint8Array)) {
       return { success: false as const, error: "INVALID_INPUT" };
     }
     if (rawBytes.byteLength === 0 || rawBytes.byteLength > DEVICE_SYNC_MAX_BYTES) {
       return { success: false as const, error: "FILE_TOO_LARGE" };
     }
-    return saveBytesToLibrary(rawFileName, rawBytes, DEVICE_SYNC_RECEIVABLE);
+    return saveBytesToLibrary(rawFileName, rawBytes, DEVICE_SYNC_RECEIVABLE, typeof folder === "string" ? folder : null);
+  });
+
+  /** The titles of the library, for the other devices of the account. */
+  ipcMain.handle("device-sync:own-shelf", (_, known: unknown) => ownShelf(DEVICE_SYNC_RECEIVABLE, typeof known === "string" ? known : null));
+
+  ipcMain.handle("device-sync:follow-shelves", (_, devices: unknown) => {
+    const valid = (Array.isArray(devices) ? devices : []).filter((device): device is { id: string; tag: string | null } => typeof device?.id === "string" && (device.tag === null || typeof device.tag === "string"));
+    const { stale, changed } = followAccountShelves(valid);
+    if (changed) announceDevices();
+    return stale;
+  });
+
+  ipcMain.handle("device-sync:keep-shelf", (_, deviceId: unknown, tag: unknown, books: unknown) => {
+    if (typeof deviceId === "string" && typeof tag === "string" && Array.isArray(books) && keepAccountShelf(deviceId, tag, books)) announceDevices();
   });
 }

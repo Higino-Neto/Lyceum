@@ -1134,6 +1134,8 @@
     "formats": "Opens without converting",
     "account": "Account",
     "emptyAccount": "Or sign in to the same account on your phone",
+    "notShared": "This device does not show its books",
+    "openThere": "Open Lyceum on {{name}} to read this book here",
     "queue": {
       "sending": "{{place}} · {{current}}/{{total}} · {{title}}",
       "queued_one": "{{count}} book in the queue of {{place}}",
@@ -1150,12 +1152,18 @@
       "refusedState": "Not received",
       "retry": "Try again",
       "cancel": "Take out of the queue",
-      "empty": "Nothing in the queue",
       "offline": "No connection to your account",
       "full": "The queue is full: 200 MB. Open Lyceum on the other device to empty it.",
       "tooLarge": "over 50 MB: send it by cable",
       "fileGone": "The file was not found",
-      "failed": "Your account did not take the book. Try again later."
+      "failed": "Your account did not take the book. Try again later.",
+      "asked_one": "{{count}} book on its way from {{place}}",
+      "asked_other": "{{count}} books on their way from {{place}}",
+      "askedAway_one": "{{count}} book asked for. It comes when Lyceum is opened on {{place}}",
+      "askedAway_other": "{{count}} books asked for. They come when Lyceum is opened on {{place}}",
+      "coming": "On its way here",
+      "waitsFor": "Comes when Lyceum is opened on {{place}}",
+      "moveHint": "Moving sends the book on the other device to the trash, after its copy is checked."
     }
   }
 }

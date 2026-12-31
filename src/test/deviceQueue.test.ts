@@ -1,21 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDeviceQueue, sha256 } from "../features/devices/account/deviceQueue";
-import { MAX_ACCOUNT_FILE, type AccountDevice, type AccountPort, type DeviceTransfer, type QueueEvent, type QueueHost } from "../features/devices/account/model";
+import { MAX_ACCOUNT_FILE, type AccountDevice, type AccountPort, type DeviceTransfer, type QueueEvent, type QueueHost, type ShelfBook } from "../features/devices/account/model";
 
 /** An account in memory, with a connection that can be cut. */
 function createAccount() {
   const devices = new Map<string, AccountDevice>();
   const rows = new Map<string, DeviceTransfer>();
   const files = new Map<string, Uint8Array>();
+  const shelves = new Map<string, { tag: string; books: ShelfBook[] }>();
   const net = { cut: null as string | null };
   const line = (what: string) => { if (net.cut === what || net.cut === "all") throw new Error(`cut at ${what}`); };
   const port: AccountPort = {
     async hello(own, start) {
       line("hello");
       if (devices.has(own.id) || start) devices.set(own.id, { id: own.id, name: devices.get(own.id)?.name ?? own.name, kind: own.kind, accepts: own.accepts, last_seen: new Date().toISOString(), connected: true });
-      return { devices: [...devices.values()], transfers: [...rows.values()].map((row) => ({ ...row })) };
+      return { devices: [...devices.values()].map((device) => ({ ...device, shelf_tag: shelves.get(device.id)?.tag ?? null })), transfers: [...rows.values()].map((row) => ({ ...row })) };
     },
-    async create(row) { line("create"); rows.set(row.id, { ...row, state: "uploading", error: null, created_at: "" }); },
+    async create(row) { line("create"); rows.set(row.id, { ...row, error: null, created_at: "" }); },
+    async offer(id, file) { line("offer"); rows.set(id, { ...rows.get(id)!, ...file, state: "uploading" }); },
+    async readShelf(id) { line("readShelf"); return shelves.get(id) ?? null; },
+    async shareShelf(id, shelf) { line("shareShelf"); if (shelf) shelves.set(id, shelf); else shelves.delete(id); },
     async setState(id, state, error = null) { line(`state:${state}`); rows.set(id, { ...rows.get(id)!, state, error }); },
     async removeRow(id) { line("removeRow"); rows.delete(id); },
     async upload(id, bytes) { line("upload"); if (!files.has(id)) files.set(id, bytes); },
@@ -23,25 +27,38 @@ function createAccount() {
     async listFiles() { return [...files.keys()]; },
     async removeFiles(ids) { line("removeFiles"); for (const id of ids) files.delete(id); },
     async rename(id, name) { devices.set(id, { ...devices.get(id)!, name }); },
-    async forget(id) { devices.delete(id); for (const [key, row] of rows) if (row.to_device === id) rows.delete(key); },
+    async forget(id) { devices.delete(id); shelves.delete(id); for (const [key, row] of rows) if (row.to_device === id) rows.delete(key); },
   };
-  return { port, devices, rows, files, net };
+  return { port, devices, rows, files, shelves, net };
 }
 
 function createDevice(account: ReturnType<typeof createAccount>, id: string, library: Record<string, string> = {}) {
   const books = new Map<string, Uint8Array>(Object.entries(library).map(([name, text]) => [name, new TextEncoder().encode(text)]));
   const kept = new Map<string, string>();
   const events: QueueEvent[] = [];
+  const seen = new Map<string, { tag: string; books: ShelfBook[] }>();
+  const sharing = { on: true };
+  const places: Array<string | null | undefined> = [];
   const host: QueueHost = {
     own: { id, name: id, kind: "computer", platform: "", version: "", accepts: [] },
     async read(hash) { const bytes = books.get(hash); if (!bytes) throw new Error("gone"); return { fileName: hash, bytes }; },
-    async save(name, bytes) { const duplicate = books.has(name); books.set(name, bytes); return { duplicate }; },
+    async save(name, bytes, place) { places.push(place?.folder); const duplicate = books.has(name); books.set(name, bytes); return { duplicate }; },
+    async ownShelf(known) {
+      if (!sharing.on) return null;
+      const tag = `list:${[...books.keys()].join()}`;
+      return { tag, books: tag === known ? null : [...books].map(([name, bytes]) => ({ key: name, name, title: name, author: "", format: "epub", size: bytes.byteLength, pages: 0, modified: 0 })) };
+    },
+    async followShelves(devices) {
+      for (const kept of seen.keys()) if (!devices.some((device) => device.id === kept && device.tag)) seen.delete(kept);
+      return devices.filter((device) => device.tag && seen.get(device.id)?.tag !== device.tag).map((device) => device.id);
+    },
+    async keepShelf(device, shelf) { seen.set(device, shelf); },
     trash: vi.fn(async (hash: string) => books.delete(hash)),
     remember: (key, value) => void kept.set(key, JSON.stringify(value)),
     recall: (key) => JSON.parse(kept.get(key) ?? "null"),
   };
   const open = () => createDeviceQueue(account.port, host, (event) => events.push(event));
-  return { books, host, events, open, queue: open() };
+  return { books, host, events, seen, sharing, places, open, queue: open() };
 }
 
 let account: ReturnType<typeof createAccount>;
@@ -186,5 +203,88 @@ describe("books between the devices of an account", () => {
 
   it("reads the same digest as everyone", async () => {
     expect(await sha256(new TextEncoder().encode("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+});
+
+describe("books asked of another device", () => {
+  const asked = (device: ReturnType<typeof createDevice>, from: string, key: string) => device.seen.get(from)!.books.find((entry) => entry.key === key)!;
+  async function pair(library: Record<string, string>) {
+    const [pc, phone] = [createDevice(account, "pc"), createDevice(account, "phone", library)];
+    await phone.queue.look();
+    await pc.queue.look();
+    return { pc, phone };
+  }
+
+  it("come from its list into the folder chosen, and only leave it when moved", async () => {
+    const { pc, phone } = await pair({ "a.epub": "one", "b.epub": "two" });
+    await pc.queue.ask(target("phone"), asked(pc, "phone", "a.epub"), "copy", { folder: "Novels" });
+    await pc.queue.ask(target("phone"), asked(pc, "phone", "b.epub"), "move", { folder: null });
+    await phone.queue.look();
+    expect([...phone.books.keys()]).toEqual(["a.epub", "b.epub"]);
+    await pc.queue.look();
+    expect([...pc.books.keys()]).toEqual(["a.epub", "b.epub"]);
+    expect(pc.places).toEqual(["Novels", null]);
+    await phone.queue.look();
+    expect([...phone.books.keys()]).toEqual(["a.epub"]);
+    expect([account.rows.size, account.files.size]).toEqual([0, 0]);
+    expect(pc.host.recall("places")).toEqual({});
+  });
+
+  it("wait for a device that is closed, once each, and can be taken back", async () => {
+    const { pc, phone } = await pair({ "a.epub": "one" });
+    const wanted = asked(pc, "phone", "a.epub");
+    await pc.queue.ask(target("phone"), wanted, "copy", { folder: null });
+    await pc.queue.ask(target("phone"), wanted, "copy", { folder: null });
+    expect(account.rows.size).toBe(1);
+    await pc.queue.cancel([...account.rows.keys()][0]!);
+    await phone.queue.look();
+    await pc.queue.look();
+    expect([account.rows.size, pc.books.size]).toEqual([0, 0]);
+  });
+
+  it.each(["offer", "upload", "state:ready"])("come after a cut at %s", async (step) => {
+    const { pc, phone } = await pair({ "a.epub": "one" });
+    await pc.queue.ask(target("phone"), asked(pc, "phone", "a.epub"), "copy", { folder: null });
+    account.net.cut = step;
+    await phone.queue.look();
+    account.net.cut = null;
+    await phone.open().look();
+    await pc.queue.look();
+    expect(pc.books.size).toBe(1);
+  });
+
+  it("are refused when they are gone, and can be asked for again", async () => {
+    const { pc, phone } = await pair({ "a.epub": "one" });
+    await pc.queue.ask(target("phone"), asked(pc, "phone", "a.epub"), "copy", { folder: "Novels" });
+    const bytes = phone.books.get("a.epub")!;
+    phone.books.delete("a.epub");
+    await phone.queue.look();
+    await pc.queue.look();
+    expect(pc.queue.getSnapshot().transfers).toMatchObject([{ state: "failed", error: "source-gone" }]);
+    phone.books.set("a.epub", bytes);
+    await pc.queue.retry([...account.rows.keys()][0]!);
+    await phone.queue.look();
+    await pc.queue.look();
+    expect([pc.books.size, pc.places]).toEqual([1, ["Novels"]]);
+  });
+
+  it("are not handed over, nor listed, once the device stops sharing", async () => {
+    const { pc, phone } = await pair({ "a.epub": "one" });
+    await pc.queue.ask(target("phone"), asked(pc, "phone", "a.epub"), "copy", { folder: null });
+    phone.sharing.on = false;
+    await phone.queue.look();
+    await pc.queue.look();
+    expect([account.files.size, pc.books.size, account.shelves.has("phone"), pc.seen.has("phone")]).toEqual([0, 0, false, false]);
+  });
+
+  it("are listed again only when the list changes", async () => {
+    const { pc, phone } = await pair({ "a.epub": "one" });
+    const read = vi.spyOn(account.port, "readShelf");
+    await pc.queue.look();
+    expect(read).not.toHaveBeenCalled();
+    phone.books.set("b.epub", new Uint8Array([1]));
+    await phone.queue.look();
+    await pc.queue.look();
+    expect(pc.seen.get("phone")!.books).toHaveLength(2);
   });
 });

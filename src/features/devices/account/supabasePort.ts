@@ -1,6 +1,6 @@
 import { getSupabaseClient } from "../../../lib/supabase";
 import { DEVICE_SYNC_BUCKET, inspectStorageError } from "../../device-sync/deviceSync";
-import { QueueError, type AccountPort } from "./model";
+import { QueueError, type AccountPort, type ShelfBook } from "./model";
 
 const FILES_AT_ONCE = 200;
 
@@ -15,7 +15,7 @@ function explain(error: Failure): QueueError {
 
 const check = ({ error }: { error: Failure | null }) => { if (error) throw explain(error); };
 
-/** The tables of migration 025, and the files beside them. */
+/** The tables of migrations 025 and 026, and the files beside them. */
 export function createSupabasePort(userId: string): AccountPort {
   const client = getSupabaseClient();
   const storage = () => client.storage.from(DEVICE_SYNC_BUCKET);
@@ -37,6 +37,13 @@ export function createSupabasePort(userId: string): AccountPort {
       return data;
     },
     create: async (row) => check(await client.from("device_transfers").insert(row)),
+    offer: async (id, file) => check(await client.from("device_transfers").update({ ...file, state: "uploading" }).eq("id", id)),
+    async readShelf(deviceId) {
+      const { data, error } = await client.from("device_shelves").select("tag, books").eq("device_id", deviceId).maybeSingle();
+      check({ error });
+      return data as { tag: string; books: ShelfBook[] } | null;
+    },
+    shareShelf: async (ownId, shelf) => check(await client.rpc("share_device_shelf", { p_id: ownId, p_tag: shelf?.tag ?? null, p_books: shelf?.books ?? null })),
     setState: async (id, state, problem = null) => check(await client.from("device_transfers").update({ state, error: problem }).eq("id", id)),
     removeRow: async (id) => check(await client.from("device_transfers").delete().eq("id", id)),
     async upload(id, bytes) {

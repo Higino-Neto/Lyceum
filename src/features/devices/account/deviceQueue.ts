@@ -1,4 +1,4 @@
-import { QueueError, MAX_ACCOUNT_FILE, type AccountDevice, type AccountPort, type DeviceTransfer, type QueueEvent, type QueueHost } from "./model";
+import { QueueError, MAX_ACCOUNT_FILE, type AccountDevice, type AccountPort, type BookPlace, type DeviceTransfer, type QueueEvent, type QueueHost, type ShelfBook } from "./model";
 
 export interface QueueSnapshot {
   /** The other devices of the account. */
@@ -49,6 +49,11 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     host.remember("sources", sources);
     change({ sources });
   };
+  const placeOf = (id: string) => (host.recall<Record<string, BookPlace>>("places") ?? {})[id];
+  const setPlace = (id: string, place: BookPlace | null) => {
+    const { [id]: _old, ...places } = host.recall<Record<string, BookPlace>>("places") ?? {};
+    host.remember("places", place ? { ...places, [id]: place } : places);
+  };
   const deviceOf = (id: string) => snapshot.devices.find((device) => device.id === id);
 
   async function finish(id: string) {
@@ -56,6 +61,7 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     patchRow(id, null);
     const { [id]: _done, ...sources } = snapshot.sources;
     setSources(sources);
+    setPlace(id, null);
   }
 
   async function upload(row: DeviceTransfer, bytes: Uint8Array) {
@@ -81,6 +87,42 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     await upload(row, file.bytes);
   }
 
+  /** Another device wants a book of this one. */
+  async function answer(row: DeviceTransfer) {
+    const refuse = async (error: string) => {
+      await port.setState(row.id, "failed", error);
+      patchRow(row.id, { state: "failed", error });
+    };
+    // Whoever stopped sharing the list does not hand over what is in it.
+    if (!row.source || !await host.ownShelf(null)) return refuse("source-gone");
+    const file = await host.read(row.source).catch((error: unknown) => (error instanceof QueueError && error.code === "too-large" ? "too-large" as const : null));
+    if (!file) return refuse("source-gone");
+    if (file === "too-large" || file.bytes.byteLength > MAX_ACCOUNT_FILE) return refuse("too-large");
+    const offered = { file_name: file.fileName, size: file.bytes.byteLength, sha256: await sha256(file.bytes) };
+    setSources({ ...snapshot.sources, [row.id]: row.source });
+    try {
+      await port.offer(row.id, offered);
+    } catch (error) {
+      // It goes on being asked for: there will be room when the others arrive.
+      if (error instanceof QueueError && error.code === "queue-full") return;
+      throw error;
+    }
+    const next: DeviceTransfer = { ...row, ...offered, state: "uploading" };
+    patchRow(row.id, next);
+    await upload(next, file.bytes);
+  }
+
+  /** The lists of books: this one's to the account, and the others' to here. */
+  async function shareShelves(ownTag: string | null, devices: AccountDevice[]) {
+    const own = await host.ownShelf(ownTag);
+    if (own?.books) await port.shareShelf(host.own.id, { tag: own.tag, books: own.books });
+    else if (!own && ownTag) await port.shareShelf(host.own.id, null);
+    for (const id of await host.followShelves(devices.map((device) => ({ id: device.id, tag: device.shelf_tag ?? null })))) {
+      const shelf = await port.readShelf(id);
+      if (shelf) await host.keepShelf(id, shelf);
+    }
+  }
+
   async function receive(row: DeviceTransfer) {
     const bytes = await port.download(row.id);
     const refuse = async (error: string) => {
@@ -95,9 +137,10 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
       if (tries >= TRIES) await refuse("damaged");
       return;
     }
-    let duplicate: boolean;
+    const place = placeOf(row.id);
+    let saved: Awaited<ReturnType<QueueHost["save"]>>;
     try {
-      ({ duplicate } = await host.save(row.file_name, bytes));
+      saved = await host.save(row.file_name, bytes, place);
     } catch (error) {
       return refuse((error instanceof Error ? error.message : String(error)).slice(0, 300));
     }
@@ -105,7 +148,8 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     await port.setState(row.id, "received");
     patchRow(row.id, { state: "received" });
     await port.removeFiles([row.id]).catch(() => undefined);
-    emit({ type: "arrived", transfer: row, device: deviceOf(row.from_device), duplicate });
+    emit({ type: "arrived", transfer: row, device: deviceOf(row.from_device), duplicate: saved.duplicate, place, filePath: saved.filePath });
+    setPlace(row.id, null);
   }
 
   async function acknowledge(row: DeviceTransfer) {
@@ -120,29 +164,33 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     const first = !started;
     // Asked before the rows, so a file sent meanwhile is never taken for a lost one.
     const files = first ? await port.listFiles().catch(() => []) : [];
-    const answer = await port.hello(host.own, first);
-    if (!answer) {
+    const answered = await port.hello(host.own, first);
+    if (!answered) {
       available = false;
       return;
     }
     started = true;
-    const devices = answer.devices.filter((device) => device.id !== host.own.id);
+    // A server without lists says nothing of them.
+    const self = answered.devices.find((device) => device.id === host.own.id);
+    const devices = answered.devices.filter((device) => device.id !== host.own.id);
     host.remember("devices", devices);
-    change({ devices, transfers: answer.transfers });
-    const waiting = new Set(answer.transfers.filter((row) => row.state !== "received").map((row) => row.id));
+    change({ devices, transfers: answered.transfers });
+    const waiting = new Set(answered.transfers.filter((row) => row.state !== "received").map((row) => row.id));
     const lost = files.filter((id) => !waiting.has(id));
     if (lost.length > 0) await port.removeFiles(lost).catch(() => undefined);
 
-    for (const row of answer.transfers) {
+    for (const row of answered.transfers) {
       try {
         if (row.to_device === host.own.id && row.state === "ready") await receive(row);
         else if (row.from_device === host.own.id && row.state === "received") await acknowledge(row);
+        else if (row.from_device === host.own.id && row.state === "asked") await answer(row);
         else if (row.from_device === host.own.id && row.state === "uploading" && !uploading.has(row.id)) await resume(row);
       } catch (error) {
         // One book does not hold the others; it is tried again at the next look.
         console.warn("[devices]", row.id, error);
       }
     }
+    if (self?.shelf_tag !== undefined) await shareShelves(self.shelf_tag, devices).catch((error: unknown) => console.warn("[devices] shelves", error));
   }
 
   return {
@@ -151,8 +199,12 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    /** Whether there is someone to answer to soon. */
-    busy: () => snapshot.devices.some((device) => device.connected) || snapshot.transfers.some((row) => row.state !== "failed"),
+    /** How soon to look again: a book is moving between devices that are on, someone is there, or nobody is. */
+    pace(): "moving" | "near" | "idle" {
+      const on = new Set(snapshot.devices.filter((device) => device.connected).map((device) => device.id));
+      if (snapshot.transfers.some((row) => row.state !== "failed" && (on.has(row.from_device) || on.has(row.to_device)))) return "moving";
+      return on.size > 0 ? "near" : "idle";
+    },
     look(): Promise<void> {
       if (!available) return Promise.resolve();
       if (running) {
@@ -176,7 +228,7 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
       const waiting = snapshot.transfers.some((row) => row.to_device === device.id && row.sha256 === hash && (row.state === "uploading" || row.state === "ready"));
       if (waiting) return;
       const id = crypto.randomUUID();
-      const row = { id, from_device: host.own.id, to_device: device.id, action, title: book.title.slice(0, 500), file_name: fileName, size: bytes.byteLength, sha256: hash };
+      const row = { id, from_device: host.own.id, to_device: device.id, action, title: book.title.slice(0, 500), file_name: fileName, size: bytes.byteLength, sha256: hash, source: null, state: "uploading" as const };
       uploading.add(id);
       try {
         // Before the row, or a book cut right here could never go on.
@@ -188,9 +240,31 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
         setSources(sources);
         throw error;
       }
-      const full: DeviceTransfer = { ...row, state: "uploading", error: null, created_at: new Date().toISOString() };
+      const full: DeviceTransfer = { ...row, error: null, created_at: new Date().toISOString() };
       change({ transfers: [...snapshot.transfers, full] });
       await upload(full, bytes);
+    },
+    /** Asks a device for one of its books; it sends it as soon as it is on. */
+    async ask(device: AccountDevice, book: Pick<ShelfBook, "key" | "name" | "title" | "size">, action: "copy" | "move", place: BookPlace): Promise<void> {
+      if (book.size > MAX_ACCOUNT_FILE) throw new QueueError("too-large");
+      const waiting = snapshot.transfers.find((row) => row.from_device === device.id && row.to_device === host.own.id && row.source === book.key && row.state !== "received");
+      if (waiting && waiting.state !== "failed") {
+        setPlace(waiting.id, place);
+        return;
+      }
+      if (waiting) await finish(waiting.id);
+      const row = {
+        id: crypto.randomUUID(), from_device: device.id, to_device: host.own.id, action, title: book.title.slice(0, 500),
+        file_name: book.name.replace(/[/\\]/g, "_").slice(-255), size: Math.max(1, book.size), sha256: null, source: book.key, state: "asked" as const,
+      };
+      setPlace(row.id, place);
+      try {
+        await port.create(row);
+      } catch (error) {
+        setPlace(row.id, null);
+        throw error;
+      }
+      change({ transfers: [...snapshot.transfers, { ...row, error: null, created_at: new Date().toISOString() }] });
     },
     async cancel(id: string) {
       await finish(id);
@@ -199,6 +273,12 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
     async retry(id: string) {
       const row = snapshot.transfers.find((item) => item.id === id);
       if (!row) return;
+      if (row.source && row.to_device === host.own.id) {
+        await port.removeFiles([id]);
+        await port.setState(id, "asked", null);
+        patchRow(id, { state: "asked", error: null });
+        return;
+      }
       // What is there may be what arrived damaged.
       if (row.from_device === host.own.id) await port.removeFiles([id]);
       await port.setState(id, "uploading", null);
@@ -210,9 +290,12 @@ export function createDeviceQueue(port: AccountPort, host: QueueHost, emit: (eve
       await port.rename(id, name);
     },
     async forget(id: string) {
-      const files = snapshot.transfers.filter((row) => row.to_device === id).map((row) => row.id);
+      const files = snapshot.transfers.filter((row) => row.to_device === id || (row.from_device === id && row.state === "asked")).map((row) => row.id);
+      // What was asked of it will not come; what it already sent does.
+      for (const row of snapshot.transfers) if (row.from_device === id && row.state === "asked") await port.removeRow(row.id);
       await port.forget(id);
-      change({ devices: snapshot.devices.filter((device) => device.id !== id), transfers: snapshot.transfers.filter((row) => row.to_device !== id) });
+      change({ devices: snapshot.devices.filter((device) => device.id !== id), transfers: snapshot.transfers.filter((row) => !files.includes(row.id)) });
+      await host.followShelves(snapshot.devices.map((device) => ({ id: device.id, tag: device.shelf_tag ?? null }))).catch(() => undefined);
       host.remember("devices", snapshot.devices);
       if (files.length > 0) await port.removeFiles(files).catch(() => undefined);
     },

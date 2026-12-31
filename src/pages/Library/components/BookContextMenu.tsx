@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { isLearningSourceFormat } from "../../../core/language-learning/learningFormats";
 import ContextMenu, { type ContextMenuEntry } from "../../../components/ui/ContextMenu";
+import { isAccountBook } from "../../../features/devices/account/model";
 import { isEditableBook } from "../../../features/kindle/deviceSending";
 import type { MoreMenuAction } from "../../../components/ui/MoreMenu";
 import { isReaderSupported } from "../../../features/library/model/readerFormats";
@@ -84,6 +85,8 @@ export default function BookContextMenu({ target, folders, readOnly, away = fals
   const merged = files.some(isMergedGroup);
   const formats = one ? getBookFiles(book).filter((file) => readable.includes(file)) : [];
   const canEdit = !readOnly || files.every((file) => isEditableBook(file.fileHash));
+  /** On another device of the account: only what brings them can be done. */
+  const remote = files.some((file) => isAccountBook(file.fileHash));
   const outside = readOnly ? [] : files.filter((file) => file.isSynced !== 1);
 
   const entries: (ContextMenuEntry | false)[] = [
@@ -118,7 +121,7 @@ export default function BookContextMenu({ target, folders, readOnly, away = fals
       ? { id: "cover", label: t("library:detail.cover"), icon: <Image size={SIZE} />, items: actions.coverActions(main).map(({ id, title, icon, onClick }) => ({ id, label: title, icon, onSelect: onClick })) }
       : { id: "covers", label: t("library:menu.restoreCovers"), icon: <RefreshCw size={SIZE} />, disabled: busy, onSelect: () => actions.restoreCovers(files) }),
     "separator",
-    { id: "convert", label: t("library:menu.convert"), icon: <Shuffle size={SIZE} />, onSelect: () => actions.convert(files) },
+    !remote && { id: "convert", label: t("library:menu.convert"), icon: <Shuffle size={SIZE} />, onSelect: () => actions.convert(files) },
     !readOnly && {
       id: "send", label: t("library:menu.sendTo"), icon: <Send size={SIZE} />,
       items: [
@@ -150,8 +153,8 @@ export default function BookContextMenu({ target, folders, readOnly, away = fals
     },
     outside.length > 0 && { id: "to-library", label: t("library:list.moveToLibrary"), icon: <FolderInput size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "move") },
     outside.length > 0 && { id: "copy-to-library", label: t("library:list.copyToLibrary"), icon: <Copy size={SIZE} />, disabled: busy, onSelect: () => actions.addToLibrary(outside, "copy") },
-    one && { id: "folder", label: t("library:menu.showInFolder"), icon: <FolderOpen size={SIZE} />, onSelect: () => actions.showInFolder(main) },
-    { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: "Ctrl+C", onSelect: () => actions.copyFiles(files) },
+    one && !remote && { id: "folder", label: t("library:menu.showInFolder"), icon: <FolderOpen size={SIZE} />, onSelect: () => actions.showInFolder(main) },
+    !remote && { id: "copy", label: t("library:menu.copyFiles", { count: files.length }), icon: <ClipboardCopy size={SIZE} />, keys: "Ctrl+C", onSelect: () => actions.copyFiles(files) },
     !readOnly && !one && { id: "merge", label: t("library:page.merge"), icon: <GitMerge size={SIZE} />, disabled: busy, onSelect: () => actions.merge(files) },
     !readOnly && merged && { id: "separate", label: t("library:menu.separate"), icon: <Unlink size={SIZE} />, disabled: busy, onSelect: () => actions.separate(files) },
     "separator",

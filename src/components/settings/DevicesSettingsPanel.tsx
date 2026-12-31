@@ -5,6 +5,9 @@ import { loadTransferMode, saveTransferMode, type TransferMode } from "../../fea
 import { KindleOptions, SelectRow, ToggleRow } from "../../features/kindle/SendOptions";
 import { READER_CONVERTIBLE_FORMATS, READER_DIRECT_FORMATS, USB_CONVERTIBLE_FORMATS, USB_DIRECT_FORMATS, type EreaderKind } from "../../features/kindle/kindleSendPlan";
 import { useSendSettings } from "../../features/kindle/useSendSettings";
+import { useAuth } from "../../contexts/AuthContext";
+import { useBetaFeature } from "../../features/feature-flags/betaFeatures";
+import { sharesShelf, setSharesShelf } from "../../features/devices/account/useAccountDevices";
 import { useTranslation } from "../../i18n";
 import { SettingsSection } from "./SettingsSection";
 
@@ -22,6 +25,9 @@ export default function DevicesSettingsPanel() {
   const { t } = useTranslation();
   const settings = useSendSettings();
   const { prefs, setPrefs } = settings;
+  const byAccount = useBetaFeature("accountDevices");
+  const userId = useAuth().user?.id;
+  const [shares, setShares] = useState(sharesShelf);
   const [mode, setMode] = useState(loadTransferMode);
   const { data: connected = [], refetch } = useQuery({
     queryKey: ["connected-devices"],
@@ -45,6 +51,11 @@ export default function DevicesSettingsPanel() {
           <ToggleRow label={t("library:kindle.preserveMetadata")} hint={t("library:kindle.preserveMetadataHint")} checked={prefs.preserveMetadata} onChange={() => setPrefs({ preserveMetadata: !prefs.preserveMetadata })} />
         </div>
       </SettingsSection>
+      {byAccount && userId && (
+        <SettingsSection title={t("settings:devices.account.title")}>
+          <ToggleRow label={t("settings:devices.account.share")} hint={t("settings:devices.account.shareHint")} checked={shares} onChange={() => { setSharesShelf(!shares); setShares(!shares); }} />
+        </SettingsSection>
+      )}
       <SettingsSection title="Kindle">
         <div className="space-y-4"><KindleOptions settings={settings} /></div>
       </SettingsSection>
