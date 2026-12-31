@@ -148,13 +148,18 @@ export default function useBooks(options: UseBooksOptions) {
   const refreshBooks = useCallback(async () => {
     if (!apiAvailable) return;
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: booksQueryKey, exact: true }),
+      // Every list of library files on screen, also the ones beside this page. ["books"]
+      // alone is the account's logged books, and what is on a device did not change.
+      queryClient.invalidateQueries({
+        predicate: ({ queryKey: [name, list] }) =>
+          name === "books" && list !== undefined && list !== "devices" && list !== "device-covers",
+      }),
       queryClient.invalidateQueries({ queryKey: ["book-counts"] }),
       queryClient.invalidateQueries({ queryKey: ["library-categories"] }),
       queryClient.invalidateQueries({ queryKey: ["catalog"] }),
       queryClient.invalidateQueries({ queryKey: ["library-overview"] }),
     ]);
-  }, [apiAvailable, queryClient, booksQueryKey]);
+  }, [apiAvailable, queryClient]);
 
   const handleSync = async (
     fileHash: string,
