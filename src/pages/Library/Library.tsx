@@ -109,6 +109,7 @@ function LibraryContent() {
   const electronApiAvailable = !!window.api?.listBooks;
   const layout = useLibraryLayout();
   const { sidebarIsDrawer, rightPanelsAreDrawer, setShowSidebar } = layout;
+  const closeSidebar = useCallback(() => setShowSidebar(false), [setShowSidebar]);
 
   // ── View and filters ─────────────────────────────────────────────────────
   const [viewMode, setViewMode] = useLocalStorage<LibraryViewMode>("library_viewMode", "grid");
@@ -628,7 +629,8 @@ function LibraryContent() {
         open={layout.showSidebar}
         drawer={sidebarIsDrawer}
         width={layout.sidebarWidth}
-        onClose={() => setShowSidebar(false)}
+        reduceMotion={reduceMotion}
+        onClose={closeSidebar}
         onResizeStart={(event) => layout.startPaneResize("sidebar", event)}
       >
         <FolderTree

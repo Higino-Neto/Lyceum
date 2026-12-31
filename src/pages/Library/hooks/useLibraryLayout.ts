@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutEffect, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import useMediaQuery from "../../../hooks/useMediaQuery";
 
@@ -19,23 +19,10 @@ export function useLibraryLayout() {
   const sidebarIsDrawer = useMediaQuery("(max-width: 1279px)");
   const rightPanelsAreDrawer = useMediaQuery("(max-width: 1023px)");
   const compactHeader = useMediaQuery("(max-width: 639px)");
-  const previousSidebarDrawerRef = useRef(sidebarIsDrawer);
 
-  useEffect(() => {
-    const wasDrawer = previousSidebarDrawerRef.current;
-    if (sidebarIsDrawer && !wasDrawer) {
-      setShowSidebar(false);
-    } else if (!sidebarIsDrawer && wasDrawer) {
-      setShowSidebar(true);
-    }
-    previousSidebarDrawerRef.current = sidebarIsDrawer;
-  }, [setShowSidebar, sidebarIsDrawer]);
-
-  // The folder tree is the primary library navigation. Always expose it on
-  // desktop startup; drawer-sized layouts keep their non-obstructive default.
-  useEffect(() => {
-    if (!sidebarIsDrawer) setShowSidebar(true);
-  }, [setShowSidebar, sidebarIsDrawer]);
+  // The folder tree is the main navigation: always there as a column, and
+  // closed until asked for as a drawer. Before paint, so it never flashes.
+  useLayoutEffect(() => setShowSidebar(!sidebarIsDrawer), [setShowSidebar, sidebarIsDrawer]);
 
   const startPaneResize = (pane: LibraryPane, event: ReactPointerEvent) => {
     event.preventDefault();
