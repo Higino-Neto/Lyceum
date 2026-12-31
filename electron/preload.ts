@@ -1,3 +1,4 @@
+import type { BriefRequest, VocabularyDictionary, WordBrief } from "../src/core/dictionary-packs/brief";
 import type { ShelfBook } from "../src/features/devices/account/model";
 import electron from "electron";
 import type { BookFileReplaced, SaveCopyRequest, SaveCopyResult } from "./services/save-copy-types";
@@ -61,6 +62,7 @@ import type {
   KnowledgeSnapshot,
   KnowledgeState,
   LearningAnnotation,
+  LookedUpWord,
   LearningReadingState,
   LinguisticDocument,
   ReviewItem,
@@ -849,6 +851,13 @@ openInNewWindow: (data: {
   dictionaryLookup: (word: string, dictId?: string) =>
     ipcRenderer.invoke("dictionary:lookup", word, dictId),
 
+  /** The dictionaries that explain words of these languages in `target`. */
+  dictionaryVocabulary: (langs: string[], target: string): Promise<VocabularyDictionary[]> =>
+    ipcRenderer.invoke("dictionary:vocabulary", langs, target),
+
+  dictionaryBriefs: (words: BriefRequest[], target: string): Promise<Array<WordBrief | null>> =>
+    ipcRenderer.invoke("dictionary:briefs", words, target),
+
   dictionaryPackLookup: (word: string, lang: string, target: string, lemmaHint?: string | null) =>
     ipcRenderer.invoke("dictionary:pack-lookup", word, lang, target, lemmaHint ?? null),
 
@@ -964,6 +973,9 @@ openInNewWindow: (data: {
 
   languageLearningSaveAnnotation: (userId: string, annotation: LearningAnnotation) =>
     invoke<void>("language-learning:save-annotation", userId, annotation),
+
+  languageLearningSaveLookups: (userId: string, words: LookedUpWord[]) =>
+    invoke<number>("language-learning:save-lookups", userId, words),
 
   languageLearningDeleteAnnotation: (userId: string, id: string) =>
     invoke<void>("language-learning:delete-annotation", userId, id),

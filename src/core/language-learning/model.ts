@@ -15,6 +15,10 @@
  * open `Record<string, string>` supplied by language modules.
  */
 
+import type { LookedUpWord } from "./lookups";
+
+export type { LookedUpWord };
+
 export const LINGUISTIC_SCHEMA = "lyceum.linguistic";
 export const LINGUISTIC_SCHEMA_VERSION = 1;
 
@@ -326,6 +330,8 @@ export interface LanguageLearningRepository {
   listAnnotations(userId: string, documentId?: string): LearningAnnotation[];
   saveAnnotation(userId: string, annotation: LearningAnnotation): void;
   deleteAnnotation(userId: string, id: string): void;
+  /** Brings the words looked up elsewhere, all or none; returns how many lookups are new. */
+  saveLookups(userId: string, words: readonly LookedUpWord[]): number;
 
   getReadingState(userId: string, documentId: string): LearningReadingState | null;
   saveReadingState(userId: string, state: LearningReadingState): void;

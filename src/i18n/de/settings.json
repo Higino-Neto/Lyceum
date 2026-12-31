@@ -375,7 +375,7 @@
       },
       "notesWall": {
         "label": "Neue Notizen-Seite",
-        "hint": "Deine Notizen als Haftzettel an einer Wand, nach Buch und Kapitel. Noch im Aufbau."
+        "hint": "Deine Notizen als Haftzettel an einer Wand, nach Buch und Kapitel, und die auf dem Kindle nachgeschlagenen Wörter, nach Sprache."
       },
       "kindleMarks": {
         "label": "Kindle-Notizen",

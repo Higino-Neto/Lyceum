@@ -1,0 +1,36 @@
+/* Words on the same paper as the notes, on smaller cards. */
+.words-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+  grid-auto-rows: 132px;
+  grid-auto-flow: dense;
+  gap: 20px;
+  margin: -6px;
+  padding: 6px;
+  content-visibility: auto;
+}
+
+.word-card { position: relative; min-width: 0; }
+.word-card > .sticky-note { padding: 16px 18px 14px; }
+.word-card > .sticky-note[data-often], .open-word[data-often] { --paper: var(--paper-yellow); }
+.word-card > .sticky-note::after { width: 20px; height: 20px; }
+.word-card > .sticky-note { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
+
+/* The whole card shows it: a small button is hard to find among a thousand words. */
+.word-master { position: absolute; top: 8px; right: 8px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; color: var(--paper-ink); background: rgb(0 0 0 / 0.28); opacity: 0; transition: opacity 0.12s; }
+.lyceum-theme-light .word-master { background: rgb(0 0 0 / 0.1); }
+.word-card:hover .word-master, .word-card:focus-within .word-master { opacity: 1; }
+.word-master:hover { color: var(--paper); background: var(--paper-ink); }
+.word-master:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+/* Remember first, then look. */
+[data-hide-meanings] .word-meaning { filter: blur(7px); transition: filter 0.12s; }
+[data-hide-meanings] .word-card:hover .word-meaning, [data-hide-meanings] .word-card:focus-within .word-meaning { filter: none; }
+
+.open-word { --paper: var(--paper-none); position: relative; z-index: 3; min-width: 0; color: var(--paper-ink); background: var(--paper); box-shadow: 0 8px 30px rgb(0 0 0 / 0.5); }
+.lyceum-theme-light .open-word { box-shadow: 0 14px 40px rgb(0 0 0 / 0.18); }
+
+@media (hover: none) { .word-master { opacity: 0.75; } }
+@media (max-width: 900px) {
+  .words-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+}

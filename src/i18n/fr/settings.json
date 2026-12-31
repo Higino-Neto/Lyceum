@@ -375,7 +375,7 @@
       },
       "notesWall": {
         "label": "Nouvelle page Notes",
-        "hint": "Vos notes sur un mur de post-it, par livre et par chapitre. Encore en construction."
+        "hint": "Vos notes sur un mur de post-it, par livre et chapitre, et les mots cherchés sur votre Kindle, par langue."
       },
       "kindleMarks": {
         "label": "Notes Kindle",

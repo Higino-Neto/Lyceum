@@ -70,7 +70,7 @@ describe("notes core", () => {
 
   it("writes quotations out where they stand when exporting", () => {
     const cited = note("a", { body: "Before\n{{cite:cite-1}}\nAfter {{cite:gone}}\n{{cite:gone}}", citations: [anchor("a", 0, { id: "cite-1", excerpt: "quoted words", page: 7 })] });
-    const text = notesToMarkdown(null, [cited], { page: (page) => `p. ${page}`, highlights: "Highlights" } as never);
+    const text = notesToMarkdown(null, [cited], { page: (page: number) => `p. ${page}`, highlights: "Highlights" } as never);
     expect(text).toContain("Before\n\n> quoted words\n> — p. 7\n\nAfter {{cite:gone}}");
     expect(text).not.toContain("\n{{cite:gone}}");
   });
@@ -138,7 +138,7 @@ describe("notes markdown export", () => {
     const markdown = notesToMarkdown({ key: "book", title: "Book", url: null }, [
       note("hl", { anchors: [anchor("hl", 0.9, { excerpt: "a  highlight", page: 9 })] }),
       note("idea", { title: "Idea", body: "Links to [[Other]]", tags: ["x"], anchors: [anchor("idea", 0.1, { excerpt: "the source", page: 2, chapter: "One" })] }),
-    ], { untitled: "Untitled", page: (page) => `p. ${page}`, passages: "Passages", highlights: "Highlights" });
+    ], { untitled: "Untitled", page: (page: number) => `p. ${page}`, passages: "Passages", highlights: "Highlights" });
     expect(markdown).toBe([
       "# Book",
       "",

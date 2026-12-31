@@ -16,6 +16,7 @@ import {
   LEARNING_BACKUP_SCHEMA,
 } from "../../src/core/language-learning/model";
 import { formKey } from "../../src/core/language-learning/knowledge";
+import { BOOK_WORD, BOOK_WORD_MASTERED, planLookups } from "../../src/core/language-learning/lookups";
 
 interface KnowledgeRow {
   language: string;
@@ -258,6 +259,10 @@ export function createSqliteLanguageLearningRepository(
           }
         }
         db.prepare("DELETE FROM ll_review_items WHERE userId = ? AND language = ?").run(from.userId, from.language);
+        // The lookups follow their words.
+        db.prepare(`UPDATE OR IGNORE ll_annotations SET userId = ?, targetId = ? || substr(targetId, ?)
+          WHERE userId = ? AND category IN ('${BOOK_WORD}', '${BOOK_WORD_MASTERED}') AND substr(targetId, 1, ?) = ?`)
+          .run(userId, toLanguage, from.language.length + 1, from.userId, from.language.length + 1, `${from.language}:`);
       });
       run();
       return { moved, merged, reviewItems };
@@ -391,12 +396,22 @@ export function createSqliteLanguageLearningRepository(
       db.prepare(`
         INSERT INTO ll_annotations (userId, id, documentId, targetType, targetId, chapterId, quote, note, category, createdAt, updatedAt)
         VALUES (@userId, @id, @documentId, @targetType, @targetId, @chapterId, @quote, @note, @category, @createdAt, @updatedAt)
-        ON CONFLICT(userId, id) DO UPDATE SET note = excluded.note, category = excluded.category, updatedAt = excluded.updatedAt
+        ON CONFLICT(userId, id) DO UPDATE SET documentId = excluded.documentId, chapterId = excluded.chapterId, note = excluded.note, category = excluded.category, updatedAt = excluded.updatedAt
       `).run({ userId, ...annotation });
     },
 
     deleteAnnotation(userId, id) {
       db.prepare("DELETE FROM ll_annotations WHERE userId = ? AND id = ?").run(userId, id);
+    },
+
+    saveLookups(userId, words) {
+      // Read and written in one transaction: a mark made meanwhile is either seen here or comes after.
+      return db.transaction(() => {
+        const plan = planLookups(words, repository.listAnnotations(userId), (language) => repository.loadKnowledge(userId, language).lemmas, now());
+        for (const annotation of plan.annotations) repository.saveAnnotation(userId, annotation);
+        repository.setLemmaStates(userId, plan.states);
+        return plan.added;
+      }).immediate();
     },
 
     getReadingState(userId, documentId): LearningReadingState | null {

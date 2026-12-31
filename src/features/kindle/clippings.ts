@@ -20,6 +20,8 @@ export interface KindlePassage {
   start: number | null;
   end: number | null;
   addedAt: string | null;
+  /** When the note was written. */
+  notedAt?: string | null;
 }
 
 interface Entry extends KindlePassage {
@@ -127,7 +129,12 @@ export function parseClippings(content: string): KindlePassage[] {
   for (const written of entries.filter(({ isNote }) => isNote)) {
     const passage = kept.find((other) => !other.isNote && sameBook(other, written)
       && (within(written.start, other) || (written.start === null && written.page !== null && written.page === other.page)));
-    if (passage) passage.note = passage.note && passage.note !== written.text ? `${passage.note}\n\n${written.text}` : written.text;
+    if (passage) {
+      // A note changed on the device is written again after the first one.
+      const changed = !passage.note || passage.note.includes(written.text) || written.text.includes(passage.note);
+      passage.note = changed ? written.text : `${passage.note}\n\n${written.text}`;
+      passage.notedAt = written.addedAt;
+    }
     else if (!kept.some((other) => other.isNote && sameBook(other, written) && other.note === written.text)) kept.push({ ...written, note: written.text, text: "" });
   }
   return kept.map(({ isNote: _isNote, ...passage }) => passage);

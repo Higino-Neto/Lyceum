@@ -45,24 +45,22 @@ export default function BookWords({ words, query, titleOf, onKnown, onOpenBook }
           )}
           <ul className="divide-y divide-border/60">
             {book.words.map((word) => {
-              const known = word.state === "known";
+              const known = word.mastered;
               const label = known ? t("notes:page.known") : t("notes:page.markKnown");
               return (
                 <li key={word.id} className="flex items-baseline gap-4 py-2.5">
                   <span className={`w-36 shrink-0 truncate text-sm font-medium ${known ? "text-foreground-subtle" : "text-foreground"}`} title={word.word}>{word.word}</span>
                   <p lang={word.language} className="min-w-0 flex-1 text-sm leading-6 text-foreground-muted"><Sentence text={word.sentence} word={word.word} /></p>
-                  {word.language !== "und" && (
-                    <button
-                      type="button"
-                      aria-pressed={known}
-                      aria-label={label}
-                      title={label}
-                      onClick={() => onKnown(word)}
-                      className={`flex h-7 w-7 shrink-0 self-center items-center justify-center rounded-md border ${known ? "border-success bg-success-muted text-success" : "border-border text-foreground-subtle hover:border-border-strong hover:text-foreground"}`}
-                    >
-                      <Check size={14} aria-hidden />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    aria-pressed={known}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => onKnown(word)}
+                    className={`flex h-7 w-7 shrink-0 self-center items-center justify-center rounded-md border ${known ? "border-success bg-success-muted text-success" : "border-border text-foreground-subtle hover:border-border-strong hover:text-foreground"}`}
+                  >
+                    <Check size={14} aria-hidden />
+                  </button>
                 </li>
               );
             })}

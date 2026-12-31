@@ -155,8 +155,8 @@ export function createSqliteStatsRepository(db: Database.Database): StatsReposit
         }
       }
       if (tableExists(db, "ll_annotations")) {
-        annotationCount += (db.prepare("SELECT COUNT(*) AS count FROM ll_annotations").get() as { count: number }).count;
-        for (const row of db.prepare("SELECT id, quote, note, createdAt FROM ll_annotations ORDER BY createdAt DESC LIMIT 10").all() as Array<{ id: string; quote: string; note: string; createdAt: string }>) {
+        annotationCount += (db.prepare("SELECT COUNT(*) AS count FROM ll_annotations WHERE category NOT LIKE 'book-word%'").get() as { count: number }).count;
+        for (const row of db.prepare("SELECT id, quote, note, createdAt FROM ll_annotations WHERE category NOT LIKE 'book-word%' ORDER BY createdAt DESC LIMIT 10").all() as Array<{ id: string; quote: string; note: string; createdAt: string }>) {
           recentAnnotations.push({ kind: "learning", id: row.id, title: row.quote, note: row.note || null, bookTitle: null, createdAt: row.createdAt });
         }
       }

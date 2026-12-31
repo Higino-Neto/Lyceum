@@ -2,8 +2,9 @@ import type { BrowserWindow, IpcMain } from "electron";
 import { dictionaryManager } from "../dictionary/dictionary-manager";
 import { closeAllStorage } from "../dictionary/dictionary-storage";
 import { quickLookup } from "../dictionary/lookup-engine";
-import { nonEmptyString } from "../ipc/validation";
+import { nonEmptyString, record } from "../ipc/validation";
 import { dictionaryPackManager } from "../dictionary/dictionary-packs";
+import { DEFINITIONS_ID_PREFIX } from "../../src/core/dictionary-packs/brief";
 import { packLanguageFromId } from "../../src/core/dictionary-packs";
 
 /** Wiktionary packs are listed first: they cover every pack language pair. */
@@ -32,6 +33,12 @@ export function registerDictionaryHandlers(
       const packLanguage = packLanguageFromId(validDictionaryId);
       if (packLanguage) {
         await dictionaryPackManager.download(packLanguage, (progress) => {
+          getWindow()?.webContents.send("dictionary:download-progress", { dictId: validDictionaryId, progress });
+        });
+        return { success: true };
+      }
+      if (validDictionaryId.startsWith(DEFINITIONS_ID_PREFIX)) {
+        await dictionaryPackManager.downloadDefinitions(validDictionaryId, (progress) => {
           getWindow()?.webContents.send("dictionary:download-progress", { dictId: validDictionaryId, progress });
         });
         return { success: true };
@@ -92,5 +99,19 @@ export function registerDictionaryHandlers(
       console.error(`[DictionaryPacks] Lookup failed in ${validLang}:`, error);
       return { found: false, query: validWord, lang: validLang, target: "", entries: [], error: String(error) };
     }
+  });
+
+  ipcMain.handle("dictionary:vocabulary", (_, rawLangs: unknown, rawTarget: unknown) => {
+    if (!Array.isArray(rawLangs) || rawLangs.length > 40) throw new Error("langs must be an array of at most 40 languages");
+    return dictionaryPackManager.vocabularyDictionaries(rawLangs.map((lang) => nonEmptyString(lang, "lang", 12)), nonEmptyString(rawTarget, "target", 12));
+  });
+
+  ipcMain.handle("dictionary:briefs", (_, rawWords: unknown, rawTarget: unknown) => {
+    if (!Array.isArray(rawWords) || rawWords.length > 500) throw new Error("words must be an array of at most 500 words");
+    const words = rawWords.map((raw) => {
+      const { word, lemma, lang } = record(raw, "word");
+      return { word: nonEmptyString(word, "word.word", 256), lemma: nonEmptyString(lemma, "word.lemma", 256), lang: nonEmptyString(lang, "word.lang", 12) };
+    });
+    return dictionaryPackManager.briefs(words, nonEmptyString(rawTarget, "target", 12));
   });
 }

@@ -204,7 +204,7 @@ export default function NotesPage() {
         words={sourceKey ? sourceWords : kindle.words}
         query={query}
         titleOf={wordTitle}
-        onKnown={(word) => void kindle.setKnown(word).catch(() => toast.error(t("notes:errors.save")))}
+        onKnown={(word) => void kindle.setMastered(word.of, !word.mastered).catch(() => toast.error(t("notes:errors.save")))}
         onOpenBook={sourceKey ? undefined : openSource}
       />
     );

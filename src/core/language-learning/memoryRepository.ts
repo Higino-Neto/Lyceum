@@ -1,4 +1,5 @@
 import { formKey } from "./knowledge";
+import { BOOK_WORD, BOOK_WORD_MASTERED, planLookups } from "./lookups";
 import {
   LEARNING_BACKUP_SCHEMA,
   isKnowledgeState,
@@ -311,6 +312,18 @@ export function createMemoryLanguageLearningRepository(options: MemoryRepository
         }
         for (const row of sourceForms) remove("forms", forms, learningRowId.forms(row));
 
+        // The lookups follow their words.
+        const prefix = `${from.language}:`;
+        for (const row of [...annotations.values()]) {
+          if (row.userId !== from.userId || !row.targetId.startsWith(prefix) || (row.category !== BOOK_WORD && row.category !== BOOK_WORD_MASTERED)) continue;
+          const target = { ...row, userId, targetId: `${toLanguage}:${row.targetId.slice(prefix.length)}` };
+          if (userId !== from.userId) {
+            if (annotations.has(learningRowId.annotations(target))) continue;
+            remove("annotations", annotations, learningRowId.annotations(row));
+          }
+          put.annotation(target);
+        }
+
         const sourceItems = [...reviewItems.values()].filter((row) => row.userId === from.userId && row.language === from.language);
         for (const item of sourceItems) {
           const id = item.id.startsWith(`${from.language}:`) ? `${toLanguage}:${item.id.slice(from.language.length + 1)}` : item.id;
@@ -460,8 +473,17 @@ export function createMemoryLanguageLearningRepository(options: MemoryRepository
       transaction(() => {
         const existing = annotations.get(learningRowId.annotations({ userId, id: annotation.id }));
         put.annotation(existing
-          ? { ...existing, note: annotation.note, category: annotation.category, updatedAt: annotation.updatedAt }
+          ? { ...existing, documentId: annotation.documentId, chapterId: annotation.chapterId, note: annotation.note, category: annotation.category, updatedAt: annotation.updatedAt }
           : { ...annotation, userId });
+      });
+    },
+
+    saveLookups(userId, words) {
+      return transaction(() => {
+        const plan = planLookups(words, repository.listAnnotations(userId), (language) => repository.loadKnowledge(userId, language).lemmas, now());
+        for (const annotation of plan.annotations) repository.saveAnnotation(userId, annotation);
+        repository.setLemmaStates(userId, plan.states);
+        return plan.added;
       });
     },
 

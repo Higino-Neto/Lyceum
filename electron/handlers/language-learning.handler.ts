@@ -6,6 +6,7 @@ import {
   type ExerciseType,
   type LanguageLearningRepository,
   type LearningAnnotation,
+  type LookedUpWord,
   type LearningReadingState,
   type LinguisticDocument,
   type ReviewItem,
@@ -147,6 +148,20 @@ function validReviewLog(value: unknown): ReviewLogEntry {
     correct: entry.correct === true,
     intervalBefore: finiteNumber(entry.intervalBefore, "entry.intervalBefore"),
     intervalAfter: finiteNumber(entry.intervalAfter, "entry.intervalAfter"),
+  };
+}
+
+function validLookup(value: unknown): LookedUpWord {
+  const lookup = record(value, "word");
+  return {
+    word: nonEmptyString(lookup.word, "word.word", 200),
+    lemma: nonEmptyString(lookup.lemma, "word.lemma", 200),
+    language: nonEmptyString(lookup.language, "word.language", 12),
+    sentence: freeText(lookup.sentence, "word.sentence", 8000) ?? "",
+    learned: lookup.learned === true,
+    addedAt: nonEmptyString(lookup.addedAt, "word.addedAt", 40),
+    bookKey: nonEmptyString(lookup.bookKey, "word.bookKey", 300),
+    bookTitle: nonEmptyString(lookup.bookTitle, "word.bookTitle", 1000),
   };
 }
 
@@ -312,6 +327,12 @@ export function registerLanguageLearningHandlers(ipcMain: IpcMain, dependencies:
   ipcMain.handle("language-learning:save-annotation", (_, rawUser: unknown, rawAnnotation: unknown) => {
     const annotation = validAnnotation(rawAnnotation);
     return track(rawUser, (user) => repository.saveAnnotation(user, annotation));
+  });
+
+  ipcMain.handle("language-learning:save-lookups", (_, rawUser: unknown, rawWords: unknown) => {
+    if (!Array.isArray(rawWords) || rawWords.length > 200_000) throw new Error("words must be an array of at most 200000 items");
+    const words = rawWords.map(validLookup);
+    return track(rawUser, (user) => repository.saveLookups(user, words));
   });
 
   ipcMain.handle("language-learning:delete-annotation", (_, rawUser: unknown, rawId: unknown) =>

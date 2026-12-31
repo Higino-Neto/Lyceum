@@ -12,6 +12,7 @@ import type {
   LearningImportResult,
   LearningBackup,
 } from "../../core/language-learning/model";
+import type { LookedUpWord } from "../../core/language-learning/lookups";
 
 /**
  * Renderer-side port for user learning data, bound to one user. Implemented
@@ -44,6 +45,8 @@ export interface LearningClient {
   listAnnotations(documentId?: string): Promise<LearningAnnotation[]>;
   saveAnnotation(annotation: LearningAnnotation): Promise<void>;
   deleteAnnotation(id: string): Promise<void>;
+  /** Brings the words looked up elsewhere, all or none; resolves to how many lookups are new. */
+  saveLookups(words: LookedUpWord[]): Promise<number>;
   getReadingState(documentId: string): Promise<LearningReadingState | null>;
   saveReadingState(state: LearningReadingState): Promise<void>;
 }
@@ -75,6 +78,7 @@ export function createDesktopLearningClient(userId: string): LearningClient {
     listReviewLog: (itemId) => api.languageLearningListReviewLog(userId, itemId),
     listAnnotations: (documentId) => api.languageLearningListAnnotations(userId, documentId),
     saveAnnotation: (annotation) => api.languageLearningSaveAnnotation(userId, annotation),
+    saveLookups: (words) => api.languageLearningSaveLookups(userId, words),
     deleteAnnotation: (id) => api.languageLearningDeleteAnnotation(userId, id),
     getReadingState: (documentId) => api.languageLearningGetReadingState(userId, documentId),
     saveReadingState: (state) => api.languageLearningSaveReadingState(userId, state),

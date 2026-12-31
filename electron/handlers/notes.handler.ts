@@ -147,7 +147,7 @@ export function registerNotesHandlers(ipcMain: IpcMain, dependencies: NotesHandl
       const read = await dependencies.readKindleMarks?.();
       if (!read) return { success: true as const, payload: null };
       const added = repository.importNotes(read.notes);
-      if (added > 0) dependencies.onChanged?.();
+      dependencies.onChanged?.();
       return { success: true as const, payload: { ...read.marks, added } };
     } catch (error) {
       return fail(error);

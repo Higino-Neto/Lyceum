@@ -3,53 +3,53 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n";
-import type { KnowledgeState, LearningAnnotation } from "../../core/language-learning";
 import { createDesktopLearningClient, LOCAL_USER_ID } from "../language-learning/learningClient";
 import { useBetaFeature } from "../feature-flags/betaFeatures";
-import { BOOK_WORD, saveKindleWords } from "./kindleMarks";
+import { byLastLookup, vocabularyOf, type VocabularyWord } from "./vocabulary";
 
 const WORDS_KEY = ["book-words"] as const;
-const NO_WORDS: BookWord[] = [];
+const NO_WORDS: VocabularyWord[] = [];
 
+/** A lookup, with the word it is of: the list of a book. */
 export interface BookWord {
   id: string;
   bookKey: string;
   bookTitle: string;
   word: string;
-  key: string;
   language: string;
   sentence: string;
-  state: KnowledgeState;
+  mastered: boolean;
+  of: VocabularyWord;
 }
 
-function wordOf({ id, documentId, chapterId, note, targetId, quote }: LearningAnnotation): Omit<BookWord, "state"> {
-  const cut = targetId.indexOf(":");
-  return { id, bookKey: documentId, bookTitle: chapterId, word: note, language: targetId.slice(0, cut), key: targetId.slice(cut + 1), sentence: quote };
-}
-
-/** The words looked up on a Kindle, by book, and what brings them and the passages. A beta: off, there is nothing to show. */
+/** The words looked up on a Kindle, and what brings them and the passages. A beta: off, there is nothing to show. */
 export function useKindleMarks() {
   const { t } = useTranslation();
-  const enabled = useBetaFeature("kindleMarks");
-  const { user } = useAuth();
+  const marks = useBetaFeature("kindleMarks");
+  const wall = useBetaFeature("notesWall");
+  const enabled = marks || wall;
+  const { user, isLoading } = useAuth();
   const userId = user?.id ?? LOCAL_USER_ID;
   const client = useMemo(() => createDesktopLearningClient(userId), [userId]);
   const queryClient = useQueryClient();
+  const queryKey = useMemo(() => [...WORDS_KEY, userId], [userId]);
   const [bringing, setBringing] = useState(false);
 
   const { data } = useQuery({
-    queryKey: [...WORDS_KEY, userId],
-    enabled: enabled && Boolean(window.api?.languageLearningListAnnotations),
-    queryFn: async (): Promise<BookWord[]> => {
-      const found = (await client.listAnnotations()).filter(({ category }) => category === BOOK_WORD)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(wordOf);
-      const languages = [...new Set(found.map(({ language }) => language))].filter((language) => language !== "und");
+    queryKey,
+    enabled: enabled && !isLoading && Boolean(window.api?.languageLearningListAnnotations),
+    queryFn: async (): Promise<VocabularyWord[]> => {
+      const annotations = await client.listAnnotations();
+      const languages = [...new Set(vocabularyOf(annotations, new Map()).map(({ language }) => language))];
       const states = new Map(await Promise.all(languages.map(async (language) => [language, (await client.loadKnowledge(language)).lemmas] as const)));
-      return found.map((word) => ({ ...word, state: states.get(word.language)?.[word.key]?.state ?? "unknown" }));
+      return byLastLookup(vocabularyOf(annotations, states), "newest");
     },
   });
 
-  const words = enabled && data ? data : NO_WORDS;
+  const vocabulary = enabled && data ? data : NO_WORDS;
+  const words = useMemo((): BookWord[] => vocabulary.flatMap((of) => of.lookups.map(({ id, bookKey, bookTitle, form, sentence, at }) => ({
+    at, id, bookKey, bookTitle, word: form, language: of.language, sentence, mastered: of.mastered, of,
+  }))).sort((a, b) => b.at.localeCompare(a.at)), [vocabulary]);
 
   const bring = useCallback(async () => {
     setBringing(true);
@@ -57,7 +57,7 @@ export function useKindleMarks() {
       const result = await window.api.notes.importKindle();
       if (result.success === false) throw new Error(result.error);
       if (!result.payload) return;
-      const newWords = await saveKindleWords(client, result.payload.words);
+      const newWords = await client.saveLookups(result.payload.words);
       await queryClient.invalidateQueries({ queryKey: WORDS_KEY });
       const { added } = result.payload;
       toast.success(added + newWords > 0 ? t("notes:kindle.done", { passages: added, words: newWords }) : t("notes:kindle.nothing"));
@@ -69,10 +69,24 @@ export function useKindleMarks() {
     }
   }, [client, queryClient, t]);
 
-  const setKnown = useCallback(async ({ language, key, word, state }: BookWord) => {
-    await client.setLemmaState({ language, key, label: word, state: state === "known" ? "learning" : "known" });
-    await queryClient.invalidateQueries({ queryKey: WORDS_KEY });
-  }, [client, queryClient]);
+  /** Shown at once; what was being read before must not put the old one back. */
+  const change = useCallback(async (id: string, next: Partial<VocabularyWord>, save: () => Promise<unknown>) => {
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<VocabularyWord[]>(queryKey, (all) => all?.map((word) => (word.id === id ? { ...word, ...next } : word)));
+    try {
+      await save();
+    } finally {
+      await queryClient.invalidateQueries({ queryKey });
+    }
+  }, [queryClient, queryKey]);
 
-  return { enabled, words, bringing, bring, setKnown };
+  const setMastered = useCallback(({ id, language, key, label }: VocabularyWord, mastered: boolean) =>
+    change(id, { mastered }, () => client.setLemmaState({ language, key, label, state: mastered ? "known" : "learning" })), [change, client]);
+
+  const setTranslation = useCallback(({ id, language, key, label }: VocabularyWord, text: string) => {
+    const translation = text.trim() || null;
+    return change(id, { translation }, () => client.setTranslation(language, key, label, translation));
+  }, [change, client]);
+
+  return { enabled, ready: Boolean(data) || !enabled, words, vocabulary, bringing: bringing || isLoading, bring, setMastered, setTranslation };
 }

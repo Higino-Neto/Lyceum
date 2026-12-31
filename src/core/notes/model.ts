@@ -137,6 +137,8 @@ export interface CreateNoteInput {
 export interface ImportedNote extends CreateNoteInput {
   id: string;
   createdAt?: string;
+  /** When its text was written on the device. */
+  bodyAt?: string;
 }
 
 export interface UpdateNoteInput {
@@ -151,7 +153,7 @@ export interface NotesRepository {
   listBySource(sourceKey: string): Note[];
   get(id: string): Note | null;
   create(input: CreateNoteInput): Note;
-  /** Adds the notes that never came before, even if deleted since; says how many were added. */
+  /** Adds the notes that never came before, even if deleted since, and keeps what was written here; says how many were added. */
   importNotes(notes: ImportedNote[]): number;
   update(id: string, input: UpdateNoteInput): Note;
   /** Soft delete: the note disappears but can be restored. */

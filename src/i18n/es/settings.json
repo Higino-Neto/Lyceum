@@ -375,7 +375,7 @@
       },
       "notesWall": {
         "label": "Nueva pestaña de Notas",
-        "hint": "Tus notas en un mural de notas adhesivas, por libro y capítulo. Aún en construcción."
+        "hint": "Tus notas en un mural de post-its, por libro y capítulo, y las palabras que consultaste en el Kindle, por idioma."
       },
       "kindleMarks": {
         "label": "Notas del Kindle",

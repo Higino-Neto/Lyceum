@@ -1,7 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import toast from "react-hot-toast";
 import { BookOpen, Globe, Loader2, Plus } from "lucide-react";
 import { fetchAllLibraryBooks } from "../../../components/library/fetchAllLibraryBooks";
 import { Segments } from "../../../components/ui/Segments";
@@ -9,14 +8,14 @@ import {
   filterNotes, groupByChapter, isWideNote, LOOSE_NOTES, newestFirst, notesForSource, shownPassage, tagCounts, wallBooks,
   type Note, type NoteAnchor, type WallBook,
 } from "../../../core/notes";
-import { useKindleMarks, type BookWord } from "../../../features/kindle/useKindleMarks";
+import { useKindleMarks } from "../../../features/kindle/useKindleMarks";
 import { notesAvailable, useNotesSnapshot } from "../../../features/notes/useNotes";
 import { useOpenSource } from "../../../features/notes/useOpenSource";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import { useTranslation } from "../../../i18n";
 import { useThumbnails } from "../../DashboardPage/hooks/useDashboardData";
-import BookWords from "../BookWords";
 import { EmptyNotes } from "../EmptyNotes";
+import { WordsWall } from "../words/WordsWall";
 import { BookColumn, Cover, type ColumnItem } from "./BookColumn";
 import { NOTE_DRAG, OpenNote, type OpenNoteHandle } from "./OpenNote";
 import { useColumns } from "./useColumns";
@@ -53,7 +52,7 @@ export default function NotesWallPage() {
   const kindle = useKindleMarks();
   const [lastSeen, setLastSeen] = useLocalStorage<string>("notes_wall_book", ALL);
   const [foldedByBook, setFoldedByBook] = useLocalStorage<Record<string, string[]>>("notes_wall_folded", {});
-  const [tab, setTab] = useState<"notes" | "words">("notes");
+  const [tab, setTab] = useLocalStorage<"notes" | "words">("notes_tab", "notes");
   const [filter, setFilter] = useState(NO_FILTER);
   const [typed, setTyped] = useState("");
   // A search starts in every book; clearing it goes back to the one that was open.
@@ -71,7 +70,7 @@ export default function NotesWallPage() {
   const pressedOutside = useRef(false);
   const { element: wall, ref: wallRef, size } = useColumns();
 
-  const showWords = tab === "words" && kindle.words.length > 0;
+  const showWords = tab === "words" && kindle.enabled;
   const { data: libraryBooks } = useQuery({
     queryKey: ["notes-library-books"],
     queryFn: fetchAllLibraryBooks,
@@ -81,7 +80,6 @@ export default function NotesWallPage() {
   const booksByHash = useMemo(() => new Map((libraryBooks ?? []).map((book) => [book.fileHash, book])), [libraryBooks]);
   const openSource = useOpenSource(booksByHash);
   const sources = useMemo(() => new Map(snapshot.sources.map((source) => [source.key, source])), [snapshot.sources]);
-  const wordBooks = useMemo(() => new Map(kindle.words.map(({ bookKey, bookTitle }) => [bookKey, bookTitle])), [kindle.words]);
 
   const notesOf = useCallback((notes: Note[], key: string) => (key === LOOSE_NOTES
     ? notes.filter((note) => !note.sourceKey && note.anchors.length === 0)
@@ -89,13 +87,13 @@ export default function NotesWallPage() {
 
   const titleOf = useCallback((key: string) => (key === LOOSE_NOTES
     ? t("notes:wall.loose")
-    : booksByHash.get(key)?.title || sources.get(key)?.title || wordBooks.get(key) || t("notes:untitled")), [booksByHash, sources, t, wordBooks]);
+    : booksByHash.get(key)?.title || sources.get(key)?.title || t("notes:untitled")), [booksByHash, sources, t]);
 
   // What was open can have been deleted since.
   const wanted = params.get("source") ?? lastSeen;
   const exists = wanted === LOOSE_NOTES
     ? draft?.sourceKey === null || snapshot.notes.some((note) => !note.sourceKey && note.anchors.length === 0)
-    : sources.has(wanted) || wordBooks.has(wanted);
+    : sources.has(wanted);
   const openBook = exists ? wanted : null;
   const book = query ? searchBook : openBook;
 
@@ -155,21 +153,16 @@ export default function NotesWallPage() {
     for (const { noteAId, noteBId } of snapshot.links) for (const id of [noteAId, noteBId]) counts.set(id, (counts.get(id) ?? 0) + 1);
     return counts;
   }, [snapshot.links]);
-  const wordsHere = useMemo(() => (book ? kindle.words.filter(({ bookKey }) => bookKey === book) : kindle.words), [book, kindle.words]);
 
-  const covers = useThumbnails(useMemo(() => [...sources.keys(), ...wordBooks.keys()].map((key) => booksByHash.get(key)?.thumbnailPath), [booksByHash, sources, wordBooks]));
+  const covers = useThumbnails(useMemo(() => [...sources.keys()].map((key) => booksByHash.get(key)?.thumbnailPath), [booksByHash, sources]));
   const itemOf = useCallback((key: string, count: number): ColumnItem => {
     const path = booksByHash.get(key)?.thumbnailPath;
     return { key, count, title: titleOf(key), cover: path ? covers[path] : null, kind: key === LOOSE_NOTES ? "loose" : sources.get(key)?.kind ?? "book" };
   }, [booksByHash, covers, sources, titleOf]);
-  const items = useMemo(() => {
-    if (showWords) {
-      const counts = new Map<string, number>();
-      for (const { bookKey } of kindle.words) counts.set(bookKey, (counts.get(bookKey) ?? 0) + 1);
-      return [...counts].map(([key, count]) => itemOf(key, count));
-    }
-    return inOrder(wallBooks(notes)).map(({ key }) => itemOf(key, notesOf(found, key).length));
-  }, [found, inOrder, itemOf, kindle.words, notes, notesOf, showWords]);
+  const items = useMemo(
+    () => inOrder(wallBooks(notes)).map(({ key }) => itemOf(key, notesOf(found, key).length)),
+    [found, inOrder, itemOf, notes, notesOf],
+  );
 
   const folded = (book && foldedByBook[book]) || NONE_FOLDED;
   const fold = (chapters: string[], close: boolean) => {
@@ -351,15 +344,26 @@ export default function NotesWallPage() {
   const isWeb = source?.kind === "web";
   const blank = (label: string, first = false) => (searching || draft ? undefined : { label, first, onPress: startNote });
 
+  const tabs = kindle.enabled && (
+    <Segments<"notes" | "words">
+      value={showWords ? "words" : "notes"}
+      onChange={(next) => { leave(); setTab(next); }}
+      label={t("notes:notebook.viewLabel")}
+      className="h-10 shrink-0 [&>button]:flex-auto [&>button]:px-3.5 [&>button]:text-sm"
+      items={[{ value: "notes", label: t("notes:wall.notes") }, { value: "words", label: t("notes:wall.words") }]}
+    />
+  );
+  if (showWords) return <WordsWall kindle={kindle} tabs={tabs} titleOf={({ bookKey, bookTitle }) => booksByHash.get(bookKey)?.title || bookTitle} />;
+
   return (
     <div className="notes-wall flex h-full min-h-0 flex-col bg-background text-foreground min-[901px]:flex-row">
       <BookColumn
         searchRef={searchRef}
         query={typed}
         onQuery={search}
-        searchLabel={showWords ? t("notes:wall.searchWords") : t("notes:wall.search")}
-        allLabel={showWords ? t("notes:wall.allBooks") : t("notes:wall.all")}
-        allCount={showWords ? kindle.words.length : found.length}
+        searchLabel={t("notes:wall.search")}
+        allLabel={t("notes:wall.all")}
+        allCount={found.length}
         items={items}
         selected={book}
         onSelect={select}
@@ -369,31 +373,21 @@ export default function NotesWallPage() {
         <header className={`absolute left-0 right-3 top-0 z-[5] flex items-center gap-3 bg-background pl-4 pr-3 transition-[height] duration-200 motion-reduce:transition-none min-[901px]:pl-11 min-[901px]:pr-8 ${small ? "h-[60px] border-b border-border" : "h-[104px]"}`}>
           {current && <Cover item={current} className={`mr-1.5 transition-[width,height] duration-200 max-[900px]:hidden motion-reduce:transition-none ${small ? "h-[39px] w-[26px] text-sm" : current.kind === "book" ? "h-[66px] w-11 text-xl" : "h-11 w-11"}`} />}
           <div className="min-w-0 flex-1">
-            <h1 title={current?.title} className={`truncate font-bold tracking-tight ${small ? "text-[17px]" : "text-2xl leading-tight"}`}>{current?.title ?? (showWords ? t("notes:wall.allBooks") : t("notes:wall.all"))}</h1>
+            <h1 title={current?.title} className={`truncate font-bold tracking-tight ${small ? "text-[17px]" : "text-2xl leading-tight"}`}>{current?.title ?? t("notes:wall.all")}</h1>
             {!small && (author || !book) && <p className="mt-0.5 truncate text-sm text-foreground-muted">{book ? author : t("notes:wall.books", { count: bookCount })}</p>}
           </div>
-          {kindle.words.length > 0 && (
-            <Segments<"notes" | "words">
-              value={showWords ? "words" : "notes"}
-              onChange={setTab}
-              label={t("notes:notebook.viewLabel")}
-              className="h-10 shrink-0 [&>button]:flex-auto [&>button]:px-3.5 [&>button]:text-sm"
-              items={[{ value: "notes", label: t("notes:wall.notes") }, { value: "words", label: t("notes:wall.words") }]}
-            />
-          )}
-          {!showWords && (
-            <button
-              type="button"
-              onClick={startNote}
-              title={`${t("notes:notebook.newNote")} (N)`}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-surface-muted px-3 text-sm font-semibold text-foreground hover:bg-border min-[1241px]:px-3.5"
-            >
-              <Plus size={17} />
-              <span className="max-[1240px]:sr-only">{t("notes:wall.newNote")}</span>
-            </button>
-          )}
-          {!showWords && chapters.length > 1 && <ChapterList chapters={chapters} onGo={goToChapter} />}
-          {!showWords && <WallFilters value={filter} onChange={setFilter} tags={tags} />}
+          {tabs}
+          <button
+            type="button"
+            onClick={startNote}
+            title={`${t("notes:notebook.newNote")} (N)`}
+            className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-surface-muted px-3 text-sm font-semibold text-foreground hover:bg-border min-[1241px]:px-3.5"
+          >
+            <Plus size={17} />
+            <span className="max-[1240px]:sr-only">{t("notes:wall.newNote")}</span>
+          </button>
+          {chapters.length > 1 && <ChapterList chapters={chapters} onGo={goToChapter} />}
+          <WallFilters value={filter} onChange={setFilter} tags={tags} />
           {source && canOpen && (
             <button
               type="button"
@@ -407,74 +401,62 @@ export default function NotesWallPage() {
           )}
         </header>
 
-        {showWords ? (
-          <div className="flex h-full flex-col pt-[104px]">
-            <BookWords
-              words={wordsHere}
-              query={query}
-              titleOf={(word: BookWord) => titleOf(word.bookKey)}
-              onKnown={(word) => void kindle.setKnown(word).catch(() => toast.error(t("notes:errors.save")))}
-              onOpenBook={book ? undefined : select}
-            />
-          </div>
-        ) : (
-          <div
-            ref={setScroller}
-            onPointerDown={(event) => { pressedOutside.current = !(event.target as HTMLElement).closest("button, [data-open]"); }}
-            onClick={(event) => {
-              const target = event.target as HTMLElement;
-              const tile = target.closest<HTMLElement>("[data-note]:not([data-open])");
-              const note = tile && notes.find(({ id }) => id === tile.dataset.note);
-              if (note && picking) {
-                if (note.anchors.length === 0) return;
-                openNoteRef.current?.quote(note);
-                setPicking(false);
-              } else if (note) {
-                show(note);
-              } else if (opened && pressedOutside.current && target.isConnected && !target.closest("button, [data-open]")) {
-                // Selecting text that ends outside of the note is not a click outside of it.
-                close();
-              }
-            }}
-            onDragStart={(event) => {
-              const tile = (event.target as HTMLElement).closest<HTMLElement>("[data-note]:not([data-open])");
-              if (!tile?.dataset.note || !opened) {
-                if (tile) event.preventDefault();
-                return;
-              }
-              event.dataTransfer.setData(NOTE_DRAG, tile.dataset.note);
-              event.dataTransfer.effectAllowed = "copy";
-            }}
-            data-picking={picking || undefined}
-            onScroll={(event) => {
-              const { scrollTop } = event.currentTarget;
-              setSmall((now) => (now ? scrollTop > 4 : scrollTop > 24));
-            }}
-            className="h-full overflow-y-auto"
-          >
-            {/* The room for the header is inside: on the scroller it would push the titles that stick. */}
-            <div className="px-4 pb-[30vh] pt-[112px] min-[901px]:px-11">
-              <div ref={wallRef} className="mx-auto max-w-[1244px]">
-                {notes.length === 0 ? <EmptyNotes onNew={startNote} /> : shown.length === 0 ? (
-                  <p className="pt-[12vh] text-center text-foreground-muted">
-                    {query ? t("notes:wall.noResults", { query }) : searching ? t("notes:notebook.noMatches") : t("notes:page.emptySource")}
-                  </p>
-                ) : !book ? (
-                  <AllBooksWall books={allBooks} titleOf={titleOf} onOpen={select} searching={searching} {...shared} />
-                ) : book === LOOSE_NOTES ? (
-                  <PlainWall notes={newestFirst(shown)} sourceKey={null} blank={blank(t("notes:wall.writeLoose"), true)} {...shared} />
-                ) : (
-                  <BookWall
-                    notes={shown}
-                    sourceKey={book}
-                    aboutLabel={isWeb ? t("notes:wall.aboutPage") : t("notes:wall.about")}
-                    blank={blank(isWeb ? t("notes:wall.writePage") : t("notes:wall.writeBook"))}
-                    folded={folded} onFold={fold} searching={searching} {...shared} />
-                )}
-              </div>
+        <div
+          ref={setScroller}
+          onPointerDown={(event) => { pressedOutside.current = !(event.target as HTMLElement).closest("button, [data-open]"); }}
+          onClick={(event) => {
+            const target = event.target as HTMLElement;
+            const tile = target.closest<HTMLElement>("[data-note]:not([data-open])");
+            const note = tile && notes.find(({ id }) => id === tile.dataset.note);
+            if (note && picking) {
+              if (note.anchors.length === 0) return;
+              openNoteRef.current?.quote(note);
+              setPicking(false);
+            } else if (note) {
+              show(note);
+            } else if (opened && pressedOutside.current && target.isConnected && !target.closest("button, [data-open]")) {
+              // Selecting text that ends outside of the note is not a click outside of it.
+              close();
+            }
+          }}
+          onDragStart={(event) => {
+            const tile = (event.target as HTMLElement).closest<HTMLElement>("[data-note]:not([data-open])");
+            if (!tile?.dataset.note || !opened) {
+              if (tile) event.preventDefault();
+              return;
+            }
+            event.dataTransfer.setData(NOTE_DRAG, tile.dataset.note);
+            event.dataTransfer.effectAllowed = "copy";
+          }}
+          data-picking={picking || undefined}
+          onScroll={(event) => {
+            const { scrollTop } = event.currentTarget;
+            setSmall((now) => (now ? scrollTop > 4 : scrollTop > 24));
+          }}
+          className="h-full overflow-y-auto"
+        >
+          {/* The room for the header is inside: on the scroller it would push the titles that stick. */}
+          <div className="px-4 pb-[30vh] pt-[112px] min-[901px]:px-11">
+            <div ref={wallRef} className="mx-auto max-w-[1244px]">
+              {notes.length === 0 ? <EmptyNotes onNew={startNote} /> : shown.length === 0 ? (
+                <p className="pt-[12vh] text-center text-foreground-muted">
+                  {query ? t("notes:wall.noResults", { query }) : searching ? t("notes:notebook.noMatches") : t("notes:page.emptySource")}
+                </p>
+              ) : !book ? (
+                <AllBooksWall books={allBooks} titleOf={titleOf} onOpen={select} searching={searching} {...shared} />
+              ) : book === LOOSE_NOTES ? (
+                <PlainWall notes={newestFirst(shown)} sourceKey={null} blank={blank(t("notes:wall.writeLoose"), true)} {...shared} />
+              ) : (
+                <BookWall
+                  notes={shown}
+                  sourceKey={book}
+                  aboutLabel={isWeb ? t("notes:wall.aboutPage") : t("notes:wall.about")}
+                  blank={blank(isWeb ? t("notes:wall.writePage") : t("notes:wall.writeBook"))}
+                  folded={folded} onFold={fold} searching={searching} {...shared} />
+              )}
             </div>
           </div>
-        )}
+        </div>
       </main>
     </div>
   );

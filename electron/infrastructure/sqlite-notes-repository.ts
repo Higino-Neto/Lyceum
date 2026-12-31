@@ -112,6 +112,16 @@ function assertAnchor(input: NoteAnchorInput): NoteAnchorInput {
   return input;
 }
 
+/** The sources of passages whose book is not in the library. */
+const OUTSIDE_LIBRARY = "kindle:";
+
+interface ImportedPassageRow {
+  id: string;
+  noteId: string;
+  excerpt: string;
+  deletedAt: string | null;
+}
+
 /** What tells a quotation from a passage of the note, with no change to the tables. */
 const CITATION_ID = "cite-";
 const isCitation = ({ id }: NoteAnchor) => id.startsWith(CITATION_ID);
@@ -167,7 +177,14 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
       INSERT INTO notes (id, sourceKey, title, body, color, tags, createdAt, updatedAt)
       VALUES (@id, @sourceKey, @title, @body, @color, @tags, @createdAt, @updatedAt)
     `),
-    anyNote: db.prepare<[string], { body: string; deletedAt: string | null }>("SELECT body, deletedAt FROM notes WHERE id = ?"),
+    anyNote: db.prepare<[string], NoteRow & { deletedAt: string | null }>("SELECT * FROM notes WHERE id = ?"),
+    importedPassages: db.prepare<[string], ImportedPassageRow>(`
+      SELECT a.id, a.noteId, a.excerpt, n.deletedAt FROM note_anchors a JOIN notes n ON n.id = a.noteId
+      WHERE a.sourceKey = ? AND n.id LIKE 'kindle-%' AND a.id NOT LIKE 'cite-%' AND a.excerpt IS NOT NULL
+    `),
+    remarkAnchor: db.prepare<[string, string | null, number, string]>("UPDATE note_anchors SET locator = ?, excerpt = ?, position = ? WHERE id = ?"),
+    moveNotes: db.prepare<[string, string]>("UPDATE notes SET sourceKey = ? WHERE sourceKey = ?"),
+    moveAnchors: db.prepare<[string, string]>("UPDATE note_anchors SET sourceKey = ? WHERE sourceKey = ?"),
     fillBody: db.prepare<[string, string, string]>("UPDATE notes SET body = ?, updatedAt = ? WHERE id = ?"),
     updateNote: db.prepare(`
       UPDATE notes SET title = @title, body = @body, color = @color, tags = @tags, updatedAt = @updatedAt
@@ -293,19 +310,50 @@ export function createSqliteNotesRepository(db: Database.Database): NotesReposit
     return require(id);
   });
 
+  /** The device writes a passage again when it is marked longer: the note it became, under its first id. */
+  function markedAgain(input: ImportedNote, others: ImportedPassageRow[]): ImportedPassageRow | undefined {
+    const text = input.anchors?.[0]?.excerpt?.trim();
+    if (!text) return undefined;
+    return others.find(({ excerpt }) => excerpt === text) ?? others.find(({ excerpt, deletedAt }) => {
+      const [short, long] = excerpt.length < text.length ? [excerpt, text] : [text, excerpt];
+      return !deletedAt && short.length >= 20 && long.includes(short);
+    });
+  }
+
   const importNotes = db.transaction((notes: ImportedNote[]): number => {
-    const updatedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+    const incoming = new Set(notes.map(({ id }) => id));
+    const earlier = new Map<string, ImportedPassageRow[]>();
     let added = 0;
     for (const input of notes) {
       const body = (input.body ?? "").slice(0, 200_000);
-      const before = statements.anyNote.get(input.id);
+      const sourceKey = input.source?.key.trim() ?? null;
+      let before = statements.anyNote.get(input.id);
+      if (!before && sourceKey) {
+        if (!earlier.has(sourceKey)) earlier.set(sourceKey, statements.importedPassages.all(sourceKey).filter(({ noteId }) => !incoming.has(noteId)));
+        const again = markedAgain(input, earlier.get(sourceKey)!);
+        before = again && statements.anyNote.get(again.noteId);
+        const anchor = input.anchors?.[0];
+        if (again && !again.deletedAt && anchor && again.excerpt !== anchor.excerpt?.trim()) {
+          statements.remarkAnchor.run(JSON.stringify(assertAnchor(anchor).locator), cleanText(anchor.excerpt, 20_000), clampPosition(anchor.position), again.id);
+        }
+      }
       if (before) {
-        // Written on the device after the passage came.
-        if (body && !before.body && !before.deletedAt) statements.fillBody.run(body, updatedAt, input.id);
+        // The book came to the library after its passages.
+        if (input.source && sourceKey && before.sourceKey?.startsWith(OUTSIDE_LIBRARY) && before.sourceKey !== sourceKey) {
+          upsertSource(input.source);
+          statements.moveNotes.run(sourceKey, before.sourceKey);
+          statements.moveAnchors.run(sourceKey, before.sourceKey);
+        }
+        if (!body || before.deletedAt || before.body === body) continue;
+        // What was written here stays. The text of the device is only taken where
+        // nothing was changed, or where an empty note was written on the device since.
+        if (before.updatedAt === before.createdAt) statements.fillBody.run(body, before.updatedAt, before.id);
+        else if (!before.body && input.bodyAt && input.bodyAt > before.updatedAt) statements.fillBody.run(body, now, before.id);
         continue;
       }
       const source = input.source ? upsertSource(input.source) : null;
-      const createdAt = input.createdAt ?? updatedAt;
+      const createdAt = input.createdAt ?? now;
       statements.insertNote.run({
         id: input.id,
         sourceKey: source?.key ?? null,

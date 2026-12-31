@@ -8,6 +8,7 @@ import { getAllDocuments } from "../local-database";
 import { deviceMatches, type DeviceBookLike } from "../../src/features/library/model/deviceMatches";
 import { cleanHeading, parseClippings, type KindlePassage } from "../../src/features/kindle/clippings";
 import type { ImportedNote, NoteSourceInput } from "../../src/core/notes/model";
+import { detectLanguage } from "../../src/core/language-learning/languages/detect";
 import type { KindleMarks, KindleWord } from "../../src/features/kindle/kindleMarks";
 import { copyFileFromVolume, ensureLinuxMtpEreadersMounted } from "./linux-mtp";
 import { KINDLE_CLIPPINGS, scanUsbDevices } from "./usb-devices";
@@ -51,26 +52,45 @@ interface WordRow {
   asin: string | null;
 }
 
+/**
+ * The device files the words of a book under the language its file declares,
+ * and a French book that says it is English fills the English list. The
+ * sentences tell which it is.
+ */
+export function correctLanguages<T extends { language: string; sentence: string; book: MarkedBook }>(rows: T[]): T[] {
+  const books = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = `${row.book.title}|${row.book.author ?? ""}`;
+    books.set(key, [...(books.get(key) ?? []), row]);
+  }
+  const right = new Map<string, string>();
+  for (const [key, found] of books) {
+    const guess = detectLanguage([...new Set(found.map(({ sentence }) => sentence))].join("\n"));
+    if (guess) right.set(key, guess.language);
+  }
+  return rows.map((row) => ({ ...row, language: right.get(`${row.book.title}|${row.book.author ?? ""}`) ?? row.language }));
+}
+
 export type VocabularyRow = Omit<KindleWord, "bookKey" | "bookTitle"> & { book: MarkedBook };
 
 export function readVocabulary(file: string): VocabularyRow[] {
   const db = new Database(file, { readonly: true, fileMustExist: true });
   try {
     const rows = db.prepare<[], WordRow>(`
-      SELECT w.word, w.stem, w.lang, w.category, l.timestamp, l.usage, b.title, b.authors, b.asin
+      SELECT w.word, w.stem, w.lang, w.category, COALESCE(NULLIF(l.timestamp, 0), w.timestamp) AS timestamp, l.usage, b.title, b.authors, b.asin
       FROM LOOKUPS l JOIN WORDS w ON w.id = l.word_key LEFT JOIN BOOK_INFO b ON b.id = l.book_key
       ORDER BY l.timestamp
     `).all();
-    return rows.filter(({ word }) => word?.trim()).map((row) => ({
+    return correctLanguages(rows.filter(({ word }) => word?.trim()).map((row) => ({
       word: row.word.trim(),
       // "matte (1)" is the first of the words written so in the dictionary.
       lemma: (row.stem || row.word).replace(/\s*\(\d+\)$/, "").trim(),
       language: (row.lang || "und").split(/[-_]/)[0]!.toLowerCase(),
       sentence: row.usage?.replace(/\s+/g, " ").trim() ?? "",
       learned: row.category === 100,
-      addedAt: new Date(row.timestamp || Date.now()).toISOString(),
+      addedAt: new Date(row.timestamp || 0).toISOString(),
       book: { ...cleanHeading(row.title?.trim() || "Kindle", row.authors?.trim() || null), asin: row.asin },
-    }));
+    })));
   } finally {
     db.close();
   }
@@ -102,6 +122,7 @@ export function noteOfPassage(passage: KindlePassage, source: NoteSourceInput, l
     body: passage.note,
     tags: ["kindle"],
     createdAt: passage.addedAt ?? undefined,
+    bodyAt: passage.notedAt ?? undefined,
     anchors: passage.text ? [{
       sourceKey: source.key,
       locator: { format: "quote", quote: passage.text },
@@ -112,7 +133,15 @@ export function noteOfPassage(passage: KindlePassage, source: NoteSourceInput, l
   };
 }
 
-export async function readKindleMarks(files: readonly string[]): Promise<{ notes: ImportedNote[]; marks: KindleMarks }> {
+let reading: Promise<{ notes: ImportedNote[]; marks: KindleMarks }> | null = null;
+
+/** Asked twice at once, the device is read once. */
+export function readKindleMarks(files: readonly string[]): Promise<{ notes: ImportedNote[]; marks: KindleMarks }> {
+  reading ??= readMarks(files).finally(() => { reading = null; });
+  return reading;
+}
+
+async function readMarks(files: readonly string[]): Promise<{ notes: ImportedNote[]; marks: KindleMarks }> {
   const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), "lyceum-kindle-"));
   const passages: KindlePassage[] = [];
   const words: VocabularyRow[] = [];

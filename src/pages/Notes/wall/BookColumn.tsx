@@ -11,32 +11,34 @@ export interface ColumnItem {
   count: number;
 }
 
-interface BookColumnProps {
+interface ColumnProps {
   searchRef: Ref<HTMLInputElement>;
   query: string;
   onQuery: (query: string) => void;
   searchLabel: string;
-  allLabel: string;
-  allCount: number;
-  items: ColumnItem[];
-  /** Null for every book. */
+  /** What is chosen, which is kept in view. */
   selected: string | null;
-  onSelect: (key: string | null) => void;
   kindle?: { busy: boolean; bring: () => void };
 }
 
-/** The search and the books with something in them. In a narrow window, a strip above the wall. */
-export function BookColumn({ searchRef, query, onQuery, searchLabel, allLabel, allCount, items, selected, onSelect, kindle }: BookColumnProps) {
+interface BookColumnProps extends ColumnProps {
+  allLabel: string;
+  allCount: number;
+  items: ColumnItem[];
+  /** With null for every book. */
+  onSelect: (key: string | null) => void;
+}
+
+/** The search and what the wall can show. In a narrow window, a strip above the wall. */
+export function WallColumn({ searchRef, query, onQuery, searchLabel, selected, kindle, label, children }: ColumnProps & { label: string; children: ReactNode }) {
   const { t } = useTranslation();
-  const books = items.filter(({ kind }) => kind === "book");
-  const others = items.filter(({ kind }) => kind !== "book");
   const listRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     listRef.current?.querySelector("[aria-current=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected]);
 
   return (
-    <nav aria-label={t("notes:page.viewBooks")} className="flex min-w-0 shrink-0 items-center gap-1.5 border-b border-border bg-surface px-3.5 py-2.5 min-[901px]:w-[272px] min-[901px]:flex-col min-[901px]:items-stretch min-[901px]:gap-0 min-[901px]:border-b-0 min-[901px]:border-r min-[901px]:p-0">
+    <nav aria-label={label} className="flex min-w-0 shrink-0 items-center gap-1.5 border-b border-border bg-surface px-3.5 py-2.5 min-[901px]:w-[272px] min-[901px]:flex-col min-[901px]:items-stretch min-[901px]:gap-0 min-[901px]:border-b-0 min-[901px]:border-r min-[901px]:p-0">
       <div className="flex w-[240px] shrink-0 gap-1 min-[901px]:w-auto min-[901px]:px-3 min-[901px]:pb-3 min-[901px]:pt-3.5">
         <label className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-border bg-background px-3 focus-within:border-border-strong">
           <Search size={16} aria-hidden className="shrink-0 text-foreground-subtle" />
@@ -76,28 +78,41 @@ export function BookColumn({ searchRef, query, onQuery, searchLabel, allLabel, a
       </div>
 
       <div ref={listRef} className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto min-[901px]:min-h-0 min-[901px]:flex-col min-[901px]:items-stretch min-[901px]:gap-0 min-[901px]:overflow-y-auto min-[901px]:px-3 min-[901px]:pb-3.5">
-        <Row current={selected === null} count={allCount} onClick={() => onSelect(null)}>
-          <span className="flex-1 font-semibold">{allLabel}</span>
-        </Row>
-        {books.map((item) => (
-          <Row key={item.key} current={selected === item.key} count={item.count} title={item.title} onClick={() => onSelect(item.key)} narrow>
-            <Cover item={item} className="h-[54px] w-9 text-base" />
-            <span className="line-clamp-2 flex-1 font-semibold leading-snug max-[900px]:hidden"><Found text={item.title} query={query} /></span>
-          </Row>
-        ))}
-        {others.length > 0 && <div className="mx-2.5 my-2.5 h-px shrink-0 bg-border max-[900px]:hidden" />}
-        {others.map((item) => (
-          <Row key={item.key} current={selected === item.key} count={item.count} title={item.title} onClick={() => onSelect(item.key)} narrow>
-            <Cover item={item} className="h-9 w-9 text-base" />
-            <span className="line-clamp-2 flex-1 font-semibold leading-snug max-[900px]:hidden"><Found text={item.title} query={query} /></span>
-          </Row>
-        ))}
+        {children}
       </div>
     </nav>
   );
 }
 
-function Row({ current, count, title, onClick, narrow = false, children }: { current: boolean; count: number; title?: string; onClick: () => void; narrow?: boolean; children: ReactNode }) {
+/** The books with something in them. */
+export function BookColumn({ allLabel, allCount, items, onSelect, ...column }: BookColumnProps) {
+  const { t } = useTranslation();
+  const { selected, query } = column;
+  const books = items.filter(({ kind }) => kind === "book");
+  const others = items.filter(({ kind }) => kind !== "book");
+  return (
+    <WallColumn {...column} label={t("notes:page.viewBooks")}>
+      <Row current={selected === null} count={allCount} onClick={() => onSelect(null)}>
+        <span className="flex-1 font-semibold">{allLabel}</span>
+      </Row>
+      {books.map((item) => (
+        <Row key={item.key} current={selected === item.key} count={item.count} title={item.title} onClick={() => onSelect(item.key)} narrow>
+          <Cover item={item} className="h-[54px] w-9 text-base" />
+          <span className="line-clamp-2 flex-1 font-semibold leading-snug max-[900px]:hidden"><Found text={item.title} query={query} /></span>
+        </Row>
+      ))}
+      {others.length > 0 && <div className="mx-2.5 my-2.5 h-px shrink-0 bg-border max-[900px]:hidden" />}
+      {others.map((item) => (
+        <Row key={item.key} current={selected === item.key} count={item.count} title={item.title} onClick={() => onSelect(item.key)} narrow>
+          <Cover item={item} className="h-9 w-9 text-base" />
+          <span className="line-clamp-2 flex-1 font-semibold leading-snug max-[900px]:hidden"><Found text={item.title} query={query} /></span>
+        </Row>
+      ))}
+    </WallColumn>
+  );
+}
+
+export function Row({ current, count, title, onClick, narrow = false, children }: { current: boolean; count: number; title?: string; onClick: () => void; narrow?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"

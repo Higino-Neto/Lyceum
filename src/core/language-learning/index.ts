@@ -1,5 +1,6 @@
 export * from "./model";
 export * from "./knowledge";
+export { BOOK_WORD, BOOK_WORD_MASTERED, OUTSIDE_BOOK, planLookups, type LookupPlan } from "./lookups";
 export * from "./analytics";
 export * from "./srs";
 export * from "./grammar";
