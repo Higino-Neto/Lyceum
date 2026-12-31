@@ -1,7 +1,8 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Globe, Loader2, Plus } from "lucide-react";
+import { BookOpen, Globe, Loader2, Plus, Waypoints } from "lucide-react";
+import toast from "react-hot-toast";
 import { fetchAllLibraryBooks } from "../../../components/library/fetchAllLibraryBooks";
 import { Segments } from "../../../components/ui/Segments";
 import {
@@ -9,7 +10,7 @@ import {
   type Note, type NoteAnchor, type WallBook,
 } from "../../../core/notes";
 import { useKindleMarks } from "../../../features/kindle/useKindleMarks";
-import { notesAvailable, useNotesSnapshot } from "../../../features/notes/useNotes";
+import { notesAvailable, useNoteActions, useNotesSnapshot } from "../../../features/notes/useNotes";
 import { useOpenSource } from "../../../features/notes/useOpenSource";
 import { useLocalStorage } from "../../../hooks/useLocalStorage";
 import { useTranslation } from "../../../i18n";
@@ -24,6 +25,8 @@ import { ChapterList, WallFilters } from "./WallFilters";
 import { ABOUT, countFilters, NO_FILTER } from "./wallFilter";
 import { AllBooksWall, BookWall, PlainWall, type OpenOnWall } from "./WallSections";
 import "./wall.css";
+
+const NotesGraph = lazy(() => import("../../../features/notes/ui/notebook/NotesGraph"));
 
 /** In the address, every book; without one, the last book seen. */
 const ALL = "all";
@@ -49,6 +52,7 @@ export default function NotesWallPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const { snapshot, isLoading } = useNotesSnapshot();
+  const actions = useNoteActions();
   const kindle = useKindleMarks();
   const [lastSeen, setLastSeen] = useLocalStorage<string>("notes_wall_book", ALL);
   const [foldedByBook, setFoldedByBook] = useLocalStorage<Record<string, string[]>>("notes_wall_folded", {});
@@ -58,6 +62,7 @@ export default function NotesWallPage() {
   // A search starts in every book; clearing it goes back to the one that was open.
   const [searchBook, setSearchBook] = useState<string | null>(null);
   const [small, setSmall] = useState(false);
+  const [graph, setGraph] = useState(false);
   const query = useDeferredValue(typed.trim());
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -99,6 +104,7 @@ export default function NotesWallPage() {
 
   const select = (key: string | null) => {
     leave();
+    setGraph(false);
     if (typed.trim()) {
       setSearchBook(key);
     } else {
@@ -215,6 +221,7 @@ export default function NotesWallPage() {
 
   /** A note reached from another one: on this wall, or on the one of its book. */
   const goToNote = (note: Note) => {
+    setGraph(false);
     if (wall?.querySelector(`[data-note="${CSS.escape(note.id)}"]`)) {
       show(note);
       return;
@@ -251,6 +258,7 @@ export default function NotesWallPage() {
     setTyped("");
     setFilter(NO_FILTER);
     setTab("notes");
+    setGraph(false);
     if (home !== openBook) {
       setLastSeen(home);
       setParams({ source: home });
@@ -388,6 +396,18 @@ export default function NotesWallPage() {
           </button>
           {chapters.length > 1 && <ChapterList chapters={chapters} onGo={goToChapter} />}
           <WallFilters value={filter} onChange={setFilter} tags={tags} />
+          {!book && snapshot.notes.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={graph}
+              onClick={() => { leave(); setSmall(false); setGraph(!graph); }}
+              title={t("notes:page.viewGraph")}
+              aria-label={t("notes:page.viewGraph")}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground aria-pressed:bg-surface-muted aria-pressed:text-foreground"
+            >
+              <Waypoints size={18} />
+            </button>
+          )}
           {source && canOpen && (
             <button
               type="button"
@@ -401,62 +421,80 @@ export default function NotesWallPage() {
           )}
         </header>
 
-        <div
-          ref={setScroller}
-          onPointerDown={(event) => { pressedOutside.current = !(event.target as HTMLElement).closest("button, [data-open]"); }}
-          onClick={(event) => {
-            const target = event.target as HTMLElement;
-            const tile = target.closest<HTMLElement>("[data-note]:not([data-open])");
-            const note = tile && notes.find(({ id }) => id === tile.dataset.note);
-            if (note && picking) {
-              if (note.anchors.length === 0) return;
-              openNoteRef.current?.quote(note);
-              setPicking(false);
-            } else if (note) {
-              show(note);
-            } else if (opened && pressedOutside.current && target.isConnected && !target.closest("button, [data-open]")) {
-              // Selecting text that ends outside of the note is not a click outside of it.
-              close();
-            }
-          }}
-          onDragStart={(event) => {
-            const tile = (event.target as HTMLElement).closest<HTMLElement>("[data-note]:not([data-open])");
-            if (!tile?.dataset.note || !opened) {
-              if (tile) event.preventDefault();
-              return;
-            }
-            event.dataTransfer.setData(NOTE_DRAG, tile.dataset.note);
-            event.dataTransfer.effectAllowed = "copy";
-          }}
-          data-picking={picking || undefined}
-          onScroll={(event) => {
-            const { scrollTop } = event.currentTarget;
-            setSmall((now) => (now ? scrollTop > 4 : scrollTop > 24));
-          }}
-          className="h-full overflow-y-auto"
-        >
-          {/* The room for the header is inside: on the scroller it would push the titles that stick. */}
-          <div className="px-4 pb-[30vh] pt-[112px] min-[901px]:px-11">
-            <div ref={wallRef} className="mx-auto max-w-[1244px]">
-              {notes.length === 0 ? <EmptyNotes onNew={startNote} /> : shown.length === 0 ? (
-                <p className="pt-[12vh] text-center text-foreground-muted">
-                  {query ? t("notes:wall.noResults", { query }) : searching ? t("notes:notebook.noMatches") : t("notes:page.emptySource")}
-                </p>
-              ) : !book ? (
-                <AllBooksWall books={allBooks} titleOf={titleOf} onOpen={select} searching={searching} {...shared} />
-              ) : book === LOOSE_NOTES ? (
-                <PlainWall notes={newestFirst(shown)} sourceKey={null} blank={blank(t("notes:wall.writeLoose"), true)} {...shared} />
-              ) : (
-                <BookWall
-                  notes={shown}
-                  sourceKey={book}
-                  aboutLabel={isWeb ? t("notes:wall.aboutPage") : t("notes:wall.about")}
-                  blank={blank(isWeb ? t("notes:wall.writePage") : t("notes:wall.writeBook"))}
-                  folded={folded} onFold={fold} searching={searching} {...shared} />
-              )}
+        {graph && !book ? (
+          <div className="h-full pt-[104px]">
+            <div className="relative h-full border-t border-border">
+              <Suspense fallback={<div className="grid h-full place-items-center text-foreground-subtle"><Loader2 size={18} className="animate-spin" /></div>}>
+                <NotesGraph
+                  notes={found}
+                  allNotes={snapshot.notes}
+                  links={snapshot.links}
+                  sources={snapshot.sources}
+                  selectedId={null}
+                  onSelect={(note) => { if (note) goToNote(note); }}
+                  onLink={(from, to) => void actions.link(from, to).catch(() => toast.error(t("notes:errors.save")))}
+                />
+              </Suspense>
             </div>
           </div>
-        </div>
+        ) : (
+          <div
+            ref={setScroller}
+            onPointerDown={(event) => { pressedOutside.current = !(event.target as HTMLElement).closest("button, [data-open]"); }}
+            onClick={(event) => {
+              const target = event.target as HTMLElement;
+              const tile = target.closest<HTMLElement>("[data-note]:not([data-open])");
+              const note = tile && notes.find(({ id }) => id === tile.dataset.note);
+              if (note && picking) {
+                if (note.anchors.length === 0) return;
+                openNoteRef.current?.quote(note);
+                setPicking(false);
+              } else if (note) {
+                show(note);
+              } else if (opened && pressedOutside.current && target.isConnected && !target.closest("button, [data-open]")) {
+                // Selecting text that ends outside of the note is not a click outside of it.
+                close();
+              }
+            }}
+            onDragStart={(event) => {
+              const tile = (event.target as HTMLElement).closest<HTMLElement>("[data-note]:not([data-open])");
+              if (!tile?.dataset.note || !opened) {
+                if (tile) event.preventDefault();
+                return;
+              }
+              event.dataTransfer.setData(NOTE_DRAG, tile.dataset.note);
+              event.dataTransfer.effectAllowed = "copy";
+            }}
+            data-picking={picking || undefined}
+            onScroll={(event) => {
+              const { scrollTop } = event.currentTarget;
+              setSmall((now) => (now ? scrollTop > 4 : scrollTop > 24));
+            }}
+            className="h-full overflow-y-auto"
+          >
+            {/* The room for the header is inside: on the scroller it would push the titles that stick. */}
+            <div className="px-4 pb-[30vh] pt-[112px] min-[901px]:px-11">
+              <div ref={wallRef} className="mx-auto max-w-[1244px]">
+                {notes.length === 0 ? <EmptyNotes onNew={startNote} /> : shown.length === 0 ? (
+                  <p className="pt-[12vh] text-center text-foreground-muted">
+                    {query ? t("notes:wall.noResults", { query }) : searching ? t("notes:notebook.noMatches") : t("notes:page.emptySource")}
+                  </p>
+                ) : !book ? (
+                  <AllBooksWall books={allBooks} titleOf={titleOf} onOpen={select} searching={searching} {...shared} />
+                ) : book === LOOSE_NOTES ? (
+                  <PlainWall notes={newestFirst(shown)} sourceKey={null} blank={blank(t("notes:wall.writeLoose"), true)} {...shared} />
+                ) : (
+                  <BookWall
+                    notes={shown}
+                    sourceKey={book}
+                    aboutLabel={isWeb ? t("notes:wall.aboutPage") : t("notes:wall.about")}
+                    blank={blank(isWeb ? t("notes:wall.writePage") : t("notes:wall.writeBook"))}
+                    folded={folded} onFold={fold} searching={searching} {...shared} />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

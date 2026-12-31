@@ -11,6 +11,8 @@ import {
   linkedNoteIds,
   noteDisplayTitle,
   normalizeTags,
+  withQuotesKept,
+  withQuotesShown,
   type Note,
   type NoteAnchor,
   type NoteColor,
@@ -57,7 +59,7 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
   const { t, i18n } = useTranslation();
   const actions = useNoteActions();
   const [title, setTitle] = useState(note.title ?? "");
-  const [body, setBody] = useState(note.body);
+  const [body, setBody] = useState(() => withQuotesShown(note.body, note.citations));
   const [tagDraft, setTagDraft] = useState("");
   const [linkSearch, setLinkSearch] = useState<string | null>(null);
   const [suggest, setSuggest] = useState<{ start: number; query: string; index: number } | null>(null);
@@ -67,12 +69,15 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
   const saved = useRef({ title: note.title ?? "", body: note.body });
   const timer = useRef<number | null>(null);
   const latest = useRef({ title, body });
+  const citations = useRef(note.citations);
+  citations.current = note.citations;
   latest.current = { title, body };
 
   const flush = useCallback(() => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
-    const { title: nextTitle, body: nextBody } = latest.current;
+    const nextTitle = latest.current.title;
+    const nextBody = withQuotesKept(latest.current.body, citations.current);
     if (nextTitle === saved.current.title && nextBody === saved.current.body) return;
     saved.current = { title: nextTitle, body: nextBody };
     void actions.update(note.id, { title: nextTitle, body: nextBody }).catch(() => toast.error(t("notes:errors.save")));
@@ -97,13 +102,13 @@ export function NoteEditor({ note, allNotes, links, sources, autoFocus, onBack, 
     if (timer.current) return;
     if (note.body !== saved.current.body) {
       saved.current.body = note.body;
-      setBody(note.body);
+      setBody(withQuotesShown(note.body, note.citations));
     }
     if ((note.title ?? "") !== saved.current.title) {
       saved.current.title = note.title ?? "";
       setTitle(note.title ?? "");
     }
-  }, [note.body, note.title]);
+  }, [note.body, note.citations, note.title]);
 
   useEffect(() => {
     if (!autoFocus) return;

@@ -15,6 +15,8 @@ import {
   pdfPosition,
   sortNotes,
   sourceMarks,
+  withQuotesKept,
+  withQuotesShown,
   writtenText,
   type Note,
   type NoteAnchor,
@@ -156,5 +158,21 @@ describe("notes markdown export", () => {
       "- “a highlight” (p. 9)",
       "",
     ].join("\n"));
+  });
+});
+
+describe("quotations in a plain text field", () => {
+  const cited = (id: string, excerpt: string | null) => ({ id, excerpt }) as NoteAnchor;
+  const citations = [cited("cite-a", "Fear is\nthe mind-killer."), cited("cite-b", "Fear is the mind-killer."), cited("cite-c", null)];
+  const body = "before\n\n{{cite:cite-a}}\n\nmiddle\n{{cite:cite-b}}\n{{cite:cite-c}}\n{{cite:gone}}";
+
+  it("read as their passage and are kept as quotations", () => {
+    const shown = withQuotesShown(body, citations);
+    expect(shown).toBe("before\n\n> “Fear is the mind-killer.”\n\nmiddle\n> “Fear is the mind-killer.”\n{{cite:cite-c}}\n{{cite:gone}}");
+    expect(withQuotesKept(shown, citations)).toBe(body);
+  });
+
+  it("become the reader's text once changed", () => {
+    expect(withQuotesKept("> “Fear is mine.”", citations)).toBe("> “Fear is mine.”");
   });
 });

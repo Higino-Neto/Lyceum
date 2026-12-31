@@ -24,6 +24,28 @@ export function citedIn(line: string): string | null {
   return CITATION.exec(line.trim())?.[1] ?? null;
 }
 
+const quoteOf = ({ excerpt }: Pick<NoteAnchor, "excerpt">) => `> “${(excerpt ?? "").replace(/\s+/g, " ").trim()}”`;
+
+/** A body for a plain text field: each quotation as its passage instead of its line. */
+export function withQuotesShown(body: string, citations: readonly NoteAnchor[]): string {
+  if (citations.length === 0) return body;
+  const passages = new Map(citations.filter(({ excerpt }) => excerpt?.trim()).map((passage) => [passage.id, passage]));
+  return body.split("\n").map((line) => {
+    const passage = passages.get(citedIn(line) ?? "");
+    return passage ? quoteOf(passage) : line;
+  }).join("\n");
+}
+
+/** Back from the text field: the passages left as they were are quotations again. */
+export function withQuotesKept(text: string, citations: readonly NoteAnchor[]): string {
+  if (citations.length === 0) return text;
+  const left = citations.filter(({ excerpt }) => excerpt?.trim());
+  return text.split("\n").map((line) => {
+    const at = left.findIndex((passage) => quoteOf(passage) === line.trim());
+    return at < 0 ? line : citationLine(left.splice(at, 1)[0]!.id);
+  }).join("\n");
+}
+
 /** A body without its quotations: only what the reader wrote. */
 export function writtenText(body: string): string {
   return body.split("\n").filter((line) => citedIn(line) === null).join("\n");

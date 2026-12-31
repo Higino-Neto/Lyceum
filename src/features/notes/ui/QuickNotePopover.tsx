@@ -6,6 +6,8 @@ import { Link2, Maximize2, Search, Trash2 } from "lucide-react";
 import {
   filterNotes,
   noteDisplayTitle,
+  withQuotesKept,
+  withQuotesShown,
   type Note,
   type NoteAnchorInput,
   type NoteColor,
@@ -51,11 +53,11 @@ export function QuickNotePopover({ rect, draft, noteId, dismissed = false, onClo
   const ref = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
-  const [text, setText] = useState(() => note?.body ?? "");
+  const [text, setText] = useState(() => (note ? withQuotesShown(note.body, note.citations) : ""));
   const [color, setColor] = useState<NoteColor>(() => note?.color ?? getLastNoteColor());
   const [attaching, setAttaching] = useState(false);
   const [attachQuery, setAttachQuery] = useState("");
-  const savedTextRef = useRef(note?.body ?? "");
+  const savedTextRef = useRef(text);
   const closedRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
 
@@ -77,7 +79,7 @@ export function QuickNotePopover({ rect, draft, noteId, dismissed = false, onClo
     if (!note || value === savedTextRef.current) return note;
     savedTextRef.current = value;
     try {
-      return await actions.update(note.id, { body: value });
+      return await actions.update(note.id, { body: withQuotesKept(value, note.citations) });
     } catch {
       toast.error(t("notes:errors.save"));
       return note;
