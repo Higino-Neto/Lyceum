@@ -52,10 +52,10 @@ export function registerFileDialogHandlers(
     return document?.fileType === "pdf" ? { ...document, fileBuffer: undefined } : document;
   });
 
-  ipcMain.handle("dialog:open-image", async () => {
+  ipcMain.handle("dialog:open-image", async (_, everyKind?: unknown) => {
     const result = await dependencies.showOpenDialog({
       properties: ["openFile"],
-      filters: [{ name: "Images", extensions: ["jpg", "jpeg", "png"] }],
+      filters: [{ name: "Images", extensions: everyKind === true ? ["jpg", "jpeg", "png", "webp", "gif", "avif", "bmp"] : ["jpg", "jpeg", "png"] }],
     });
     if (result.canceled || !result.filePaths[0]) return null;
     return result.filePaths[0];

@@ -59,10 +59,10 @@ export function EditBar({ state, modified, send, onSave, onDone, onRelease }: Ed
     window.addEventListener("pointerup", () => setTimeout(onRelease), { once: true });
   };
   const pickImage = async () => {
-    const path = await window.api.openImageDialog();
+    const path = await window.api.openImageDialog(true);
     if (!path) return;
-    const image: unknown = await window.api.readImageDataUrl(path);
-    if (typeof image === "string" && image.startsWith("data:image/")) send({ image });
+    const image = await window.api.readImageDataUrl(path);
+    if (image.success) send({ image: image.data });
     else toast.error(t("pdf:edit.imageFailed"));
   };
   const paint = (next: string) => {

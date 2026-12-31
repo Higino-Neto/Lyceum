@@ -21,10 +21,10 @@ function createHarness() {
   } as DocumentRecord & { fileType: "pdf" | "epub"; fileBuffer: ArrayBuffer; title: string };
   const openReadableFile = vi.fn(async () => document);
   registerFileDialogHandlers(ipcMain, { showOpenDialog, openReadableFile });
-  const invoke = (channel: string) => {
+  const invoke = (channel: string, ...args: unknown[]) => {
     const handler = handlers.get(channel);
     if (!handler) throw new Error(`Missing handler: ${channel}`);
-    return handler({} as IpcMainInvokeEvent);
+    return handler({} as IpcMainInvokeEvent, ...args);
   };
   return { handlers, showOpenDialog, openReadableFile, document, invoke };
 }
@@ -48,7 +48,8 @@ describe("file dialog IPC handlers", () => {
     showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] });
     expect(await invoke("dialog:open-pdf")).toBeNull();
     expect(openReadableFile).not.toHaveBeenCalled();
-    expect(await invoke("dialog:open-image")).toBe("/books/book.pdf");
+    expect(await invoke("dialog:open-image", true)).toBe("/books/book.pdf");
+    expect(showOpenDialog).toHaveBeenLastCalledWith(expect.objectContaining({ filters: [expect.objectContaining({ extensions: expect.arrayContaining(["webp"]) })] }));
     expect(await invoke("dialog:select-folder")).toEqual({
       canceled: false,
       filePaths: ["/books/book.pdf"],

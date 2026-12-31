@@ -484,8 +484,9 @@ const api = {
   importFiles: (paths: string[], targetFolder: string | null) =>
     ipcRenderer.invoke("library:import-files", paths, targetFolder) as Promise<{ success: boolean; imported?: string[]; errors: string[] }>,
 
-  openImageDialog: () => ipcRenderer.invoke("dialog:open-image"),
-  readImageDataUrl: (filePath: string) => ipcRenderer.invoke("read-image-data-url", filePath),
+  /** `everyKind`: also the images a cover cannot be made of. */
+  openImageDialog: (everyKind = false) => invoke<string | null>("dialog:open-image", everyKind),
+  readImageDataUrl: (filePath: string) => invoke<{ success: true; data: string } | { success: false; error: string }>("read-image-data-url", filePath),
   selectFolder: () => ipcRenderer.invoke("dialog:select-folder"),
 
   reopenPdf: (filePath?: string, fileHash?: string, metadataOnly = false) =>
