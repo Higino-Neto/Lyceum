@@ -120,7 +120,7 @@ export function useDeviceTransfer({ devices: known, folders, onDone }: DeviceTra
     const asked: BookWithThumbnail[] = [];
     for (const file of files) {
       try {
-        await accountDevices.ask({ fileHash: file.fileHash, fileName: file.fileName, title: getTitleWithoutExtension(file.title, file.fileType), fileSize: file.fileSize }, action, { folder, open });
+        await accountDevices.ask({ fileHash: file.fileHash, fileName: file.fileName ?? null, title: getTitleWithoutExtension(file.title, file.fileType), fileSize: file.fileSize }, action, { folder, open });
         asked.push(file);
       } catch (error) {
         const code = error instanceof QueueError ? error.code : "server";

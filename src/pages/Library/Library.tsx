@@ -567,6 +567,8 @@ function LibraryContent() {
   const away = awayName !== null;
   const accountDevice = openedDevice?.link === "account" ? openedDevice : null;
   const noShelf = accountDevice !== null && accountDevice.bookCount === null;
+  // A device that stops showing its books takes the chosen one from the side panel too.
+  useEffect(() => { if (noShelf) clearSelection(); }, [noShelf, clearSelection]);
   const indirect = (book: BookWithThumbnail) => away || isAccountBook(book.fileHash);
   const devicesHome = usbSection && !deviceId && !deferredSearch.trim();
   /** What is selected is on a device: only its data and cover can be changed there. */
