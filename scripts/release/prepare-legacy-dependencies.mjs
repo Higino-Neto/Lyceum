@@ -19,3 +19,14 @@ const result = spawnSync(npm, ["install", "--no-save", "--package-lock=false", "
 });
 if (result.error) throw result.error;
 if (result.status !== 0) throw new Error(`Could not prepare Electron 22 dependencies (exit ${result.status})`);
+
+// sharp's own binding is fetched during packaging, but the libvips DLLs it needs
+// come from this script of sharp, skipped above. electron-after-pack.cjs puts
+// them next to the binding; without them no cover or image works.
+const libvips = spawnSync(process.execPath, ["install/libvips"], {
+  cwd: "node_modules/sharp",
+  stdio: "inherit",
+  env: { ...process.env, npm_config_platform: "win32", npm_config_arch: "x64" },
+});
+if (libvips.error) throw libvips.error;
+if (libvips.status !== 0) throw new Error(`Could not fetch libvips for sharp (exit ${libvips.status})`);

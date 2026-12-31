@@ -85,6 +85,17 @@ function verifyPackagedRuntime(appOutDir, { legacySharp = false } = {}) {
   );
 }
 
+/** sharp 0.32 loads its libvips DLLs from the folder of its binding. */
+function placeLegacyVips(unpackedNodeModules) {
+  const sharp = path.join(unpackedNodeModules, "sharp");
+  const binding = listFilesRecursive(sharp).find((file) => file.endsWith(".node"));
+  const libraries = listFilesRecursive(path.join(sharp, "vendor")).filter((file) => file.endsWith(".dll"));
+  if (!binding || !libraries.some((file) => path.basename(file).startsWith("libvips"))) {
+    throw new Error("[afterPack] sharp's binding or its libvips DLLs are missing from the Legacy package");
+  }
+  for (const library of libraries) fs.renameSync(library, path.join(path.dirname(binding), path.basename(library)));
+}
+
 /** Without its engines the app falls back, silently, to the older reader and converter. */
 function verifyEngines(appOutDir, platform) {
   const reader = platform === "win32" ? "lyceum-reader.exe" : "lyceum-reader";
@@ -143,6 +154,7 @@ exports.default = async function afterPack(context) {
   }
 
   const legacy = context.packager.config.electronVersion === "22.3.27";
+  if (legacy && platform === "win32") placeLegacyVips(unpackedNodeModules);
   verifyPackagedRuntime(appOutDir, { legacySharp: legacy });
   if (!legacy && platform !== "darwin") verifyEngines(appOutDir, platform);
 };
