@@ -203,7 +203,7 @@ export function WordsWall({ kindle, titleOf, tabs }: { kindle: ReturnType<typeof
                       value={view}
                       onChange={setView}
                       label={t("notes:words.state")}
-                      className="h-10 [&_button]:px-4"
+                      className="h-10 [&>button]:flex-auto [&>button]:px-4 [&>button]:text-sm"
                       items={[
                         { value: "learning", label: <>{t("notes:words.learning")} <span className="ml-1 tabular-nums opacity-65">{learning.length}</span></> },
                         { value: "mastered", label: <>{t("notes:words.mastered")} <span className="ml-1 tabular-nums opacity-65">{found.length - learning.length}</span></> },
@@ -221,7 +221,7 @@ export function WordsWall({ kindle, titleOf, tabs }: { kindle: ReturnType<typeof
                           className="flex h-10 items-center gap-2 rounded-md border border-dashed border-border-strong px-3 text-sm font-medium text-foreground-muted hover:bg-surface hover:text-foreground disabled:cursor-default"
                         >
                           {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                          {t("notes:words.dictionary", { language: nameOf(lang) })}
+                          {t("notes:words.dictionary", { language: names.of(lang) ?? lang })}
                           <span className="tabular-nums opacity-75">{busy ? `${progress[id]}%` : bytes > 0 ? `${Math.round(bytes / 1e6)} MB` : ""}</span>
                         </button>
                       );

@@ -102,7 +102,12 @@ export async function briefInPack(run: PackQueryRunner, inflate: (bytes: Uint8Ar
   const entry = result.entries.find(({ translations }) => translations.length > 0)!;
   const ordered = await orderedTranslations(run, entry, target);
   if (!ordered) return { ...brief, meanings: brief.english, language: "en", english: [] };
-  return ordered.length > 0 ? { ...brief, meanings: [...new Set(ordered)].slice(0, MOST) } : brief;
+  if (ordered.length === 0) return brief;
+  // "noyer" is a walnut and to drown: one word of the other kind says that there is another.
+  const other = result.entries.find(({ pos, translations }) => pos !== entry.pos && translations.length > 0);
+  const another = other && (await orderedTranslations(run, other, target))?.find((word) => !ordered.includes(word));
+  const meanings = [...new Set(ordered)];
+  return { ...brief, meanings: another ? [...meanings.slice(0, MOST - 1), another] : meanings.slice(0, MOST) };
 }
 
 /** Looks a word up in the definitions written in its own language. */
@@ -116,6 +121,6 @@ export async function briefInDefinitions(run: PackQueryRunner, { word, lemma, la
     for (const form of await run.all("SELECT lemma FROM form WHERE key = ? LIMIT 8", [key])) row ??= await find(String(form.lemma));
   }
   if (!row) return null;
-  const meanings = JSON.parse(String(row.glosses)) as string[];
+  const meanings = (JSON.parse(String(row.glosses)) as string[]).map((meaning) => meaning.replace(/[\s:;,.]+$/, "")).filter(Boolean);
   return { word: String(row.word), meanings: meanings.slice(0, MOST), ipa: row.ipa ? String(row.ipa) : null, pos: row.pos ? String(row.pos) : null, language: lang, english: [] };
 }
