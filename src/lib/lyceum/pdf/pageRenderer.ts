@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { provideNode16Globals } from "./node16Globals";
 
 export interface RenderPdfPageOptions {
   scale?: number;
@@ -30,6 +31,14 @@ async function loadCanvas() {
   }
 }
 
+/** PDF.js would look for its worker as a file beside it, which is not there once it is bundled (Windows Legacy). */
+async function loadPdfJsWithWorker() {
+  provideNode16Globals();
+  const { WorkerMessageHandler } = await import("pdfjs-dist/legacy/build/pdf.worker.mjs") as { WorkerMessageHandler?: unknown };
+  Object.assign(globalThis, { pdfjsWorker: { WorkerMessageHandler } });
+  return import("pdfjs-dist/legacy/build/pdf.mjs");
+}
+
 export async function loadPdfJs() {
   const { DOMMatrix, ImageData, Path2D } = await loadCanvas();
   if (!("DOMMatrix" in globalThis)) {
@@ -41,7 +50,7 @@ export async function loadPdfJs() {
   if (!("Path2D" in globalThis)) {
     Object.defineProperty(globalThis, "Path2D", { configurable: true, value: Path2D });
   }
-  pdfJsPromise ||= import("pdfjs-dist/legacy/build/pdf.mjs");
+  pdfJsPromise ||= loadPdfJsWithWorker();
   return pdfJsPromise;
 }
 

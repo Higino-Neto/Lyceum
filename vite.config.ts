@@ -21,6 +21,8 @@ const electronMainOutput = isLegacyWindowsBuild
   ? [
       {
         format: "cjs" as const,
+        // import() of a package cannot read app.asar on Electron 22; require() can.
+        dynamicImportInCjs: false,
         entryFileNames: "[name].js",
         chunkFileNames: "chunks/[name].js",
         assetFileNames: "assets/[name][extname]",
@@ -133,7 +135,8 @@ export default defineConfig({
                 // Native module: loaded from the packaged node_modules (see
                 // asarUnpack) so its JS always matches its libvips binary.
                 "sharp",
-                "pdfjs-dist/legacy/build/pdf.mjs",
+                // Only an ES module, which require() does not take: Legacy bundles it.
+                ...(isLegacyWindowsBuild ? [] : ["pdfjs-dist/legacy/build/pdf.mjs"]),
               ],
               output: electronMainOutput,
             },

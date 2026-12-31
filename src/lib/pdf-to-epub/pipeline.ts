@@ -1,3 +1,4 @@
+import { provideNode16Globals } from "../lyceum/pdf/node16Globals";
 import { pushAll } from "../lyceum/arrays";
 import { buildVocabulary } from "./text";
 import { resolveBookLanguage } from "../lyceum/metadata/bookLanguage";
@@ -75,6 +76,7 @@ async function ensurePdfJsWorkerLoaded() {
 }
 
 async function loadPdfJs(): Promise<PdfJsModule> {
+  provideNode16Globals();
   const pdfjs = (await import("pdfjs-dist/legacy/build/pdf.mjs")) as PdfJsModule;
   await ensurePdfJsWorkerLoaded();
 

@@ -8,6 +8,7 @@ import electron from "electron";
 import { createRequire } from "node:module";
 import { runStartupStage } from "./startup";
 import { ensureLibraryFolder } from "../services/file-service";
+import { renderPdfPageToPng } from "../../src/lib/lyceum/pdf/pageRenderer";
 import { findPageEngine } from "../services/page-reader";
 import { findNextEngine } from "../../src/lib/lyceum/conversion/nextEngine";
 
@@ -89,6 +90,8 @@ export async function runPackagedSmokeTest() {
         fileType: "pdf",
         includeMetadata: true,
       }));
+      const page = await runSmokeStage("PDF page rendering", () => renderPdfPageToPng(smokePdfPath, 1));
+      if (page.pageCount !== 1 || page.data.length === 0) throw new Error("The page of the smoke document was not drawn");
       if (inspection.numPages !== 1) {
         throw new Error(`PDF worker returned ${inspection.numPages} pages for the one-page smoke document`);
       }
