@@ -46,7 +46,8 @@ function writeEpub(dir: string) {
   return filePath;
 }
 
-describe("exportOutputPreview", () => {
+// Real conversions: a busy machine needs more than the default five seconds.
+describe("exportOutputPreview", { timeout: 30_000 }, () => {
   it("exports only the requested chapter, for both PDF (via HTML) and EPUB targets", async () => {
     const dir = makeTempDir();
     const sourcePath = writeEpub(dir);
