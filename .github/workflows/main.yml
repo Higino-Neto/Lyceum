@@ -37,10 +37,10 @@ jobs:
       commit: ${{ steps.commit.outputs.commit }}
       android_version_code: ${{ steps.version.outputs.android_version_code }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ (!inputs.dry_run && inputs.tag) || github.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -72,7 +72,7 @@ jobs:
       contents: read
       checks: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require the gate of the Quality workflow
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -98,10 +98,10 @@ jobs:
       VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
       VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate-release.outputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -130,7 +130,7 @@ jobs:
         run: |
           npx electron-builder --config ${{ env.LYCEUM_BUILDER_CONFIG }} --win nsis --arm64 --publish never --config.directories.output=release/${{ needs.validate-release.outputs.version }}/windows-arm64
           Move-Item "release/${{ needs.validate-release.outputs.version }}/windows-arm64/latest.yml" "release/${{ needs.validate-release.outputs.version }}/windows-arm64/latest-arm64.yml"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           if-no-files-found: error
@@ -164,10 +164,10 @@ jobs:
       VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
       VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate-release.outputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -195,7 +195,7 @@ jobs:
         run: |
           $installer = (Get-ChildItem "release/legacy/${{ needs.validate-release.outputs.version }}/*-Windows-Legacy-x64-Setup.exe").FullName
           ./scripts/release/test-windows-legacy.ps1 -Installer $installer -RunInteractiveSmoke
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows-legacy
           if-no-files-found: error
@@ -213,10 +213,10 @@ jobs:
       VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID || secrets.VITE_GOOGLE_OAUTH_CLIENT_ID }}
       VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_OAUTH_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate-release.outputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -239,7 +239,7 @@ jobs:
         run: npx electron-builder --config electron-builder.json5 --linux AppImage deb rpm --x64 -c.compression=normal --publish never
       - name: Open the packaged app (smoke test)
         run: node scripts/release/smoke-packaged.mjs release/${{ needs.validate-release.outputs.version }}/linux-unpacked/lyceum
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-linux
           if-no-files-found: error
@@ -263,7 +263,7 @@ jobs:
       # A dry run checks the app of the release that is public now.
       ANDROID_RELEASE: ${{ inputs.dry_run && 'latest' || needs.validate-release.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate-release.outputs.ref }}
       - name: Take the app that was put in the draft
@@ -275,7 +275,7 @@ jobs:
             exit 1
           }
       - run: node scripts/release/validate-android-app.mjs android-app "$ANDROID_VERSION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-android-app
           if-no-files-found: error
@@ -293,13 +293,13 @@ jobs:
       RELEASE_VERSION: ${{ needs.validate-release.outputs.version }}
       RELEASE_TAG: ${{ needs.validate-release.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate-release.outputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: downloaded-artifacts

@@ -42,8 +42,8 @@ jobs:
     steps:
       # Packaging files come from the default branch so fixes to them apply
       # to an already published release too.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Point snapcraft.yaml at the release .deb
@@ -52,7 +52,7 @@ jobs:
         id: build
         with:
           path: packaging/snap
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: store-snap
           retention-days: 7
@@ -77,10 +77,10 @@ jobs:
       MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
       MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -96,7 +96,7 @@ jobs:
             "-c.appx.publisher=$env:MSSTORE_PUBLISHER" `
             "-c.appx.publisherDisplayName=$env:MSSTORE_PUBLISHER_DISPLAY_NAME" `
             "-c.directories.output=release/msstore"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: store-msstore
           if-no-files-found: error
